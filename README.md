@@ -478,6 +478,24 @@ action main {
 }
 ```
 
+### Solving a constraint that draws cannot find
+
+Both solvers find a solution by drawing values and checking the constraints, so a model
+whose solutions are a tiny part of the value space can use up `-set_random_limit` draws:
+
+- A chain of comparisons that share a field (`a < b; b < c;`) inside an `if` or `foreach`
+  constraint on wide fields, e.g. `bit[31]` fields with `a in [100]` and `c <= 102`, ends
+  in `[OVERCONSTRAINT]` at the default limit for both solvers. The same chain outside
+  `if` and `foreach` is narrowed first and works. Raise the limit, e.g.
+  `-set_random_limit 200000`, or write the constraint outside the `if`.
+- With `-solver propagate`, a product of two fields (`a * b > 1`) can end in
+  `randomize fail`: after a failed check only the fields of the violated constraints are
+  drawn again, and the kept value of another field can leave no solution. The default
+  solver solves it.
+- A model that no values satisfy and that only draws can show this ends in an error after
+  up to three attempts (see Constraint solvers) of `-set_random_limit` draws each, so the
+  time to the error is up to about three times that of a single attempt.
+
 ## License
 
 PSSGen is released under the MIT License (see `LICENSE`). ANTLR is distributed under the
