@@ -1,0 +1,51 @@
+/*!
+@weakgroup      8_7_Bit_sizes_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test sized signed numbers and expressions that have an unsigned operand.
+@version
+Portable Test and Stimulus Standard Version 3.0 <br>
+> Section 8.8.1 : Rules for expression signedness <br>
+
+Rule c): `4'sd12` is the signed 4-bit quantity 1100, which is -4 (LRM 3.0 Section 4.6.1).
+Rules b), c) and i): a hexadecimal number, a based number without `s` and a `bit` field are
+unsigned, and one unsigned operand makes the expression unsigned, so a negative operand compares as
+a large positive value.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		int [8]  s8 = -1;
+		bit [8]  u8 = 1;
+
+		int      s4d12, s4d12_neg, s4d12_div;
+		bit      s4_lt, hex_lt, based_lt, field_lt, based_div_gt;
+
+		exec post_solve {
+			s4d12     = 4'sd12;
+			s4d12_neg = -4'sd12;
+			s4d12_div = -4'sd12 / 3;
+			if (4'sd12 < 0)        s4_lt        = 1;
+
+			if (-1 < 0x0)          hex_lt       = 1;
+			if (-1 < 'd0)          based_lt     = 1;
+			if (s8 < u8)           field_lt     = 1;
+			if (-'d12 / 3 > 0)     based_div_gt = 1;
+		}
+
+		exec body ASM = """
+s4d12={{s4d12}} s4d12_neg={{s4d12_neg}} s4d12_div={{s4d12_div}} s4_lt={{s4_lt}}
+hex_lt={{hex_lt}} based_lt={{based_lt}} field_lt={{field_lt}} based_div_gt={{based_div_gt}}
+""";
+	}
+}
+
+/**@}*/

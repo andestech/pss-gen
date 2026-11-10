@@ -270,6 +270,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - Test: tests/issues/52
 > - Notes: `<<` keeps the bits shifted past its operand's width, and an unsigned target truncates the result to its own width, so the example gives 27136. As for every operator, intermediate results are not truncated to the width of the assignment: `(src << 4) >> 4` assigned to a `bit[8]` gives 106 where the LRM gives 10. A signed target `int[N]` keeps a value outside its N bits.
 
+> [!WARNING]
+> **Bit size and signedness of an expression**: 🟡 partial
+> - LRM: 9.7.1, 9.8.1 / 8.7.1, 8.8.1
+> - Test: tests/samples/8_7_Bit_sizes_for_numeric_expressions/test_context_sizes, test_select_unsigned, test_literal_signedness; test_self_determined, test_signedness (skipped)
+> - Notes: PSSGen evaluates every operator on integers of unlimited size and cuts a value to a width only when it is a sized unsigned number, is cast to an unsigned type, or is stored into an unsigned field. The expressions of test_context_sizes, which an assignment sizes, have the LRM values, and bit-selects and part-selects are unsigned (test_select_unsigned). The deviations, which are why the two tests are skipped: an operator result is not cut to max(L(i),L(j)) bits, so with `bit[4] n4 = 15` the comparison `(n4 + 4'h1) == 4'h0` is false; a sized signed number is not wrapped, so `4'sd12` is 12 where the LRM gives -4; and an unsigned operand does not make an expression unsigned, so `-1 < 0x0`, `-1 < 'd0` and `s8 < u8` (`int[8] s8 = -1`, `bit[8] u8 = 1`) are true and `-'d12 / 3` is -4. Expressions of signed operands follow the LRM (test_literal_signedness).
+
 - **Conditional `c ? a : b`**: 🔴 unsupported
   - LRM: 9.5.8 / 8.5.8
   - Message: `[VISITOR-0001] visitExpression is not fully implemented yet`

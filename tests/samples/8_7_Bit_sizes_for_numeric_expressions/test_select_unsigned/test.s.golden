@@ -1,0 +1,4 @@
+
+s8=-1 bitsel=1 partsel=15 full=255
+bitsel_gt=1 partsel_gt=1 full_gt=1 s8_lt=1
+

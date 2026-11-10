@@ -1,0 +1,4 @@
+
+add_self=1 sub_self=1 mul_self=1 not_self=1 minus_self=1
+shl_self=1 shr_self=1
+
