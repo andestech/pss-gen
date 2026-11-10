@@ -85,13 +85,13 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`bit` and `int` with a width `[N]` or `[msb:lsb]`, rand and non-rand**: 🟢 supported
   - LRM: 8.2 / 7.2
   - Test: tests/samples/7_2_Integer_types/test_rules
-  - Notes: `bit` is unsigned and 1 bit wide by default, `int[N]` is signed, and `[N]` is the same as `[N-1:0]`. The width must be a decimal number; see the next two entries.
+  - Notes: `bit` is unsigned and 1 bit wide by default, `int[N]` is signed, and `[N]` is the same as `[N-1:0]`. The width must be a decimal number without underscores; see the next two entries.
 
-- **Width that is a constant expression other than a decimal number: `bit[2+2]`, `bit[N]`, `bit[0x4]`**: 🔴 unsupported
+- **Width that is a constant expression or a number other than a plain decimal number: `bit[2+2]`, `bit[N]`, `bit[0x4]`, `bit[1_6]`**: 🔴 unsupported
   - LRM: 8.2 / 7.2
   - Message: `Exception in thread "main" java.lang.NumberFormatException: For input string: "..."`
   - Test: tests/samples/7_2_Integer_types/test_width_expression (skipped)
-  - Notes: A Java stack trace, not a PSS-ERROR or Fatal message. This is why the test is skipped.
+  - Notes: A Java stack trace, not a PSS-ERROR or Fatal message. `bit[1_6]` is a legal decimal number (LRM 4.6: "The underscore character (_) shall be legal anywhere in a number except as the first character") and gives the same trace. This is why the test is skipped.
 
 > [!WARNING]
 > **Width of zero `bit[0]`; non-zero lower bound `bit[8:1]`**: 🟡 partial
