@@ -1,0 +1,15 @@
+// PSS 2.0 9.5.9: the right-hand side of 'in' is [open_range_list] or a collection,
+// in procedural code too.
+component pss_top {
+    action root_a {
+        rand string s;
+        int hit = 0;
+        constraint s in ["abc", "d"];
+        exec post_solve {
+            if (s in "abc") {
+                hit = 1;
+            }
+        }
+        exec body ASM = """s={{s}} hit={{hit}}""";
+    }
+}

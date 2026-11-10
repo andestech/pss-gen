@@ -265,7 +265,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`x in [a, b..c]` and `x in collection`**: 🟢 supported
   - LRM: 9.5.9 / 8.5.9
+  - Message: `[PSS 2.0 Section 9.5.9] The right-hand side of 'in' shall be [open_range_list] or a collection: '...'`
   - Test: tests/issues/20
+  - Notes: A right-hand side that is neither `[...]` nor a collection, e.g. `s in "abc"` or `v in 5`, is the error under Message, as the LRM requires, in procedural code and in constraints (tests/errors/in-scalar-rhs, in-scalar-rhs-proc, in-int-rhs). The check runs when the expression is evaluated, so an `in` in a branch or body that never runs is not reported.
 
 > [!WARNING]
 > **Unqualified enum item on the left of `in`**: 🟡 partial
