@@ -1,0 +1,23 @@
+// PSS 2.0 13.4.4 / B.9: select_branch ::= [ ... : ] activity_stmt, and an empty statement
+// ';' is an activity_stmt. A ';' between the braces of a select is therefore a branch of
+// its own, which traverses nothing when it is chosen. The first select has two empty
+// branches besides a1 and a2 and the second has one, so some of their 12 iterations print
+// nothing. The empty branch of the last two is never chosen (weight 0, false guard), so
+// each of their iterations prints.
+component pss_top {
+    action a1 { exec body ASM = """a1"""; }
+    action a2 { exec body ASM = """a2"""; }
+    action sep { exec body ASM = """--"""; }
+
+    action root_a {
+        activity {
+            repeat (12) { select { { do a1; }; { do a2; }; } }
+            do sep;
+            repeat (12) { select { do a1;; do a2; } }
+            do sep;
+            repeat (12) { select { [1]: do a1; [1]: do a2; [0]: ; } }
+            do sep;
+            repeat (12) { select { (true): do a1; (false): ; do a2; } }
+        }
+    }
+}

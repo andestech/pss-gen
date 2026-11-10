@@ -1,0 +1,37 @@
+// PSS 2.0 13.2.1 / B.9: activity_stmt ::= ... | stmt_terminator. An empty statement ';'
+// in a block adds nothing; as the statement of an if, repeat, foreach, select branch or
+// match choice it is an empty body. Only the traversals whose text does not start with
+// WRONG are printed, each as often as its body runs.
+component pss_top {
+    list<int> two = { 0, 1 };
+
+    action p {
+        rand string s;
+        exec body ASM = """p: {{s}}""";
+    }
+
+    action root_a {
+        activity {
+            ;
+            do p with { s == "after a leading ;"; };;
+            ;;
+            sequence { ; do p with { s == "in a sequence"; }; ; }
+            { do p with { s == "in a block"; }; };
+            { ; }
+            if (true) ; else do p with { s == "WRONG: else of a true if"; };
+            if (false) do p with { s == "WRONG: body of a false if"; }; else ;
+            if (true) ; else ;
+            if (true) { do p with { s == "if body"; }; };
+            repeat (2) ;
+            repeat (2) { do p with { s == "repeat body"; }; ; };
+            foreach (v : pss_top.two) ;
+            foreach (v : pss_top.two) { ; do p with { s == "foreach body"; }; };
+            match (1) { [1]: ; default: do p with { s == "WRONG: default of a matched choice"; }; }
+            match (2) { [1]: do p with { s == "WRONG: choice that does not match"; }; default: ; }
+            L: ;
+            select { ; ; }
+            schedule { ; }
+            do p with { s == "last"; };
+        }
+    }
+}

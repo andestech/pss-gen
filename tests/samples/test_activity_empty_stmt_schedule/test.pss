@@ -1,0 +1,27 @@
+// An empty statement ';' in a block is not an element of the block, so it does not change
+// the order a schedule draws for a seed: test.s.golden equals the one of
+// test_activity_empty_stmt_schedule_ref, which is this test without the empty statements.
+component pss_top {
+    action a1 { exec body ASM = """a1"""; }
+    action a2 { exec body ASM = """a2"""; }
+    action a3 { exec body ASM = """a3"""; }
+    action sep { exec body ASM = """--"""; }
+
+    action root_a {
+        activity {
+            ;
+            schedule { ; do a1;; do a2; ; do a3; ;; }
+            ;;
+            do sep;;
+            schedule { do a1;; do a2; ; do a3; }
+            ;
+            schedule { do a1; do a2; do a3; };
+            do sep;
+            { ; schedule { do a1;; do a2; ; do a3; }; ; }
+            do sep;
+            repeat (3) { ; schedule { ; do a1; do a2; do a3; }; ; do sep; };
+            repeat (3) { ; select { do a1; do a2; do a3; } ; };
+            do a3;;
+        }
+    }
+}

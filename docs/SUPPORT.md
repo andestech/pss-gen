@@ -391,12 +391,10 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Message: `PSSGenVisitor.visitActivity_stmt()`: `Syntax is not yet supported: '...'`
   - Test: tests/errors/activity-handle-declaration
 
-> [!WARNING]
-> **Empty statement `;` in an activity (e.g. `do A with {...};;`, `if (...) {...};`)**: 🟡 partial
-> - LRM: 13.2 / 12.2
-> - Message: `[SYNTAX] '...'`
-> - Test: tests/issues/18
-> - Notes: #51: the LRM allows it. tests/issues/23 also uses `if (1)`, which the LRM rejects; PSSGen reports the `;` first.
+- **Empty statement `;` in an activity (e.g. `do A with {...};;`, `if (...) {...};`, `repeat (n) ;`)**: 🟢 supported
+  - LRM: 13.2 / 12.2
+  - Test: tests/samples/test_activity_empty_stmt, tests/samples/test_activity_empty_stmt_schedule, tests/samples/test_activity_empty_stmt_select, tests/issues/18, tests/issues/23, tests/issues/51
+  - Notes: In an activity body, a sequence block or a `schedule` the empty statement adds nothing, and the scenario of a seed is the same with and without it. As the statement of an `if`, `else`, `repeat`, `foreach`, `select` branch or `match` choice it is an empty body. Between the braces of a `select` every `;` is therefore a branch of its own that traverses nothing when chosen: `select { {...}; {...}; }` and `select { do A;; do B; }` have empty branches. As the grammar has it, a `;` stays a `[SYNTAX]` error between an `if` body and its `else` (`if (c) {...}; else {...}`, tests/errors/activity-empty-stmt-before-else), between two `match` choices (tests/errors/activity-empty-stmt-between-match-choices) and after a label inside a block (`{ L: ; }`, tests/errors/activity-empty-stmt-labeled-in-block).
 
 - **`bind` of buffer objects**: 🟢 supported
   - LRM: 13.9 / 12.9

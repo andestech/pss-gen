@@ -85,6 +85,16 @@ class PSSUnsupportedScanTest {
 	}
 
 	@Test
+	void emptyActivityStatementIsNotReported() throws Exception {
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] 2 unsupported constructs:\n"
+			+ "f0.pss:6:12: PSSGenVisitor.visitActivity_stmt(): Syntax is not yet supported: 'sub_ah;'\n"
+			+ "f0.pss:8:12: PSSGenVisitor.visitActivity_parallel_stmt(): Syntax is not yet supported: 'parallel{dosub_a;;dosub_a;}'\n",
+			run("component pss_top {\n    action sub_a { }\n    action root_a {\n        activity {\n"
+				+ "            ;\n            sub_a h;\n            ;\n            parallel { do sub_a; ; do sub_a; }\n"
+				+ "            if (true) ; else ;\n        }\n    }\n}\n"));
+	}
+
+	@Test
 	void inheritanceAndAbstractActionsReportedTogether() throws Exception {
 		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] 3 unsupported constructs:\n"
 			+ "f0.pss:1:18: PSSGenVisitor.visitComponent_super_spec(): Syntax is not yet supported: ':base_c'\n"

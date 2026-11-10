@@ -1034,6 +1034,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		m_context = PSSScope.Context.ACTIVITY;
 		try {
 			for (int i = 0; i < ctx.activity_declaration_body_stmt().size(); i++) {
+				if (isEmptyStmt(ctx.activity_declaration_body_stmt(i).activity_stmt()))
+					continue;
 				PSSActivity stmt = (PSSActivity) visit(ctx.activity_declaration_body_stmt(i));
 				if (stmt != null) {
 					((PSSActionModel) root).addActivityStmt(stmt);
@@ -1615,6 +1617,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitActivity_sequence_block_stmt(PSSParser.Activity_sequence_block_stmtContext ctx) {
 		PSSSequenceActivity sequence_stmt = new PSSSequenceActivity();
 		for (int i = 0; i < ctx.activity_stmt().size(); i++) {
+			if (isEmptyStmt(ctx.activity_stmt(i)))
+				continue;
 			PSSActivity stmt = (PSSActivity) visit(ctx.activity_stmt(i));
 			sequence_stmt.addActivity(stmt);
 
@@ -1632,6 +1636,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitActivity_schedule_stmt(PSSParser.Activity_schedule_stmtContext ctx) {
 		PSSScheduleActivity schedule_stmt = new PSSScheduleActivity();
 		for (int i = 0; i < ctx.activity_stmt().size(); i++) {
+			if (isEmptyStmt(ctx.activity_stmt(i)))
+				continue;
 			PSSActivity stmt = (PSSActivity) visit(ctx.activity_stmt(i));
 			schedule_stmt.addActivity(stmt);
 		}
@@ -1708,14 +1714,26 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return match_stmt;
 	}
 
-	// Every activity statement builds exactly one activity node; the alternatives
+	// Every activity statement builds exactly one activity node: the empty statement
+	// ';' (PSS 2.0 B.9) builds an empty sequence, so that it can be the body of an if,
+	// a repeat, a foreach, a select branch or a match choice; the other alternatives
 	// that would build none are rejected here.
 	@Override
 	public Object visitActivity_stmt(PSSParser.Activity_stmtContext ctx) {
+		if (isEmptyStmt(ctx)) {
+			return new PSSSequenceActivity();
+		}
 		if (ctx.labeled_activity_stmt() == null && ctx.activity_bind_stmt() == null) {
 			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
 		}
 		return visitChildren(ctx);
+	}
+
+	// A block leaves its empty statements out instead of adding their node: the number
+	// of elements of a schedule decides how many random numbers its order draws, and a
+	// ';' shall not change the scenario of a seed.
+	private static boolean isEmptyStmt(PSSParser.Activity_stmtContext ctx) {
+		return ctx.stmt_terminator() != null;
 	}
 
 	@Override
