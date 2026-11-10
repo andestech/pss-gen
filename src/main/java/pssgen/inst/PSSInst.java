@@ -282,6 +282,18 @@ public class PSSInst {
 		return PSSScope.resolve(this, hierarchy_id, context);
 	}
 
+	/**
+	 * Explains why a name used at this instance is not found when an action that
+	 * traverses this one declares it (see {@link PSSScope#hiddenByTraversal}).
+	 *
+	 * @param id      the name, a single token
+	 * @param context where the name is used
+	 * @return the explanation, or null
+	 */
+	public String hiddenByTraversal(String id, PSSScope.Context context) {
+		return PSSScope.hiddenByTraversal(this, id, context);
+	}
+
 	public void init_up() {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::init_up is not implemented");
 	}

@@ -1,0 +1,22 @@
+// A member constraint of prod_a, which is inferred to produce the input of cons_a, names a field of root_a,
+// which prod_a does not see.
+component pss_top {
+    buffer data_b {
+        rand bit[5] d;
+    }
+    action prod_a {
+        output data_b out_b;
+        constraint { out_b.d == root_val; }
+        exec body ASM = """prod d={{out_b.d}}""";
+    }
+    action cons_a {
+        input data_b in_b;
+        exec body ASM = """cons d={{in_b.d}}""";
+    }
+    action root_a {
+        bit[5] root_val = 6;
+        activity {
+            do cons_a;
+        }
+    }
+}

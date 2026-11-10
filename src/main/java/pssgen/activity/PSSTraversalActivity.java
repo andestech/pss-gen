@@ -63,6 +63,9 @@ public class PSSTraversalActivity extends PSSActivity {
 		// Find child action inst
 		m_handle_var = (PSSActionInst) inst.findInstance(m_handle_id, PSSScope.Context.TRAVERSAL_HANDLE);
 		if (m_handle_var == null) {
+			String hidden = inst.hiddenByTraversal(m_handle_id, PSSScope.Context.TRAVERSAL_HANDLE);
+			if (hidden != null)
+				PSSMessage.Error("PSS 2.0 Section 21.3", hidden);
 			PSSMessage.Error("TRAVERSAL", "Cannot action handle '" + m_handle_id + "'");
 		}
 		m_handle_var = m_handle_var.recordTraversal();

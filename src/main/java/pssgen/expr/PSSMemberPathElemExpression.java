@@ -222,6 +222,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             } else {
                 inst = pkg.findStaticInst(m_id);
             }
+            if (inst == null && m_parent == null && pkg == null) {
+                String hidden = ctx.hiddenByTraversal(m_id, m_context);
+                if (hidden != null)
+                    PSSMessage.Error("PSS 2.0 Section 21.3", hidden);
+            }
             if (inst == null)
                 PSSMessage.Error("PSSMemberPathElemExpression", getUpperHierarchicalID() + " is not defined.");
         } else if (m_parent == null || parent instanceof PSSComponentInst || parent instanceof PSSComponentRefInst) {

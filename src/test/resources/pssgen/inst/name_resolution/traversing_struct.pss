@@ -1,0 +1,17 @@
+// A constraint of a struct field of sub_a names a field of root_a, the action that traverses sub_a, which the struct does not see.
+component pss_top {
+    struct in_s {
+        rand bit[5] f;
+        constraint { f == root_val; }
+    }
+    action root_a {
+        bit[5] root_val = 7;
+        activity {
+            do sub_a;
+        }
+    }
+    action sub_a {
+        rand in_s s;
+        exec body ASM = """f={{s.f}}""";
+    }
+}

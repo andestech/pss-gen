@@ -310,8 +310,8 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > [!WARNING]
 > **Compound action that also has an `exec body`**: 🟡 partial
 > - LRM: 11.1 / 10.1
-> - Test: tests/issues/17 (skipped)
-> - Notes: Accepted and not reported, although the LRM forbids it: the body's output comes before the output of the activity. See README, Known limitations. The test's model is also illegal by name resolution. It is skipped because the expected output needs an activity `foreach` to see a list element that an earlier sub-action's `post_solve` appends, and PSSGen expands the `foreach` first.
+> - Test: tests/issues/17
+> - Notes: Accepted and not reported, although the LRM forbids it: the body's output comes before the output of the activity. See README, Known limitations. The test's model is also illegal by name resolution (21.3), which PSSGen reports first.
 
 - **`abstract action`**: 🔴 unsupported
   - LRM: 11.3.3 / 10.2.3
@@ -431,11 +431,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 17.1.3 / 16.1.3
   - Test: tests/samples/test_pss2.0_example169_name_resolution_inside_with_constraint_block
 
-> [!WARNING]
-> **A name in an action that is a field of an action traversing it**: 🟡 partial
-> - LRM: 21.3 / 20.3
-> - Test: tests/issues/27
-> - Notes: #49: accepted, although the LRM makes it an error. The name resolves to the field of the nearest traversing action that has one, up to the root action, in member constraints, activities, exec blocks, templates and field initializers, and an in-line `with` constraint also reaches past the containing action. A member constraint `in` on such a field warns `PSS-WARNING: Use 'in' expression to non-random variable in constraint block is meaningless: ...`. See README, Known limitations.
+- **A name in an action that is a field of an action traversing it**: 🟢 supported
+  - LRM: 21.3, 17.1.3 / 20.3, 16.1.3
+  - Message: `[PSS 2.0 Section 21.3] '...' is a field of the traversing action '...' and is not visible in '...'; pass the value to '...' with an in-line constraint on its traversal (PSS 2.0 Section 17.1.3)`
+  - Test: tests/issues/49, tests/issues/27, src/test/java/pssgen/inst/NameResolutionTest.java
+  - Notes: Rejected, as the LRM requires, in member constraints, activities, exec blocks (read or assigned), templates, field initializers and array sizes, and in the constraints of a struct field of the action, however many traversals up the field is. For an index or iterator of the traversing action's activity the message says `is a repeat index in the activity of` or `is a foreach iterator or index in the activity of`; for a handle traversed in another action's activity it says `is an action handle of the traversing action '...' and is not visible in '...'; traverse it in the activity of '...'`. An in-line `with` constraint sees the fields, handles and activity variables of the containing action, one action up and no further; a name two or more traversals up is reported as `... is not visible in an in-line constraint in '...', which sees the fields of '...' and of the traversed action; ...`. A static const or enum item of the component is found although a traversing action has a field of the same name.
 
 - **Unqualified enum item where an enum is expected, while a field or local has the same name**: 🟢 supported
   - LRM: 21.3 / 20.3

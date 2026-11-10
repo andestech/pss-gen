@@ -68,8 +68,12 @@ public final class PSSScope {
 		ENCLOSING_SCOPES,
 		/** end the walk after the first instance that opens a scope ({@link PSSIScope}) */
 		STOP_AT_LOCAL_SCOPE,
-		/** from an action that another action traverses, go on to the traversing action */
-		TRAVERSING_ACTIONS,
+		/**
+		 * from an action that another action traverses, go on to the traversing action,
+		 * once: PSS 2.0 Section 17.1.3 names "the containing action", not the actions
+		 * that traverse it in turn
+		 */
+		TRAVERSING_ACTION,
 		/**
 		 * from a component, go on above its outermost enclosing component, past the
 		 * components in between
@@ -95,6 +99,15 @@ public final class PSSScope {
 		Set<Step> inline = EnumSet.copyOf(all);
 		inline.add(Step.THIS_TRAVERSING_ACTION);
 		POLICY.put(Context.INLINE_CONSTRAINT, Collections.unmodifiableSet(inline));
+		// PSS 2.0 Section 21.3 b): a name used in the definition of a type resolves in
+		// that type, its super-types, its enclosing types and packages. The action that
+		// traverses an action is none of them; only an in-line constraint of the
+		// traversal also sees the traversing action (PSS 2.0 Section 17.1.3).
+		Set<Step> own_type = EnumSet.copyOf(all);
+		own_type.remove(Step.TRAVERSING_ACTION);
+		for (Context c : EnumSet.of(Context.MEMBER_CONSTRAINT, Context.ACTIVITY, Context.EXEC_BLOCK,
+				Context.TEMPLATE, Context.FUNCTION_BODY, Context.DECLARATION, Context.TRAVERSAL_HANDLE))
+			POLICY.put(c, Collections.unmodifiableSet(EnumSet.copyOf(own_type)));
 		// PSS 2.0 Section 22.7.1: a block is a nested scope, so a local may hide a field
 		// of an enclosing type or an enum item; only the block's own names are checked.
 		POLICY.put(Context.LOCAL_REDECLARATION,
@@ -138,14 +151,14 @@ public final class PSSScope {
 			// pss_top is no keyword (PSS 2.0 Section 4.2): a field or local of that name
 			// comes first.
 			if (steps.contains(Step.ENCLOSING_SCOPES))
-				inst = enclosingScopes(start, tokens[0], steps);
+				inst = enclosingScopes(start, tokens[0], steps, 1);
 			PSSInst top = start;
 			while (inst == null && top != null && !top.getId().equals("pss_top"))
 				top = top.getParent();
 			if (inst == null)
 				inst = top;
 		} else if (steps.contains(Step.ENCLOSING_SCOPES)) {
-			inst = enclosingScopes(start, tokens[0], steps);
+			inst = enclosingScopes(start, tokens[0], steps, 1);
 		}
 
 		if (steps.contains(Step.REST_OF_PATH) && inst != null && tokens.length > 1)
@@ -180,9 +193,16 @@ public final class PSSScope {
 		return inst;
 	}
 
-	private static PSSInst enclosingScopes(PSSInst start, String id, Set<Step> steps) {
+	/**
+	 * The walk of {@link Step#ENCLOSING_SCOPES}: the first instance named id among the
+	 * children of each instance from start up, going on from an action to the action
+	 * that traverses it at most max_traversals times, and only with
+	 * {@link Step#TRAVERSING_ACTION}.
+	 */
+	private static PSSInst enclosingScopes(PSSInst start, String id, Set<Step> steps, int max_traversals) {
 		PSSInst inst = null;
 		PSSInst base = start;
+		int traversals = 0;
 		while (inst == null && base != null) {
 			inst = base.findInstanceUnder(id);
 
@@ -204,12 +224,63 @@ public final class PSSScope {
 
 			// An action reaches component data through "comp.", "this." or "pss_top.".
 			if (base instanceof PSSActionInst) {
-				if (!steps.contains(Step.TRAVERSING_ACTIONS) || nearestAction(base.getParent()) == null)
+				if (!steps.contains(Step.TRAVERSING_ACTION) || nearestAction(base.getParent()) == null
+						|| traversals == max_traversals)
 					break;
+				traversals++;
 			}
 
 			base = base.getParent();
 		}
 		return inst;
+	}
+
+	/**
+	 * Explains a name that is not visible where it is used, but that an action
+	 * traversing the user's action declares: a field or handle of that action, or an
+	 * index or iterator of its activity. A model that names it there has to pass the
+	 * value down with an in-line constraint, which is the one place the LRM lets a
+	 * traversal see the containing action (PSS 2.0 Sections 21.3 and 17.1.3).
+	 *
+	 * @param start the instance where the name is used
+	 * @param id    the name, a single token
+	 * @param c     the context of the use
+	 * @return the explanation, or null when the name is visible at start or no
+	 *         traversing action declares it
+	 */
+	public static String hiddenByTraversal(PSSInst start, String id, Context c) {
+		Set<Step> steps = policy(c);
+		if (!steps.contains(Step.ENCLOSING_SCOPES) || resolve(start, id, c) != null)
+			return null;
+		Set<Step> any_level = EnumSet.copyOf(steps);
+		any_level.add(Step.TRAVERSING_ACTION);
+		PSSInst found = enclosingScopes(start, id, any_level, Integer.MAX_VALUE);
+		PSSInst user = nearestAction(start);
+		if (found == null || user == null)
+			return null;
+		boolean inline = c == Context.INLINE_CONSTRAINT;
+		if (steps.contains(Step.TRAVERSING_ACTION) && nearestAction(user.getParent()) != null)
+			user = nearestAction(user.getParent());
+		PSSInst owner = nearestAction(found.getParent());
+
+		String what;
+		if (found.getParent() != owner)
+			what = found.getParent() instanceof PSSRepeatInst ? "a repeat index in the activity of"
+				: "a foreach iterator or index in the activity of";
+		else if (found instanceof PSSActionInst)
+			what = "an action handle of";
+		else
+			what = "a field of";
+		String msg = "'" + id + "' is " + what + " the traversing action '" + typeName(owner) + "' and is not visible in ";
+		msg += inline ? "an in-line constraint in '" + typeName(user) + "', which sees the fields of '" + typeName(user)
+			+ "' and of the traversed action; " : "'" + typeName(user) + "'; ";
+		if (found instanceof PSSActionInst && found.getParent() == owner)
+			return msg + "traverse it in the activity of '" + typeName(owner) + "'";
+		return msg + "pass the value to '" + typeName(user) + "' with an in-line constraint on its traversal"
+			+ " (PSS 2.0 Section 17.1.3)";
+	}
+
+	private static String typeName(PSSInst inst) {
+		return inst.getTypeModel() != null ? inst.getTypeModel().getId() : inst.getId();
 	}
 }

@@ -1,0 +1,18 @@
+// An exec block of sub_a assigns a field of root_a, the action that traverses it, which sub_a does not see.
+component pss_top {
+    action root_a {
+        int count = 0;
+        activity {
+            do sub_a;
+            do sub_a;
+        }
+    }
+    action sub_a {
+        int w;
+        exec pre_solve {
+            count = count + 1;
+            w = count;
+        }
+        exec body ASM = """w={{w}}""";
+    }
+}

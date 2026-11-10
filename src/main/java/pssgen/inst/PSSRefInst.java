@@ -91,6 +91,11 @@ public class PSSRefInst extends PSSInst {
     }
 
     @Override
+    public String hiddenByTraversal(String id, PSSScope.Context context) {
+        return getReference().hiddenByTraversal(id, context);
+    }
+
+    @Override
     public PSSInst indexOf(PSSVal index) {
         return getReference().indexOf(index);
     }

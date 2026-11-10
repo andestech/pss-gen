@@ -1,0 +1,16 @@
+// A member constraint of sub_a names the foreach iterator of the activity of root_a, which traverses sub_a; sub_a does not see it.
+component pss_top {
+    action root_a {
+        list<int> vals = {5, 6};
+        activity {
+            foreach (v : vals) {
+                do sub_a;
+            }
+        }
+    }
+    action sub_a {
+        rand bit[8] val;
+        constraint val == v;
+        exec body ASM = """val={{val}}""";
+    }
+}

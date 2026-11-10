@@ -1,0 +1,13 @@
+// The array size of a field of sub_a names a field of root_a, the action that traverses it, which sub_a does not see.
+component pss_top {
+    action root_a {
+        int n = 2;
+        activity {
+            do sub_a;
+        }
+    }
+    action sub_a {
+        int arr[n];
+        exec body ASM = """size={{arr.size()}}""";
+    }
+}
