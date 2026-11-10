@@ -1,0 +1,9 @@
+// PSS 2.0 8.2.1 d): a value domain on a typedef is not supported, with a single value or a range.
+typedef bit[8] in [1, 3] t;
+
+component pss_top {
+    action root_a {
+        rand t x;
+        exec body ASM = """x={{x}}""";
+    }
+}

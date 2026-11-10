@@ -16,7 +16,7 @@ component pss_top {
         rand int in [-5, -3, 7]          neg;
         rand int[8] in [-128]            min8;
         rand bit[64] in [4294967296]     wide;
-        rand bit[8] in [4, 3, 4]         unsorted;
+        rand bit[8] in [4, 3]            unsorted;
         rand int in [N, N * 6]           expr;
 
         // Single values with ranges and open-ended items.

@@ -103,8 +103,13 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Value domain item that is a single value, alone or with ranges: `bit in [1]`, `int in [0, 1]`, `bit[8] in [1, 4..6]`, `[7, 200..]`, `[..3, 5, 9..]`**: 🟢 supported
   - LRM: 8.2 / 7.2
-  - Test: tests/samples/test_domain_single_value, tests/issues/24, tests/samples/7_2_Integer_types/test_multi_bit, test_single_bit, tests/errors/domain-single-value-out-of-width, domain-single-value-negative-unsigned
-  - Notes: On a field of an action or struct and on the element, key and value types of collections. A value outside the width of the type leaves the field no value: `[OVERCONSTRAINT]` for a rand field. The value domain of a function parameter or of a local variable of an `exec` block is accepted and not checked, whatever its items. tests/samples/7_2_Integer_types/test_int stays skipped: its checks assume a 32-bit `int`.
+  - Test: tests/samples/test_domain_single_value, tests/issues/24, tests/samples/7_2_Integer_types/test_multi_bit, test_single_bit, tests/samples/test_domain_single_value_with, tests/errors/domain-single-value-out-of-width, domain-single-value-negative-unsigned
+  - Notes: On a rand field of an action or struct and on the element, key and value types of collections. An item outside the width of the type is never chosen; when no item is inside the width, a rand field ends in `[OVERCONSTRAINT]`. A non-rand field is only checked at solve time: a warning, and `randomize fail` when its value is outside the domain. A domain with a duplicated or overlapping item, such as `[1, 1]` or `[1..5, 3]`, does not finish under `-solver propagate` (nor under the default solver when it falls back to it); this solver defect also affects the range form and is not fixed by this entry. The value domain of a function parameter or of a local variable of an `exec` block is accepted and not checked, whatever its items. tests/samples/7_2_Integer_types/test_int stays skipped: its checks assume a 32-bit `int`.
+
+- **Value domain on a `typedef`, `typedef bit[8] in [1, 3] t;`**: 🔴 unsupported
+  - LRM: 8.2 / 7.2
+  - Message: `PSSGenVisitor.visitTypedef_declaration()`: `Syntax is not yet supported: '...'`
+  - Test: tests/errors/domain-single-value-typedef
 
 - **Value domain item with more than two bounds, `bit[8] in [1..2..3]`**: 🔴 unsupported
   - LRM: 8.2 / 7.2
