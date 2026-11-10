@@ -310,8 +310,8 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > [!WARNING]
 > **Compound action that also has an `exec body`**: 🟡 partial
 > - LRM: 11.1 / 10.1
-> - Test: tests/issues/17 (skipped)
-> - Notes: Accepted and not reported, although the LRM forbids it: the body's output comes before the output of the activity. See README, Known limitations. The test's model is also illegal by name resolution. It is skipped because the expected output needs an activity `foreach` to see a list element that an earlier sub-action's `post_solve` appends, and PSSGen expands the `foreach` first.
+> - Test: tests/samples/test_demo
+> - Notes: Accepted and not reported, although the LRM forbids it: the body's output comes before the output of the activity (`main_a` of the test). See README, Known limitations.
 
 - **`abstract action`**: 🔴 unsupported
   - LRM: 11.3.3 / 10.2.3
@@ -338,7 +338,13 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > **A field of a traversed action handle read by a later activity expression, e.g. `h; repeat (h.n) ...`**: 🟡 partial
 > - LRM: 17.4.6 / 16.4.8
 > - Test: tests/samples/test_handle_field_in_activity
-> - Notes: Reads the handle's solved values, post_solve updates included. A handle traversed again, in a loop or a later block, is randomized anew with the in-line constraints of that traversal only, and a later read gets the most recent values (tests/samples/test_handle_retraverse). A read before the first traversal, or while a sub-action up to the handle waits for a flow object that a later `bind` or inference supplies, is reported as `[PSSMemberPathElemExpression] ... is not defined.`
+> - Notes: Reads the handle's solved values, post_solve updates included. A handle traversed again, in a loop or a later block, is randomized anew with the in-line constraints of that traversal only, and a later read gets the most recent values, also after another handle is read first (tests/samples/test_handle_retraverse, tests/samples/test_handle_retraverse_read). A read before the first traversal, or while a sub-action up to the handle waits for a flow object that a later `bind` or inference supplies, is reported as `[PSSMemberPathElemExpression] ... is not defined.`
+
+> [!WARNING]
+> **A `foreach`, `repeat`, `if`, `match` or `select` expression after traversals of the same activity**: 🟡 partial
+> - LRM: 13.3.1, 17.4.6 / 12.3.1, 16.4.8
+> - Test: tests/samples/test_activity_reads_flow_object, tests/issues/17
+> - Notes: The sub-actions recorded in front of the statement are solved before its expression is evaluated, so it reads what their solve and exec blocks gave the flow objects they reference (e.g. `c.i.n` after `p; c; bind p.o c.i;`) and, by #49, the fields of a traversing action that they assign. An expression that is a literal, e.g. `repeat (3)` or a weight `[10]`, solves nothing, and a `select` without guards or weights solves nothing either. The sub-actions are solved only up to the first one that still has an unbound flow object, which a `bind` further on or inference after the activity binds: an expression behind it reads values as they were before it, e.g. no iteration of `repeat (c.i.v)` behind a `do cons_a` whose producer is inferred. Sub-actions solved this way keep their place when inference reorders the others, so the output is in solve order. See README, Known limitations.
 
 - **`parallel`**: 🔴 unsupported
   - LRM: 13.3.4 / 12.3.4
@@ -435,7 +441,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > **A name in an action that is a field of an action traversing it**: 🟡 partial
 > - LRM: 21.3 / 20.3
 > - Test: tests/issues/27
-> - Notes: #49: accepted, although the LRM makes it an error. The name resolves to the field of the nearest traversing action that has one, up to the root action, in member constraints, activities, exec blocks, templates and field initializers, and an in-line `with` constraint also reaches past the containing action. A member constraint `in` on such a field warns `PSS-WARNING: Use 'in' expression to non-random variable in constraint block is meaningless: ...`. See README, Known limitations.
+> - Notes: #49: accepted, although the LRM makes it an error. The name resolves to the field of the nearest traversing action that has one, up to the root action, in member constraints, activities, exec blocks, templates and field initializers, and an in-line `with` constraint also reaches past the containing action. An assignment by a sub-action is seen by the activity statements after its traversal, as the entry "A `foreach`, `repeat`, `if`, `match` or `select` expression after traversals of the same activity" describes. A member constraint `in` on such a field warns `PSS-WARNING: Use 'in' expression to non-random variable in constraint block is meaningless: ...`. See README, Known limitations.
 
 - **Unqualified enum item where an enum is expected, while a field or local has the same name**: 🟢 supported
   - LRM: 21.3 / 20.3

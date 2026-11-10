@@ -16,6 +16,15 @@ public class PSSTraversalList {
 	boolean contain_flow_action;
 	/** the action instance whose sub-actions these are */
 	private final PSSActionInst m_owner;
+	/**
+	 * The number of sub-actions at the head of m_list that are traversed. Those traversed
+	 * while the activity is still being evaluated keep their place when it is scheduled.
+	 */
+	private int m_traversed;
+	/** the handles that a traversed sub-action is a traversal of */
+	private final Set<PSSActionInst> m_handles = new LinkedHashSet<PSSActionInst>();
+	/** whether a traversal of the sub-actions is in progress */
+	private boolean m_traversing;
 
 	public PSSTraversalList(PSSActionInst owner) {
 		m_list = new ArrayList <PSSTraversal>();
@@ -71,7 +80,11 @@ public class PSSTraversalList {
 	}
 
 	void schedule() {
-		ArrayList<PSSTraversal> sched_list = new ArrayList<PSSTraversal>();
+		// The sub-actions already traversed are solved first, so they stay first and in
+		// order: none of them waits for an inferred action, since none had an unbound
+		// flow object when it was traversed.
+		ArrayList<PSSTraversal> sched_list = new ArrayList<PSSTraversal>(m_list.subList(0, m_traversed));
+		m_list.subList(0, m_traversed).clear();
 
 		int retry = 0;
 
@@ -90,13 +103,7 @@ public class PSSTraversalList {
 		if (contain_flow_action) {
 			schedule();	// TODO: Fix performance issue
 		}
-		for (int i=0; i<m_list.size(); i++) {
-			PSSTraversal t = m_list.get(i);
-			PSSActionInst sub = t.getInst();
-			PSSActionModel sub_action_decl = (PSSActionModel) sub.getTypeDecl();
-			sub.takeHandlePlace();
-			sub_action_decl.traverse(sub);
-		}
+		traverseUpTo(m_list.size(), false);
 	}
 
 	public void inferSubAction(PSSActionInst parent_inst) {
@@ -172,6 +179,17 @@ public class PSSTraversalList {
 	}
 
 	/**
+	 * PSS 2.0 Section 13.3.1 a) and 17.4.6: an activity expression is evaluated at its
+	 * point in the flow, after the traversals in front of it. Traverses, in their order,
+	 * the sub-actions recorded so far, so that the expression reads the values they were
+	 * solved and assigned. Stops in front of a sub-action that still has an unbound flow
+	 * object, which a later bind or inference fills.
+	 */
+	public void traversePending() {
+		traverseUpTo(m_list.size(), true);
+	}
+
+	/**
 	 * PSS 2.0 Section 17.4.6: an activity expression may read the fields of a
 	 * sub-action handle that the activity has already traversed. Traverses, in their
 	 * order, the sub-actions recorded so far up to and including handle, so that its
@@ -183,22 +201,55 @@ public class PSSTraversalList {
 	 *         still has an unbound flow object, which a later bind or inference fills
 	 */
 	public boolean traverseThrough(PSSActionInst handle) {
-		int end = -1;
-		for (int i = 0; i < m_list.size() && end < 0; i++) {
-			if (m_list.get(i).getInst() == handle)
-				end = i;
+		for (int i = 0; i < m_list.size(); i++) {
+			if (m_list.get(i).getInst() == handle) {
+				for (int j = m_traversed; j <= i; j++) {
+					if (hasUnboundRef(j))
+						return false;
+				}
+				traverseUpTo(i + 1, true);
+				return true;
+			}
 		}
-		if (end < 0)
-			return false;
-		for (int i = 0; i <= end; i++) {
-			if (m_list.get(i).getInst().getUnboundRefList().size() > 0)
-				return false;
+		return false;
+	}
+
+	/**
+	 * Traverses, in order, the recorded sub-actions from the first one not yet traversed
+	 * up to, not including, end. Each one reads a handle as its most recent traversal in
+	 * front of it, as when all are traversed after the activity; when the activity is
+	 * still being evaluated, the most recently recorded traversal of each handle is put
+	 * back in its place afterwards, for the activity statements that follow.
+	 *
+	 * @param end        the index after the last sub-action to traverse
+	 * @param bound_only stop in front of a sub-action that has an unbound flow object
+	 */
+	private void traverseUpTo(int end, boolean bound_only) {
+		if (m_traversed >= end || (bound_only && hasUnboundRef(m_traversed)))
+			return;
+		// A sub-action whose solve reads a handle not yet traversed traverses up to it
+		// from inside this loop; the handles keep the places this loop gives them.
+		boolean outer = !m_traversing;
+		m_traversing = true;
+		if (outer) {
+			for (PSSActionInst h : m_handles)
+				h.takeSolvedPlace();
 		}
-		for (int i = 0; i <= end; i++) {
-			PSSActionInst sub = m_list.get(i).getInst();
-			sub.takeHandlePlace();
+		while (m_traversed < end && !(bound_only && hasUnboundRef(m_traversed))) {
+			PSSActionInst sub = m_list.get(m_traversed++).getInst();
+			if (sub.getTraversedHandle() != null)
+				m_handles.add(sub.getTraversedHandle());
+			sub.takeHandlePlaceToTraverse();
 			((PSSActionModel) sub.getTypeDecl()).traverse(sub);
 		}
-		return true;
+		if (outer) {
+			for (PSSActionInst h : m_handles)
+				h.takeRecordedPlace();
+			m_traversing = false;
+		}
+	}
+
+	private boolean hasUnboundRef(int index) {
+		return m_list.get(index).getInst().getUnboundRefList().size() > 0;
 	}
 }

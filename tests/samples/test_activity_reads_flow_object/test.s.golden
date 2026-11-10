@@ -1,0 +1,11 @@
+prod_a 2
+cons_a 2
+print_v: 1
+print_v: 2
+print_v: 3
+print_s: repeat
+print_s: repeat
+print_s: if n == 2
+print_s: match 2
+print_s: guard n == 2
+print_s: weight n

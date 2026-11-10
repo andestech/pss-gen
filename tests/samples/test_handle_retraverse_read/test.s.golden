@@ -1,0 +1,15 @@
+leaf_b 1
+leaf_a 2
+leaf_b 3
+print_v: 2
+print_v: 2
+print_v: 3
+print_v: 3
+print_v: 3
+leaf_b 4
+print_v: 40
+leaf_b 4
+leaf_a 1
+print_v: 101
+leaf_a 1
+print_v: 102

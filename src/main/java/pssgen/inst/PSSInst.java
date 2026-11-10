@@ -353,6 +353,14 @@ public class PSSInst {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::addSequentialTraversal is not implemented");
 	}
 
+	/**
+	 * Traverses the sub-actions that the activity of the enclosing action has recorded so
+	 * far, before an activity expression is evaluated.
+	 */
+	public void flushTraversals() {
+		PSSMessage.Fatal(getClass().getSimpleName() + "::flushTraversals is not implemented");
+	}
+
 	public void traverseSubAction() {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::traverseSubAction is not implemented");
 	}

@@ -1,0 +1,31 @@
+// A read through a handle in front of a traversal whose input flow object is inferred.
+component pss_top {
+    buffer data_b {
+        rand bit[4] v;
+    }
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod_a""";
+    }
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons_a""";
+    }
+    action leaf_a {
+        rand bit[4] x;
+        exec body ASM = """leaf_a""";
+    }
+    action mark_a {
+        exec body ASM = """mark_a""";
+    }
+    action root_a {
+        leaf_a a;
+        activity {
+            a with { x == 1; };
+            if (a.x == 1) {
+                do mark_a;
+            }
+            do cons_a;
+        }
+    }
+}

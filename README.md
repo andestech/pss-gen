@@ -134,17 +134,21 @@ pssgen_<name> [options] file...
 | `-help` | Print the usage text and exit. |
 
 Every other argument is an input file. For a given set of input files, options and seed,
-the output file is the same on every run.
+the output file is the same on every run of one PSSGen version. A later version keeps that
+output unless its release note lists a change of it under Notable changes; the output it
+gives instead is equally valid for the input.
 
 ### Constraint solvers
 
 `-solver retry`, the default, draws every random field of an action, narrows the domains
 of fields compared with a value, and draws again until all constraints hold or
-`-set_random_limit` draws have failed. Its random sequence decides the output of every
-existing test and pattern for a given seed. When it fails (the draws run out, or a
-narrowed domain becomes empty) it solves the action again with `-solver propagate`,
-starting from the domains the fields had before; only when that fails too is the failure
-of the first attempt reported. `-info` prints a line for each such second attempt.
+`-set_random_limit` draws have failed. Its random sequence, together with the order in
+which an activity and the actions it traverses take their random values, decides the
+output of every existing test and pattern for a given seed. When it fails (the draws run
+out, or a narrowed domain becomes empty) it solves the action again with
+`-solver propagate`, starting from the domains the fields had before; only when that fails
+too is the failure of the first attempt reported. `-info` prints a line for each such
+second attempt.
 
 `-solver propagate` first narrows the domains of the int, bit and bool fields of linear
 comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=` over sums of fields times constants, and
@@ -445,9 +449,37 @@ action leaf_a {
 }
 ```
 
+An assignment such as `count = count + 1` is seen by the activity of the traversing action
+after the traversal: a `foreach`, `repeat`, `if`, `match` or `select` there is evaluated after
+the actions traversed in front of it are solved (see the next section for the exception).
+
 The LRM has no qualified name for such a field either: `root_a.cfg` and `root_a::cfg` are not
 defined. A description meant for other LRM tools should pass values down through in-line
 constraints, or keep read-only configuration in component fields read through `comp`.
+
+### An activity expression behind a traversal that waits for a flow object
+
+PSS 2.0 Sections 13.3.1 and 17.4.6 evaluate an activity expression at its point in the flow,
+after the traversals in front of it. PSSGen solves those traversals when it reaches a
+`foreach`, `repeat`, `if`, `match` or `select` whose expression is not a literal, but only up
+to the first one with a flow object input or output that is still unbound, which a `bind`
+statement further on, or action inference after the whole activity, binds. An expression
+behind that traversal reads values as they were before it, since neither it nor any
+traversal after it is solved yet:
+
+```pss
+activity {
+    do cons_a;               // input inferred after the activity
+    p;
+    c;
+    bind p.o c.i;
+    repeat (c.i.v) { ... }   // c.i.v is not solved yet: no iteration
+}
+```
+
+A read of a handle field there stops with `[PSSMemberPathElemExpression] ... is not defined.`
+Put the traversals that the expression reads, with the `bind` statements of their flow
+objects, before the traversal that waits for a flow object.
 
 ### `repeat (index : count)` and `this`
 

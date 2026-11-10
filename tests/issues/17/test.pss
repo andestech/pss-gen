@@ -4,8 +4,12 @@
 @file
 @author         Luther Lee
 @data           2024/05/08
-@brief          Test issue 17.
+@brief          Test issue 17: a foreach after the traversal of an action that appends to a list
+                iterates over the appended list.
 
+The list is a field of the buffer object that appendList outputs: a sub-action cannot name a field
+of its traversing action (PSS 2.0 Section 21.3), so the activity reads the list through the handle
+of its consumer (Section 17.4.6).
 
 ---------------------------------------------------------------------------------------------------
 
@@ -17,36 +21,39 @@ make
 @cond
 */
 component pss_top {
-    action root_a {
+    buffer list_b {
         list<int> foo_list = {1, 2};
+    }
+
+    action root_a {
+        appendList ap;
+        readList rd;
 
         activity {
             do printStr with { str == "root_a"; };
-            foreach (i : foo_list[j]) {
-                do printVal with { val in [i]; };
-            }
-
-            do appendList with { val in [3]; };
+            ap with { val in [3]; };
+            rd;
+            bind ap.o rd.i;
 
             do printStr with { str == "root_a"; };
-            foreach (i : foo_list[j]) {
+            foreach (i : rd.i.foo_list[j]) {
                 do printVal with { val in [i]; };
             }
         }
     }
 
     action appendList {
+        output list_b o;
         rand int val;
         exec post_solve {
-            foo_list.push_back(val);
+            o.foo_list.push_back(val);
         }
         exec body ASM = """appendList: {{val}}""";
-        activity {
-            do printStr with { str == "appendList"; };
-            foreach (i : foo_list[j]) {
-                do printVal with { val in [i]; };
-            }
-        }
+    }
+
+    action readList {
+        input list_b i;
+        exec body ASM = """readList""";
     }
 
     action printVal {

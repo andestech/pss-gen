@@ -1,0 +1,37 @@
+// A read through a handle traversed again behind a traversal whose input flow object is
+// inferred, which happens only after the whole activity is evaluated.
+component pss_top {
+    buffer data_b {
+        rand bit[4] v;
+    }
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod_a""";
+    }
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons_a""";
+    }
+    action leaf_a {
+        rand bit[4] x;
+        exec body ASM = """leaf_a {{x}}""";
+    }
+    action mark_a {
+        exec body ASM = """mark_a""";
+    }
+    action root_a {
+        leaf_a a;
+        activity {
+            sequence {
+                a with { x == 1; };
+            }
+            do cons_a;
+            sequence {
+                a with { x == 2; };
+            }
+            if (a.x == 2) {
+                do mark_a;
+            }
+        }
+    }
+}
