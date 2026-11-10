@@ -509,18 +509,25 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`default x == {...};` on an array as a whole**: 🔴 unsupported
   - LRM: 17.1.10 / 16.1.10
   - Message: `PSSInst.getInitDomain()`: `PSSArrayInst::getInitDomain is not implemented`
-  - Notes: Rule e) for a default value. Write a default per element; `default disable` on an aggregate is supported.
+  - Notes: Rule e) for a default value. Write a default per element; `default disable` on an aggregate is supported. This includes a default in a struct or flow object type, which was ignored before and now ends in this error.
 
 - **`default` or `default disable` in the body of a `foreach` constraint**: 🔴 unsupported
   - LRM: 17.1.10 / 16.1.10
   - Message: `[PSSMemberPathElemExpression] ... is not defined.`
   - Test: tests/errors/default-under-foreach
-  - Notes: The message names the iterator of the `foreach`.
+  - Notes: The message names the iterator of the `foreach`. This includes a default in a struct or flow object type, which was ignored before and now ends in this error.
 
 > [!WARNING]
-> **`default` or `default disable` under a `dynamic constraint`**: 🟡 partial
+- **`default` or `default disable` under a `dynamic constraint`**: 🟢 supported
+  - LRM: 17.1.10 / 16.1.10
+  - Message: `[PSS 2.0 Section 17.1.10] default and default disable constraints may not be used under dynamic constraints`
+  - Test: tests/errors/default-dynamic
+  - Notes: Rule g) forbids it; it is reported when the `dynamic constraint` is declared.
+
+> [!WARNING]
+> **Large arrays of structs with struct-type defaults**: 🟡 partial
 > - LRM: 17.1.10 / 16.1.10
-> - Notes: Accepted and not reported, although rule g) forbids it; the constraint applies like one of a static constraint.
+> - Notes: A default in the struct type adds one default per element and attribute, and the solver joins them one by one in every retry. A `rand array<struct,2000>` with two such defaults did not finish in 300 s with `-solver retry` (8 s with `-solver propagate`); 400 elements take about 4 s.
 
 - **Constraining `comp` of a traversed action**: 🟢 supported
   - LRM: 17.4.4 / 16.4.5

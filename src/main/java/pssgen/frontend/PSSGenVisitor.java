@@ -1099,6 +1099,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			m_context = outer;
 		}
 
+		if (ctx.getChild(0).getText().equals("dynamic") && !set.defaults.isEmpty()) {
+			PSSMessage.Error("PSS 2.0 Section 17.1.10",
+				"default and default disable constraints may not be used under dynamic constraints");
+		}
+
 		for (PSSConstraint item : set.constraints) {
 			root.addConstraint(item);
 		}

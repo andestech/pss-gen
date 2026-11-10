@@ -1,0 +1,11 @@
+// PSS 2.0 17.1.10 g): default and default disable constraints may not be used
+// under dynamic constraints.
+component pss_top {
+    action root_a {
+        rand int v;
+        dynamic constraint dc {
+            default disable v;
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}
