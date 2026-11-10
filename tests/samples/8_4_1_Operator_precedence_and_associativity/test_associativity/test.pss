@@ -26,7 +26,7 @@ component pss_top {
 		int l_sub, l_sub_add, l_div, l_mod, l_div_mul, l_mul_mod;
 		int l_shl, l_shr, l_shl_shr;
 		int r_cast, r_minus_cast;
-		bit l_eq, l_ne_eq;
+		bit l_eq, l_eq_ne;
 
 		exec post_solve {
 			// 5: + -
@@ -46,7 +46,7 @@ component pss_top {
 
 			// 8: == !=
 			if (2 == 2 == true)   l_eq    = 1;
-			if (1 != 2 == true)   l_ne_eq = 1;
+			if (!(1 == 2 != false)) l_eq_ne = 1;   // !(1 == (2 != false)) is 0
 
 			// 2: casts and unary operators apply from the right
 			r_cast       = (bit[8]) (bit[4]) a;
@@ -56,7 +56,7 @@ component pss_top {
 		exec body ASM = """
 l_sub={{l_sub}} l_sub_add={{l_sub_add}} l_div={{l_div}} l_mod={{l_mod}} l_div_mul={{l_div_mul}} l_mul_mod={{l_mul_mod}}
 l_shl={{l_shl}} l_shr={{l_shr}} l_shl_shr={{l_shl_shr}}
-l_eq={{l_eq}} l_ne_eq={{l_ne_eq}}
+l_eq={{l_eq}} l_eq_ne={{l_eq_ne}}
 r_cast={{r_cast}} r_minus_cast={{r_minus_cast}}
 """;
 	}

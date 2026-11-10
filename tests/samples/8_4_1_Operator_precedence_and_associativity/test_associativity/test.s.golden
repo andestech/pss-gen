@@ -1,6 +1,6 @@
 
 l_sub=3 l_sub_add=6 l_div=2 l_mod=2 l_div_mul=4 l_mul_mod=2
 l_shl=32 l_shr=32 l_shl_shr=4
-l_eq=1 l_ne_eq=1
+l_eq=1 l_eq_ne=1
 r_cast=15 r_minus_cast=-15
 
