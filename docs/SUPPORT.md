@@ -359,7 +359,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`select` with weights and guards**: 🟢 supported
   - LRM: 13.4.4 / 12.4.4
   - Test: tests/samples/test_demo
-  - Notes: a `;` between the braces of a `select` is a branch of its own, see the note of the empty statement `;` in an activity.
+  - Notes: a bare `;` between the braces of a `select` is a redundant semicolon and is ignored, so `select { {...}; {...}; }` has two branches; a `;` with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch. A `select` left with fewer than two branches is a `[PSS 3.0 Section 12.4.4]` PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt).
 
 - **`if` / `else`**: 🟢 supported
   - LRM: 13.4.5 / 12.4.5
@@ -394,8 +394,8 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Empty statement `;` in an activity (e.g. `do A with {...};;`, `if (...) {...};`, `repeat (n) ;`)**: 🟢 supported
   - LRM: 13.2 / 12.2
-  - Test: tests/samples/test_activity_empty_stmt, tests/samples/test_activity_empty_stmt_schedule, tests/samples/test_activity_empty_stmt_select, tests/issues/18, tests/issues/23, tests/issues/51
-  - Notes: In an activity body, a sequence block or a `schedule` the empty statement adds nothing, and the scenario of a seed is the same with and without it. As the statement of an `if`, `else`, `repeat`, `foreach`, `select` branch or `match` choice it is an empty body. Between the braces of a `select` every `;` is therefore a branch of its own that traverses nothing when chosen: `select { {...}; {...}; }` and `select { do A;; do B; }` have empty branches. As the grammar has it, a `;` stays a `[SYNTAX]` error between an `if` body and its `else` (`if (c) {...}; else {...}`, tests/errors/activity-empty-stmt-before-else), between two `match` choices (tests/errors/activity-empty-stmt-between-match-choices) and after a label inside a block (`{ L: ; }`, tests/errors/activity-empty-stmt-labeled-in-block). A label before `;` is accepted only at the top level of an `activity` body (`L: ;`), and `replicate (n) ;` stays a `[SYNTAX]` error because `replicate` takes a labeled statement.
+  - Test: tests/samples/test_activity_empty_stmt, tests/samples/test_activity_empty_stmt_schedule, tests/samples/test_activity_empty_stmt_select, tests/errors/activity-select-one-branch-after-empty-stmt, tests/issues/18, tests/issues/23, tests/issues/51
+  - Notes: A redundant `;` is ignored where it only separates statements: in an activity body, a sequence block, a `schedule` and between the branches of a `select`, so the scenario of a seed is the same with and without it. As the statement of an `if`, `else`, `repeat`, `foreach` or `match` choice it is an empty body, and a `select` branch with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch that traverses nothing when chosen. A `select` left with fewer than two branches is a PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt). As the grammar has it, a `;` stays a `[SYNTAX]` error between an `if` body and its `else` (`if (c) {...}; else {...}`, tests/errors/activity-empty-stmt-before-else), between two `match` choices (tests/errors/activity-empty-stmt-between-match-choices) and after a label inside a block (`{ L: ; }`, tests/errors/activity-empty-stmt-labeled-in-block). A label before `;` is accepted only at the top level of an `activity` body (`L: ;`), and `replicate (n) ;` stays a `[SYNTAX]` error because `replicate` takes a labeled statement.
 
 - **`bind` of buffer objects**: 🟢 supported
   - LRM: 13.9 / 12.9

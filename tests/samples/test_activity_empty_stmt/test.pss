@@ -1,5 +1,5 @@
 // PSS 2.0 13.2.1 / B.9: activity_stmt ::= ... | stmt_terminator. An empty statement ';'
-// in a block adds nothing; as the statement of an if, repeat, foreach, select branch or
+// in a block adds nothing; as the statement of an if, repeat, foreach, weighted select branch or
 // match choice it is an empty body. Only the traversals whose text does not start with
 // WRONG are printed, each as often as its body runs.
 component pss_top {
@@ -29,7 +29,7 @@ component pss_top {
             match (1) { [1]: ; default: do p with { s == "WRONG: default of a matched choice"; }; }
             match (2) { [1]: do p with { s == "WRONG: choice that does not match"; }; default: ; }
             L: ;
-            select { ; ; }
+            select { [1]: ; [1]: ; }
             schedule { ; }
             do p with { s == "last"; };
         }

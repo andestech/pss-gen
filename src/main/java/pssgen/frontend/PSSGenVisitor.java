@@ -1668,12 +1668,29 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitActivity_select_stmt(PSSParser.Activity_select_stmtContext ctx) {
 		PSSSelectActivity select_stmt = new PSSSelectActivity();
 
+		int branches = 0;
 		for (int i = 0; i < ctx.select_branch().size(); i++) {
+			if (isRedundantBranch(ctx.select_branch(i)))
+				continue;
 			PSSSelectBranchActivity select_branch = (PSSSelectBranchActivity) visit(ctx.select_branch(i));
 			select_stmt.addBranch(select_branch);
+			branches++;
+		}
+
+		// PSS 3.0 Section 12.4.4: a select has at least two branches.
+		if (branches < 2) {
+			PSSMessage.Error("PSS 3.0 Section 12.4.4", "the select at line " + ctx.getStart().getLine() + " has " + branches
+					+ " branch" + (branches == 1 ? "" : "es") + " once its redundant ';' are ignored; a select shall have at least two branches");
 		}
 
 		return select_stmt;
+	}
+
+	// A bare ';' between the branches of a select is a redundant semicolon; with a guard
+	// or a weight it is written as a branch on purpose and stays an empty branch.
+	private static boolean isRedundantBranch(PSSParser.Select_branchContext ctx) {
+		return ctx.select_branch_cond() == null && ctx.select_branch_weight() == null
+				&& isEmptyStmt(ctx.activity_stmt());
 	}
 
 	@Override
@@ -1716,7 +1733,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	// Every activity statement builds exactly one activity node: the empty statement
 	// ';' (PSS 2.0 B.9) builds an empty sequence, so that it can be the body of an if,
-	// a repeat, a foreach, a select branch or a match choice; the other alternatives
+	// a repeat, a foreach, a guarded or weighted select branch or a match choice; the other alternatives
 	// that would build none are rejected here.
 	@Override
 	public Object visitActivity_stmt(PSSParser.Activity_stmtContext ctx) {
