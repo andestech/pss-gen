@@ -198,7 +198,8 @@ class NameResolutionTest {
 	void inlineConstraintDoesNotSeeFieldTwoTraversalsUp() throws Exception {
 		assertFails("traversing_inline_two_levels", "PSS-ERROR: [PSS 2.0 Section 21.3] 'root_val' is a field of the"
 			+ " traversing action 'root_a' and is not visible in an in-line constraint in 'mid_a', which sees the fields"
-			+ " of 'mid_a' and of the traversed action; " + passHint("mid_a"));
+			+ " of 'mid_a' and of the traversed action; declare a rand field in 'mid_a' and set it with an in-line"
+			+ " constraint on the traversal of 'mid_a' (PSS 2.0 Section 17.1.3)");
 	}
 
 	/** PSS 2.0 17.1.3: a handle, this.field, a struct path and activity names of the containing action. */

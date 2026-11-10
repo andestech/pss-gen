@@ -276,6 +276,9 @@ public final class PSSScope {
 			+ "' and of the traversed action; " : "'" + typeName(user) + "'; ";
 		if (found instanceof PSSActionInst && found.getParent() == owner)
 			return msg + "traverse it in the activity of '" + typeName(owner) + "'";
+		if (inline)
+			return msg + "declare a rand field in '" + typeName(user) + "' and set it with an in-line constraint on the traversal of '"
+				+ typeName(user) + "' (PSS 2.0 Section 17.1.3)";
 		return msg + "pass the value to '" + typeName(user) + "' with an in-line constraint on its traversal"
 			+ " (PSS 2.0 Section 17.1.3)";
 	}
