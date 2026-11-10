@@ -230,7 +230,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`==`, `!=` on numbers, strings, enums and collections of scalars**: 🟢 supported
   - LRM: 9.5.3 / 8.5.3
+  - Message: `[PSS 2.0 Section 9.5.3] '==' compares a string only with a string: '...'` (`'!='` for `!=`)
   - Test: tests/samples/PSSv2.1_7.9_Collections/lists/test_list_operator_equality
+  - Notes: A string compared with an operand of another type, e.g. `v == "one"` with `int v`, is the error under Message, as the LRM requires, in procedural code and in constraints (tests/errors/eq-number-string, eq-number-string-constraint, ne-string-number). The check runs when the comparison is evaluated, so one in a branch or body that never runs is not reported.
 
 - **`==`, `!=` and `in` on struct values, also through arrays and lists of structs**: 🟢 supported
   - LRM: 9.5.3, 9.5.9 / 8.5.3, 8.5.9

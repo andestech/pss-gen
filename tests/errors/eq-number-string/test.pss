@@ -1,0 +1,14 @@
+// PSS 2.0 9.5.3: '==' is not defined on a number and a string.
+component pss_top {
+    action root_a {
+        rand int v;
+        int hit = 0;
+        constraint v in [0..2];
+        exec post_solve {
+            if (v == "one") {
+                hit = 1;
+            }
+        }
+        exec body ASM = """v={{v}} hit={{hit}}""";
+    }
+}
