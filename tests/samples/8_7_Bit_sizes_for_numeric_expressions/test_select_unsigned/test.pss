@@ -9,7 +9,8 @@
 Portable Test and Stimulus Standard Version 3.0 <br>
 > Section 8.8.1 : Rules for expression signedness <br>
 
-Rules d) and e): a select of a signed field is unsigned, also when it selects the entire width.
+Rules d) and e): a bit-select `s8[7]` or a part-select of a signed field is unsigned, also when a
+part-select covers the entire width. `s8[7:7]` is a part-select of one bit.
 
 ---------------------------------------------------------------------------------------------------
 
@@ -22,10 +23,12 @@ component pss_top {
 	action root_a {
 		int [8]  s8 = -1;
 
-		int      bitsel, partsel, full;
-		bit      bitsel_gt, partsel_gt, full_gt, s8_lt;
+		int      bit_one, bitsel, partsel, full;
+		bit      bit_one_gt, bitsel_gt, partsel_gt, full_gt, s8_lt;
 
 		exec post_solve {
+			bit_one = s8[7];
+			if (s8[7] > 0)     bit_one_gt = 1;
 			bitsel  = s8[7:7];
 			partsel = s8[3:0];
 			full    = s8[7:0];
@@ -36,8 +39,8 @@ component pss_top {
 		}
 
 		exec body ASM = """
-s8={{s8}} bitsel={{bitsel}} partsel={{partsel}} full={{full}}
-bitsel_gt={{bitsel_gt}} partsel_gt={{partsel_gt}} full_gt={{full_gt}} s8_lt={{s8_lt}}
+s8={{s8}} bit_one={{bit_one}} bitsel={{bitsel}} partsel={{partsel}} full={{full}}
+bit_one_gt={{bit_one_gt}} bitsel_gt={{bitsel_gt}} partsel_gt={{partsel_gt}} full_gt={{full_gt}} s8_lt={{s8_lt}}
 """;
 	}
 }

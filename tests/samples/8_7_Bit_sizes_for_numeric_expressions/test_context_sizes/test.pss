@@ -27,7 +27,7 @@ component pss_top {
 		bit [8]  one = 1;
 
 		bit [64] unsized, unsized_add, sized_lit, sized_pad, sized_trunc;
-		bit [64] add_ctx, sub_ctx, mul_ctx, and_ctx, or_ctx, xor_ctx, minus_ctx, not_ctx;
+		bit [64] add_ctx, sub_ctx, mul_ctx, div_ctx, mod_ctx, and_ctx, or_ctx, xor_ctx, minus_ctx, not_ctx;
 		bit [64] shl_ctx, shl_wide, shr_ctx, cast4, cast_wide, cast_expr;
 		bit [8]  add8, mul8, minus8, not8, shl8;
 		int      i_add, i_not;
@@ -44,6 +44,8 @@ component pss_top {
 			add_ctx     = n4 + n4;
 			sub_ctx     = n8 - n4;
 			mul_ctx     = n8 * n8;
+			div_ctx     = n8 / n4;
+			mod_ctx     = n8 % 4'h7;
 			and_ctx     = n4 & n8;
 			or_ctx      = n4 | 8'hF0;
 			xor_ctx     = n4 ^ n8;
@@ -74,7 +76,7 @@ component pss_top {
 
 		exec body ASM = """
 unsized={{unsized}} unsized_add={{unsized_add}} sized_lit={{sized_lit}} sized_pad={{sized_pad}} sized_trunc={{sized_trunc}}
-add_ctx={{add_ctx}} sub_ctx={{sub_ctx}} mul_ctx={{mul_ctx}} and_ctx={{and_ctx}} or_ctx={{or_ctx}} xor_ctx={{xor_ctx}}
+add_ctx={{add_ctx}} sub_ctx={{sub_ctx}} mul_ctx={{mul_ctx}} div_ctx={{div_ctx}} mod_ctx={{mod_ctx}} and_ctx={{and_ctx}} or_ctx={{or_ctx}} xor_ctx={{xor_ctx}}
 minus_ctx={{minus_ctx}} not_ctx={{not_ctx}}
 shl_ctx={{shl_ctx}} shl_wide={{shl_wide}} shr_ctx={{shr_ctx}}
 cast4={{cast4}} cast_wide={{cast_wide}} cast_expr={{cast_expr}}
