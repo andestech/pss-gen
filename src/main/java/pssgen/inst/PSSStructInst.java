@@ -11,8 +11,36 @@ import pssgen.value.PSSVal;
 
 public class PSSStructInst extends PSSInst implements PSSIAggregate {
 
+	/**
+	 * for a flow object: the attributes under it whose type default constraints an
+	 * action has overridden or disabled; null when none
+	 */
+	private Set<PSSInst> m_released_defaults;
+
 	public PSSStructInst(String id, String type, PSSStructModel type_decl, boolean rand) {
 		super(id, type, type_decl, rand);
+	}
+
+	/**
+	 * Records that an action has overridden or disabled the default constraints that
+	 * the type of this flow object, or of a struct in it, puts on an attribute (PSS 2.0
+	 * Section 17.1.10 d) 1). Each action that refers to the object is solved on its own,
+	 * so the record keeps the other actions from applying those defaults again.
+	 *
+	 * @param attribute a scalar attribute under this flow object
+	 */
+	public void releaseDefault(PSSInst attribute) {
+		if (m_released_defaults == null)
+			m_released_defaults = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
+		m_released_defaults.add(attribute);
+	}
+
+	/**
+	 * @param attribute a scalar attribute under this flow object
+	 * @return {@code true} if {@link #releaseDefault} has recorded the attribute
+	 */
+	public boolean isDefaultReleased(PSSInst attribute) {
+		return m_released_defaults != null && m_released_defaults.contains(attribute);
 	}
 
 	@Override

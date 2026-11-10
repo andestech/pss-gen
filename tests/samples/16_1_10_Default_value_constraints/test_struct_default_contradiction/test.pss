@@ -1,0 +1,14 @@
+// PSS 2.0 17.1.10 a): a default constraint of a struct type must hold; a plain
+// constraint of the containing action that conflicts with it is a contradiction.
+component pss_top {
+    struct my_struct {
+        rand bit[8] attr1;
+        constraint default attr1 == 7;
+    }
+
+    action root_a {
+        rand my_struct s;
+        constraint s.attr1 == 3;
+        exec body ASM = """s = {{s.attr1}}""";
+    }
+}

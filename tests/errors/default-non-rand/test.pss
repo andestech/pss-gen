@@ -1,0 +1,9 @@
+// PSS 2.0 17.1.10 c): a default constraint on a non-rand attribute is an error,
+// also when the attribute already has the value.
+component pss_top {
+    action root_a {
+        int v = 1;
+        constraint default v == 1;
+        exec body ASM = """v = {{v}}""";
+    }
+}

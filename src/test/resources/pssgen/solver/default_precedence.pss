@@ -1,0 +1,75 @@
+// PSS 2.0 17.1.10 b), d) and e): default disable and the precedence of default
+// constraints, with values that hold for every seed.
+component pss_top {
+    struct my_struct {
+        rand int in [0..3] attr1;
+        constraint default attr1 == 0;
+        rand int in [0..3] attr2;
+        constraint attr1 < attr2;
+    }
+
+    buffer msg_buf {
+        rand bit[8] v;
+        constraint default v == 7;
+        rand bit[8] w;
+        constraint default w == 5;
+    }
+
+    action sub_a {
+        rand bit[8] en;
+        constraint default en == 1;
+        exec body ASM = """en={{en}}""";
+    }
+
+    action order_a {
+        rand bit[8] a;
+        constraint default a == 1;
+        constraint default a == 2;
+
+        rand bit[8] b;
+        constraint default b == 1;
+        constraint default disable b;
+        constraint b in [5..6];
+
+        exec body ASM = """a={{a}} b={{b}}""";
+    }
+
+    action struct_a {
+        rand my_struct s1, s2, s3;
+        constraint default s2.attr1 == 2;
+        constraint default disable s3;
+        constraint s3.attr1 > 0;
+
+        rand array<my_struct, 2> arr;
+        constraint default arr[1].attr1 == 1;
+
+        exec body ASM = """s1={{s1.attr1}} s2={{s2.attr1}},{{s2.attr2}} s3={{s3.attr1}},{{s3.attr2}} arr={{arr[0].attr1}},{{arr[1].attr1}}""";
+    }
+
+    action send_a {
+        output msg_buf msg;
+        constraint default msg.v == 9;
+        exec body ASM = """send={{msg.v}},{{msg.w}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        constraint msg.v == 9;
+        exec body ASM = """disp={{msg.v}},{{msg.w}}""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        activity {
+            do sub_a with { default en == 0; };
+            do sub_a with { default disable en; en in [3..4]; };
+            do sub_a;
+            do order_a;
+            do struct_a;
+            send;
+            disp;
+            bind send.msg disp.msg;
+        }
+    }
+}

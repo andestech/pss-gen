@@ -472,11 +472,22 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/issues/15
   - Notes: Reported as a contradiction, as the LRM requires; also tests/samples/16_1_10_Default_value_constraints/test_override.
 
+- **Several default constraints on one field**: 🟢 supported
+  - LRM: 17.1.10 / 16.1.10
+  - Test: tests/samples/16_1_10_Default_value_constraints/test_precedence_context, test_precedence_order; tests/issues/50
+  - Notes: Rule d): a default from a higher-level containing context overrides one from a lower-level context (the `with` block of a traversal over the action type, the action over the struct type of a field, a struct over the struct type of its field), and in one context the later one overrides the earlier one. Only the overriding default is in effect; a constraint that contradicts it is reported (tests/samples/16_1_10_Default_value_constraints/test_override_contradiction). Precedence of a derived type over its base type does not arise, because type inheritance is unsupported.
+
+- **`default x == c;` in a struct type**: 🟢 supported
+  - LRM: 17.1.10 / 16.1.10
+  - Message: `[OVERCONSTRAINT] '...' is over-constrained`
+  - Test: tests/samples/16_1_10_Default_value_constraints/test_struct_default, test_example184
+  - Notes: Holds for every `rand` instance of the struct, the elements of a `rand` array of the struct included; a constraint of a containing context that contradicts it is reported with the message (test_struct_default_contradiction). A struct instance that is not `rand` is not randomized, and the defaults of its type do not apply to it.
+
 > [!WARNING]
-> **Several default constraints on one field**: 🟡 partial
+> **`default x == c;` in a flow object type**: 🟡 partial
 > - LRM: 17.1.10 / 16.1.10
-> - Message: `[OVERCONSTRAINT] '...' is over-constrained`
-> - Notes: #50: the LRM precedence rules (outer context, derived type, later declaration) are not applied; two different defaults on one field are reported as a contradiction.
+> - Test: tests/samples/16_1_10_Default_value_constraints/test_flow_object_default
+> - Notes: The default holds for the object; the action that outputs the object overrides or disables it, and an action that inputs the object then reads the value the producer left. Each action is solved on its own, in traversal order: a default or default disable constraint on the object in one action is not seen by the actions solved before it, and a default of a later action replaces the value an earlier action selected.
 
 > [!WARNING]
 > **Default constraint under `if` / `else` with a constant condition**: 🟡 partial
@@ -484,10 +495,32 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - Test: tests/issues/31
 > - Notes: Only the defaults of the branch the condition selects apply. A condition on a random field, which the LRM forbids, is not reported; it is evaluated against the field's value before and after the draw.
 
-- **`default disable x;`**: 🔴 unsupported
+- **`default disable x;`**: 🟢 supported
   - LRM: 17.1.10 / 16.1.10
-  - Message: `PSSGenVisitor.visitConstraint_body_item()`: `Syntax is not yet supported: '...'`
-  - Notes: #50
+  - Test: tests/samples/16_1_10_Default_value_constraints/test_default_disable, test_disable_aggregate, test_example186; tests/issues/50
+  - Notes: Removes the defaults on `x` that it overrides by rule d); a default of a higher-level context, or a later one in the same context, applies again. On a struct, an array or an array element it removes the defaults on every attribute under it (rule e). Under a constant `if` it takes part only in the selected branch (test_precedence_order).
+
+- **`default` or `default disable` on an attribute that is not `rand`**: 🟢 supported
+  - LRM: 17.1.10 / 16.1.10
+  - Message: `[PSS 2.0 Section 17.1.10] default constraint on a non-rand attribute: '...'`, `[PSS 2.0 Section 17.1.10] default disable constraint on a non-rand attribute: '...'`
+  - Test: tests/errors/default-non-rand, default-disable-non-rand
+  - Notes: The error rule c) requires, reported when the action that holds the constraint is solved. A `rand` field of a struct instance that is not `rand` is accepted.
+
+- **`default x == {...};` on an array as a whole**: 🔴 unsupported
+  - LRM: 17.1.10 / 16.1.10
+  - Message: `PSSInst.getInitDomain()`: `PSSArrayInst::getInitDomain is not implemented`
+  - Notes: Rule e) for a default value. Write a default per element; `default disable` on an aggregate is supported.
+
+- **`default` or `default disable` in the body of a `foreach` constraint**: 🔴 unsupported
+  - LRM: 17.1.10 / 16.1.10
+  - Message: `[PSSMemberPathElemExpression] ... is not defined.`
+  - Test: tests/errors/default-under-foreach
+  - Notes: The message names the iterator of the `foreach`.
+
+> [!WARNING]
+> **`default` or `default disable` under a `dynamic constraint`**: 🟡 partial
+> - LRM: 17.1.10 / 16.1.10
+> - Notes: Accepted and not reported, although rule g) forbids it; the constraint applies like one of a static constraint.
 
 - **Constraining `comp` of a traversed action**: 🟢 supported
   - LRM: 17.4.4 / 16.4.5
@@ -660,7 +693,6 @@ decides that the input cannot be generated:
 | `abstract action` | `PSSGenVisitor.visitAbstract_action_declaration()` |
 | `super;` in an exec block | `PSSGenVisitor.visitExec_super_stmt()` |
 | `symbol` declaration | `PSSGenVisitor.visitSymbol_declaration()` |
-| `default disable x;` | `PSSGenVisitor.visitConstraint_body_item()` |
 | `forall` | `PSSGenVisitor.visitForall_constraint_item()` |
 | Implication `a -> b` | `PSSGenVisitor.visitImplication_constraint_item()` |
 | `parallel` | `PSSGenVisitor.visitActivity_parallel_stmt()` |
