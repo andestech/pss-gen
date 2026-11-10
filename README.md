@@ -449,10 +449,6 @@ action leaf_a {
 }
 ```
 
-An assignment such as `count = count + 1` is seen by the activity of the traversing action
-after the traversal: a `foreach`, `repeat`, `if`, `match` or `select` there is evaluated after
-the actions traversed in front of it are solved (see the next section for the exception).
-
 The LRM has no qualified name for such a field either: `root_a.cfg` and `root_a::cfg` are not
 defined. A description meant for other LRM tools should pass values down through in-line
 constraints, or keep read-only configuration in component fields read through `comp`.
