@@ -775,8 +775,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		boolean ranges = false;
 		for (int i = 0; i < ctx.domain_open_range_value().size(); i++) {
 			PSSExpression item = (PSSExpression) visit(ctx.domain_open_range_value(i));
-			// visitDomain_open_range_value builds a range of the values with two bounds
-			if (ctx.domain_open_range_value(i).constant_expression().size() == 2) {
+			// visitDomain_open_range_value builds a range or single value of every item
+			// that is not open-ended
+			if (item instanceof PSSOpenRangeValueExpression) {
 				open_range_list.addOpenRangeValueExpression((PSSOpenRangeValueExpression)item);
 				ranges = true;
 			} else {
@@ -796,7 +797,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSOpenRangeListExpression open_range_list = new PSSOpenRangeListExpression();
 		for (PSSParser.Domain_open_range_valueContext value : ctx.domain_open_range_value()) {
 			PSSExpression item = (PSSExpression) visit(value);
-			if (value.constant_expression().size() == 2) {
+			if (item instanceof PSSOpenRangeValueExpression) {
 				open_range_list.addOpenRangeValueExpression((PSSOpenRangeValueExpression) item);
 			} else {
 				PSSExpression bound = (PSSExpression) visit(value.constant_expression(0));
@@ -811,8 +812,17 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return new TypeSpec(null, open_range_list, Collections.<PSSExpression>emptyList());
 	}
 
+	/**
+	 * PSS 2.0 Section 8.2.1 Syntax 11: an item of a domain is a single value, a range, or
+	 * a range that is open at one end. A single value and a range are returned as a
+	 * {@link PSSOpenRangeValueExpression}, an open-ended item as a comparison without a
+	 * left operand.
+	 */
 	@Override
 	public Object visitDomain_open_range_value(PSSParser.Domain_open_range_valueContext ctx) {
+		if (ctx.RANGE().size() == 0 && ctx.constant_expression().size() == 1) {	// constant_expression
+			return new PSSOpenRangeValueExpression((PSSExpression) visit(ctx.constant_expression(0)));
+		}
 		if (ctx.RANGE().size() != 1 || ctx.constant_expression().size() == 0) {
 			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
 		}
@@ -829,7 +839,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else if (range_position < exp_position) {	// '..' constant_expression
 			PSSExpression end = (PSSExpression) visit(ctx.constant_expression(0));
 			return new PSSLessEqualExpression(null, end);
-		} else {	// constant_expression ('..')?
+		} else {	// constant_expression '..'
 			PSSExpression begin = (PSSExpression) visit(ctx.constant_expression(0));
 			return new PSSGreaterEqualExpression(null, begin);
 		}
