@@ -1,0 +1,10 @@
+
+p_paren=9 p_slice_minus=-15
+p_minus_add=1 p_not_mul=-4 p_cast_add=31 p_cast_mul=30
+p_mul_add=14 p_add_mul=10 p_div_sub=7 p_mod_sub=7
+p_add_shl=8 p_shl_add=6 p_add_shr=4 p_sub_shr=3
+p_add_and=4 p_shl_and=4 p_and_xor=14 p_xor_or=3 p_and_or=10
+p_add_rel=1 p_shl_rel=1 p_add_in=1 p_rel_eq=1 p_eq_rel=1 p_in_eq=1
+p_lnot_andand=1 p_lnot_oror=1 p_rel_andand=1 p_eq_andand=1
+p_andand_oror=1 p_oror_andand=1
+

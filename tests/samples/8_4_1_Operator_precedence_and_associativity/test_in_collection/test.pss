@@ -1,0 +1,46 @@
+/*!
+@weakgroup      8_4_1_Operator_precedence_and_associativity
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test the precedence of `in` with a collection on its right-hand side.
+@version
+Portable Test and Stimulus Standard Version 3.0 <br>
+> Section 8.4.1 : Operator precedence and associativity <br>
+
+`in` has the precedence of the relational operators, so `==`, `&&` and `||` after the collection
+take the result of `in` as their left operand. The constraint is the one of LRM 3.0 Section 8.5.9
+with its two operands exchanged; 3 is its only solution.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		list<int> values = {3, 4, 5};
+		list<int> three  = {3};
+		rand bit [2] v;
+		bit r_oror, r_andand, r_eq, r_ne, r_add;
+
+		constraint v in three || v in [3];
+
+		exec post_solve {
+			if (4 in values || false)       r_oror   = 1;
+			if (4 in values && true)        r_andand = 1;
+			if (4 in values == true)        r_eq     = 1;
+			if (6 in values != true)        r_ne     = 1;
+			if (2 + 2 in values && true)    r_add    = 1;
+		}
+
+		exec body ASM = """
+r_oror={{r_oror}} r_andand={{r_andand}} r_eq={{r_eq}} r_ne={{r_ne}} r_add={{r_add}} v={{v}}
+""";
+	}
+}
+
+/**@}*/

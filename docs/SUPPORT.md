@@ -213,6 +213,18 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 9.3 / 8.3
   - Test: tests/samples/test_repeat_count
 
+- **Operator precedence and associativity**: 🟢 supported
+  - LRM: 9.4.1 / 8.4.1
+  - Test: tests/samples/8_4_1_Operator_precedence_and_associativity/test_precedence, test_associativity, test_constraint
+  - Notes: For the supported operators, in procedural code and in constraints. `**`, `?:` and the reduction operators are unsupported (see their entries), so their rows of the table have no test. `&` in a constraint is unsupported too (`PSSExpression.deduceDomain()`: `PSSBitwiseAndExpression.deduceDomain() is not implemented`).
+
+> [!WARNING]
+> **`x in collection` followed by another operator, e.g. `x in c || y`**: 🟡 partial
+> - LRM: 9.4.1, 9.5.9 / 8.4.1, 8.5.9
+> - Message: `PSSVal.LogicalOr()`: `PSSListVal::LogicalOr is not implemented`
+> - Test: tests/samples/8_4_1_Operator_precedence_and_associativity/test_in_collection (skipped)
+> - Notes: `in` takes the rest of the expression as its right operand, where the LRM gives it the precedence of the relational operators. `4 in values || false` is read as `4 in (values || false)` and stops with the Message, also in a constraint (`LogicalAnd` for `&&`); `4 in values == true` is read as `4 in (values == true)` and is false without a message. This is why the test is skipped. `x in [a, b..c]` is not affected, and `(x in c) || y` and `y || x in c` work.
+
 - **`+ - * / %`**: 🟢 supported
   - LRM: 9.5.1 / 8.5.1
   - Message: `[PSS 2.0 Section 9.5.1] division by zero: ...`, `[PSS 2.0 Section 9.5.1] modulus by zero: ...`
