@@ -168,20 +168,20 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Arrays `T a[N]` and `array<T,N>`: initialization, assignment, `==`, `!=`, `in`, `[]`, `foreach`, `size()`, `sum()`, `to_list()`, `to_set()`**: 🟢 supported
   - LRM: 8.8.2 / 7.9.2
-  - Test: tests/samples/PSSv2.1_7.9_Collections/arrays
+  - Test: tests/samples/7_9_Collections/arrays
 
 - **`list<T>`: initialization, assignment, `==`, `!=`, `in`, `[]`, `foreach`, `size`, `clear`, `delete`, `insert`, `pop_back`, `pop_front`, `push_back`, `push_front`, `shuffle`, `to_set`**: 🟢 supported
   - LRM: 8.8.3 / 7.9.3
-  - Test: tests/samples/PSSv2.1_7.9_Collections/lists
+  - Test: tests/samples/7_9_Collections/lists
 
 - **`map<K,V>`: initialization, assignment, `==`, `!=`, `[]`, `foreach`, `clear`, `delete`, `insert`, `keys`, `size`, `values`**: 🟢 supported
   - LRM: 8.8.4 / 7.9.4
-  - Test: tests/samples/PSSv2.1_7.9_Collections/maps
+  - Test: tests/samples/7_9_Collections/maps
   - Notes: Nested type parameter lists may end in `>>`, as in `map<int, list<int>>` (tests/samples/test_nested_type_close). In a map literal, `{}` and a value list literal `{1, 2}` are values of a list, set or map value type (tests/samples/test_map_nested_empty, test_map_set_literal).
 
 - **`set<T>`: initialization, assignment, `==`, `!=`, `in`, `foreach`, `clear`, `delete`, `insert`, `size`, `to_list`**: 🟢 supported
   - LRM: 8.8.5 / 7.9.5
-  - Test: tests/samples/PSSv2.1_7.9_Collections/sets
+  - Test: tests/samples/7_9_Collections/sets
 
 - **Reference type `ref T` as a field or variable type**: 🔴 unsupported
   - LRM: 8.9 / 7.10
@@ -255,7 +255,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`==`, `!=` on numbers, strings, enums and collections of scalars**: 🟢 supported
   - LRM: 9.5.3 / 8.5.3
-  - Test: tests/samples/PSSv2.1_7.9_Collections/lists/test_list_operator_equality
+  - Test: tests/samples/7_9_Collections/lists/test_list_operator_equality
 
 - **`==`, `!=` and `in` on struct values, also through arrays and lists of structs**: 🟢 supported
   - LRM: 9.5.3, 9.5.9 / 8.5.3, 8.5.9
@@ -265,7 +265,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`~`, and `|` through `|=`**: 🟢 supported
   - LRM: 9.5.5 / 8.5.5
   - Test: tests/issues/22
-  - Notes: `|=` is in tests/samples/9_6_Primary_expressions/test_bit_selects.
+  - Notes: `|=` is in tests/samples/8_6_Primary_expressions/test_bit_selects.
 
 - **Reduction `&x`, `|x`, `^x`**: 🔴 unsupported
   - LRM: 9.5.6 / 8.5.6
@@ -311,7 +311,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **Bit-select and part-select, read and assigned**: 🟢 supported
   - LRM: 9.6.1 / 8.6.1
   - Test: tests/issues/32
-  - Notes: Part-select assignment is in tests/issues/33, bit-selects in tests/samples/9_6_Primary_expressions/test_bit_selects.
+  - Notes: Part-select assignment is in tests/issues/33, bit-selects in tests/samples/8_6_Primary_expressions/test_bit_selects.
 
 - **Indexing arrays, lists and maps, also on call results `m.values()[0]`**: 🟢 supported
   - LRM: 9.6.2 / 8.6.2
@@ -629,7 +629,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > [!WARNING]
 > **Names in a `foreach` body that never runs**: 🟡 partial
 > - LRM: 22.7.8 / 21.7.8
-> - Test: tests/samples/PSSv2.1_7.9_Collections/sets/test_set_operator_foreach
+> - Test: tests/samples/7_9_Collections/sets/test_set_operator_foreach
 > - Notes: Undeclared names are not reported while the collection is empty.
 
 - **`if` / `else`, `match`**: 🟢 supported

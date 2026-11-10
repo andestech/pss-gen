@@ -7,8 +7,8 @@
 @brief          Test <i>bit-select</i> primary expressions.
 @version
 Portable Test and Stimulus Standard Version 2.0 <br>
-> Section 9.6 : Primary expressions <br>
-> Section 9.6.1 : Bit-selects and part-selects <br>
+> Section 8.6 : Primary expressions <br>
+> Section 8.6.1 : Bit-selects and part-selects <br>
 
 
 ---------------------------------------------------------------------------------------------------

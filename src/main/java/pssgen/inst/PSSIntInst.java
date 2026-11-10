@@ -43,7 +43,7 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 	@Override
 	public PSSInst indexOf (PSSVal index) {
 		int i = index.toInt();
-		/** [9.6.1 Bit-selects]: It shall be illegal for a bit-select to access on out-of-bounds bit index. */
+		/** [8.6.1 Bit-selects]: It shall be illegal for a bit-select to access on out-of-bounds bit index. */
 		if (i > m_width) {
 			String errObj = "'" + getHierarchyId() + "[" + index.getText() + "]" + "'";
 			String errMsg = "Bit-selects access out-of-bounds bit index.";
