@@ -84,12 +84,24 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`bit` and `int` with a width `[N]` or `[msb:lsb]`, rand and non-rand**: 🟢 supported
   - LRM: 8.2 / 7.2
-  - Test: tests/samples/test_repeat_count
-  - Notes: The width must be a number literal.
+  - Test: tests/samples/7_2_Integer_types/test_rules
+  - Notes: `bit` is unsigned and 1 bit wide by default, `int[N]` is signed, and `[N]` is the same as `[N-1:0]`. The width must be a decimal number; see the next two entries.
+
+- **Width that is a constant expression other than a decimal number: `bit[2+2]`, `bit[N]`, `bit[0x4]`**: 🔴 unsupported
+  - LRM: 8.2 / 7.2
+  - Message: `Exception in thread "main" java.lang.NumberFormatException: For input string: "..."`
+  - Test: tests/samples/7_2_Integer_types/test_width_expression (skipped)
+  - Notes: A Java stack trace, not a PSS-ERROR or Fatal message. This is why the test is skipped.
+
+> [!WARNING]
+> **Width of zero `bit[0]`; non-zero lower bound `bit[8:1]`**: 🟡 partial
+> - LRM: 8.2 / 7.2
+> - Notes: The LRM requires a positive width and 0 as the lower bound. PSSGen reports neither: a `bit[0]` field holds 0 whatever is stored into it, and `bit[8:1]` is 8 bits wide.
 
 - **Value domain of ranges on the type: `int in [1..5]`, `[100..]`, `[..10]`, `[10..11, 30..31]`**: 🟢 supported
   - LRM: 8.2 / 7.2
   - Test: tests/issues/14
+  - Notes: A field holds the values in the intersection of its width and its domain, e.g. `bit[4] in [..100]` holds 0 to 15 (tests/samples/7_2_Integer_types/test_rules).
 
 - **Value domain on the element type of an array or list, `array<bit[8] in [1..3], 4> a`, `list<int in [0..7]> l`, and on an array field `bit[8] in [1..3] a[4]`**: 🟢 supported
   - LRM: 8.2, 8.8 / 7.2, 7.9
@@ -105,13 +117,13 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 8.2 / 7.2
   - Message: `PSSGenVisitor.visitDomain_open_range_value()`: `Syntax is not yet supported: '...'`
   - Test: tests/samples/7_2_Integer_types/test_int, test_multi_bit, test_single_bit (skipped)
-  - Notes: Only in a type declaration; `x in [0, 1]` in a constraint is supported. This message is why the three tests are skipped.
+  - Notes: Only in a type declaration; `x in [0, 1]` in a constraint is supported. This message is why the three tests are skipped; test_int also requires a `rand int` to stay within 32 bits (see the next entry).
 
 > [!WARNING]
 > **`int` without a width; a value stored into a signed field**: 🟡 partial
 > - LRM: 8.2 / 7.2
-> - Test: tests/samples/4_6_Numbers/test_binary, test_decimal, test_hexadecimal (skipped)
-> - Notes: PSSGen makes `int` 65 bits signed instead of 32, so it holds every 64-bit value, signed or unsigned: `int c = (1 << 63) - 1` is 9223372036854775807. A value stored into an `int` or `int[N]` field, or cast to a signed type, is not wrapped to its width: `int[8] a = 255` holds 255, not -1. This is why the three tests are skipped; their goldens also contain values the LRM does not give. See README, Known limitations.
+> - Test: tests/samples/7_2_Integer_types/test_int_32_bits, tests/samples/4_6_Numbers/test_binary, test_decimal, test_hexadecimal (skipped)
+> - Notes: PSSGen makes `int` 65 bits signed instead of 32, so it holds every 64-bit value, signed or unsigned: `int c = (1 << 63) - 1` is 9223372036854775807, and a `rand int` takes values outside -2147483648..2147483647. A value stored into an `int` or `int[N]` field, or cast to a signed type, is not wrapped to its width: `int[8] a = 255` holds 255, not -1. This is why the four tests are skipped; the goldens of the three 4_6_Numbers tests also contain values the LRM does not give. Values within 32 bits are in tests/samples/7_2_Integer_types/test_rules. See README, Known limitations.
 
 - **`bool`, rand and non-rand; printed as `true`/`false` in templates**: 🟢 supported
   - LRM: 8.3 / 7.4
