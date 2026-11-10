@@ -1,0 +1,47 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test issue 43: a chain of comparisons that no values satisfy ends in an error.
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+component pss_top {
+    action root_a {
+        activity {
+            do example with { val_a in [2]; };
+        }
+    }
+    action example {
+        rand bool en;
+        rand bit [2] val_a;
+        rand bit [2] val_b;
+        rand bit [2] val_c;
+        constraint en == true;
+        constraint {
+            if (en) {
+                val_a < val_b;
+                val_b < val_c;
+            }
+        }
+        exec body ASM =
+"""
+val_a = {{val_a}}
+val_b = {{val_b}}
+val_c = {{val_c}}
+""";
+    }
+}
+
+/**@}*/

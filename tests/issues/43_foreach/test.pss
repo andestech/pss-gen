@@ -1,0 +1,38 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test issue 43: a chain of comparisons over the elements of an array, written
+                as a foreach constraint, is solved.
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+component pss_top {
+    action root_a {
+        rand bit [2] arr[4];
+        constraint {
+            foreach (arr[i]) {
+                if (i > 0) {
+                    arr[i - 1] < arr[i];
+                }
+            }
+        }
+        exec body ASM =
+"""
+arr = {{arr[0]}} {{arr[1]}} {{arr[2]}} {{arr[3]}}
+""";
+    }
+}
+
+/**@}*/
