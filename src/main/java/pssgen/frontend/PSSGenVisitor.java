@@ -1733,8 +1733,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	// Every activity statement builds exactly one activity node: the empty statement
 	// ';' (PSS 2.0 B.9) builds an empty sequence, so that it can be the body of an if,
-	// a repeat, a foreach, a guarded or weighted select branch or a match choice; the other alternatives
-	// that would build none are rejected here.
+	// a repeat, a foreach, a guarded or weighted select branch or a match choice; the
+	// other alternatives that would build none are rejected here.
 	@Override
 	public Object visitActivity_stmt(PSSParser.Activity_stmtContext ctx) {
 		if (isEmptyStmt(ctx)) {
