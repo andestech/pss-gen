@@ -116,11 +116,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`bool`, rand and non-rand; printed as `true`/`false` in templates**: 🟢 supported
   - LRM: 8.3 / 7.4
   - Test: tests/samples/7_4_Booleans/test_bool_type
+  - Notes: `true` equals 1 and `false` equals 0 (tests/samples/7_4_Booleans/test_bool_default_scopes).
 
 - **Non-rand `int`, `bit`, `bool` or `string` field without initializer, referenced in a template or an expression**: 🟢 supported
   - LRM: 8.2, 8.3, 8.5 / 7.2, 7.4, 7.6
   - Test: tests/samples/7_4_Booleans/test_bool
-  - Notes: The LRM default value: 0, `false`, `""`.
+  - Notes: The LRM default value: 0, `false`, `""`. A `bool` struct field, array element and procedural variable also default to `false` (tests/samples/7_4_Booleans/test_bool_default_scopes).
 
 - **`enum` with and without item values, at top level and in a component; rand enum fields; `e::ITEM`**: 🟢 supported
   - LRM: 8.4 / 7.5
