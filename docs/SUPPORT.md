@@ -359,7 +359,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`select` with weights and guards**: 🟢 supported
   - LRM: 13.4.4 / 12.4.4
   - Test: tests/samples/test_demo
-  - Notes: a bare `;` between the braces of a `select` is a redundant semicolon and is ignored, so `select { {...}; {...}; }` has two branches; a `;` with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch. A `select` left with fewer than two branches is a `[PSS 3.0 Section 12.4.4]` PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt).
+  - Notes: a bare `;` between the braces of a `select` is a redundant semicolon and is ignored, so `select { {...}; {...}; }` has two branches; a `;` with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch. A `select` left with fewer than two branches is a `[PSS 2.0 Section 13.4.4]` PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt).
 
 - **`if` / `else`**: 🟢 supported
   - LRM: 13.4.5 / 12.4.5

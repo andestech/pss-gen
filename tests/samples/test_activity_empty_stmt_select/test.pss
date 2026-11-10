@@ -1,4 +1,4 @@
-// PSS 3.0 12.4.4 / B.9: a ';' between the branches of a select is a redundant semicolon and
+// PSS 2.0 13.4.4 / B.9: a ';' between the branches of a select is a redundant semicolon and
 // is ignored, so the first two selects have exactly the branches a1 and a2 and every
 // iteration prints. A ';' with a guard or a weight is written as a branch on purpose
 // and stays an empty branch: the empty branch of the third and fourth select is never

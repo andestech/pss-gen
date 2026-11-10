@@ -1,4 +1,4 @@
-// PSS 3.0 12.4.4: a select has at least two branches. The ';' after "do a1;" is a
+// PSS 2.0 13.4.4: a select has at least two branches. The ';' after "do a1;" is a
 // redundant semicolon, not a branch, so this select has one branch.
 component pss_top {
     action a1 { exec body ASM = """a1"""; }

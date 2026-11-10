@@ -1677,9 +1677,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			branches++;
 		}
 
-		// PSS 3.0 Section 12.4.4: a select has at least two branches.
+		// PSS 2.0 Section 13.4.4: a select has at least two branches.
 		if (branches < 2) {
-			PSSMessage.Error("PSS 3.0 Section 12.4.4", "the select at line " + ctx.getStart().getLine() + " has " + branches
+			PSSMessage.Error("PSS 2.0 Section 13.4.4", "the select at line " + ctx.getStart().getLine() + " has " + branches
 					+ " branch" + (branches == 1 ? "" : "es") + " once its redundant ';' are ignored; a select shall have at least two branches");
 		}
 
