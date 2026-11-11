@@ -1,0 +1,23 @@
+// PSS 2.0 22.2.5 a), 22.3.3: a parameter of a native PSS function is written without a
+// direction and is an input, so a pure function may have such parameters, scalar and
+// aggregate, and may initialize a static const (9.2).
+pure function int add(int a, int b) {
+    return a + b;
+}
+pure function int count(set<string> s) {
+    return s.size();
+}
+static const int K = add(2, 3);
+static const int N = count({"a", "b", "c"});
+
+component pss_top {
+    action root_a {
+        int a = 0;
+        int t = 0;
+        exec post_solve {
+            a = add(K, N);
+            t = count({"x"});
+        }
+        exec body ASM = """K={{K}} N={{N}} a={{a}} t={{t}}""";
+    }
+}

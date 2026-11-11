@@ -1,0 +1,20 @@
+// A foreach in the activity of mid_a iterates a list of root_a, the action that traverses it, which mid_a does not see.
+component pss_top {
+    action root_a {
+        list<int> vals = {5, 6};
+        activity {
+            do mid_a;
+        }
+    }
+    action mid_a {
+        activity {
+            foreach (v : vals) {
+                do leaf_a with { val == v; };
+            }
+        }
+    }
+    action leaf_a {
+        rand bit[8] val;
+        exec body ASM = """val={{val}}""";
+    }
+}

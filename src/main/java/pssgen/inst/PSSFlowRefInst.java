@@ -40,6 +40,11 @@ public class PSSFlowRefInst extends PSSInst {
 		return m_var.findInstance(hierarchy_id, context);
 	}
 
+	@Override
+	public String hiddenByTraversal(String id, PSSScope.Context context) {
+		return m_var == null ? null : m_var.hiddenByTraversal(id, context);
+	}
+
 	public boolean isBound() {
 		return m_var != null;
 	}

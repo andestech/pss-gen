@@ -1,0 +1,3 @@
+// Tables of the second run of D.
+static const set<string> features = {"F3"};
+static const int SIZE = 256;

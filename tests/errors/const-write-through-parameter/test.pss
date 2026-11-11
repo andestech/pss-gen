@@ -1,0 +1,14 @@
+// PSS 2.0 22.3.3, 22.7.3: an aggregate argument is passed by handle, so a function that
+// changes its parameter would change the static constant passed to it.
+static const map<string, int> M = {"a" : 1};
+function void touch(map<string, int> p) {
+    p.insert("b", 2);
+}
+component pss_top {
+    action root_a {
+        exec post_solve {
+            touch(M);
+        }
+        exec body ASM = """m={{M.size()}}""";
+    }
+}

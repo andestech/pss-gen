@@ -23,12 +23,20 @@ public class PSSException extends RuntimeException {
     /** exit status of the command line: 1 for a failure, 0 for a requested stop */
     private final int m_status;
 
+    /** for a PSS-ERROR: true when its text already names the static constant being evaluated */
+    private final boolean m_names_const;
+
     private PSSException(String id, String msg, String report, long time, int status) {
+        this(id, msg, report, time, status, false);
+    }
+
+    private PSSException(String id, String msg, String report, long time, int status, boolean names_const) {
         super(msg);
         m_id = id;
         m_report = report;
         m_time = time;
         m_status = status;
+        m_names_const = names_const;
     }
 
     private PSSException(Throwable cause) {
@@ -37,6 +45,7 @@ public class PSSException extends RuntimeException {
         m_report = null;
         m_time = -1;
         m_status = 1;
+        m_names_const = false;
     }
 
     /** The exception to throw for a failure that is reported by printing report. */
@@ -50,6 +59,30 @@ public class PSSException extends RuntimeException {
      */
     public static RuntimeException error(String id, String msg, long time) {
         return new PSSException(id, msg, null, time, 1);
+    }
+
+    /**
+     * The exception for a PSS-ERROR raised at time while a static constant is evaluated,
+     * whose text already names the constant.
+     */
+    public static RuntimeException errorInConst(String id, String msg, long time) {
+        return new PSSException(id, msg, null, time, 1, true);
+    }
+
+    /**
+     * Returns this PSS-ERROR with the static constant whose evaluation raised it named
+     * after its text; the ID stays the same. Any other exception, or a PSS-ERROR that
+     * names a constant already, is returned as it is.
+     *
+     * @param decl the constant's declaration as written, e.g. "K = mk(3)"
+     */
+    public PSSException inConst(String decl) {
+        if (m_time < 0 || m_names_const)
+            return this;
+        PSSException e = new PSSException(m_id, getMessage() + " (while evaluating static const '" + decl + "')", null,
+            m_time, m_status, true);
+        e.setStackTrace(getStackTrace());
+        return e;
     }
 
     /** The exception that ends a run that was asked to stop (-help) after printing report. */

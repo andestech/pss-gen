@@ -10,6 +10,7 @@ import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
 import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 
 public class PSSModel {
 
@@ -66,9 +67,44 @@ public class PSSModel {
 			m_static_index.putIfAbsent(inst.getId(), inst);
 	}
 
-	public PSSInst findStaticInst(String id) {
-		// static instances in this model; the index keeps the first of each id, as a
-		// scan of m_static_insts in order would find
+	/**
+	 * Returns the static instance (static constant or enum item) named id in this
+	 * model, its enums and the packages it wildcard-imports.
+	 *
+	 * @param id  the name
+	 * @param run the run the lookup belongs to, which a static constant is evaluated
+	 *            for; null outside a run
+	 * @return the instance, or null
+	 */
+	public PSSInst findStaticInst(String id, PSSRun run) {
+		PSSInst own = findOwnStaticInst(id, run);
+		if (own != null)
+			return own;
+		// the static constants and enum items of the packages this model imports, after
+		// its own (PSS 2.0 Sections 21.3 b) 4) and c) 2); 21.1.3: a local declaration
+		// takes precedence over a wildcard import; a name declared in two
+		// wildcard-imported packages is imported from neither)
+		PSSInst imported = null;
+		for (PSSImportStmtModel c : m_import_children) {
+			PSSInst inst = c.findImportedStatic(id, run);
+			if (inst != null && imported != null && inst != imported)
+				return null;
+			if (inst != null)
+				imported = inst;
+		}
+		return imported;
+	}
+
+	/**
+	 * Returns the static constant or enum item named id that this model declares
+	 * itself or in an enum it declares, not one it imports.
+	 *
+	 * @param id  the name
+	 * @param run the run the lookup belongs to (see {@link #findStaticInst})
+	 * @return the instance, or null
+	 */
+	PSSInst findOwnStaticInst(String id, PSSRun run) {
+		// the index keeps the first of each id, as a scan of m_static_insts in order would find
 		if (m_static_index == null) {
 			m_static_index = new HashMap<String, PSSInst>();
 			for (PSSInst inst : m_static_insts)
@@ -76,25 +112,13 @@ public class PSSModel {
 		}
 		PSSInst own = m_static_index.get(id);
 		if (own != null)
-			return own.resolveStatic();
-		// enum items in this model
+			return own.resolveStatic(run);
 		for (PSSModel c : m_enum_children) {
-			PSSInst inst = c.findStaticInst(id);
+			PSSInst inst = c.findStaticInst(id, run);
 			if (inst != null)
 				return inst;
 		}
-		// enum items of the packages this model imports, after its own (PSS 2.0 Section
-		// 21.1.3: a local declaration takes precedence over a wildcard import; a name
-		// declared in two wildcard-imported packages is imported from neither)
-		PSSInst imported = null;
-		for (PSSImportStmtModel c : m_import_children) {
-			PSSInst inst = c.findImportedEnumItem(id);
-			if (inst != null && imported != null && inst != imported)
-				return null;
-			if (inst != null)
-				imported = inst;
-		}
-		return imported;
+		return null;
 	}
 
 	public void addComponentDataDecl(PSSComponentDataDeclModel data_decl) {
@@ -137,6 +161,19 @@ public class PSSModel {
 	public PSSInst declInst(String id, boolean rand) {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::declInst is not implemented");
 		return null;
+	}
+
+	/**
+	 * Declares a new instance of this model for a run. Only a component needs the run
+	 * while it is declared, for the initializers of its fields; the instance is not yet
+	 * in the instance tree that leads to the run.
+	 *
+	 * @param id   name of the instance
+	 * @param rand {@code true} if the instance can be randomized
+	 * @param run  the run, or null
+	 */
+	public PSSInst declInst(String id, boolean rand, PSSRun run) {
+		return declInst(id, rand);
 	}
 
 	/**

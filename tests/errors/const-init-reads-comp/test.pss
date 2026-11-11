@@ -1,0 +1,16 @@
+// PSS 2.0 9.2, 23.1.2: a constant expression reads no component field; a function it calls
+// has no comp.
+pure function int rd(int d) {
+    return d + comp.x;
+}
+static const int K = rd(4);
+component pss_top {
+    int x = 3;
+    action root_a {
+        int a = 0;
+        exec post_solve {
+            a = K;
+        }
+        exec body ASM = """a={{a}}""";
+    }
+}

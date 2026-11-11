@@ -20,21 +20,29 @@ public class PSSDataInstModel extends PSSModel {
 	}
 
 	public void eval(PSSInst parent_inst, PSSModel type, boolean rand) {
-		PSSInst inst;
-
-		if (m_dim_exp == null) {
-			inst = type.declInst(getId(), rand);
-		}
-		else {
-			PSSVal dim_val = m_dim_exp.eval(parent_inst);
-			inst = PSSArrayInst.ofElementDataType(getId(), type, dim_val.toInt(), rand);
-		}
+		PSSInst inst = newInst(parent_inst, type, rand);
 		parent_inst.addInst(inst);
 
 		if (m_init_exp != null) {
 			PSSVal init_val = PSSExpression.expecting(m_init_exp, inst).eval(parent_inst);
 			inst.assign(init_val);
 		}
+	}
+
+	/**
+	 * Creates the instance this declaration declares, without its initial value and
+	 * without adding it to a parent.
+	 *
+	 * @param scope_inst the instance in which the array size is evaluated
+	 * @param type       the data type
+	 * @param rand       true for a random field
+	 * @return the new instance
+	 */
+	public PSSInst newInst(PSSInst scope_inst, PSSModel type, boolean rand) {
+		if (m_dim_exp == null)
+			return type.declInst(getId(), rand, scope_inst.runOrNull());
+		PSSVal dim_val = m_dim_exp.eval(scope_inst);
+		return PSSArrayInst.ofElementDataType(getId(), type, dim_val.toInt(), rand);
 	}
 
 	public String getText() {

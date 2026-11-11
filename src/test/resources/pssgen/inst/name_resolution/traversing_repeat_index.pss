@@ -1,0 +1,13 @@
+// A target template of sub_a names the repeat index of the activity of root_a, which traverses sub_a; sub_a does not see it.
+component pss_top {
+    action root_a {
+        activity {
+            repeat (i : 2) {
+                do sub_a;
+            }
+        }
+    }
+    action sub_a {
+        exec body ASM = """i={{i}}""";
+    }
+}

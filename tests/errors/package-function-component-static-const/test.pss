@@ -1,0 +1,16 @@
+// PSS 2.0 21.3 c): a bare name in a function of a package resolves in the package. A static
+// constant of the root component is a member of the component type, not of the package; the
+// function names it pss_top::K (21.3, qualified name).
+function int rd_k() {
+    return K;
+}
+component pss_top {
+    static const int K = 3;
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = rd_k();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

@@ -388,6 +388,51 @@ workflow checks it. Merging it tags the commit, publishes the GitHub Release wit
 [docs/RELEASE.md](docs/RELEASE.md), and [CONTRIBUTING.md](CONTRIBUTING.md) for issues and
 pull requests.
 
+## PSSGen extensions
+
+PSSGen accepts a few constructs that the LRM does not define or forbids. They are supported:
+the regression tests pin them, and a change to them is a change of PSSGen's behavior.
+[docs/SUPPORT.md](docs/SUPPORT.md) marks each as partial.
+
+### Absolute paths from `pss_top`
+
+`pss_top.<field>` and `pss_top.<sub>.<field>` name a field of the root component and of a
+component instantiated in it; `pss_top.root_a.<field>` and `pss_top.root_a.<handle>.<field>`
+name a field of the root action and of a sub-action handle of it. They can be read and
+assigned in every exec block and function, and read in constraints, activities, templates and
+field initializers, from any action, also one of a component that is never instantiated:
+
+```pss
+function int seen() { return pss_top.count; }
+
+component lib_c {
+    action step_a {
+        int n = 0;
+        exec post_solve {
+            pss_top.count = pss_top.count + 1;   // persists for the actions solved later
+            n = seen();
+        }
+        exec body ASM = """ # step {{n}}""";     // step 1, then step 2
+    }
+}
+
+component pss_top {
+    int count = 0;
+    action root_a {
+        activity { do lib_c::step_a; do lib_c::step_a; }
+    }
+}
+```
+
+The LRM reads a root component field so in its own example (PSS 2.0 Section 8.8.3), but it
+does not let an action write one: "Component data fields are considered immutable once
+construction of the component tree is complete. Actions can read the value of these fields,
+but cannot modify their value." (PSS 2.0 Section 10.5.1 e)). It has no absolute path to an
+action instance at all. In PSSGen these paths are the way to share mutable state between
+actions that do not traverse one another. A description meant for other LRM tools keeps such
+state in flow or state objects instead; PSSGen does not run pools. The paths work when the
+root component is named `pss_top`, and a field or local named `pss_top` comes first.
+
 ## Known limitations
 
 [docs/SUPPORT.md](docs/SUPPORT.md) lists, per section of the LRM, which constructs PSSGen supports, which it
@@ -426,37 +471,6 @@ action region_a {
 
 A description meant for other LRM tools should move the body into an atomic action that the
 activity traverses first.
-
-### Names reach the fields of traversing actions
-
-The LRM resolves a name used in an action in that action, its super-types, its enclosing
-component and packages (PSS 2.0 Section 21.3); only an in-line `with` constraint also sees the
-fields of the action that contains the traversal (Section 17.1.3). PSSGen looks further: a name
-not found in the action resolves to a field of the action that traverses it, then of the action
-that traverses that one, up to the root action. The nearest field of that name wins, and the
-field can be assigned as well as read:
-
-```pss
-action root_a {
-    cfg_s cfg;
-    int   count = 0;
-    activity { do mid_a; }
-}
-action mid_a {
-    activity { do leaf_a; }
-}
-action leaf_a {
-    int w;
-    exec pre_solve {
-        w = cfg.xlen;           // root_a.cfg, two traversals up; the LRM reports cfg as not defined
-        count = count + 1;      // assigns root_a.count
-    }
-}
-```
-
-The LRM has no qualified name for such a field either: `root_a.cfg` and `root_a::cfg` are not
-defined. A description meant for other LRM tools should pass values down through in-line
-constraints, or keep read-only configuration in component fields read through `comp`.
 
 ### An activity expression behind a traversal that waits for a flow object
 

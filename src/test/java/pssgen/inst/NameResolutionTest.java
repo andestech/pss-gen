@@ -77,36 +77,154 @@ class NameResolutionTest {
 		assertGenerates("shadowed_by_sub_action", "v=1 w=1");
 	}
 
-	// --- a field of the traversing action
+	// --- a name of the traversing action (#49)
 
-	/** #49: the LRM does not look a member constraint's names up in the traversing action. */
-	@Test
-	void knownBug49MemberConstraintSeesTraversingActionField() throws Exception {
-		assertGenerates("traversing_member_constraint", "val=7");
+	/** "... is not visible in 'user'; ..." for a field of the traversing action 'owner'. */
+	private static String hiddenField(String id, String owner, String user) {
+		return "PSS-ERROR: [PSS 2.0 Section 21.3] '" + id + "' is a field of the traversing action '" + owner
+			+ "' and is not visible in '" + user + "'; " + passHint(user);
 	}
 
-	/** #49: two traversals down, the root action's field is still found. */
+	private static String passHint(String user) {
+		return "pass the value to '" + user + "' with an in-line constraint on its traversal (PSS 2.0 Section 17.1.3)";
+	}
+
+	/** #49, PSS 2.0 21.3 b): a member constraint's names resolve in its own type, not in the traversing action. */
 	@Test
-	void knownBug49MemberConstraintSeesFieldTwoTraversalsUp() throws Exception {
-		assertGenerates("traversing_two_levels", "val=10");
+	void memberConstraintDoesNotSeeTraversingActionField() throws Exception {
+		assertFails("traversing_member_constraint", hiddenField("root_val", "root_a", "sub_a"));
+	}
+
+	/** #49: two traversals down, the root action's field is not found either. */
+	@Test
+	void memberConstraintDoesNotSeeFieldTwoTraversalsUp() throws Exception {
+		assertFails("traversing_two_levels", hiddenField("root_val", "root_a", "leaf_a"));
 	}
 
 	/** The exec block analog of #49. */
 	@Test
-	void knownBug49ExecBlockSeesTraversingActionField() throws Exception {
-		assertGenerates("traversing_exec_block", "v=8");
+	void execBlockDoesNotSeeTraversingActionField() throws Exception {
+		assertFails("traversing_exec_block", hiddenField("root_val", "root_a", "sub_a"));
+	}
+
+	/** An exec block does not assign a field of the traversing action either. */
+	@Test
+	void execBlockDoesNotAssignTraversingActionField() throws Exception {
+		assertFails("traversing_exec_write", hiddenField("count", "root_a", "sub_a"));
 	}
 
 	/** The target template analog of #49. */
 	@Test
-	void knownBug49TemplateSeesTraversingActionField() throws Exception {
-		assertGenerates("traversing_template", "root_val=7");
+	void templateDoesNotSeeTraversingActionField() throws Exception {
+		assertFails("traversing_template", hiddenField("root_val", "root_a", "sub_a"));
 	}
 
-	/** PSS 2.0 17.1.3: an inline constraint may name fields of the traversing action. */
+	/** The activity analog of #49: the count of a repeat. */
+	@Test
+	void activityDoesNotSeeTraversingActionField() throws Exception {
+		assertFails("traversing_activity", hiddenField("n", "root_a", "mid_a"));
+	}
+
+	/** The activity analog of #49: the collection of a foreach. */
+	@Test
+	void activityForeachDoesNotSeeTraversingActionField() throws Exception {
+		assertFails("traversing_activity_foreach", hiddenField("vals", "root_a", "mid_a"));
+	}
+
+	/** An activity does not traverse a handle of the traversing action. */
+	@Test
+	void activityDoesNotTraverseTraversingActionHandle() throws Exception {
+		assertFails("traversing_handle", "PSS-ERROR: [PSS 2.0 Section 21.3] 'h' is an action handle of the traversing action"
+			+ " 'root_a' and is not visible in 'mid_a'; traverse it in the activity of 'root_a'");
+	}
+
+	/** The field initializer analog of #49. */
+	@Test
+	void fieldInitializerDoesNotSeeTraversingActionField() throws Exception {
+		assertFails("traversing_declaration", hiddenField("root_val", "root_a", "sub_a"));
+	}
+
+	/** The array size analog of #49. */
+	@Test
+	void arraySizeDoesNotSeeTraversingActionField() throws Exception {
+		assertFails("traversing_array_size", hiddenField("n", "root_a", "sub_a"));
+	}
+
+	/** A struct field of a traversed action does not see the traversing action either. */
+	@Test
+	void structInTraversedActionDoesNotSeeTraversingActionField() throws Exception {
+		assertFails("traversing_struct", hiddenField("root_val", "root_a", "sub_a"));
+	}
+
+	/** A repeat index of the traversing action's activity is no field; the message says what it is. */
+	@Test
+	void templateDoesNotSeeTraversingActionRepeatIndex() throws Exception {
+		assertFails("traversing_repeat_index", "PSS-ERROR: [PSS 2.0 Section 21.3] 'i' is a repeat index in the activity of"
+			+ " the traversing action 'root_a' and is not visible in 'sub_a'; " + passHint("sub_a"));
+	}
+
+	@Test
+	void memberConstraintDoesNotSeeTraversingActionForeachIterator() throws Exception {
+		assertFails("traversing_foreach_iterator", "PSS-ERROR: [PSS 2.0 Section 21.3] 'v' is a foreach iterator or index"
+			+ " in the activity of the traversing action 'root_a' and is not visible in 'sub_a'; " + passHint("sub_a"));
+	}
+
+	/** A function body sees no action field, whoever calls it. */
+	@Test
+	void functionBodyDoesNotSeeTheCallersTraversingAction() throws Exception {
+		assertFails("traversing_function_body", "PSS-ERROR: [PSSMemberPathElemExpression] root_val is not defined.");
+	}
+
+	/** PSS 2.0 21.3 b) 5): a static const of the component, not the traversing action's field of that name. */
+	@Test
+	void staticConstIsNotHiddenByTraversingActionField() throws Exception {
+		assertGenerates("static_const_not_hidden_by_traversing_action", "val=5");
+	}
+
+	/** PSS 2.0 21.3 b) 5): an enum item of the component, not the traversing action's field of that name. */
+	@Test
+	void enumItemIsNotHiddenByTraversingActionField() throws Exception {
+		assertGenerates("enum_item_not_hidden_by_traversing_action", "slow=2 fast=1");
+	}
+
+	/** PSS 2.0 17.1.3: an in-line constraint may name fields of the containing action. */
 	@Test
 	void inlineConstraintSeesTraversingActionField() throws Exception {
 		assertGenerates("traversing_inline_constraint", "val=9");
+	}
+
+	/** PSS 2.0 17.1.3: only the containing action, not the action that traverses it in turn. */
+	@Test
+	void inlineConstraintDoesNotSeeFieldTwoTraversalsUp() throws Exception {
+		assertFails("traversing_inline_two_levels", "PSS-ERROR: [PSS 2.0 Section 21.3] 'root_val' is a field of the"
+			+ " traversing action 'root_a' and is not visible in an in-line constraint in 'mid_a', which sees the fields"
+			+ " of 'mid_a' and of the traversed action; declare a rand field in 'mid_a' and set it with an in-line"
+			+ " constraint on the traversal of 'mid_a' (PSS 2.0 Section 17.1.3)");
+	}
+
+	/** PSS 2.0 17.1.3: a handle, this.field, a struct path and activity names of the containing action. */
+	@Test
+	void inlineConstraintSeesNamesOfTheContainingAction() throws Exception {
+		assertGenerates("inline_containing_action_names",
+			"val=120", "val=121", "val=6", "val=9", "val=6", "val=0", "val=1");
+	}
+
+	/** An inferred action is no traversal of root_a's activity, so it sees no field of root_a either. */
+	@Test
+	void inferredActionDoesNotSeeRootActionField() throws Exception {
+		assertFails("flow_inferred_action", "PSS-ERROR: [PSSMemberPathElemExpression] root_val is not defined.");
+	}
+
+	/** The migration of #49 with flow objects: an in-line constraint passes the value to the producer. */
+	@Test
+	void inlineConstraintPassesValueToBoundProducer() throws Exception {
+		assertGenerates("flow_bind_inline", "prod d=7", "cons d=7");
+	}
+
+	/** PSS 2.0 17.1.3: the containing action may itself be traversed. */
+	@Test
+	void inlineConstraintSeesActivityVariablesOfATraversedContainingAction() throws Exception {
+		assertGenerates("inline_activity_variables", "val=3", "val=3", "val=4", "val=5", "val=6");
 	}
 
 	// --- this, comp, pss_top
@@ -205,6 +323,19 @@ class NameResolutionTest {
 		assertGenerates("function_body", "r=8");
 	}
 
+	/** PSS 2.0 21.3 c): a bare name in a package function is the package's constant, not the caller's field. */
+	@Test
+	void packageFunctionSeesItsPackageNotTheCallingComponent() throws Exception {
+		assertGenerates("package_function_names", "r=72");
+	}
+
+	/** A field of the calling action's component is named by its path from pss_top. */
+	@Test
+	void packageFunctionDoesNotSeeTheCallingComponentsField() throws Exception {
+		assertFails("package_function_component_field", "PSS-ERROR: [PSSMemberPathElemExpression] k is not defined; the"
+			+ " component field is 'pss_top.sub.k', which a package function names by that path (PSS 2.0 Section 21.3 c))");
+	}
+
 	@Test
 	void activitySeesActionFieldAndHandle() throws Exception {
 		assertGenerates("activity_names", "val=1", "val=1", "val=2");
@@ -219,6 +350,32 @@ class NameResolutionTest {
 	@Test
 	void foreachSeesItsIteratorAndIndex() throws Exception {
 		assertGenerates("foreach_iterators", "sum=8", "val=1", "val=3", "val=5");
+	}
+
+	// --- the initializer of a static const (PSS 2.0 9.2, 23.1.2)
+
+	/** PSS 2.0 9.2, 21.3 b), c): a call in the initializer names a function of the scopes around the constant. */
+	@Test
+	void constInitializerCallsFunctionsOfItsPackagesAndQualified() throws Exception {
+		assertGenerates("const_context_function", "pk=8 gk=111");
+	}
+
+	@Test
+	void constInitializerDoesNotReachPssTop() throws Exception {
+		assertFails("const_context_pss_top", "PSS-ERROR: [PSS 2.0 Section 9.2] A constant expression reads only constants,"
+			+ " enum items and function arguments: 'K = pss_top.tv+1' reads 'pss_top.tv'");
+	}
+
+	@Test
+	void constInitializerHasNoComp() throws Exception {
+		assertFails("const_context_comp", "PSS-ERROR: [PSS 2.0 Section 9.2] A constant expression reads only constants,"
+			+ " enum items and function arguments: 'K = comp.tv' reads 'comp.tv'");
+	}
+
+	@Test
+	void constInitializerHasNoThis() throws Exception {
+		assertFails("const_context_this", "PSS-ERROR: [PSS 2.0 Section 9.2] A constant expression reads only constants,"
+			+ " enum items and function arguments: 'K = this.x' reads 'this.x'");
 	}
 
 	// --- the redeclaration check of procedural data declarations

@@ -10,6 +10,9 @@ public class PSSDataDeclModel extends PSSModel {
 	private PSSModel m_type;
 	PSSDataInstListModel m_inst_list;
 
+	/** the static constants of the fields, in the order of m_inst_list; null for other fields */
+	private List<PSSStaticConstInst> m_static;
+
 	public PSSDataDeclModel(PSSModel type) {
 		super("");
 		m_type = type;
@@ -32,7 +35,19 @@ public class PSSDataDeclModel extends PSSModel {
 	public void eval(PSSInst parent_inst, boolean rand) {
 		for (int i=0; i<m_inst_list.size(); i++) {
 			PSSDataInstModel d_inst = m_inst_list.get(i);
-			d_inst.eval(parent_inst, m_type, rand);
+			if (m_static == null) {
+				d_inst.eval(parent_inst, m_type, rand);
+				continue;
+			}
+			// The field of an instance that stands for a static constant has the
+			// constant's value, which is evaluated once, without the instance.
+			PSSInst inst = d_inst.newInst(parent_inst, m_type, rand);
+			parent_inst.addInst(inst);
+			PSSInst value = m_static.get(i).resolveStatic(parent_inst.runOrNull());
+			if (value != null && d_inst.getInitExp() != null)
+				inst.assign(value.toVal());
+			inst.setReadOnly(true);
+			inst.setConstOf(m_static.get(i).constName());
 		}
 	}
 
@@ -44,8 +59,12 @@ public class PSSDataDeclModel extends PSSModel {
 	 * @param scope the type or package that declares the constants
 	 */
 	public void declStatic(PSSModel scope) {
-		for (int i=0; i<m_inst_list.size(); i++)
-			scope.addStaticInst(new PSSStaticConstInst(scope, m_inst_list.get(i), m_type));
+		m_static = new ArrayList<PSSStaticConstInst>();
+		for (int i=0; i<m_inst_list.size(); i++) {
+			PSSStaticConstInst c = new PSSStaticConstInst(scope, m_inst_list.get(i), m_type);
+			m_static.add(c);
+			scope.addStaticInst(c);
+		}
 	}
 
 	public String getText() {

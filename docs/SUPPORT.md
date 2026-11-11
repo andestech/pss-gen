@@ -183,15 +183,17 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`list<T>`: initialization, assignment, `==`, `!=`, `in`, `[]`, `foreach`, `size`, `clear`, `delete`, `insert`, `pop_back`, `pop_front`, `push_back`, `push_front`, `shuffle`, `to_set`**: 🟢 supported
   - LRM: 8.8.3 / 7.9.3
   - Test: tests/samples/7_9_Collections/lists
+  - Notes: On a static constant only `size` and `to_set` may be called (see the `static const` entry).
 
 - **`map<K,V>`: initialization, assignment, `==`, `!=`, `[]`, `foreach`, `clear`, `delete`, `insert`, `keys`, `size`, `values`**: 🟢 supported
   - LRM: 8.8.4 / 7.9.4
   - Test: tests/samples/7_9_Collections/maps
-  - Notes: Nested type parameter lists may end in `>>`, as in `map<int, list<int>>` (tests/samples/test_nested_type_close). In a map literal, `{}` and a value list literal `{1, 2}` are values of a list, set or map value type (tests/samples/test_map_nested_empty, test_map_set_literal).
+  - Notes: Nested type parameter lists may end in `>>`, as in `map<int, list<int>>` (tests/samples/test_nested_type_close). In a map literal, `{}` and a value list literal `{1, 2}` are values of a list, set or map value type (tests/samples/test_map_nested_empty, test_map_set_literal). On a static constant only `keys`, `size` and `values` may be called. Reading an element with a key the map does not hold gives the default value of the value type and adds the key, although the LRM makes such a use illegal; on a static constant it is an error (see the `static const` entry).
 
 - **`set<T>`: initialization, assignment, `==`, `!=`, `in`, `foreach`, `clear`, `delete`, `insert`, `size`, `to_list`**: 🟢 supported
   - LRM: 8.8.5 / 7.9.5
   - Test: tests/samples/7_9_Collections/sets
+  - Notes: On a static constant only `size` and `to_list` may be called (see the `static const` entry).
 
 - **Reference type `ref T` as a field or variable type**: 🔴 unsupported
   - LRM: 8.9 / 7.10
@@ -336,6 +338,23 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **Components, component instances, `C::name` type references**: 🟢 supported
   - LRM: 10.4, 10.5 / 9.3, 9.4
   - Test: tests/samples/test_pss2.0_example169_name_resolution_inside_with_constraint_block
+
+- **`pss_top.<field>` and `pss_top.<sub>.<field>` read from any action or function**: 🟢 supported
+  - LRM: 8.8.3, 10.5.1 / 7.9.3, 9.4.1
+  - Test: tests/samples/9_4_Component_instantiation/test_pss_top_field_paths, src/test/java/pssgen/inst/PSSScopeTest.java
+  - Notes: A field of the root component, or of a component instantiated in it, read by its absolute path, as the LRM's own example in 8.8.3 does (`foo_list3 = pss_top.foo_list1;`). It works in every member kind (field initializer, member and in-line constraint, activity condition, exec block, template, package and component function), also in the actions of a component that is never instantiated, when the root component is named `pss_top`. `pss_top` is no keyword: a field or local named `pss_top` comes first (tests/samples/test_local_named_pss_top). A static constant of the root component is also read as `pss_top.<name>`, as through any instance of its component (see the `static const` entry); its qualified name is `pss_top::<name>`.
+
+> [!WARNING]
+> **Assigning or modifying a component field after construction, e.g. `pss_top.<field> = ...`, `pss_top.<list>.push_back(...)`**: 🟡 partial
+> - LRM: 10.5.1 / 9.4.1
+> - Test: tests/samples/9_4_Component_instantiation/test_pss_top_field_paths
+> - Notes: PSSGen extension; the LRM forbids it: "Component data fields are considered immutable once construction of the component tree is complete. Actions can read the value of these fields, but cannot modify their value." (10.5.1 e)). Accepted in every exec block and function; the value persists, and the actions solved later read it. See README, PSSGen extensions.
+
+> [!WARNING]
+> **`pss_top.root_a.<field>` and `pss_top.root_a.<handle>.<field>`, read and assigned**: 🟡 partial
+> - LRM: 21.3 / 20.3
+> - Test: tests/samples/9_4_Component_instantiation/test_pss_top_root_a_paths, src/test/java/pssgen/inst/PSSScopeTest.java
+> - Notes: PSSGen extension: the LRM has no absolute path to an action instance. A field of the root action, or of a sub-action handle of it, in every member kind of any action and in package functions; exempt from the 21.3 check of #49 (see "A name in an action that is a field of an action traversing it"). See README, PSSGen extensions.
 
 > [!WARNING]
 > **`comp` of an action, `this`**: 🟡 partial
@@ -484,11 +503,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 17.1.3 / 16.1.3
   - Test: tests/samples/test_pss2.0_example169_name_resolution_inside_with_constraint_block
 
-> [!WARNING]
-> **A name in an action that is a field of an action traversing it**: 🟡 partial
-> - LRM: 21.3 / 20.3
-> - Test: tests/issues/27
-> - Notes: #49: accepted, although the LRM makes it an error. The name resolves to the field of the nearest traversing action that has one, up to the root action, in member constraints, activities, exec blocks, templates and field initializers, and an in-line `with` constraint also reaches past the containing action. A member constraint `in` on such a field warns `PSS-WARNING: Use 'in' expression to non-random variable in constraint block is meaningless: ...`. See README, Known limitations.
+- **A name in an action that is a field of an action traversing it**: 🟢 supported
+  - LRM: 21.3, 17.1.3 / 20.3, 16.1.3
+  - Message: `[PSS 2.0 Section 21.3] '...' is a field of the traversing action '...' and is not visible in '...'; pass the value to '...' with an in-line constraint on its traversal (PSS 2.0 Section 17.1.3)`
+  - Test: tests/issues/49, tests/issues/27, src/test/java/pssgen/inst/NameResolutionTest.java
+  - Notes: Rejected, as the LRM requires, in member constraints, activities, exec blocks (read or assigned), templates, field initializers and array sizes, and in the constraints of a struct field of the action, however many traversals up the field is. For an index or iterator of the traversing action's activity the message says `is a repeat index in the activity of` or `is a foreach iterator or index in the activity of`; for a handle traversed in another action's activity it says `is an action handle of the traversing action '...' and is not visible in '...'; traverse it in the activity of '...'`. An in-line `with` constraint sees the fields, handles and activity variables of the containing action, one action up and no further; a name two or more traversals up is reported as `... is not visible in an in-line constraint in '...', which sees the fields of '...' and of the traversed action; ...`. A static const or enum item of the component is found although a traversing action has a field of the same name. A field of the root action or of a component is still reached by its absolute path, `pss_top.root_a.<field>` or `pss_top.<field>` (see the entries in Components And Actions).
 
 - **Unqualified enum item where an enum is expected, while a field or local has the same name**: 🟢 supported
   - LRM: 21.3 / 20.3
@@ -628,10 +647,28 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/samples/test_pss2.0_example315_parameter_passing_semantics
 
 - **`static const` field of a component, action or struct; `const` field of a package; read by name inside the type or a type nested in it, or as `T::name`, `pkg::name`**: 🟢 supported
-  - LRM: 8.1.1, 21.1.1, 21.3 / 7.1.1, 20.1.1, 20.3
-  - Message: `[] ... is read-only`
-  - Test: tests/samples/test_static_const
-  - Notes: The value is the initializer's, which may name enum items and other constants. Assigning to it is the error under Message. In a component or action it is also readable through an instance, e.g. `comp.name`.
+  - LRM: 8.1.1, 8.8.4, 21.1.1, 21.3, 22.3.3, 22.7.3 / 7.1.1, 7.9.4, 20.1.1, 20.3, 21.3.2, 21.7.3
+  - Message: `[PSS 2.0 Section 22.7.3] A static constant is never assigned: '...' writes static const '...'` (also `writes an element of static const`, `writes a field of static const`); `[PSS 2.0 Section 22.7.3] A static constant is never modified: '...' modifies static const '...'`, through a parameter followed by `, passed to '...' by handle (PSS 2.0 Section 22.3.3)`; `[PSS 2.0 Section 8.8.4] A key that a map does not hold references no element: '...' on static const '...'`. When the root component has a field with the constant's name, each message ends in `; the component field of the same name is 'pss_top.<name>'`.
+  - Test: tests/samples/test_static_const, tests/samples/21_1_1_Package_declarations/test_const_read_only_uses, tests/errors/const-assign, tests/errors/const-compound-assign, tests/errors/const-bit-select-assign, tests/errors/const-part-select-assign, tests/errors/const-map-index-assign, tests/errors/const-struct-field-assign, tests/errors/const-map-insert, tests/errors/const-list-shuffle, tests/errors/const-write-through-parameter, tests/errors/const-write-in-init-down, tests/errors/const-write-in-const-init, tests/errors/const-map-missing-key, tests/errors/const-same-name-field-hint, src/test/java/pssgen/inst/ConstWriteTest.java
+  - Notes: The value is the initializer's, which may name enum items and other constants and call pure functions (see the next entry). In a component or action it is also readable through an instance, e.g. `comp.name`, with the same value. A constant is never written, in any exec block or function: no assignment or compound assignment to it, to a bit-select, an element or a field of it at any depth; no method that changes a collection (`clear`, `delete`, `insert`, `pop_back`, `pop_front`, `push_back`, `push_front`, `shuffle`) on it or on a collection in it; none of these through an aggregate function parameter, which is passed by handle; no element access with a key a constant map does not hold, read or write. Every read is legal, and a copy of a constant in a local or a field is no constant and may be changed, as may the collection `keys()`, `values()`, `to_list()` or `to_set()` returns. The 2.0 LRM has no sentence that forbids the write; 22.7.3 lists what an assignment may set, which a constant is not, and 3.0 22.2.3 shows such a write as an error. A foreach iterator still reports `[] ... is read-only`.
+
+- **Static const initializer that calls a pure function, e.g. `static const set<string> S = mk_set({"a", "b"});`**: 🟢 supported
+  - LRM: 9.2, 22.2.5, 23.1.2 / 8.2, 21.2.5, 22.1.2
+  - Message: `[PSS 2.0 Section 9.2] A constant expression calls only pure functions: '...' calls '...', which is not declared pure (PSS 2.0 Section 22.2.5)`; `[PSS 2.0 Section 9.2] A constant expression reads only constants, enum items and function arguments: '...' reads '...' in '...'`; `[PSS 2.0 Section 9.2] A constant expression has no random values: '...' calls 'shuffle()' in '...'`; `[PSS 2.0 Section 21.2] A constant cannot depend on itself: '...' -> f() -> B -> A`; `[PSS 2.0 Section 22.3.1] A constant expression cannot call a target function: '...' calls '...'; static const initializers are evaluated at elaboration (PSS 2.0 Section 23.1.2)`; `[PSS 2.0 Section 9.2] A constant expression cannot call a component function: '...' calls '...', which needs a component instance`
+  - Test: tests/samples/8_2_Constant_expressions, tests/errors/const-init-not-pure, tests/errors/const-init-reads-pss-top, tests/errors/const-init-reads-comp, tests/errors/const-init-random, tests/errors/const-init-cycle, tests/errors/const-self-reference, tests/errors/const-init-target-function, tests/errors/const-init-component-function, tests/errors/const-init-error-inside
+  - Notes: The function is found from the constant's scope outward, in the enclosing packages and the unnamed global package, or by `pkg::f`; its arguments are constant expressions. The function the initializer calls must be declared `pure`; the functions it calls in turn need not be, as the LRM declares purity per function. Inside the function body the names are its parameters and locals, static consts, enum items and package functions; `pss_top`, `comp`, `this` and component or action fields are not visible, and the function cannot draw random values, so the value does not depend on where or when the constant is first read. Reading a static const in a pure function is an interpretation: the LRM says the return value depends only on the parameters, and a static const has the same value at every call. A `solve` or unqualified function may be called, a `target` function or a component function not. A constant is evaluated once per run, when it is first read. Another error raised while the constant is evaluated keeps its ID and gets ` (while evaluating static const '...')` appended.
+
+> [!WARNING]
+> **Constant referenced in an initializer before its declaration, `const int A = B + 1; const int B = 2;`**: 🟡 partial
+> - LRM: 21.2 b), 23.1.2 / 20.2 b), 22.1.2
+> - Test: tests/samples/8_2_Constant_expressions/test_const_init_chain
+> - Notes: Accepted, although the LRM allows a reference only after the declaration: a constant is evaluated when it is first read, so the order of the declarations, also across files, does not matter. A constant that depends on itself is reported (see the previous entry).
+
+> [!WARNING]
+> **Wildcard import `import p::*;` of a package's constants and enum items into a package or component**: 🟡 partial
+> - LRM: 21.1.3, 21.3 / 20.1.3, 20.3
+> - Test: tests/samples/21_3_Name_resolution/test_package_function_imported_names, tests/errors/package-import-not-transitive, tests/errors/package-import-ambiguous, tests/samples/test_import_precedence
+> - Notes: A bare name finds a static constant or enum item of a wildcard-imported package after the importing package's or component's own members, and before the enclosing packages (21.3 b) 4), c) 2)). Imports are not transitive, and a name that two wildcard-imported packages declare is imported from neither and is reported as not defined (21.1.3). The LRM limits an import to the package declaration statement it appears in; PSSGen merges the statements of one package, so an import in one of them applies to all.
 
 - **Field whose type name resolves to a package**: 🔴 unsupported
   - LRM: 21.1 / 20.1
@@ -667,10 +704,22 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/samples/test_native_functions
   - Notes: An unqualified call in an action names a function of the action's own component and runs on its `comp`, then a function of the enclosing scopes and imported packages; an action or other member of the same name is passed over (21.3 b), 22.2.1 b); tests/samples/test_comp_unqualified_call).
 
+- **A name in a function of a package or of the unnamed global package**: 🟢 supported
+  - LRM: 21.3 / 20.3
+  - Message: `[PSSMemberPathElemExpression] ... is not defined; the component field is 'pss_top.<path>', which a package function names by that path (PSS 2.0 Section 21.3 c))`, for a static constant of the component `... is not defined; the static const is 'pss_top::<name>', which a package function names by that path (PSS 2.0 Section 21.3 c))`
+  - Test: tests/samples/21_3_Name_resolution/test_package_function_names, tests/samples/21_3_Name_resolution/test_package_function_imported_names, tests/errors/package-function-component-field, tests/errors/package-function-component-static-const, tests/errors/package-function-const-same-name, src/test/java/pssgen/inst/NameResolutionTest.java
+  - Notes: A bare name resolves in the function's parameters and locals, then in the packages: static consts, enum items and functions (21.3 c)), also those of a package wildcard-imported into the function's package (see the wildcard import entry), wherever the function is called from. The fields of the component of the calling action are not visible, so a component field never hides a package constant of the same name; the function reaches the field by its path from `pss_top` (see Components And Actions) or through a component reference parameter. When the calling action's component or the root component has a data field of the name, the message names it. A function of a component still sees the fields of its component.
+
+- **`pure` functions, also without parameters and with parameters that have no direction**: 🟢 supported
+  - LRM: 22.2.5, 22.3.3 / 21.2.5, 21.3.2
+  - Message: `[PSS 2.0 Section 22.2.5 (a)] Only non-void functions with no output or inout parameters may be declared pure.`
+  - Test: tests/samples/22_2_6_Pure_functions, tests/errors/pure-void-function
+  - Notes: A parameter without a direction is an input. That the body has no side effects is not checked, as the LRM does not require it; only a static const initializer has to call a pure function.
+
 - **`ref action`, `ref component`, `struct` parameters; aggregates passed by handle; struct and collection return values**: 🟢 supported
   - LRM: 22.2.2, 22.3.3 / 21.2.2, 21.3.2
-  - Test: tests/samples/test_ref_function_parameters
-  - Notes: Also tests/samples/test_aggregate_function_parameters.
+  - Test: tests/samples/test_ref_function_parameters, tests/samples/22_3_3_Parameter_passing_semantics/test_aggregate_parameter_temporary
+  - Notes: Also tests/samples/test_aggregate_function_parameters. An aggregate argument that is a literal or a function result is passed as a handle to a temporary, which the function may assign and change; so may a mutating method called on a function result, e.g. `f().push_back(4)`, which changes a copy.
 
 - **Calling a function that has a prototype only (implemented outside PSS)**: 🔴 unsupported
   - LRM: 22.4 / 21.4

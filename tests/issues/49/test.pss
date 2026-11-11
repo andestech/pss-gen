@@ -1,0 +1,38 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test issue 49: a member constraint of sub_a names a field of root_a, the action that
+                traverses sub_a, which is not visible in sub_a (PSS 2.0 Section 21.3).
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+component pss_top {
+    action root_a {
+        bit [5] root_val = 7;
+        activity {
+            do sub_a;
+        }
+    }
+
+    action sub_a {
+        rand int val;
+        constraint {
+            val == root_val;
+        }
+        exec body ASM = """val = {{val}}""";
+    }
+}
+
+/**@}*/

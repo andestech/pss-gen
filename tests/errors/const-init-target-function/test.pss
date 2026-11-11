@@ -1,0 +1,15 @@
+// PSS 2.0 22.3.1, 23.1.2: a static const initializer is evaluated at elaboration, where a
+// function restricted to the target platform is not available.
+target pure function int tf() {
+    return 1;
+}
+static const int K = tf();
+component pss_top {
+    action root_a {
+        int a = 0;
+        exec post_solve {
+            a = K;
+        }
+        exec body ASM = """a={{a}}""";
+    }
+}

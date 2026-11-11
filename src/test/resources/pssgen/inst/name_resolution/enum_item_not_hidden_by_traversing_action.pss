@@ -1,0 +1,13 @@
+// sub_a names SLOW, an enum item of its component; the field SLOW of root_a, which traverses sub_a, is not visible there.
+component pss_top {
+    enum mode_e { FAST = 1, SLOW = 2 }
+    action root_a {
+        int SLOW = 77;
+        activity {
+            do sub_a;
+        }
+    }
+    action sub_a {
+        exec body ASM = """slow={{SLOW}} fast={{FAST}}""";
+    }
+}

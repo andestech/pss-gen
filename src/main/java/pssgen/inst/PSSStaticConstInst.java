@@ -1,19 +1,32 @@
 package pssgen.inst;
 
+import pssgen.expr.PSSExpression;
 import pssgen.model.PSSDataInstModel;
 import pssgen.model.PSSModel;
+import pssgen.util.PSSException;
+import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
+import pssgen.value.PSSVal;
 
 /**
  * A static constant of a type or package (PSS 2.0 Sections 8.1.1, 21.1.1.1 b)). Its
  * initializer is a constant expression (PSS 2.0 Section 9.2) that may name enum items and
- * other static constants, which exist only once the model is instantiated, so the
- * constant takes its value when it is first looked up.
+ * other static constants, which exist only once the model is instantiated, and may call
+ * pure functions, which run in a run; so the constant takes its value when it is first
+ * looked up in a run, once per run.
+ * <p>
+ * The initializer is evaluated in a scope of its own, which holds no instance of the
+ * component tree: a compile-time expression depends only on types and static constants
+ * (PSS 2.0 Section 23.1.2), so its value does not depend on where or when it is first
+ * read.
  */
 public class PSSStaticConstInst extends PSSInst {
 
 	private final PSSModel m_scope;
 	private final PSSDataInstModel m_decl;
 	private final PSSModel m_data_type;
+	/** the run m_value belongs to */
+	private PSSRun m_value_run;
 	private PSSInst m_value;
 	private boolean m_evaluating;
 
@@ -31,19 +44,52 @@ public class PSSStaticConstInst extends PSSInst {
 		m_data_type = data_type;
 	}
 
+	/** The name messages give the constant: qualified by its type or package, if any. */
+	public String constName() {
+		String scope = m_scope.getHierarchyId();
+		return scope == null || scope.isEmpty() ? m_decl.getId() : scope + "::" + m_decl.getId();
+	}
+
 	@Override
-	public PSSInst resolveStatic() {
-		if (m_value == null && !m_evaluating) {
-			// The names of the initializer are static members of the declaring scope and
-			// of the scopes around it; a constant defined by itself stays undefined.
-			m_evaluating = true;
-			PSSNamespaceInst context = new PSSNamespaceInst("", m_scope);
-			m_decl.eval(context, m_data_type, false);
-			PSSInst value = context.getInsts().get(context.getInsts().size() - 1);
-			value.setReadOnly(true);
-			m_value = value;
-			m_evaluating = false;
+	public PSSInst resolveStatic(PSSRun run) {
+		if (m_value != null && m_value_run == run)
+			return m_value;
+		String text = m_decl.getText();
+		if (m_evaluating) {
+			// PSS 2.0 Section 21.2 b): a constant is referenced in the initializer of
+			// another constant only after its declaration, so never in its own.
+			String chain = run == null ? null : run.constChain(constName());
+			PSSMessage.ErrorInConst("PSS 2.0 Section 21.2", "A constant cannot depend on itself: "
+				+ (chain != null ? chain : "'" + text + "' -> " + constName()));
 		}
+		m_evaluating = true;
+		if (run != null)
+			run.enterConst(constName(), text);
+		PSSInst value;
+		try {
+			PSSNamespaceInst context = new PSSNamespaceInst("", m_scope);
+			context.setConstDecl(text);
+			if (run != null)
+				context.setRun(run);
+			value = m_decl.newInst(context, m_data_type, false);
+			// The value joins the scope only after its initializer is evaluated, so that a
+			// name in the initializer never finds the constant being declared.
+			PSSExpression init = m_decl.getInitExp();
+			PSSVal init_val = init == null ? null : PSSExpression.expecting(init, value).eval(context);
+			context.addInst(value);
+			if (init_val != null)
+				value.assign(init_val);
+		} catch (PSSException e) {
+			throw e.inConst(text);
+		} finally {
+			m_evaluating = false;
+			if (run != null)
+				run.leaveConst();
+		}
+		value.setReadOnly(true);
+		value.setConstOf(constName());
+		m_value = value;
+		m_value_run = run;
 		return m_value;
 	}
 }

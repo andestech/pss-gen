@@ -60,6 +60,17 @@ public class PSSRefInst extends PSSInst {
         return m_ref.getInst();
     }
 
+    /** The instance referred to, or null when this reference refers to none yet. */
+    public PSSInst referenceOrNull() {
+        return m_ref == null ? null : m_ref.getInst();
+    }
+
+    @Override
+    public Boolean methodMutates(String name) {
+        PSSInst r = referenceOrNull();
+        return r == null ? null : r.methodMutates(name);
+    }
+
     @Override
     public PSSInst addInst(PSSInst inst) {
         return getReference().addInst(inst);
@@ -88,6 +99,11 @@ public class PSSRefInst extends PSSInst {
     @Override
     public PSSInst findInstance(String hierarchy_id, PSSScope.Context context) {
         return getReference().findInstance(hierarchy_id, context);
+    }
+
+    @Override
+    public String hiddenByTraversal(String id, PSSScope.Context context) {
+        return getReference().hiddenByTraversal(id, context);
     }
 
     @Override

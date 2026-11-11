@@ -1,0 +1,3 @@
+ # root rd_t1=6 rd_sz=2 comp_rd=8 
+ # la rd_t1=6 rd_sz=2 rd_sz_nested=2 tpl_rd_t1=6 tpl_rd_sz=2 
+ # done field_size=4 

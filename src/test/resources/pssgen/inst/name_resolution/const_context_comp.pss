@@ -1,0 +1,8 @@
+// A static const of an action names a field of its component through comp.
+component pss_top {
+    int tv = 11;
+    action root_a {
+        static const int K = comp.tv;
+        exec body ASM = """k={{K}}""";
+    }
+}

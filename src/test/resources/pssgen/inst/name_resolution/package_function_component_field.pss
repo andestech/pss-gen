@@ -1,0 +1,23 @@
+// PSS 2.0 21.3 c): a package function does not see the fields of the component of the action
+// that calls it, here a sub-component instance.
+function int rd() {
+    return k;
+}
+component sub_c {
+    int k = 3;
+    action sa {
+        int r = 0;
+        exec post_solve {
+            r = rd();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}
+component pss_top {
+    sub_c sub;
+    action root_a {
+        activity {
+            do sub_c::sa;
+        }
+    }
+}

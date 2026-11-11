@@ -1,0 +1,86 @@
+// PSS 2.0 9.2, 22.2.5: lookup tables as static consts built by a pure function whose
+// parameter has no direction. The function calls functions that are not declared pure and
+// that read a struct constant, a constant set and a constant map. A set built this way
+// iterates in the same order as the same set assigned to a field in an exec block.
+struct options_s {
+    int width = 64;
+    bool fast = true;
+};
+static const options_s opts;
+static const set<string> flags = {"F_ONE", "F_TWO"};
+static const map<string, int> limits = {"F_SIZE" : 512};
+
+function bool has_flag(string name) {
+    return name in flags;
+}
+function int get_limit(string name) {
+    if (name in limits.keys()) {
+        return limits[name];
+    }
+    return 0;
+}
+function bool item_enabled(string item) {
+    if (item == "gamma") {
+        return opts.fast && has_flag("F_TWO");
+    }
+    if (item == "alpha") {
+        return has_flag("F_ONE");
+    }
+    if (item == "beta") {
+        return opts.width == 64;
+    }
+    if (item == "size512") {
+        return get_limit("F_SIZE") == 512;
+    }
+    return false;
+}
+pure function set<string> select_items(set<string> items) {
+    set<string> res;
+    foreach (i : items) {
+        if (item_enabled(i)) {
+            res.insert(i);
+        }
+    }
+    return res;
+}
+static const set<string> Group_A_Set = select_items({"beta", "gamma", "alpha", "nope", "delta", "eps", "zeta", "eta"});
+static const set<string> Group_B_Set = select_items({"gamma", "size512"});
+static const set<string> Group_None_Set = select_items({"nope"});
+
+component pss_top {
+    action print_a {
+        rand string name;
+        exec body ASM = """  item {{name}}""";
+    }
+    action root_a {
+        string item = "alpha";
+        set<string> field_a;
+        int n_a = 0;
+        int n_b = 0;
+        int n_none = 0;
+        exec pre_solve {
+            field_a = select_items({"beta", "gamma", "alpha", "nope", "delta", "eps", "zeta", "eta"});
+        }
+        exec post_solve {
+            n_a = Group_A_Set.size();
+            n_b = Group_B_Set.size();
+            n_none = Group_None_Set.size();
+        }
+        exec body ASM = """a={{n_a}} b={{n_b}} none={{n_none}}""";
+        activity {
+            foreach (e : Group_A_Set) {
+                do print_a with { name == e; };
+            }
+            foreach (e : field_a) {
+                do print_a with { name == e; };
+            }
+            foreach (e : Group_B_Set) {
+                do print_a with { name == e; };
+            }
+            select {
+                (item in Group_None_Set) [10] : do print_a with { name == "none"; };
+                (item in Group_A_Set) [10] : do print_a with { name == "a"; };
+            }
+        }
+    }
+}

@@ -1,0 +1,25 @@
+// A static const initializer calls a function of its package, of the unnamed global package
+// and, qualified, of another package; a function the first one calls is found in its package.
+package p {
+    pure function int inner(int x) {
+        return x + 1;
+    }
+    pure function int outer(int x) {
+        return inner(x) * 2;
+    }
+    static const int PK = outer(3);
+}
+package q {
+    pure function int three() {
+        return 3;
+    }
+}
+pure function int global_f(int x) {
+    return x + 100;
+}
+static const int GK = global_f(p::PK) + q::three();
+component pss_top {
+    action root_a {
+        exec body ASM = """pk={{p::PK}} gk={{GK}}""";
+    }
+}

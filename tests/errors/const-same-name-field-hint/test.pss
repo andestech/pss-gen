@@ -1,0 +1,18 @@
+// PSS 2.0 22.7.3: a bare name in an action is the package constant G, not the component field
+// pss_top.G of the same name; the message names the field that may have been meant.
+static const map<string, int> G = {"FLAG" : 0, "t0" : 5};
+component lib_c {
+    action la {
+        exec post_solve {
+            G["FLAG"] = 1;
+        }
+    }
+}
+component pss_top {
+    map<string, int> G;
+    action root_a {
+        activity {
+            do lib_c::la;
+        }
+    }
+}

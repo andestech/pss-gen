@@ -1,0 +1,51 @@
+// PSS 2.0 9.2: constants whose initializers call pure functions, in a chain: A names B,
+// which is declared after it; a constant is a function argument; a component and an action
+// declare a static const that calls a package function; a sub-component's field initializer
+// reads a constant. A function may copy its aggregate argument into a local and change the
+// local.
+struct cfg_s {
+    int x = 5;
+};
+static const cfg_s cfg;
+
+pure function int f(int b) {
+    return b * 10;
+}
+pure function int g(int x) {
+    return x + 2;
+}
+pure function list<int> twice(list<int> l) {
+    list<int> local = l;
+    local.push_back(local[0] * 2);
+    return local;
+}
+static const int A = f(B);
+static const int B = g(cfg.x);
+static const list<int> L = twice({3, 4});
+
+component sub_c {
+    int sub_field = A + 1;
+}
+
+component pss_top {
+    static const int CK = f(2);
+    sub_c sub;
+    action root_a {
+        static const int AK = g(CK);
+        int a = 0;
+        int b = 0;
+        int ak = 0;
+        int n = 0;
+        int last = 0;
+        int arg = 0;
+        exec post_solve {
+            a = A;
+            b = B;
+            ak = AK;
+            n = L.size();
+            last = L[2];
+            arg = f(A);
+        }
+        exec body ASM = """a={{a}} b={{b}} ck={{CK}} ak={{ak}} n={{n}} last={{last}} arg={{arg}} sub={{pss_top.sub.sub_field}}""";
+    }
+}

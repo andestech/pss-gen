@@ -1,0 +1,14 @@
+// PSS 2.0 9.2: a constant expression calls only pure functions (22.2.5).
+function int mk(int w) {
+    return w + 1;
+}
+static const int K = mk(3);
+component pss_top {
+    action root_a {
+        int a = 0;
+        exec post_solve {
+            a = K;
+        }
+        exec body ASM = """a={{a}}""";
+    }
+}

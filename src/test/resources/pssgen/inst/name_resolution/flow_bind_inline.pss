@@ -1,0 +1,27 @@
+// root_a passes its field to prod_a with an in-line constraint; prod_a's member constraint names its own field,
+// and the bound buffer carries the value to cons_a.
+component pss_top {
+    buffer data_b {
+        rand bit[5] d;
+    }
+    action prod_a {
+        rand bit[5] k;
+        output data_b out_b;
+        constraint { out_b.d == k + 1; }
+        exec body ASM = """prod d={{out_b.d}}""";
+    }
+    action cons_a {
+        input data_b in_b;
+        exec body ASM = """cons d={{in_b.d}}""";
+    }
+    action root_a {
+        bit[5] root_val = 6;
+        prod_a p;
+        cons_a c;
+        activity {
+            p with { k == root_val; };
+            c;
+            bind p.out_b c.in_b;
+        }
+    }
+}

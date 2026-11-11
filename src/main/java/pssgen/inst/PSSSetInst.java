@@ -25,34 +25,34 @@ public class PSSSetInst extends PSSInst implements PSSIAggregate {
     /** the set elements */
     Map<PSSVal, PSSInst> m_set = new HashMap<PSSVal, PSSInst>();
 
-    NativeMethod m_method_size = new NativeMethod("size", 0) {
+    NativeMethod m_method_size = new NativeMethod("size", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return size();
         }
     };
 
-    NativeMethod m_method_clear = new NativeMethod("clear", 0) {
+    NativeMethod m_method_clear = new NativeMethod("clear", 0, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             clear();
             return null;
         }
     };
 
-    NativeMethod m_method_delete = new NativeMethod("delete", 1) {
+    NativeMethod m_method_delete = new NativeMethod("delete", 1, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             delete(args.get(0));
             return null;
         }
     };
 
-    NativeMethod m_method_insert = new NativeMethod("insert", 1) {
+    NativeMethod m_method_insert = new NativeMethod("insert", 1, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             insert(args.get(0));
             return null;
         }
     };
 
-    NativeMethod m_method_to_list = new NativeMethod("to_list", 0) {
+    NativeMethod m_method_to_list = new NativeMethod("to_list", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return toList();
         }

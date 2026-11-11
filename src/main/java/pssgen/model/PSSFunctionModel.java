@@ -47,20 +47,19 @@ public class PSSFunctionModel extends PSSModel {
         m_stmts = stmts;
         m_is_defined = m_stmts != null;
 
-        // Check if the function is pure
+        // PSS 2.0 Section 22.2.5 (a): a pure function returns a value and has no output
+        // or inout parameter; it may have no parameter at all. A parameter without a
+        // direction is an input (PSS 2.0 Section 22.3.3).
         if (pure) {
-            // PSS 2.0 Section 22.2.5 (a)
-            if (prototype.getParameters().size() == 0) {
+            boolean legal = !prototype.getReturnType().isVoid();
+            for (PSSFunctionParameter param : prototype.getParameters()) {
+                PSSFunctionParameterDir dir = param.getDirection();
+                if (PSSFunctionParameterDir.output.equals(dir) || PSSFunctionParameterDir.inout.equals(dir))
+                    legal = false;
+            }
+            if (!legal)
                 PSSMessage.Error("PSS 2.0 Section 22.2.5 (a)",
                         "Only non-void functions with no output or inout parameters may be declared pure.");
-            } else {
-                for (PSSFunctionParameter param : prototype.getParameters()) {
-                    if (param.getDirection().equals(PSSFunctionParameterDir.output)
-                            || param.getDirection().equals(PSSFunctionParameterDir.inout))
-                        PSSMessage.Error("",
-                                "Only non-void functions with no output or inout parameters may be declared pure.");
-                }
-            }
         }
 
         // Check PSS 2.0 Sectio 22.2.2

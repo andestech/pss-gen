@@ -1,0 +1,17 @@
+// The activity of mid_a traverses a handle of root_a, the action that traverses mid_a, which mid_a does not see.
+component pss_top {
+    action root_a {
+        leaf_a h;
+        activity {
+            do mid_a;
+        }
+    }
+    action mid_a {
+        activity {
+            h;
+        }
+    }
+    action leaf_a {
+        exec body ASM = """leaf""";
+    }
+}

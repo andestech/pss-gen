@@ -51,9 +51,15 @@ class TwoRunsTest {
 		final List<String> args;
 
 		Job(Path dir, String... options) {
+			this(dir, List.of("test.pss"), options);
+		}
+
+		/** A job that reads the given files of dir, in this order. */
+		Job(Path dir, List<String> files, String... options) {
 			this.dir = dir;
 			List<String> a = new ArrayList<>(Arrays.asList(options));
-			a.add(dir.resolve("test.pss").toString());
+			for (String f : files)
+				a.add(dir.resolve(f).toString());
 			a.add("-o");
 			a.add(dir.resolve("test.s").toString());
 			a.add("-root");
@@ -67,18 +73,26 @@ class TwoRunsTest {
 
 	Job a, b, c;
 
+	/** input D with each of its table files: static consts whose initializers call functions */
+	Job d1, d2;
+
 	@BeforeEach
 	void copyInputs() throws IOException {
 		a = new Job(input("a"), "-info", "-set_random_limit", "50", "-seed", "11");
 		b = new Job(input("b"), "-set_random_limit", "100", "-info", "-debug", "-seed", "22");
 		c = new Job(input("c"), "-info", "-seed", "33");
+		Path d = input("d", "test.pss", "table_1.pss", "table_2.pss");
+		d1 = new Job(d, List.of("test.pss", "table_1.pss"), "-info", "-seed", "44");
+		d2 = new Job(d, List.of("test.pss", "table_2.pss"), "-info", "-seed", "44");
 	}
 
-	private Path input(String name) throws IOException {
+	private Path input(String name, String... files) throws IOException {
 		Path dir = Files.createDirectories(tmp.resolve(name));
-		try (InputStream in = getClass().getResourceAsStream("two_runs/" + name + "/test.pss")) {
-			assertNotNull(in, "resource two_runs/" + name);
-			Files.copy(in, dir.resolve("test.pss"), StandardCopyOption.REPLACE_EXISTING);
+		for (String f : files.length == 0 ? new String[] { "test.pss" } : files) {
+			try (InputStream in = getClass().getResourceAsStream("two_runs/" + name + "/" + f)) {
+				assertNotNull(in, "resource two_runs/" + name + "/" + f);
+				Files.copy(in, dir.resolve(f), StandardCopyOption.REPLACE_EXISTING);
+			}
 		}
 		return dir;
 	}
@@ -171,6 +185,21 @@ class TwoRunsTest {
 		assertEquals(1, cliC.status, cliC.toString());
 		assertTrue(cliC.out.contains("PSS-ERROR: [PSSMemberPathElemExpression] missing is not defined."), cliC.out);
 		inOrder(c, b);
+	}
+
+	/**
+	 * Static consts evaluated in a run, by functions, belong to that run: two runs of
+	 * one description with different table files, in either order, give what their
+	 * command lines give.
+	 */
+	@Test
+	void constantsOfFunctionsPerRunMatchCli() throws Exception {
+		inOrder(d1, d2);
+		inOrder(d2, d1);
+		String s1 = new String(inProcess(d1).testS, StandardCharsets.UTF_8);
+		String s2 = new String(inProcess(d2).testS, StandardCharsets.UTF_8);
+		assertTrue(s1.startsWith("D n=2 w=16 top_w=17 "), s1);
+		assertTrue(s2.startsWith("D n=1 w=8 top_w=9 "), s2);
 	}
 
 	@Test

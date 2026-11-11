@@ -19,15 +19,20 @@ public class PSSInst {
 
 		int m_nargs;
 
+		/** true for a method that changes the instance, which a constant does not allow */
+		final boolean m_mutates;
+
 		/**
 		 * Constructs a native method.
 		 *
-		 * @param name  the name of the method
-		 * @param nargs the number of arguments, -1 if the function is variadic
+		 * @param name    the name of the method
+		 * @param nargs   the number of arguments, -1 if the function is variadic
+		 * @param mutates true if the method changes the instance it is called on
 		 */
-		public NativeMethod(String name, int nargs) {
+		public NativeMethod(String name, int nargs, boolean mutates) {
 			m_name = name;
 			m_nargs = nargs;
+			m_mutates = mutates;
 		}
 
 		protected abstract PSSInst doEval(List<PSSVal> args);
@@ -61,6 +66,9 @@ public class PSSInst {
 
 	/** the run of a root instance (see {@link #run()}); null below the root */
 	private PSSRun m_run;
+
+	/** for the value of a static constant: the constant's name (see {@link #constOf()}) */
+	private String m_const_of;
 
 	/**
 	 * the instance that holds this one without being its parent: the array, list,
@@ -128,9 +136,10 @@ public class PSSInst {
 	/**
 	 * Returns the instance that this static member of a type or package stands for.
 	 *
+	 * @param run the run the lookup belongs to, or null outside a run
 	 * @return the instance, or null when it cannot be given a value
 	 */
-	public PSSInst resolveStatic() {
+	public PSSInst resolveStatic(PSSRun run) {
 		return this;
 	}
 
@@ -165,6 +174,20 @@ public class PSSInst {
 				return i.m_run;
 		}
 		throw new IllegalStateException("instance '" + m_id + "' belongs to no run");
+	}
+
+	/**
+	 * Returns the run this instance belongs to, as {@link #run()} does, or null when
+	 * neither this instance nor an instance containing it has a run.
+	 *
+	 * @return the run of this instance, or null
+	 */
+	public PSSRun runOrNull() {
+		for (PSSInst i = this; i != null; i = i.m_parent != null ? i.m_parent : i.m_owner) {
+			if (i.m_run != null)
+				return i.m_run;
+		}
+		return null;
 	}
 
 	/**
@@ -262,8 +285,9 @@ public class PSSInst {
 			m = base.getTypeModel();
 			base = base.m_parent;
 		}
+		PSSRun run = runOrNull();
 		while (m != null) {
-			res = m.findStaticInst(hierarchiy_id);
+			res = m.findStaticInst(hierarchiy_id, run);
 			if (res != null)
 				break;
 			m = m.getParent();
@@ -280,6 +304,18 @@ public class PSSInst {
 	 */
 	public PSSInst findInstance(String hierarchy_id, PSSScope.Context context) {
 		return PSSScope.resolve(this, hierarchy_id, context);
+	}
+
+	/**
+	 * Explains why a name used at this instance is not found when an action that
+	 * traverses this one declares it (see {@link PSSScope#hiddenByTraversal}).
+	 *
+	 * @param id      the name, a single token
+	 * @param context where the name is used
+	 * @return the explanation, or null
+	 */
+	public String hiddenByTraversal(String id, PSSScope.Context context) {
+		return PSSScope.hiddenByTraversal(this, id, context);
 	}
 
 	public void init_up() {
@@ -416,6 +452,60 @@ public class PSSInst {
 	 */
 	public void setReadOnly(boolean readonly) {
 		m_readonly = readonly;
+	}
+
+	/**
+	 * Makes this instance the value of a static constant, which is never written
+	 * (PSS 2.0 Sections 21.1.1.1 b), 22.7.3).
+	 *
+	 * @param name the constant's name as messages give it, e.g. "pkg::K"
+	 */
+	public void setConstOf(String name) {
+		m_const_of = name;
+	}
+
+	/**
+	 * Returns the static constant this instance belongs to: the constant whose value
+	 * is this instance, or holds it as an element or field at any depth, also through
+	 * a reference such as an aggregate function parameter.
+	 * <p>
+	 * A reference given a value that is no instance (a literal, a function result)
+	 * refers to a temporary that it owns itself, so the walk can come back to an
+	 * instance it has seen; it ends there.
+	 *
+	 * @return the constant's name, or null when this instance is no part of a constant
+	 */
+	public String constOf() {
+		Set<PSSInst> seen = null;
+		for (PSSInst i = this; i != null;) {
+			if (i.m_const_of != null)
+				return i.m_const_of;
+			if (i instanceof PSSRefInst) {
+				if (seen == null)
+					seen = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
+				if (!seen.add(i))
+					return null;
+				i = ((PSSRefInst) i).referenceOrNull();
+			} else
+				i = i.getContainer();
+		}
+		return null;
+	}
+
+	/** True when this instance is the value of a static constant itself, not a part of it. */
+	public boolean isConstValue() {
+		return m_const_of != null;
+	}
+
+	/**
+	 * Tells whether a native method changes this instance.
+	 *
+	 * @param name the name of the method
+	 * @return true if it does, false if it does not, null when there is no such method
+	 */
+	public Boolean methodMutates(String name) {
+		NativeMethod m = m_native_methods.get(name);
+		return m == null ? null : m.m_mutates;
 	}
 
 	/**

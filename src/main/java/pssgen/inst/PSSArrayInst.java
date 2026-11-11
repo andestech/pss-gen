@@ -27,25 +27,25 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
     /** the array elements */
     List<PSSInst> m_array = new ArrayList<PSSInst>();
 
-    NativeMethod m_method_size = new NativeMethod("size", 0) {
+    NativeMethod m_method_size = new NativeMethod("size", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return size();
         }
     };
 
-    NativeMethod m_method_sum = new NativeMethod("sum", 0) {
+    NativeMethod m_method_sum = new NativeMethod("sum", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return sum();
         }
     };
 
-    NativeMethod m_method_to_list = new NativeMethod("to_list", 0) {
+    NativeMethod m_method_to_list = new NativeMethod("to_list", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return toList();
         }
     };
 
-    NativeMethod m_method_to_set = new NativeMethod("to_set", 0) {
+    NativeMethod m_method_to_set = new NativeMethod("to_set", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return toSet();
         }

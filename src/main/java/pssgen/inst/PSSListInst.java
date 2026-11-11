@@ -22,65 +22,65 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
     /** the list elements */
     List<PSSInst> m_list = new ArrayList<PSSInst>();
 
-    NativeMethod m_method_size = new NativeMethod("size", 0) {
+    NativeMethod m_method_size = new NativeMethod("size", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return size();
         }
     };
 
-    NativeMethod m_method_clear = new NativeMethod("clear", 0) {
+    NativeMethod m_method_clear = new NativeMethod("clear", 0, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             clear();
             return null;
         }
     };
 
-    NativeMethod m_method_delete = new NativeMethod("delete", 1) {
+    NativeMethod m_method_delete = new NativeMethod("delete", 1, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             return delete(args.get(0));
         }
     };
 
-    NativeMethod m_method_insert = new NativeMethod("insert", 2) {
+    NativeMethod m_method_insert = new NativeMethod("insert", 2, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             insert(args.get(0), args.get(1));
             return null;
         }
     };
 
-    NativeMethod m_method_pop_front = new NativeMethod("pop_front", 0) {
+    NativeMethod m_method_pop_front = new NativeMethod("pop_front", 0, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             return popFront();
         }
     };
 
-    NativeMethod m_method_push_front = new NativeMethod("push_front", 1) {
+    NativeMethod m_method_push_front = new NativeMethod("push_front", 1, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             pushFront(args.get(0));
             return null;
         }
     };
 
-    NativeMethod m_method_pop_back = new NativeMethod("pop_back", 0) {
+    NativeMethod m_method_pop_back = new NativeMethod("pop_back", 0, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             return popBack();
         }
     };
 
-    NativeMethod m_method_push_back = new NativeMethod("push_back", 1) {
+    NativeMethod m_method_push_back = new NativeMethod("push_back", 1, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             pushBack(args.get(0));
             return null;
         }
     };
 
-    NativeMethod m_method_to_set = new NativeMethod("to_set", 0) {
+    NativeMethod m_method_to_set = new NativeMethod("to_set", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return toSet();
         }
     };
 
-    NativeMethod m_method_shuffle = new NativeMethod("shuffle", 0) {
+    NativeMethod m_method_shuffle = new NativeMethod("shuffle", 0, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             shuffle();
             return null;
@@ -381,7 +381,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * @note Support after PSSv2.1
      */
     public void shuffle() {
-        Random rnd = run().random().getRandomObj();
+        Random rnd = run().random("shuffle()").getRandomObj();
         Collections.shuffle(m_list, rnd);
     }
 

@@ -151,8 +151,7 @@ public class PSSGenMain {
 		PSSActionModel action_model = (PSSActionModel) root;
 
 		PSSComponentModel comp_model = action_model.getComp();
-		PSSComponentInst  solution   = comp_model.declInst(true);
-		solution.setRun(run);
+		PSSComponentInst  solution   = comp_model.declInst(comp_model.getId(), true, run);
 		solution.init_down();
 		solution.init_up();
 

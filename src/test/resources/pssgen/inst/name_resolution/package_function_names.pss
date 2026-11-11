@@ -1,0 +1,16 @@
+// PSS 2.0 21.3 c): a bare name in a package function resolves in its package: K is the package
+// constant, not the field of the calling action's component; pss_top.K is the field.
+static const int K = 7;
+function int rd() {
+    return K * 10 + pss_top.K;
+}
+component pss_top {
+    int K = 2;
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = rd();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

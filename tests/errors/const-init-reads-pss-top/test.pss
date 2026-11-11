@@ -1,0 +1,25 @@
+// PSS 2.0 9.2, 23.1.2: a constant expression reads only constants, enum items and function
+// arguments, also in the functions it calls; a field of the root action is none of them.
+function bool has_name(string d) {
+    return d in pss_top.root_a.names;
+}
+pure function set<string> select_names(set<string> base) {
+    set<string> s;
+    foreach (e : base) {
+        if (has_name(e)) {
+            s.insert(e);
+        }
+    }
+    return s;
+}
+static const set<string> S = select_names({"a"});
+component pss_top {
+    action root_a {
+        set<string> names = {"a"};
+        int a = 0;
+        exec post_solve {
+            a = S.size();
+        }
+        exec body ASM = """a={{a}}""";
+    }
+}
