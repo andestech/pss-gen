@@ -1,0 +1,42 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test issue 51: an empty statement ';' in an activity is accepted and does nothing
+                (PSS 2.0 B.9, activity_stmt ::= ... | stmt_terminator).
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+component pss_top {
+    action root_a {
+        activity {
+            do printStr with { str == "one ;"; };
+            do printStr with { str == "two ;"; };;
+            do printStr with { str == "three ;"; };;;
+            if (true) {
+                do print1;
+            };
+        }
+    }
+
+    action printStr {
+        rand string str;
+        exec body ASM = """printStr: {{str}}""";
+    }
+
+    action print1 {
+        exec body ASM = """print1""";
+    }
+}
+
+/**@}*/

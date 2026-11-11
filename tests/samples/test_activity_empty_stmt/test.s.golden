@@ -1,0 +1,9 @@
+p: after a leading ;
+p: in a sequence
+p: in a block
+p: if body
+p: repeat body
+p: repeat body
+p: foreach body
+p: foreach body
+p: last

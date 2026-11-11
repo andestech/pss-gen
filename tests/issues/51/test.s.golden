@@ -1,0 +1,4 @@
+printStr: one ;
+printStr: two ;
+printStr: three ;
+print1

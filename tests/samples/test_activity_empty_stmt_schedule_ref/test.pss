@@ -1,0 +1,23 @@
+// test_activity_empty_stmt_schedule without its empty statements; both tests run with the
+// same seed and have the same test.s.golden.
+component pss_top {
+    action a1 { exec body ASM = """a1"""; }
+    action a2 { exec body ASM = """a2"""; }
+    action a3 { exec body ASM = """a3"""; }
+    action sep { exec body ASM = """--"""; }
+
+    action root_a {
+        activity {
+            schedule { do a1; do a2; do a3; }
+            do sep;
+            schedule { do a1; do a2; do a3; }
+            schedule { do a1; do a2; do a3; }
+            do sep;
+            { schedule { do a1; do a2; do a3; } }
+            do sep;
+            repeat (3) { schedule { do a1; do a2; do a3; } do sep; }
+            repeat (3) { select { do a1; do a2; do a3; } }
+            do a3;
+        }
+    }
+}

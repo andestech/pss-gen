@@ -1045,6 +1045,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		m_context = PSSScope.Context.ACTIVITY;
 		try {
 			for (int i = 0; i < ctx.activity_declaration_body_stmt().size(); i++) {
+				if (isEmptyStmt(ctx.activity_declaration_body_stmt(i).activity_stmt()))
+					continue;
 				PSSActivity stmt = (PSSActivity) visit(ctx.activity_declaration_body_stmt(i));
 				if (stmt != null) {
 					((PSSActionModel) root).addActivityStmt(stmt);
@@ -1631,6 +1633,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitActivity_sequence_block_stmt(PSSParser.Activity_sequence_block_stmtContext ctx) {
 		PSSSequenceActivity sequence_stmt = new PSSSequenceActivity();
 		for (int i = 0; i < ctx.activity_stmt().size(); i++) {
+			if (isEmptyStmt(ctx.activity_stmt(i)))
+				continue;
 			PSSActivity stmt = (PSSActivity) visit(ctx.activity_stmt(i));
 			sequence_stmt.addActivity(stmt);
 
@@ -1648,6 +1652,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitActivity_schedule_stmt(PSSParser.Activity_schedule_stmtContext ctx) {
 		PSSScheduleActivity schedule_stmt = new PSSScheduleActivity();
 		for (int i = 0; i < ctx.activity_stmt().size(); i++) {
+			if (isEmptyStmt(ctx.activity_stmt(i)))
+				continue;
 			PSSActivity stmt = (PSSActivity) visit(ctx.activity_stmt(i));
 			schedule_stmt.addActivity(stmt);
 		}
@@ -1678,12 +1684,29 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitActivity_select_stmt(PSSParser.Activity_select_stmtContext ctx) {
 		PSSSelectActivity select_stmt = new PSSSelectActivity();
 
+		int branches = 0;
 		for (int i = 0; i < ctx.select_branch().size(); i++) {
+			if (isRedundantBranch(ctx.select_branch(i)))
+				continue;
 			PSSSelectBranchActivity select_branch = (PSSSelectBranchActivity) visit(ctx.select_branch(i));
 			select_stmt.addBranch(select_branch);
+			branches++;
+		}
+
+		// PSS 2.0 Section 13.4.4: a select has at least two branches.
+		if (branches < 2) {
+			PSSMessage.Error("PSS 2.0 Section 13.4.4", "the select at line " + ctx.getStart().getLine() + " has " + branches
+					+ " branch" + (branches == 1 ? "" : "es") + " once its redundant ';' are ignored; a select shall have at least two branches");
 		}
 
 		return select_stmt;
+	}
+
+	// A bare ';' between the branches of a select is a redundant semicolon; with a guard
+	// or a weight it is written as a branch on purpose and stays an empty branch.
+	private static boolean isRedundantBranch(PSSParser.Select_branchContext ctx) {
+		return ctx.select_branch_cond() == null && ctx.select_branch_weight() == null
+				&& isEmptyStmt(ctx.activity_stmt());
 	}
 
 	@Override
@@ -1724,14 +1747,26 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return match_stmt;
 	}
 
-	// Every activity statement builds exactly one activity node; the alternatives
-	// that would build none are rejected here.
+	// Every activity statement builds exactly one activity node: the empty statement
+	// ';' (PSS 2.0 B.9) builds an empty sequence, so that it can be the body of an if,
+	// a repeat, a foreach, a guarded or weighted select branch or a match choice; the
+	// other alternatives that would build none are rejected here.
 	@Override
 	public Object visitActivity_stmt(PSSParser.Activity_stmtContext ctx) {
+		if (isEmptyStmt(ctx)) {
+			return new PSSSequenceActivity();
+		}
 		if (ctx.labeled_activity_stmt() == null && ctx.activity_bind_stmt() == null) {
 			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
 		}
 		return visitChildren(ctx);
+	}
+
+	// A block leaves its empty statements out instead of adding their node: the number
+	// of elements of a schedule decides how many random numbers its order draws, and a
+	// ';' shall not change the scenario of a seed.
+	private static boolean isEmptyStmt(PSSParser.Activity_stmtContext ctx) {
+		return ctx.stmt_terminator() != null;
 	}
 
 	@Override

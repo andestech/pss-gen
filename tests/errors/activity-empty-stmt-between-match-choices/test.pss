@@ -1,0 +1,11 @@
+// PSS 2.0 B.9: match_choice ::= [ open_range_list ] : activity_stmt | default : activity_stmt.
+// A ';' between two choices is neither a choice nor part of one.
+component pss_top {
+    action a1 { exec body ASM = """a1"""; }
+    action a2 { exec body ASM = """a2"""; }
+    action root_a {
+        activity {
+            match (1) { [1]: { do a1; }; default: { do a2; } }
+        }
+    }
+}

@@ -1,3 +1,183 @@
 --- messages
---- failure
-[T] PSS-ERROR: [SYNTAX] <input>:23:49 : no viable alternative at input 'component pss_top {\n    action root_a {\n        activity {\n            do printStr with { str == "one ;"; };\n            do printStr with { str == "two ;"; };;'
+--- model
+#1 PSSModel
+  children: #2 ArrayList[1]
+    - #3 PSSComponentModel
+      children: #4 ArrayList[2]
+        - #5 PSSActionModel
+          children: ArrayList[0]
+          m_hierarchy_id: "pss_top::root_a"
+          m_id: "root_a"
+          m_parent: @3
+          m_static_insts: ArrayList[0]
+          m_activity: #6 ArrayList[3]
+            - #7 PSSTraversalActivity
+              children: ArrayList[0]
+              m_hierarchy_id: ""
+              m_id: ""
+              m_parent: @5
+              m_static_insts: ArrayList[0]
+              m_constraint: #8 PSSConstraintList
+                m_list: #9 ArrayList[1]
+                  - #10 PSSExpressionConstraint
+                    children: ArrayList[0]
+                    m_hierarchy_id: ""
+                    m_id: ""
+                    m_parent: @7
+                    m_static_insts: ArrayList[0]
+                    m_expression: #11 PSSEqualExpression
+                      m_left: #12 PSSRefPathExpression
+                        m_ref_path: #13 PSSMemberPathElemExpression
+                          m_context: Context.INLINE_CONSTRAINT
+                          m_id: "str"
+                        m_type_identifier_elems: ""
+                      m_right: #14 PSSPrimaryExpression
+                        m_val: #15 PSSStringVal
+                          m_type: #16 PSSStringModel
+                            children: ArrayList[0]
+                            m_hierarchy_id: "string"
+                            m_id: "string"
+                            m_static_insts: ArrayList[0]
+                          m_bound: true
+                          m_str: "one ;"
+              m_default_constraint: #17 PSSConstraintList
+                m_list: ArrayList[0]
+              m_handle_id: ""
+              m_type_id: "printStr"
+            - #18 PSSTraversalActivity
+              children: ArrayList[0]
+              m_hierarchy_id: ""
+              m_id: ""
+              m_parent: @5
+              m_static_insts: ArrayList[0]
+              m_constraint: #19 PSSConstraintList
+                m_list: #20 ArrayList[1]
+                  - #21 PSSExpressionConstraint
+                    children: ArrayList[0]
+                    m_hierarchy_id: ""
+                    m_id: ""
+                    m_parent: @18
+                    m_static_insts: ArrayList[0]
+                    m_expression: #22 PSSEqualExpression
+                      m_left: #23 PSSRefPathExpression
+                        m_ref_path: #24 PSSMemberPathElemExpression
+                          m_context: Context.INLINE_CONSTRAINT
+                          m_id: "str"
+                        m_type_identifier_elems: ""
+                      m_right: #25 PSSPrimaryExpression
+                        m_val: #26 PSSStringVal
+                          m_type: @16
+                          m_bound: true
+                          m_str: "two ;"
+              m_default_constraint: #27 PSSConstraintList
+                m_list: ArrayList[0]
+              m_handle_id: ""
+              m_type_id: "printStr"
+            - #28 PSSTraversalActivity
+              children: ArrayList[0]
+              m_hierarchy_id: ""
+              m_id: ""
+              m_parent: @5
+              m_static_insts: ArrayList[0]
+              m_constraint: #29 PSSConstraintList
+                m_list: #30 ArrayList[1]
+                  - #31 PSSExpressionConstraint
+                    children: ArrayList[0]
+                    m_hierarchy_id: ""
+                    m_id: ""
+                    m_parent: @28
+                    m_static_insts: ArrayList[0]
+                    m_expression: #32 PSSEqualExpression
+                      m_left: #33 PSSRefPathExpression
+                        m_ref_path: #34 PSSMemberPathElemExpression
+                          m_context: Context.INLINE_CONSTRAINT
+                          m_id: "str"
+                        m_type_identifier_elems: ""
+                      m_right: #35 PSSPrimaryExpression
+                        m_val: #36 PSSStringVal
+                          m_type: @16
+                          m_bound: true
+                          m_str: "three ;"
+              m_default_constraint: #37 PSSConstraintList
+                m_list: ArrayList[0]
+              m_handle_id: ""
+              m_type_id: "printStr"
+          m_attrfield: ArrayList[0]
+          m_constraint: #38 PSSConstraintList
+            m_list: ArrayList[0]
+          m_default_constraint: #39 PSSConstraintList
+            m_list: ArrayList[0]
+          m_exec_list: ArrayList[0]
+          m_flowref: ArrayList[0]
+          m_target_code: #40 PSSTargetCodeList
+            m_list: ArrayList[0]
+        - #41 PSSActionModel
+          children: #42 ArrayList[1]
+            - #43 PSSStringModel
+              children: ArrayList[0]
+              m_hierarchy_id: "pss_top::printStr::string"
+              m_id: "string"
+              m_parent: @41
+              m_static_insts: ArrayList[0]
+          m_hierarchy_id: "pss_top::printStr"
+          m_id: "printStr"
+          m_parent: @3
+          m_static_insts: ArrayList[0]
+          m_activity: ArrayList[0]
+          m_attrfield: #44 ArrayList[1]
+            - #45 PSSAttrField
+              children: ArrayList[0]
+              m_hierarchy_id: ""
+              m_id: ""
+              m_parent: @41
+              m_static_insts: ArrayList[0]
+              m_data_decl: #46 PSSDataDeclModel
+                children: ArrayList[0]
+                m_hierarchy_id: ""
+                m_id: ""
+                m_static_insts: ArrayList[0]
+                m_inst_list: #47 PSSDataInstListModel
+                  children: ArrayList[0]
+                  m_hierarchy_id: ""
+                  m_id: ""
+                  m_static_insts: ArrayList[0]
+                  m_list: #48 ArrayList[1]
+                    - #49 PSSDataInstModel
+                      children: ArrayList[0]
+                      m_hierarchy_id: "str"
+                      m_id: "str"
+                      m_static_insts: ArrayList[0]
+                m_type: @43
+              m_rand: true
+          m_constraint: #50 PSSConstraintList
+            m_list: ArrayList[0]
+          m_default_constraint: #51 PSSConstraintList
+            m_list: ArrayList[0]
+          m_exec_list: ArrayList[0]
+          m_flowref: ArrayList[0]
+          m_target_code: #52 PSSTargetCodeList
+            m_list: #53 ArrayList[1]
+              - #54 PSSTargetCode
+                children: ArrayList[0]
+                m_hierarchy_id: ""
+                m_id: ""
+                m_static_insts: ArrayList[0]
+                m_code: "printStr: {{str}}"
+                m_exec_kind: PSSExecKind.body
+                m_language: "ASM"
+                m_ref_parser: PSSTemplateRefParser {}
+                m_root: @41
+      m_hierarchy_id: "pss_top"
+      m_id: "pss_top"
+      m_parent: @1
+      m_static_insts: ArrayList[0]
+      m_data_list: #55 PSSComponentDataDeclListModel
+        children: ArrayList[0]
+        m_hierarchy_id: ""
+        m_id: ""
+        m_static_insts: ArrayList[0]
+        m_list: ArrayList[0]
+      m_exec_list: ArrayList[0]
+  m_hierarchy_id: ""
+  m_id: ""
+  m_static_insts: ArrayList[0]

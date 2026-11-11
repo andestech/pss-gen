@@ -114,7 +114,7 @@ public final class PSSUnsupportedScan {
 			return "visitActivity_parallel_stmt";
 		if (ctx instanceof PSSParser.Activity_stmtContext) {
 			PSSParser.Activity_stmtContext a = (PSSParser.Activity_stmtContext) ctx;
-			if (a.labeled_activity_stmt() == null && a.activity_bind_stmt() == null)
+			if (a.labeled_activity_stmt() == null && a.activity_bind_stmt() == null && a.stmt_terminator() == null)
 				return "visitActivity_stmt";
 			return null;
 		}
