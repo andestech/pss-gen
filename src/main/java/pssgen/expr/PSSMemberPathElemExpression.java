@@ -284,8 +284,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             if (inst == null && m_parent == null && pkg == null) {
                 String field = PSSScope.componentFieldOfCaller(ctx, m_id);
                 if (field != null)
-                    PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; the component field is '" + field
-                            + "', which a package function names by that path (PSS 2.0 Section 21.3 c))");
+                    PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; " + field
+                            + ", which a package function names by that path (PSS 2.0 Section 21.3 c))");
             }
             if (inst == null)
                 PSSMessage.Error("PSSMemberPathElemExpression", getUpperHierarchicalID() + " is not defined.");

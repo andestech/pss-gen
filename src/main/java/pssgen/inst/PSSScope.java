@@ -300,9 +300,11 @@ public final class PSSScope {
 	 *
 	 * @param start the instance where the name is used
 	 * @param id    the name, a single token
-	 * @return the path of the field in the calling action's component or in the root
-	 *         component, e.g. "pss_top.G"; null when start is not in a package function
-	 *         or neither component has a data field of that name
+	 * @return what names the field in the calling action's component or in the root
+	 *         component: "the component field is 'pss_top.G'", or for a static constant
+	 *         of the component, which is no instance member, "the static const is
+	 *         'pss_top::K'"; null when start is not in a package function or neither
+	 *         component has a data field of that name
 	 */
 	public static String componentFieldOfCaller(PSSInst start, String id) {
 		PSSInst f = start;
@@ -324,9 +326,12 @@ public final class PSSScope {
 			if (!(c instanceof PSSComponentInst))
 				continue;
 			PSSInst field = c.findChild(id);
-			if (field != null && !(field instanceof PSSActionInst) && !(field instanceof PSSFunctionInst)
-					&& !(field instanceof PSSComponentInst))
-				return c.getHierarchyId() + "." + id;
+			if (field == null || field instanceof PSSActionInst || field instanceof PSSFunctionInst
+					|| field instanceof PSSComponentInst)
+				continue;
+			String const_name = field.constOf();
+			return const_name != null ? "the static const is '" + const_name + "'"
+				: "the component field is '" + c.getHierarchyId() + "." + id + "'";
 		}
 		return null;
 	}
