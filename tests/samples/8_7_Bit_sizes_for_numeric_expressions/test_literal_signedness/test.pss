@@ -1,0 +1,58 @@
+/*!
+@weakgroup      8_7_Bit_sizes_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test expressions of signed numbers, and negated numbers stored into an int.
+@version
+Portable Test and Stimulus Standard Version 3.0 <br>
+> Section 8.8.1 : Rules for expression signedness <br>
+
+Rules b), c) and j): decimal and octal numbers and numbers with the 's notation are signed, and an
+expression of signed operands is signed. A negated unsigned number has the bit pattern of the
+negative value, which an int target reads as that value.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		int [8]  s8 = -1;
+
+		int      dec_neg, oct_neg, hex_neg, based_neg, sbased_neg;
+		int      dec_div, oct_div, sbased_div, sbased_mul;
+		bit      dec_lt, oct_lt, sbased_lt, field_lt, sum_lt;
+
+		exec post_solve {
+			dec_neg    = -12;
+			oct_neg    = -014;
+			hex_neg    = -0xC;
+			based_neg  = -'d12;
+			sbased_neg = -'sd12;
+
+			dec_div    = -12 / 3;
+			oct_div    = -014 / 3;
+			sbased_div = -'sd12 / 3;
+			sbased_mul = -'sh3 * 'sb11;
+
+			if (-1 < 0)          dec_lt    = 1;
+			if (-01 < 00)        oct_lt    = 1;
+			if (-1 < 'sd0)       sbased_lt = 1;
+			if (s8 < 1)          field_lt  = 1;
+			if (s8 + s8 < -1)    sum_lt    = 1;
+		}
+
+		exec body ASM = """
+dec_neg={{dec_neg}} oct_neg={{oct_neg}} hex_neg={{hex_neg}} based_neg={{based_neg}} sbased_neg={{sbased_neg}}
+dec_div={{dec_div}} oct_div={{oct_div}} sbased_div={{sbased_div}} sbased_mul={{sbased_mul}}
+dec_lt={{dec_lt}} oct_lt={{oct_lt}} sbased_lt={{sbased_lt}} field_lt={{field_lt}} sum_lt={{sum_lt}}
+""";
+	}
+}
+
+/**@}*/

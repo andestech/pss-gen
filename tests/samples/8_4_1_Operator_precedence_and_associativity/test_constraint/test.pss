@@ -1,0 +1,40 @@
+/*!
+@weakgroup      8_4_1_Operator_precedence_and_associativity
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test operator precedence and associativity in constraint expressions.
+@version
+Portable Test and Stimulus Standard Version 3.0 <br>
+> Section 8.4.1 : Operator precedence and associativity <br>
+
+Every constraint has exactly one solution, so the printed values do not depend on the seed. The
+comment after each one says what the other grouping of its operators gives.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		rand bit [8] x, y, z, v, w;
+
+		constraint {
+			x == 2 + 3 * 4;                 // (2 + 3) * 4 is 20
+			y == 10 - 4 - 3;                // 10 - (4 - 3) is 9
+			z == 1 << 2 + 1;                // (1 << 2) + 1 is 5
+			v == 16 >> 1 + 1;               // (16 >> 1) + 1 is 9
+			w == 4 || w == 9 && w < 3;      // (w == 4 || w == 9) && w < 3 has no solution
+		}
+
+		exec body ASM = """
+x={{x}} y={{y}} z={{z}} v={{v}} w={{w}}
+""";
+	}
+}
+
+/**@}*/

@@ -1,0 +1,65 @@
+/*!
+@weakgroup      8_4_1_Operator_precedence_and_associativity
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test that operators of one precedence associate left to right, and casts right to left.
+@version
+Portable Test and Stimulus Standard Version 3.0 <br>
+> Section 8.4.1 : Operator precedence and associativity <br>
+
+Every expression has another value when it is grouped from the right; the comment after each one
+gives that value. `&`, `^`, `|`, `&&` and `||` give one value for both groupings and are not here.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		bit [8] a = 0x1F;
+
+		int l_sub, l_sub_add, l_div, l_mod, l_div_mul, l_mul_mod;
+		int l_shl, l_shr, l_shl_shr;
+		int r_cast, r_minus_cast;
+		bit l_eq, l_eq_ne;
+
+		exec post_solve {
+			// 5: + -
+			l_sub        = 10 - 4 - 3;       // 10 - (4 - 3) is 9
+			l_sub_add    = 7 - 2 + 1;        // 7 - (2 + 1) is 4
+
+			// 4: * / %
+			l_div        = 100 / 10 / 5;     // 100 / (10 / 5) is 50
+			l_mod        = 100 % 7 % 3;      // 100 % (7 % 3) is 0
+			l_div_mul    = 8 / 4 * 2;        // 8 / (4 * 2) is 1
+			l_mul_mod    = 7 * 2 % 4;        // 7 * (2 % 4) is 14
+
+			// 6: << >>
+			l_shl        = 1 << 2 << 3;      // 1 << (2 << 3) is 65536
+			l_shr        = 256 >> 2 >> 1;    // 256 >> (2 >> 1) is 128
+			l_shl_shr    = 1 << 3 >> 1;      // 1 << (3 >> 1) is 2
+
+			// 8: == !=
+			if (2 == 2 == true)   l_eq    = 1;
+			if (!(1 == 2 != false)) l_eq_ne = 1;   // !(1 == (2 != false)) is 0
+
+			// 2: casts and unary operators apply from the right
+			r_cast       = (bit[8]) (bit[4]) a;
+			r_minus_cast = -(bit[4]) a;
+		}
+
+		exec body ASM = """
+l_sub={{l_sub}} l_sub_add={{l_sub_add}} l_div={{l_div}} l_mod={{l_mod}} l_div_mul={{l_div_mul}} l_mul_mod={{l_mul_mod}}
+l_shl={{l_shl}} l_shr={{l_shr}} l_shl_shr={{l_shl_shr}}
+l_eq={{l_eq}} l_eq_ne={{l_eq_ne}}
+r_cast={{r_cast}} r_minus_cast={{r_minus_cast}}
+""";
+	}
+}
+
+/**@}*/

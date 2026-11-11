@@ -1,0 +1,9 @@
+
+unsized=4294967295 unsized_add=4294967296 sized_lit=15 sized_pad=3 sized_trunc=15
+add_ctx=30 sub_ctx=240 mul_ctx=65025 div_ctx=17 mod_ctx=3 and_ctx=15 or_ctx=255 xor_ctx=240
+minus_ctx=18446744073709551601 not_ctx=18446744073709551600
+shl_ctx=240 shl_wide=1099511627776 shr_ctx=15
+cast4=15 cast_wide=15 cast_expr=0
+add8=254 mul8=1 minus8=241 not8=240 shl8=240
+i_add=30 i_not=-16
+

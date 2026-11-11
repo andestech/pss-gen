@@ -84,12 +84,24 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`bit` and `int` with a width `[N]` or `[msb:lsb]`, rand and non-rand**: 🟢 supported
   - LRM: 8.2 / 7.2
-  - Test: tests/samples/test_repeat_count
-  - Notes: The width must be a number literal.
+  - Test: tests/samples/7_2_Integer_types/test_rules
+  - Notes: `bit` is unsigned and 1 bit wide by default, `int[N]` is signed, and `[N]` is the same as `[N-1:0]`. The width must be a decimal number without underscores; see the next two entries.
+
+- **Width that is a constant expression or a number other than a plain decimal number: `bit[2+2]`, `bit[N]`, `bit[0x4]`, `bit[1_6]`**: 🔴 unsupported
+  - LRM: 8.2 / 7.2
+  - Message: `Exception in thread "main" java.lang.NumberFormatException: For input string: "..."`
+  - Test: tests/samples/7_2_Integer_types/test_width_expression (skipped)
+  - Notes: A Java stack trace, not a PSS-ERROR or Fatal message. `bit[1_6]` is a legal decimal number (LRM 4.6: "The underscore character (_) shall be legal anywhere in a number except as the first character") and gives the same trace. This is why the test is skipped.
+
+> [!WARNING]
+> **Width of zero `bit[0]`; non-zero lower bound `bit[8:1]`**: 🟡 partial
+> - LRM: 8.2 / 7.2
+> - Notes: The LRM requires a positive width and 0 as the lower bound. PSSGen reports neither: a `bit[0]` field holds 0 whatever is stored into it, and `bit[8:1]` is 8 bits wide.
 
 - **Value domain of ranges on the type: `int in [1..5]`, `[100..]`, `[..10]`, `[10..11, 30..31]`**: 🟢 supported
   - LRM: 8.2 / 7.2
   - Test: tests/issues/14
+  - Notes: A field holds the values in the intersection of its width and its domain, e.g. `bit[4] in [..100]` holds 0 to 15 (tests/samples/7_2_Integer_types/test_rules).
 
 - **Value domain on the element type of an array or list, `array<bit[8] in [1..3], 4> a`, `list<int in [0..7]> l`, and on an array field `bit[8] in [1..3] a[4]`**: 🟢 supported
   - LRM: 8.2, 8.8 / 7.2, 7.9
@@ -120,17 +132,18 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > [!WARNING]
 > **`int` without a width; a value stored into a signed field**: 🟡 partial
 > - LRM: 8.2 / 7.2
-> - Test: tests/samples/4_6_Numbers/test_binary, test_decimal, test_hexadecimal (skipped)
-> - Notes: PSSGen makes `int` 65 bits signed instead of 32, so it holds every 64-bit value, signed or unsigned: `int c = (1 << 63) - 1` is 9223372036854775807. A value stored into an `int` or `int[N]` field, or cast to a signed type, is not wrapped to its width: `int[8] a = 255` holds 255, not -1. This is why the three tests are skipped; their goldens also contain values the LRM does not give. See README, Known limitations.
+> - Test: tests/samples/7_2_Integer_types/test_int_32_bits, tests/samples/4_6_Numbers/test_binary, test_decimal, test_hexadecimal (skipped)
+> - Notes: PSSGen makes `int` 65 bits signed instead of 32, so it holds every 64-bit value, signed or unsigned: `int c = (1 << 63) - 1` is 9223372036854775807, and a `rand int` takes values outside -2147483648..2147483647. A value stored into an `int` or `int[N]` field, or cast to a signed type, is not wrapped to its width: `int[8] a = 255` holds 255, not -1. This is why the four tests are skipped; the goldens of the three 4_6_Numbers tests also contain values the LRM does not give. Values within 32 bits are in tests/samples/7_2_Integer_types/test_rules. See README, Known limitations.
 
 - **`bool`, rand and non-rand; printed as `true`/`false` in templates**: 🟢 supported
   - LRM: 8.3 / 7.4
   - Test: tests/samples/7_4_Booleans/test_bool_type
+  - Notes: `true` equals 1 and `false` equals 0 (tests/samples/7_4_Booleans/test_bool_default_scopes).
 
 - **Non-rand `int`, `bit`, `bool` or `string` field without initializer, referenced in a template or an expression**: 🟢 supported
   - LRM: 8.2, 8.3, 8.5 / 7.2, 7.4, 7.6
   - Test: tests/samples/7_4_Booleans/test_bool
-  - Notes: The LRM default value: 0, `false`, `""`.
+  - Notes: The LRM default value: 0, `false`, `""`. A `bool` struct field, array element and procedural variable also default to `false` (tests/samples/7_4_Booleans/test_bool_default_scopes).
 
 - **`enum` with and without item values, at top level and in a component; rand enum fields; `e::ITEM`**: 🟢 supported
   - LRM: 8.4 / 7.5
@@ -165,20 +178,20 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Arrays `T a[N]` and `array<T,N>`: initialization, assignment, `==`, `!=`, `in`, `[]`, `foreach`, `size()`, `sum()`, `to_list()`, `to_set()`**: 🟢 supported
   - LRM: 8.8.2 / 7.9.2
-  - Test: tests/samples/PSSv2.1_7.9_Collections/arrays
+  - Test: tests/samples/7_9_Collections/arrays
 
 - **`list<T>`: initialization, assignment, `==`, `!=`, `in`, `[]`, `foreach`, `size`, `clear`, `delete`, `insert`, `pop_back`, `pop_front`, `push_back`, `push_front`, `shuffle`, `to_set`**: 🟢 supported
   - LRM: 8.8.3 / 7.9.3
-  - Test: tests/samples/PSSv2.1_7.9_Collections/lists
+  - Test: tests/samples/7_9_Collections/lists
 
 - **`map<K,V>`: initialization, assignment, `==`, `!=`, `[]`, `foreach`, `clear`, `delete`, `insert`, `keys`, `size`, `values`**: 🟢 supported
   - LRM: 8.8.4 / 7.9.4
-  - Test: tests/samples/PSSv2.1_7.9_Collections/maps
+  - Test: tests/samples/7_9_Collections/maps
   - Notes: Nested type parameter lists may end in `>>`, as in `map<int, list<int>>` (tests/samples/test_nested_type_close). In a map literal, `{}` and a value list literal `{1, 2}` are values of a list, set or map value type (tests/samples/test_map_nested_empty, test_map_set_literal).
 
 - **`set<T>`: initialization, assignment, `==`, `!=`, `in`, `foreach`, `clear`, `delete`, `insert`, `size`, `to_list`**: 🟢 supported
   - LRM: 8.8.5 / 7.9.5
-  - Test: tests/samples/PSSv2.1_7.9_Collections/sets
+  - Test: tests/samples/7_9_Collections/sets
 
 - **Reference type `ref T` as a field or variable type**: 🔴 unsupported
   - LRM: 8.9 / 7.10
@@ -222,6 +235,18 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 9.3 / 8.3
   - Test: tests/samples/test_repeat_count
 
+- **Operator precedence and associativity**: 🟢 supported
+  - LRM: 9.4.1 / 8.4.1
+  - Test: tests/samples/8_4_1_Operator_precedence_and_associativity/test_precedence, test_associativity, test_constraint
+  - Notes: For the supported operators, in procedural code and in constraints. `**`, `?:` and the reduction operators are unsupported (see their entries), so their rows of the table have no test. `&` in a constraint is unsupported too (`PSSExpression.deduceDomain()`: `PSSBitwiseAndExpression.deduceDomain() is not implemented`).
+
+> [!WARNING]
+> **`x in collection` followed by another operator, e.g. `x in c || y`**: 🟡 partial
+> - LRM: 9.4.1, 9.5.9 / 8.4.1, 8.5.9
+> - Message: `PSSVal.LogicalOr()`: `PSSListVal::LogicalOr is not implemented`
+> - Test: tests/samples/8_4_1_Operator_precedence_and_associativity/test_in_collection (skipped)
+> - Notes: `in` takes the rest of the expression as its right operand, where the LRM gives it the precedence of the relational operators. `4 in values || false` is read as `4 in (values || false)` and stops with the Message, also in a constraint (`LogicalAnd` for `&&`). This is why the test is skipped. `x in [a, b..c]` is not affected, and `(x in c) || y` and `y || x in c` work.
+
 - **`+ - * / %`**: 🟢 supported
   - LRM: 9.5.1 / 8.5.1
   - Message: `[PSS 2.0 Section 9.5.1] division by zero: ...`, `[PSS 2.0 Section 9.5.1] modulus by zero: ...`
@@ -241,7 +266,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`==`, `!=` on numbers, strings, enums and collections of scalars**: 🟢 supported
   - LRM: 9.5.3 / 8.5.3
   - Message: `[PSS 2.0 Section 9.5.3] '==' compares a string only with a string: '...'` (`'!='` for `!=`)
-  - Test: tests/samples/PSSv2.1_7.9_Collections/lists/test_list_operator_equality
+  - Test: tests/samples/7_9_Collections/lists/test_list_operator_equality
   - Notes: A string compared with an operand of another type, e.g. `v == "one"` with `int v`, is the error under Message, as the LRM requires, in procedural code and in constraints (tests/errors/eq-number-string, eq-number-string-constraint, ne-string-number). The check runs when the comparison is evaluated, so one in a branch or body that never runs is not reported.
 
 - **`==`, `!=` and `in` on struct values, also through arrays and lists of structs**: 🟢 supported
@@ -252,7 +277,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`~`, and `|` through `|=`**: 🟢 supported
   - LRM: 9.5.5 / 8.5.5
   - Test: tests/issues/22
-  - Notes: `|=` is in tests/samples/9_6_Primary_expressions/test_bit_selects.
+  - Notes: `|=` is in tests/samples/8_6_Primary_expressions/test_bit_selects.
 
 - **Reduction `&x`, `|x`, `^x`**: 🔴 unsupported
   - LRM: 9.5.6 / 8.5.6
@@ -268,6 +293,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - LRM: 9.7.1 / 8.7.1
 > - Test: tests/issues/52
 > - Notes: `<<` keeps the bits shifted past its operand's width, and an unsigned target truncates the result to its own width, so the example gives 27136. As for every operator, intermediate results are not truncated to the width of the assignment: `(src << 4) >> 4` assigned to a `bit[8]` gives 106 where the LRM gives 10. A signed target `int[N]` keeps a value outside its N bits.
+
+> [!WARNING]
+> **Bit size and signedness of an expression**: 🟡 partial
+> - LRM: 9.7.1, 9.8.1 / 8.7.1, 8.8.1
+> - Test: tests/samples/8_7_Bit_sizes_for_numeric_expressions/test_context_sizes, test_select_unsigned, test_literal_signedness; test_self_determined, test_signedness (skipped)
+> - Notes: PSSGen evaluates every operator on integers of unlimited size and cuts a value to a width only when it is a sized unsigned number, is cast to an unsigned type, or is stored into an unsigned field. The expressions of test_context_sizes, which an assignment sizes, have the LRM values, and bit-selects and part-selects are unsigned (test_select_unsigned). The deviations, which are why the two tests are skipped: an operator result is not cut to max(L(i),L(j)) bits, so with `bit[4] n4 = 15` the comparison `(n4 + 4'h1) == 4'h0` is false; a sized signed number is not wrapped, so `4'sd12` is 12 where the LRM gives -4; and an unsigned operand does not make an expression unsigned, so `-1 < 0x0`, `-1 < 'd0` and `s8 < u8` (`int[8] s8 = -1`, `bit[8] u8 = 1`) are true and `-'d12 / 3` is -4. Expressions of signed operands follow the LRM (test_literal_signedness).
 
 - **Conditional `c ? a : b`**: 🔴 unsupported
   - LRM: 9.5.8 / 8.5.8
@@ -294,7 +325,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **Bit-select and part-select, read and assigned**: 🟢 supported
   - LRM: 9.6.1 / 8.6.1
   - Test: tests/issues/32
-  - Notes: Part-select assignment is in tests/issues/33, bit-selects in tests/samples/9_6_Primary_expressions/test_bit_selects.
+  - Notes: Part-select assignment is in tests/issues/33, bit-selects in tests/samples/8_6_Primary_expressions/test_bit_selects.
 
 - **Indexing arrays, lists and maps, also on call results `m.values()[0]`**: 🟢 supported
   - LRM: 9.6.2 / 8.6.2
@@ -654,7 +685,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > [!WARNING]
 > **Names in a `foreach` body that never runs**: 🟡 partial
 > - LRM: 22.7.8 / 21.7.8
-> - Test: tests/samples/PSSv2.1_7.9_Collections/sets/test_set_operator_foreach
+> - Test: tests/samples/7_9_Collections/sets/test_set_operator_foreach
 > - Notes: Undeclared names are not reported while the collection is empty.
 
 - **`if` / `else`, `match`**: 🟢 supported

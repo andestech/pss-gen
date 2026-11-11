@@ -1,0 +1,65 @@
+/*!
+@weakgroup      7_4_Booleans
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test the values and the default value of bool in every scope a bool is declared in.
+@version
+Portable Test and Stimulus Standard Version 3.0 <br>
+> Section 7.4 : Booleans <br>
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+struct s_t {
+	bool f;
+	bool g = true;
+}
+
+component pss_top {
+	function bool inv(bool v) {
+		return !v;
+	}
+
+	action root_a {
+		// When not initialized, the default value of a bool type is false:
+		// action field, struct field, array element.
+		bool      b_def;
+		bool      b_t = true;
+		bool      b_f = false;
+		s_t       s;
+		bool      arr[2];
+		rand bool r;
+
+		bit loc_def, t_is_1, f_is_0, t_not_0, eq_t, eq_f, fn, andv, orv, r_ok;
+
+		exec post_solve {
+			bool loc;	// a procedural variable has the default value too
+			if (loc == false)        loc_def = 1;
+			// The bool type has two enumerated values true (=1) and false (=0).
+			if (b_t == 1)            t_is_1  = 1;
+			if (b_f == 0)            f_is_0  = 1;
+			if (b_t != 0)            t_not_0 = 1;
+			if (b_t == true)         eq_t    = 1;
+			if (b_f == false)        eq_f    = 1;
+			if (inv(b_f))            fn      = 1;
+			if (b_t && !b_f)         andv    = 1;
+			if (b_f || b_t)          orv     = 1;
+			if (r in [true, false])  r_ok    = 1;
+		}
+
+		exec body ASM = """
+b_def={{b_def}} b_t={{b_t}} b_f={{b_f}} s.f={{s.f}} s.g={{s.g}} arr0={{arr[0]}} arr1={{arr[1]}}
+loc_def={{loc_def}} t_is_1={{t_is_1}} f_is_0={{f_is_0}} t_not_0={{t_not_0}} eq_t={{eq_t}} eq_f={{eq_f}}
+fn={{fn}} andv={{andv}} orv={{orv}} r_ok={{r_ok}}
+""";
+	}
+}
+
+/**@}*/

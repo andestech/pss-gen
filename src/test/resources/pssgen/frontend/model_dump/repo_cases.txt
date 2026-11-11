@@ -10,7 +10,7 @@ tests/samples/test_aggregate_function_parameters/test.pss
 tests/errors/activity-handle-declaration/test.pss
 tests/samples/test_break/test.pss
 tests/samples/test_function_chaining/test.pss
-tests/samples/9_6_Primary_expressions/test_indexing_array/test.pss
+tests/samples/8_6_Primary_expressions/test_indexing_array/test.pss
 tests/errors/unsupported-several-files/test.pss
 tests/issues/18/test.pss
 tests/samples/test_collection_lists/test.pss

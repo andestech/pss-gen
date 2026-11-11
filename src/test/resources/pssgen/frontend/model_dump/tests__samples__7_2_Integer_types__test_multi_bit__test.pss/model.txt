@@ -4578,7 +4578,7 @@
                                   m_sign: true
                                   m_width: 65
                                 m_val: 16
-                    m_right: #1185 PSSGreaterThanExpression
+                    m_right: #1185 PSSGreaterEqualExpression
                       m_left: #1186 PSSRefPathExpression
                         m_ref_path: #1187 PSSMemberPathElemExpression
                           m_context: Context.EXEC_BLOCK
@@ -4920,7 +4920,7 @@
                                   m_sign: true
                                   m_width: 65
                                 m_val: 16
-                    m_right: #1298 PSSGreaterThanExpression
+                    m_right: #1298 PSSGreaterEqualExpression
                       m_left: #1299 PSSRefPathExpression
                         m_ref_path: #1300 PSSMemberPathElemExpression
                           m_context: Context.EXEC_BLOCK

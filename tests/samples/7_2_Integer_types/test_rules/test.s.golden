@@ -1,0 +1,7 @@
+
+i_def=0 b_def=0 i8_def=0 b8_def=0
+i8=-1 b8=255 i8_neg=1 b8_pos=1 i_min=-2147483648 i_max=2147483647
+b1=1 b4=15 b30=15 i4=-8 i40=-16
+ok_r1=1 ok_r4=1 ok_ri4=1 ok_rd=1 ok_rhi=1 ok_rlo=1
+ok_rwide=1 ok_rmix=1 ok_rtwo=1 ok_rneg=1 ok_rpos=1 ok_rbit=1
+
