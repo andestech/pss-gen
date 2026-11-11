@@ -460,17 +460,26 @@ public class PSSInst {
 	 * Returns the static constant this instance belongs to: the constant whose value
 	 * is this instance, or holds it as an element or field at any depth, also through
 	 * a reference such as an aggregate function parameter.
+	 * <p>
+	 * A reference given a value that is no instance (a literal, a function result)
+	 * refers to a temporary that it owns itself, so the walk can come back to an
+	 * instance it has seen; it ends there.
 	 *
 	 * @return the constant's name, or null when this instance is no part of a constant
 	 */
 	public String constOf() {
-		for (PSSInst i = this; i != null; i = i.getContainer()) {
+		Set<PSSInst> seen = null;
+		for (PSSInst i = this; i != null;) {
 			if (i.m_const_of != null)
 				return i.m_const_of;
 			if (i instanceof PSSRefInst) {
-				PSSInst r = ((PSSRefInst) i).referenceOrNull();
-				return r == null || r == i ? null : r.constOf();
-			}
+				if (seen == null)
+					seen = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
+				if (!seen.add(i))
+					return null;
+				i = ((PSSRefInst) i).referenceOrNull();
+			} else
+				i = i.getContainer();
 		}
 		return null;
 	}

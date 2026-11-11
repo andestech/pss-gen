@@ -619,8 +619,8 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`ref action`, `ref component`, `struct` parameters; aggregates passed by handle; struct and collection return values**: 🟢 supported
   - LRM: 22.2.2, 22.3.3 / 21.2.2, 21.3.2
-  - Test: tests/samples/test_ref_function_parameters
-  - Notes: Also tests/samples/test_aggregate_function_parameters.
+  - Test: tests/samples/test_ref_function_parameters, tests/samples/22_3_3_Parameter_passing_semantics/test_aggregate_parameter_temporary
+  - Notes: Also tests/samples/test_aggregate_function_parameters. An aggregate argument that is a literal or a function result is passed as a handle to a temporary, which the function may assign and change; so may a mutating method called on a function result, e.g. `f().push_back(4)`, which changes a copy.
 
 - **Calling a function that has a prototype only (implemented outside PSS)**: 🔴 unsupported
   - LRM: 22.4 / 21.4
