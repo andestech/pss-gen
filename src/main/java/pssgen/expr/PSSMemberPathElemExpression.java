@@ -281,6 +281,12 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 if (hidden != null)
                     PSSMessage.Error("PSS 2.0 Section 21.3", hidden);
             }
+            if (inst == null && m_parent == null && pkg == null) {
+                String field = PSSScope.componentFieldOfCaller(ctx, m_id);
+                if (field != null)
+                    PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; the component field is '" + field
+                            + "', which a package function names by that path (PSS 2.0 Section 21.3 c))");
+            }
             if (inst == null)
                 PSSMessage.Error("PSSMemberPathElemExpression", getUpperHierarchicalID() + " is not defined.");
         } else if (m_parent == null || parent instanceof PSSComponentInst || parent instanceof PSSComponentRefInst) {
@@ -370,10 +376,15 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                         actuals.add(arg.eval(ctx));
                     }
                 }
+                // PSS 2.0 Section 21.3 c): a bare name in a function of a package resolves in
+                // the package, so its invocation is no child of the calling component, whose
+                // fields would hide the package's constants. The caller stays its owner, so
+                // the run and the absolute paths from pss_top are found through it.
+                if (!(fm.getParent() instanceof PSSComponentModel))
+                    ci = null;
                 PSSFunctionInst fi = fm.declInst(ci, actuals);
-                // A package function has no component instance to belong to.
                 if (ci == null)
-                    fi.setRun(ctx.run());
+                    fi.setOwner(ctx);
                 fi.setExecKind(k);
                 boolean recorded = run != null && run.enterFunction(m_id);
                 try {

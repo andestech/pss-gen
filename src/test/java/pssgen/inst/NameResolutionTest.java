@@ -323,6 +323,19 @@ class NameResolutionTest {
 		assertGenerates("function_body", "r=8");
 	}
 
+	/** PSS 2.0 21.3 c): a bare name in a package function is the package's constant, not the caller's field. */
+	@Test
+	void packageFunctionSeesItsPackageNotTheCallingComponent() throws Exception {
+		assertGenerates("package_function_names", "r=72");
+	}
+
+	/** A field of the calling action's component is named by its path from pss_top. */
+	@Test
+	void packageFunctionDoesNotSeeTheCallingComponentsField() throws Exception {
+		assertFails("package_function_component_field", "PSS-ERROR: [PSSMemberPathElemExpression] k is not defined; the"
+			+ " component field is 'pss_top.sub.k', which a package function names by that path (PSS 2.0 Section 21.3 c))");
+	}
+
 	@Test
 	void activitySeesActionFieldAndHandle() throws Exception {
 		assertGenerates("activity_names", "val=1", "val=1", "val=2");

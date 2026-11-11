@@ -110,6 +110,22 @@ class PSSScopeTest {
 		}
 	}
 
+	/**
+	 * A package function invocation has no parent (PSS 2.0 Section 21.3 c)); pss_top is
+	 * found through its owner, the instance that calls it.
+	 */
+	@Test
+	void pssTopIsFoundFromAPackageFunctionThroughItsCaller() {
+		PSSComponentInst top = new PSSComponentInst("pss_top", "pss_top", null);
+		PSSInst x = top.addInst(new PSSInst("x", "", false));
+		PSSActionInst root = action(top, "root_a", "y");
+		PSSInst call = new PSSInst("f", "", false);
+		call.setOwner(root);
+		assertSame(x, PSSScope.resolve(call, "pss_top.x", Context.FUNCTION_BODY));
+		assertSame(root.findChild("y"), PSSScope.resolve(call, "pss_top.root_a.y", Context.FUNCTION_BODY));
+		assertNull(PSSScope.resolve(call, "x", Context.FUNCTION_BODY));
+	}
+
 	/** A path names the child of its first token's instance, found from the start's parent. */
 	@Test
 	void resolvesFirstTokenUpTheTreeAndTheRestDown() {

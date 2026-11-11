@@ -605,6 +605,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/samples/test_native_functions
   - Notes: An unqualified call in an action names a function of the action's own component and runs on its `comp`, then a function of the enclosing scopes and imported packages; an action or other member of the same name is passed over (21.3 b), 22.2.1 b); tests/samples/test_comp_unqualified_call).
 
+- **A name in a function of a package or of the unnamed global package**: 🟢 supported
+  - LRM: 21.3 / 20.3
+  - Message: `[PSSMemberPathElemExpression] ... is not defined; the component field is 'pss_top.<path>', which a package function names by that path (PSS 2.0 Section 21.3 c))`
+  - Test: tests/samples/21_3_Name_resolution/test_package_function_names, tests/errors/package-function-component-field, tests/errors/package-function-const-same-name, src/test/java/pssgen/inst/NameResolutionTest.java
+  - Notes: A bare name resolves in the function's parameters and locals, then in the packages: static consts, enum items and functions (21.3 c)), wherever the function is called from. The fields of the component of the calling action are not visible, so a component field never hides a package constant of the same name; the function reaches the field by its path from `pss_top` (see Components And Actions) or through a component reference parameter. When the calling action's component or the root component has a data field of the name, the message names it. A function of a component still sees the fields of its component.
+
 - **`pure` functions, also without parameters and with parameters that have no direction**: 🟢 supported
   - LRM: 22.2.5, 22.3.3 / 21.2.5, 21.3.2
   - Message: `[PSS 2.0 Section 22.2.5 (a)] Only non-void functions with no output or inout parameters may be declared pure.`

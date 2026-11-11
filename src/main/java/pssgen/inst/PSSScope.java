@@ -161,8 +161,9 @@ public final class PSSScope {
 			if (steps.contains(Step.ENCLOSING_SCOPES))
 				inst = enclosingScopes(start, tokens[0], steps, 1);
 			PSSInst top = start;
+			// A package function invocation has no parent; its caller is its owner.
 			while (inst == null && top != null && !top.getId().equals("pss_top"))
-				top = top.getParent();
+				top = top.getContainer();
 			if (inst == null)
 				inst = top;
 		} else if (steps.contains(Step.ENCLOSING_SCOPES)) {
@@ -289,6 +290,45 @@ public final class PSSScope {
 				+ typeName(user) + "' (PSS 2.0 Section 17.1.3)";
 		return msg + "pass the value to '" + typeName(user) + "' with an in-line constraint on its traversal"
 			+ " (PSS 2.0 Section 17.1.3)";
+	}
+
+	/**
+	 * Finds the component field that a bare name in a package function may have
+	 * meant. PSS 2.0 Section 21.3 c): a name in a function of a package resolves in
+	 * the package, not in the component of the action that calls the function, so the
+	 * function names such a field by its path from pss_top.
+	 *
+	 * @param start the instance where the name is used
+	 * @param id    the name, a single token
+	 * @return the path of the field in the calling action's component or in the root
+	 *         component, e.g. "pss_top.G"; null when start is not in a package function
+	 *         or neither component has a data field of that name
+	 */
+	public static String componentFieldOfCaller(PSSInst start, String id) {
+		PSSInst f = start;
+		while (f != null && !(f instanceof PSSFunctionInst))
+			f = f.getParent();
+		if (f == null || f.getParent() != null)
+			return null;
+		PSSInst top = f;
+		PSSInst caller_comp = null;
+		for (PSSInst i = f.getContainer(); i != null; i = i.getContainer()) {
+			if (caller_comp == null && i instanceof PSSActionInst) {
+				PSSInst comp = i.findChild("comp");
+				if (comp instanceof PSSComponentRefInst)
+					caller_comp = ((PSSComponentRefInst) comp).getReference();
+			}
+			top = i;
+		}
+		for (PSSInst c : new PSSInst[] { caller_comp, top }) {
+			if (!(c instanceof PSSComponentInst))
+				continue;
+			PSSInst field = c.findChild(id);
+			if (field != null && !(field instanceof PSSActionInst) && !(field instanceof PSSFunctionInst)
+					&& !(field instanceof PSSComponentInst))
+				return c.getHierarchyId() + "." + id;
+		}
+		return null;
 	}
 
 	private static String typeName(PSSInst inst) {
