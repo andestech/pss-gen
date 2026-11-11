@@ -10,6 +10,7 @@ import pssgen.model.PSSModel;
 import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSIntVal;
+import pssgen.value.PSSStringVal;
 import pssgen.value.PSSVal;
 
 public class PSSExpression {
@@ -170,5 +171,18 @@ public class PSSExpression {
 	/** Returns this expression as a comparison 'left op right', or null when it is not one. */
 	public PSSRelation relation() {
 		return null;
+	}
+
+	/**
+	 * The text of an expression for a message that quotes the input: as getText(), but a
+	 * string literal is in double quotes, as it is written.
+	 *
+	 * @param e an expression
+	 * @return its text
+	 */
+	public static String writtenText(PSSExpression e) {
+		if (e instanceof PSSPrimaryExpression && ((PSSPrimaryExpression) e).m_val instanceof PSSStringVal)
+			return "\"" + e.getText() + "\"";
+		return e.getText();
 	}
 }

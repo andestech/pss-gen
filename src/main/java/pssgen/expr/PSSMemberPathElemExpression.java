@@ -6,9 +6,11 @@ import java.util.stream.Collectors;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSComponentInst;
 import pssgen.inst.PSSComponentRefInst;
+import pssgen.inst.PSSConstWrite;
 import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSMapInst;
 import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
@@ -158,6 +160,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             throws NoSuchMethodException {
         /* Evaluate arguments */
         List<PSSVal> vals = args.stream().map(a -> a.eval(ctx)).collect(Collectors.toList());
+
+        if (Boolean.TRUE.equals(var.methodMutates(name)) && var.constOf() != null)
+            PSSConstWrite.checkModify(var, textUpToHere(), ctx, root().firstInstance(ctx));
 
         /* Invoke method */
         PSSInst res = var.evalMethod(name, vals);
@@ -397,7 +402,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         }
 
         if (m_index != null && inst != null) {
-            inst = inst.indexOf(m_index.eval(ctx));
+            PSSVal key = m_index.eval(ctx);
+            PSSInst map = inst instanceof PSSRefInst ? ((PSSRefInst) inst).referenceOrNull() : inst;
+            if (map instanceof PSSMapInst && map.constOf() != null && !((PSSMapInst) map).holds(key))
+                PSSConstWrite.missingKey(map, textUpToHere(), ctx);
+            inst = inst.indexOf(key);
         }
 
         // For a PSSComponentInst, its value is a reference to itself.
@@ -406,6 +415,51 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         }
 
         return inst;
+    }
+
+    /** The first element of the path this element is in. */
+    private PSSMemberPathElemExpression root() {
+        PSSMemberPathElemExpression e = this;
+        while (e.m_parent != null)
+            e = e.m_parent;
+        return e;
+    }
+
+    /** The path as written from its first element down to this one, e.g. "a.m[k]". */
+    private String textUpToHere() {
+        return root().writtenText(this);
+    }
+
+    /**
+     * The path as written from this element down to last, or to its end when last is
+     * null, with string literals in quotes.
+     */
+    String writtenText(PSSMemberPathElemExpression last) {
+        StringBuilder sb = new StringBuilder();
+        for (PSSMemberPathElemExpression e = this; e != null; e = e.m_child) {
+            if (sb.length() > 0)
+                sb.append(".");
+            sb.append(e.m_id);
+            if (e.m_function_parameter_list != null)
+                sb.append("(").append(e.m_function_parameter_list.stream().map(PSSExpression::writtenText)
+                        .collect(Collectors.joining(", "))).append(")");
+            if (e.m_index != null)
+                sb.append("[").append(writtenText(e.m_index)).append("]");
+            if (e == last)
+                break;
+        }
+        return sb.toString();
+    }
+
+    /**
+     * The instance the first name of this path names where it is used, without
+     * following a reference; null when the path starts with a call.
+     *
+     * @param ctx the instance where the path is used
+     */
+    PSSInst firstInstance(PSSInst ctx) {
+        PSSMemberPathElemExpression r = root();
+        return r.m_function_parameter_list != null ? null : ctx.findInstance(r.m_id, r.m_context);
     }
 
 	@Override

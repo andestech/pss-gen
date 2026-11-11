@@ -3,6 +3,7 @@ package pssgen.proc;
 import pssgen.expr.PSSAggregateExpression;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSRefPathExpression;
+import pssgen.inst.PSSConstWrite;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.model.PSSExecKind;
@@ -40,6 +41,9 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 		PSSVal rightVal = (m_op.equals("=") ? PSSExpression.expecting(m_expression, m_ref, inst) : m_expression).eval(inst);
 		PSSInst leftInst = m_ref.getInst(inst);
 
+		if (leftInst.constOf() != null)
+			PSSConstWrite.checkAssign(leftInst, m_ref.writtenText() + " " + m_op + " " + PSSExpression.writtenText(m_expression), inst,
+				m_ref.firstInstance(inst));
 		if (leftInst.isReadOnly())
 			PSSMessage.Error("", m_ref.getText() + " is read-only");
 

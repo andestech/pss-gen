@@ -19,15 +19,20 @@ public class PSSInst {
 
 		int m_nargs;
 
+		/** true for a method that changes the instance, which a constant does not allow */
+		final boolean m_mutates;
+
 		/**
 		 * Constructs a native method.
 		 *
-		 * @param name  the name of the method
-		 * @param nargs the number of arguments, -1 if the function is variadic
+		 * @param name    the name of the method
+		 * @param nargs   the number of arguments, -1 if the function is variadic
+		 * @param mutates true if the method changes the instance it is called on
 		 */
-		public NativeMethod(String name, int nargs) {
+		public NativeMethod(String name, int nargs, boolean mutates) {
 			m_name = name;
 			m_nargs = nargs;
+			m_mutates = mutates;
 		}
 
 		protected abstract PSSInst doEval(List<PSSVal> args);
@@ -61,6 +66,9 @@ public class PSSInst {
 
 	/** the run of a root instance (see {@link #run()}); null below the root */
 	private PSSRun m_run;
+
+	/** for the value of a static constant: the constant's name (see {@link #constOf()}) */
+	private String m_const_of;
 
 	/**
 	 * the instance that holds this one without being its parent: the array, list,
@@ -436,6 +444,51 @@ public class PSSInst {
 	 */
 	public void setReadOnly(boolean readonly) {
 		m_readonly = readonly;
+	}
+
+	/**
+	 * Makes this instance the value of a static constant, which is never written
+	 * (PSS 2.0 Sections 21.1.1.1 b), 22.7.3).
+	 *
+	 * @param name the constant's name as messages give it, e.g. "pkg::K"
+	 */
+	public void setConstOf(String name) {
+		m_const_of = name;
+	}
+
+	/**
+	 * Returns the static constant this instance belongs to: the constant whose value
+	 * is this instance, or holds it as an element or field at any depth, also through
+	 * a reference such as an aggregate function parameter.
+	 *
+	 * @return the constant's name, or null when this instance is no part of a constant
+	 */
+	public String constOf() {
+		for (PSSInst i = this; i != null; i = i.getContainer()) {
+			if (i.m_const_of != null)
+				return i.m_const_of;
+			if (i instanceof PSSRefInst) {
+				PSSInst r = ((PSSRefInst) i).referenceOrNull();
+				return r == null || r == i ? null : r.constOf();
+			}
+		}
+		return null;
+	}
+
+	/** True when this instance is the value of a static constant itself, not a part of it. */
+	public boolean isConstValue() {
+		return m_const_of != null;
+	}
+
+	/**
+	 * Tells whether a native method changes this instance.
+	 *
+	 * @param name the name of the method
+	 * @return true if it does, false if it does not, null when there is no such method
+	 */
+	public Boolean methodMutates(String name) {
+		NativeMethod m = m_native_methods.get(name);
+		return m == null ? null : m.m_mutates;
 	}
 
 	/**

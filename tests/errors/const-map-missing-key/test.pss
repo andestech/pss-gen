@@ -1,0 +1,12 @@
+// PSS 2.0 8.8.4: "Use of a key that does not exist in the map to reference an element in the
+// map is illegal." A static constant map never gets the key later.
+static const map<string, int> G = {"t0" : 5, "t1" : 6};
+component pss_top {
+    action root_a {
+        int a = 0;
+        exec post_solve {
+            a = G["t9"];
+        }
+        exec body ASM = """a={{a}}""";
+    }
+}

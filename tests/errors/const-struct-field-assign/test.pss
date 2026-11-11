@@ -1,0 +1,18 @@
+// PSS 2.0 21.1.1.1 b), 22.7.3: a field of a static constant struct is never assigned, at any
+// depth.
+struct inner_s {
+    int y = 1;
+};
+struct outer_s {
+    int x = 2;
+    inner_s inner;
+};
+static const outer_s S;
+component pss_top {
+    action root_a {
+        exec post_solve {
+            S.inner.y = 5;
+        }
+        exec body ASM = """x={{S.x}}""";
+    }
+}

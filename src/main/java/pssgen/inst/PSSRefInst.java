@@ -60,6 +60,17 @@ public class PSSRefInst extends PSSInst {
         return m_ref.getInst();
     }
 
+    /** The instance referred to, or null when this reference refers to none yet. */
+    public PSSInst referenceOrNull() {
+        return m_ref == null ? null : m_ref.getInst();
+    }
+
+    @Override
+    public Boolean methodMutates(String name) {
+        PSSInst r = referenceOrNull();
+        return r == null ? null : r.methodMutates(name);
+    }
+
     @Override
     public PSSInst addInst(PSSInst inst) {
         return getReference().addInst(inst);

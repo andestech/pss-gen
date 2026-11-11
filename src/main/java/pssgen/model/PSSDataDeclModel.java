@@ -46,6 +46,8 @@ public class PSSDataDeclModel extends PSSModel {
 			PSSInst value = m_static.get(i).resolveStatic(parent_inst.runOrNull());
 			if (value != null && d_inst.getInitExp() != null)
 				inst.assign(value.toVal());
+			inst.setReadOnly(true);
+			inst.setConstOf(m_static.get(i).constName());
 		}
 	}
 

@@ -27,39 +27,39 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
     /** A map for values */
     Map<PSSVal, PSSInst> m_values = new HashMap<PSSVal, PSSInst>();
 
-    NativeMethod m_method_size = new NativeMethod("size", 0) {
+    NativeMethod m_method_size = new NativeMethod("size", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return size();
         }
     };
 
-    NativeMethod m_method_clear = new NativeMethod("clear", 0) {
+    NativeMethod m_method_clear = new NativeMethod("clear", 0, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             clear();
             return null;
         }
     };
 
-    NativeMethod m_method_delete = new NativeMethod("delete", 1) {
+    NativeMethod m_method_delete = new NativeMethod("delete", 1, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             return delete(args.get(0));
         }
     };
 
-    NativeMethod m_method_insert = new NativeMethod("insert", 2) {
+    NativeMethod m_method_insert = new NativeMethod("insert", 2, true) {
         protected PSSInst doEval(List<PSSVal> args) {
             insert(args.get(0), args.get(1));
             return null;
         }
     };
 
-    NativeMethod m_method_keys = new NativeMethod("keys", 0) {
+    NativeMethod m_method_keys = new NativeMethod("keys", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return keys();
         }
     };
 
-    NativeMethod m_method_values = new NativeMethod("values", 0) {
+    NativeMethod m_method_values = new NativeMethod("values", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return values();
         }
@@ -153,6 +153,16 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
         }
 
         return vi;
+    }
+
+    /**
+     * Tells whether this map holds a key.
+     *
+     * @param key a key
+     * @return true if the map has an element for the key
+     */
+    public boolean holds(PSSVal key) {
+        return m_values.containsKey(key);
     }
 
     /**

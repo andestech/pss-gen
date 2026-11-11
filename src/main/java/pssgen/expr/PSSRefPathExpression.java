@@ -135,6 +135,26 @@ public class PSSRefPathExpression extends PSSExpression {
 		}
 	}
 
+	/** The path for a message that quotes the input, with string literals in quotes. */
+	public String writtenText() {
+		return (m_type_identifier_elems == null || m_type_identifier_elems.equals("") ? ""
+				: (m_type_identifier_elems + "::")) + m_ref_path.writtenText(null)
+				+ (m_bit_slice_from == null || m_bit_slice_to == null ? ""
+						: "[" + m_bit_slice_from.getText() + ":" + m_bit_slice_to.getText() + "]");
+	}
+
+	/**
+	 * The instance the first name of this path names, as written, without following a
+	 * reference; null for a qualified path or one that starts with a call.
+	 *
+	 * @param var the instance where the path is used
+	 */
+	public PSSInst firstInstance(PSSInst var) {
+		if (m_type_identifier_elems != null && !m_type_identifier_elems.isEmpty())
+			return null;
+		return m_ref_path.firstInstance(var);
+	}
+
 	@Override
 	public String getText() {
 		return (m_type_identifier_elems == null || m_type_identifier_elems.equals("") ? ""

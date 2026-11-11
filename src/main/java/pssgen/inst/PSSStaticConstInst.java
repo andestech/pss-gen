@@ -87,6 +87,7 @@ public class PSSStaticConstInst extends PSSInst {
 				run.leaveConst();
 		}
 		value.setReadOnly(true);
+		value.setConstOf(constName());
 		m_value = value;
 		m_value_run = run;
 		return m_value;
