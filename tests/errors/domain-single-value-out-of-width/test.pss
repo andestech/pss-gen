@@ -1,0 +1,8 @@
+// PSS 2.0 8.2.1 e): a field holds the values of the intersection of the width and the value
+// domain; 300 is outside bit[8], so the intersection is empty.
+component pss_top {
+    action root_a {
+        rand bit[8] in [300] x;
+        exec body ASM = """x={{x}}""";
+    }
+}

@@ -101,11 +101,21 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/samples/test_domain_set_map, tests/errors/set-element-domain
   - Notes: Every element, key and value is kept in the domain. As for a list, the collection is not random, so the check warns that the constraint is meaningless, and a value outside the domain ends in `randomize fail`.
 
-- **Value domain item that is a single value: `bit in [1]`, `int in [0, 1]`**: 🔴 unsupported
+- **Value domain item that is a single value, alone or with ranges: `bit in [1]`, `int in [0, 1]`, `bit[8] in [1, 4..6]`, `[7, 200..]`, `[..3, 5, 9..]`**: 🟢 supported
+  - LRM: 8.2 / 7.2
+  - Test: tests/samples/test_domain_single_value, tests/issues/24, tests/samples/7_2_Integer_types/test_multi_bit, test_single_bit, tests/samples/test_domain_single_value_with, tests/errors/domain-single-value-out-of-width, domain-single-value-negative-unsigned
+  - Notes: On a rand field of an action or struct and on the element, key and value types of collections. An item outside the width of the type is never chosen; when no item is inside the width, a rand field ends in `[OVERCONSTRAINT]`. A non-rand field is only checked at solve time: a warning, and `randomize fail` when its value is outside the domain. A domain with a duplicated or overlapping item, such as `[1, 1]` or `[1..5, 3]`, does not finish under `-solver propagate` (nor under the default solver when it falls back to it); this solver defect also affects the range form and is not fixed by this entry. The value domain of a function parameter or of a local variable of an `exec` block is accepted and not checked, whatever its items. tests/samples/7_2_Integer_types/test_int stays skipped: its checks assume a 32-bit `int`.
+
+- **Value domain on a `typedef`, `typedef bit[8] in [1, 3] t;`**: 🔴 unsupported
+  - LRM: 8.2 / 7.2
+  - Message: `PSSGenVisitor.visitTypedef_declaration()`: `Syntax is not yet supported: '...'`
+  - Test: tests/errors/domain-single-value-typedef
+
+- **Value domain item with more than two bounds, `bit[8] in [1..2..3]`**: 🔴 unsupported
   - LRM: 8.2 / 7.2
   - Message: `PSSGenVisitor.visitDomain_open_range_value()`: `Syntax is not yet supported: '...'`
-  - Test: tests/samples/7_2_Integer_types/test_int, test_multi_bit, test_single_bit (skipped)
-  - Notes: Only in a type declaration; `x in [0, 1]` in a constraint is supported. This message is why the three tests are skipped.
+  - Test: tests/errors/domain-range-chain
+  - Notes: Not an item of the LRM syntax; the grammar accepts it.
 
 > [!WARNING]
 > **`int` without a width; a value stored into a signed field**: 🟡 partial
@@ -302,9 +312,10 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - Test: tests/samples/test_this
 > - Notes: `comp` of an action declared in another component is the first instance of that component type under the traversing action's component (tests/samples/test_comp_context). When the tree has no such instance, `comp` stays the traversing action's component; the model is not rejected.
 
-- **Integer field with a value domain in a component, e.g. `bit[4] in [1..2] x;`**: 🔴 unsupported
+- **Integer field with a value domain in a component, e.g. `bit[4] in [1..2] x;`, `bit[8] in [2, 4] x;`**: 🔴 unsupported
   - LRM: 10 / 9
   - Message: `PSSModel.addConstraint()`: `PSSComponentModel::addConstraint is not implemented`
+  - Test: tests/errors/domain-single-value-component
   - Notes: A package-level `const` field with a domain stops the same way, naming its scope's class.
 
 - **Atomic actions with `exec body`; compound actions with `activity`; rand fields; root action from `-root`**: 🟢 supported

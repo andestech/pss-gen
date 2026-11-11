@@ -1,0 +1,30 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test issue 24.
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+component pss_top {
+    action root_a {
+        rand int in [1] val;
+        exec body ASM =
+"""
+val = {{val}}
+""";
+    }
+}
+
+/**@}*/

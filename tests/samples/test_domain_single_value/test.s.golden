@@ -1,0 +1,4 @@
+ok_single=1 ok_mixed=1 ok_elems=1
+one=1 one_bit=1 min8=-128 wide=4294967296
+c_single=6 c_lower=7 c_between=5 c_upper=5
+li=3 st=2 mp=2
