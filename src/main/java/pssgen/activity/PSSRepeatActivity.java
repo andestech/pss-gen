@@ -24,6 +24,7 @@ public class PSSRepeatActivity extends PSSActivity {
 	}
 
 	public void evalActivity(PSSInst inst) {
+		flushBefore(inst, m_count);
 		PSSVal count = m_count.eval(inst);
 
 		if (m_index_id.equals("")) {

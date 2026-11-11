@@ -47,6 +47,11 @@ public class PSSActionInst extends PSSInst {
 	}
 
 	@Override
+	public void flushTraversals() {
+		m_sub_list.traversePending();
+	}
+
+	@Override
 	public void traverseSubAction() {
 		m_sub_list.traverse();
 	}
@@ -236,5 +241,45 @@ public class PSSActionInst extends PSSInst {
 			getParent().replaceInst(cur, this);
 			m_handle.m_current = this;
 		}
+	}
+
+	/** for a handle field instance: the instance of its traversals traversed last */
+	private PSSActionInst m_solved;
+
+	/**
+	 * Returns the handle field instance this instance is a traversal of.
+	 *
+	 * @return the handle field instance, or {@code null} when no traversal of a handle
+	 *         recorded this instance (an anonymous or an inferred traversal)
+	 */
+	public PSSActionInst getTraversedHandle() {
+		return m_handle.m_traversals != null ? m_handle : null;
+	}
+
+	/**
+	 * Puts this traversal instance of a handle in the handle's place to traverse it, and
+	 * keeps it as the traversal that the sub-actions traversed after it read.
+	 */
+	public void takeHandlePlaceToTraverse() {
+		takeHandlePlace();
+		m_handle.m_solved = this;
+	}
+
+	/**
+	 * For a handle field instance: puts the traversal instance traversed last in the
+	 * handle's place, where the sub-actions traversed next read the handle.
+	 */
+	public void takeSolvedPlace() {
+		if (m_solved != null)
+			m_solved.takeHandlePlace();
+	}
+
+	/**
+	 * For a handle field instance: puts the traversal instance recorded last in the
+	 * handle's place, where the activity statements after that traversal read the handle.
+	 */
+	public void takeRecordedPlace() {
+		if (m_traversals != null)
+			m_traversals.get(m_traversals.size() - 1).takeHandlePlace();
 	}
 }

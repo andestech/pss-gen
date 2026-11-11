@@ -32,4 +32,9 @@ public class PSSNamespaceInst extends PSSInst implements PSSIScope {
 		getParent().addSequentialTraversal(t);
 	}
 
+	@Override
+	public void flushTraversals() {
+		getParent().flushTraversals();
+	}
+
 }

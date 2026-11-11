@@ -22,6 +22,16 @@ public class PSSSelectBranchActivity extends PSSActivity {
 		m_stmt.evalActivity(inst);
 	}
 
+	/**
+	 * Traverses the sub-actions recorded so far when the guard or the weight of this
+	 * branch reads a value (see {@link PSSActivity#flushBefore}).
+	 *
+	 * @param inst the instance the select statement is evaluated in
+	 */
+	public void flushBeforeWeight(PSSInst inst) {
+		flushBefore(inst, m_cond, m_weight);
+	}
+
 	public int getWeight(PSSInst inst) {
 		int base = 1;
 		boolean cond = true;

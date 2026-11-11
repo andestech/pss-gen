@@ -35,6 +35,7 @@ public class PSSForeachActivity extends PSSActivity {
 
     @Override
     public void evalActivity(PSSInst inst) {
+        flushBefore(inst, m_expression);
         PSSVal e = m_expression.eval(inst);
 
         if (!(e instanceof PSSICollection))

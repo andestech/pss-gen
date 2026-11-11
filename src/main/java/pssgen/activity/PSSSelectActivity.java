@@ -13,7 +13,9 @@ public class PSSSelectActivity extends PSSActivity {
 	}
 
 	public void evalActivity(PSSInst inst) {
-
+		for (int i=0; i<m_list.size(); i++) {
+			m_list.get(i).flushBeforeWeight(inst);
+		}
 
 		ArrayList<Integer> weight_list = new ArrayList<Integer>();
 		int total_weight = 0;

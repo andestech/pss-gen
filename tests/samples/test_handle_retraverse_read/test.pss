@@ -1,0 +1,54 @@
+// PSS 2.0 13.3.1 a), 17.1.3, 17.4.6: an activity expression reads the most recent traversal
+// of each handle in front of it, also when another handle is read first. Each handle is
+// traversed again in a later block or loop iteration, as in Example 203 and its unrolled form.
+component pss_top {
+    action leaf_a {
+        rand bit[4] x;
+        exec body ASM = """leaf_a {{x}}""";
+    }
+
+    action leaf_b {
+        rand bit[4] y;
+        exec body ASM = """leaf_b {{y}}""";
+    }
+
+    action print_v {
+        rand int val;
+        exec body ASM = """print_v: {{val}}""";
+    }
+
+    action root_a {
+        leaf_a a;
+        leaf_b b;
+        activity {
+            sequence {
+                b with { y == 1; };
+            }
+            sequence {
+                a with { x == 2; };
+            }
+            sequence {
+                b with { y == 3; };
+            }
+            repeat (a.x) {
+                do print_v with { val == a.x; };
+            }
+            repeat (b.y) {
+                do print_v with { val == b.y; };
+            }
+            foreach (v : {4, 5}) {
+                b with { y == 4; };
+                if (b.y == v) {
+                    do print_v with { val == 10 * b.y; };
+                }
+            }
+            repeat (k : 2) {
+                a with { x == 1; };
+                match (a.x + k) {
+                    [1]: do print_v with { val == 101; };
+                    [2]: do print_v with { val == 102; };
+                }
+            }
+        }
+    }
+}

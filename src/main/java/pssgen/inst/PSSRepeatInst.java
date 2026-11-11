@@ -14,5 +14,8 @@ public class PSSRepeatInst extends PSSInst {
 	public void addSequentialTraversal(PSSActionInst t) {
 		getParent().addSequentialTraversal(t);
 	}
+	public void flushTraversals() {
+		getParent().flushTraversals();
+	}
 }
 

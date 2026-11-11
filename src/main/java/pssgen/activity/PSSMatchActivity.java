@@ -35,6 +35,7 @@ public class PSSMatchActivity extends PSSActivity {
     public void evalActivity(PSSInst inst) {
         boolean matched = false;
         int size = m_ranges.size();
+        flushBefore(inst, m_cond);
         PSSVal cond = m_cond.eval(inst);
 
         for (int i = 0; i < size && !matched; i++) {
