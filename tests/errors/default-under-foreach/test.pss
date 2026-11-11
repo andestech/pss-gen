@@ -1,0 +1,13 @@
+// PSS 2.0 17.1.10: a default or default disable constraint in the body of a
+// foreach constraint is unsupported; the iterator is not known to it.
+component pss_top {
+    action root_a {
+        rand array<bit[8], 2> arr;
+        constraint {
+            foreach (arr[i]) {
+                default arr[i] == 4;
+            }
+        }
+        exec body ASM = """arr = {{arr[0]}} {{arr[1]}}""";
+    }
+}

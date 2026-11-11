@@ -1,0 +1,62 @@
+// PSS 2.0 17.1.10 d) 3): in one type context the later default or default
+// disable constraint overrides the earlier one; f): one under a constant if
+// takes part only in the branch the condition selects.
+component pss_top {
+    action root_a {
+        // the later default
+        rand bit[8] a;
+        constraint default a == 1;
+        constraint default a == 2;
+
+        // the later default is under a condition that holds
+        rand bit[8] b;
+        constraint default b == 1;
+        constraint {
+            if (true) {
+                default b == 2;
+            }
+        }
+
+        // the later default is under a condition that does not hold
+        rand bit[8] c;
+        constraint default c == 1;
+        constraint {
+            if (false) {
+                default c == 2;
+            }
+        }
+
+        // a disable in the branch that is not selected removes nothing
+        rand bit[8] d;
+        constraint default d == 1;
+        constraint {
+            if (false) {
+                default disable d;
+            } else {
+                default d == 3;
+            }
+        }
+
+        // a disable under nested conditions that hold
+        rand bit[8] e;
+        constraint default e == 1;
+        constraint {
+            if (true) {
+                if (1 < 2) {
+                    default disable e;
+                }
+            }
+        }
+        constraint e == 6;
+
+        // default, disable, default in one block
+        rand bit[8] f;
+        constraint {
+            default f == 1;
+            default disable f;
+            default f == 4;
+        }
+
+        exec body ASM = """a = {{a}} b = {{b}} c = {{c}} d = {{d}} e = {{e}} f = {{f}}""";
+    }
+}

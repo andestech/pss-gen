@@ -3,7 +3,6 @@ package pssgen.solver;
 import java.util.*;
 import java.util.LinkedHashMap;
 
-import pssgen.expr.PSSEqualExpression;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSBoolInst;
@@ -22,7 +21,10 @@ public class PSSSolver {
 	// -info domain lines and the variable that OVERCONSTRAINT names the same
 	// on every JVM and every run.
 	private LinkedHashMap<PSSInst, PSSConstraintList> m_inst_list;
-	private LinkedHashMap<PSSInst, PSSConstraintList> m_default_constraint_list;
+	// The default and default disable constraints in the order they were added: those
+	// of the solved action (its type, then the with block of its traversal) and those
+	// of the struct types of the instances randomized with it.
+	private final List<Default> m_defaults = new ArrayList<Default>();
 	// The domain each field had before the solver first narrowed it, for
 	// solveRetryThenPropagate to start each further attempt from the state before
 	// solve(), and for solve() to start again after a draw that emptied a domain.
@@ -30,30 +32,77 @@ public class PSSSolver {
 
 	public PSSSolver(PSSInst inst) {
 		m_inst_list = new LinkedHashMap<PSSInst, PSSConstraintList>();
-		m_default_constraint_list = new LinkedHashMap<PSSInst, PSSConstraintList>();
 		m_inst = inst;
 	}
 
-	void addDefaultConstraint (PSSInst inst, PSSConstraint constraint) {
-		if (!(constraint instanceof PSSExpressionConstraint)) {
-			PSSMessage.Fatal("default constraint should be PSSExpressionConstraint class: < " + constraint.getClass().getSimpleName() + " >");
+	/** A default or default disable constraint with the context it is declared in. */
+	private final class Default {
+		/** the instance the names of the constraint resolve from */
+		final PSSInst ctx;
+		final PSSExpressionConstraint constraint;
+		/** for a constraint of the type of a flow object or of a struct in it: the object */
+		final PSSStructInst flow_object;
+		/** the level of the context: of two constraints on one attribute the higher overrides */
+		final int level;
+
+		Default(PSSInst ctx, PSSExpressionConstraint constraint, PSSStructInst flow_object) {
+			this.ctx = ctx;
+			this.constraint = constraint;
+			this.flow_object = flow_object;
+			this.level = contextLevel(ctx);
 		}
 
-		if (m_default_constraint_list.containsKey(inst)) {
-			PSSConstraintList c_list = m_default_constraint_list.get(inst);
-			c_list.add(constraint);
-		} else {
-			PSSConstraintList c_list = new PSSConstraintList();
-			c_list.add(constraint);
-			m_default_constraint_list.put(inst, c_list);
+		boolean isDisable() {
+			return constraint instanceof PSSDefaultDisableConstraint;
+		}
+
+		/** The attribute the hierarchical_id of the constraint names; for a flow object reference, the object. */
+		PSSInst target() {
+			PSSInst target = constraint.getExpression().getInsts(ctx).get(0);
+			if (target instanceof PSSFlowRefInst && ((PSSFlowRefInst) target).isBound())
+				return ((PSSFlowRefInst) target).getVar();
+			return target;
 		}
 	}
 
-	public void addDefaultConstraint (PSSInst inst, PSSConstraintList list) {
+	/**
+	 * PSS 2.0 Section 17.1.10 d) 1): "A constraint from a higher-level containing
+	 * context overrides one from a lower-level containing context." The solved action
+	 * contains every instance it is solved with, flow objects included, whichever
+	 * action their instance tree hangs them under, so it is the highest level. The
+	 * other contexts of one attribute are the instances that hold it, each inside the
+	 * next: the fewer containers a context has above it, the higher its level.
+	 */
+	private int contextLevel(PSSInst ctx) {
+		if (ctx == m_inst)
+			return Integer.MAX_VALUE;
+		if (ctx instanceof PSSFlowRefInst)
+			ctx = ((PSSFlowRefInst) ctx).getVar();
+		int level = 0;
+		// getContainer(): an array element has an owner, the array, and no parent
+		for (PSSInst p = ctx.getContainer(); p != null; p = p.getContainer())
+			level--;
+		return level;
+	}
+
+	private void addDefaultConstraint(PSSInst inst, PSSConstraintList list, PSSStructInst flow_object) {
 		for (int i = 0; i < list.size(); i++) {
 			PSSConstraint c = list.get(i);
-			addDefaultConstraint(inst, c);
+			if (!(c instanceof PSSExpressionConstraint)) {
+				PSSMessage.Fatal("default constraint should be PSSExpressionConstraint class: < " + c.getClass().getSimpleName() + " >");
+			}
+			m_defaults.add(new Default(inst, (PSSExpressionConstraint) c, flow_object));
 		}
+	}
+
+	/**
+	 * Adds default and default disable constraints of the solved action. Within one
+	 * instance a constraint added later overrides an earlier one: the constraints of
+	 * the action type in source order (PSS 2.0 Section 17.1.10 d) 3), then those of the
+	 * with block of the traversal, a higher-level context (d) 1).
+	 */
+	public void addDefaultConstraint (PSSInst inst, PSSConstraintList list) {
+		addDefaultConstraint(inst, list, null);
 	}
 
 	void add(PSSInst inst, PSSConstraint constraint) {
@@ -75,20 +124,36 @@ public class PSSSolver {
 	}
 
 	public void add(PSSInst inst) {
+		addWithParts(inst, null);
+	}
+
+	/**
+	 * @param flow_object the flow object inst is part of, or null
+	 */
+	private void addWithParts(PSSInst inst, PSSStructInst flow_object) {
 		if (inst instanceof PSSStructInst) {
 			PSSConstraintList c_list = inst.getTypeModel().getConstraintList();
 			add(inst, c_list);
-			if (inst.isRand())
-				addRandomized(inst.getInsts());
+			if (inst.isRand()) {
+				// PSS 2.0 Section 17.1.10 c): default constraints are for attributes that are
+				// randomized, which the fields of a struct that is not rand are not.
+				addDefaultConstraint(inst, ((PSSStructInst) inst).getTypeModel().getDefaultConstraint(), flow_object);
+				addRandomized(inst.getInsts(), flow_object);
+			}
 		} else if (inst instanceof PSSFlowRefInst) {
 			PSSConstraintList c_list = inst.getTypeModel().getConstraintList();
 			add(inst, c_list);
-			PSSInst flow_object = ((PSSFlowRefInst) inst).getVar();
-			if (flow_object != null)
-				addRandomized(flow_object.getInsts());
+			PSSInst object = ((PSSFlowRefInst) inst).getVar();
+			if (object instanceof PSSStructInst) {
+				PSSStructInst flow = (PSSStructInst) object;
+				addDefaultConstraint(inst, flow.getTypeModel().getDefaultConstraint(), flow);
+				addRandomized(flow.getInsts(), flow);
+			} else if (object != null) {
+				addRandomized(object.getInsts(), null);
+			}
 		} else if (inst instanceof PSSArrayInst) {
 			if (inst.isRand())
-				addRandomized(((PSSArrayInst) inst).elements());
+				addRandomized(((PSSArrayInst) inst).elements(), flow_object);
 		}
 	}
 
@@ -97,32 +162,96 @@ public class PSSSolver {
 	 * or a flow object and the elements of a rand array are randomized with their
 	 * container, so the constraints of their struct types hold for them too.
 	 */
-	private void addRandomized(List<PSSInst> parts) {
+	private void addRandomized(List<PSSInst> parts, PSSStructInst flow_object) {
 		for (PSSInst part : parts) {
 			if (part.isRand())
-				add(part);
+				addWithParts(part, flow_object);
 		}
 	}
 
-	void reduceDefaultDomain () {
-		for (PSSInst item : m_default_constraint_list.keySet()) {
-			PSSConstraintList def_c_list = m_default_constraint_list.get(item);
-			PSSConstraintList c_list     = m_inst_list.get(item);
-
-			// Reduce each default constraint
-			for (var i = 0; i < def_c_list.size(); i++) {
-				// Get random variable from syntax: (default hierarchical_id '==' constant_expression ';')
-				PSSExpressionConstraint def_c = (PSSExpressionConstraint)def_c_list.get(i);
-				if (!def_c.isActive(item)) continue;
-				PSSEqualExpression def_exp    = (PSSEqualExpression)def_c.getExpression();
-				PSSInst def_inst              = def_exp.getInsts(item).get(0);
-				
-				// Assign domain of the random variable as default constraint
-				PSSDomainMap def_map = def_c.deduceDomain(item);
-				PSSDomain def_domain = def_map.getMap().get(def_inst);
-				saveDomain(def_inst);
-				def_inst.assignDomain(def_domain);
+	/**
+	 * The default value constraints in effect, in the order they were added (PSS 2.0
+	 * Section 17.1.10 b), d) and e): of the constraints on one attribute, the one of
+	 * the highest context level, and within a level the last one, decides. When it is
+	 * a default value constraint it alone is in effect for the attribute; when it is
+	 * a default disable constraint none is. A default disable constraint on an
+	 * aggregate removes the default constraints on every attribute under it.
+	 *
+	 * The selection is made anew for each use, because a constraint counts only while
+	 * the conditions of the if constraints around it hold.
+	 */
+	private List<Default> effectiveDefaults() {
+		if (m_defaults.isEmpty())
+			return m_defaults;
+		List<Default> active = new ArrayList<Default>();
+		IdentityHashMap<Default, PSSInst> targets = new IdentityHashMap<Default, PSSInst>();
+		for (Default d : m_defaults) {
+			if (!d.constraint.isActive(d.ctx))
+				continue;
+			PSSInst target = d.target();
+			if (!target.isRand()) {
+				PSSMessage.Error("PSS 2.0 Section 17.1.10", (d.isDisable() ? "default disable" : "default")
+					+ " constraint on a non-rand attribute: '" + target.getHierarchyId() + "'");
 			}
+			if (d.flow_object != null && !d.isDisable() && d.flow_object.isDefaultReleased(target))
+				continue;
+			active.add(d);
+			targets.put(d, target);
+		}
+
+		// Lowest level first, so that each constraint acts on what the ones it overrides
+		// left; the sort is stable and keeps the source order within a level.
+		List<Default> ascending = new ArrayList<Default>(active);
+		ascending.sort(Comparator.comparingInt((Default d) -> d.level));
+		IdentityHashMap<PSSInst, Default> in_effect = new IdentityHashMap<PSSInst, Default>();
+		for (Default d : ascending) {
+			PSSInst target = targets.get(d);
+			if (d.isDisable()) {
+				Iterator<Map.Entry<PSSInst, Default>> it = in_effect.entrySet().iterator();
+				while (it.hasNext()) {
+					Map.Entry<PSSInst, Default> e = it.next();
+					if (isUnder(e.getKey(), target)) {
+						release(e.getValue(), e.getKey(), d);
+						it.remove();
+					}
+				}
+			} else {
+				release(in_effect.put(target, d), target, d);
+			}
+		}
+
+		active.removeIf(d -> in_effect.get(targets.get(d)) != d);
+		return active;
+	}
+
+	/** True when inst is aggregate or an attribute under it, array elements included. */
+	private static boolean isUnder(PSSInst inst, PSSInst aggregate) {
+		for (PSSInst p = inst; p != null; p = p.getContainer()) {
+			if (p == aggregate)
+				return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Records on its flow object that the solved action has overridden or disabled the
+	 * type default constraint old on attribute (see PSSStructInst.releaseDefault).
+	 */
+	private void release(Default old, PSSInst attribute, Default by) {
+		if (old != null && old.flow_object != null && by.ctx == m_inst)
+			old.flow_object.releaseDefault(attribute);
+	}
+
+	void reduceDefaultDomain () {
+		for (Default d : effectiveDefaults()) {
+			// Get random variable from syntax: (default hierarchical_id '==' constant_expression ';')
+			PSSInst def_inst = d.target();
+
+			// Assign domain of the random variable as default constraint
+			PSSDomainMap def_map = d.constraint.deduceDomain(d.ctx);
+			PSSDomain def_domain = def_map.getMap().get(def_inst);
+			saveDomain(def_inst);
+			def_inst.assignDomain(def_domain);
 		}
 	}
 
@@ -140,13 +269,8 @@ public class PSSSolver {
 				c_list.add(e.getValue().get(i));
 			res.put(e.getKey(), c_list);
 		}
-		for (Map.Entry<PSSInst, PSSConstraintList> e : m_default_constraint_list.entrySet()) {
-			for (int i = 0; i < e.getValue().size(); i++) {
-				PSSExpressionConstraint def_c = (PSSExpressionConstraint) e.getValue().get(i);
-				if (def_c.isActive(e.getKey()))
-					res.computeIfAbsent(e.getKey(), k -> new PSSConstraintList()).add(def_c);
-			}
-		}
+		for (Default d : effectiveDefaults())
+			res.computeIfAbsent(d.ctx, k -> new PSSConstraintList()).add(d.constraint);
 		return res;
 	}
 
@@ -179,16 +303,8 @@ public class PSSSolver {
 
 	public boolean validate () {
 		// Validate default constraint (PSS 2.0 Section 17.1.10 a): "The equality must hold")
-		for (PSSInst item : m_default_constraint_list.keySet()) {
-			PSSConstraintList def_c_list = m_default_constraint_list.get(item);
-
-			// Validate each default constraint
-			for (var i = 0; i < def_c_list.size(); i++) {
-				// Get random variable from syntax: (default hierarchical_id '==' constant_expression ';')
-				PSSExpressionConstraint def_c = (PSSExpressionConstraint)def_c_list.get(i);
-				if (!def_c.isActive(item)) continue;
-				if (def_c.validate(item) == false) return false;
-			}
+		for (Default d : effectiveDefaults()) {
+			if (d.constraint.validate(d.ctx) == false) return false;
 		}
 
 		// Validate constraint
@@ -475,14 +591,8 @@ public class PSSSolver {
 	 */
 	private Set<PSSInst> violatedVariables() {
 		Set<PSSInst> res = new LinkedHashSet<PSSInst>();
-		for (PSSInst item : m_default_constraint_list.keySet()) {
-			PSSConstraintList def_c_list = m_default_constraint_list.get(item);
-			for (var i = 0; i < def_c_list.size(); i++) {
-				PSSExpressionConstraint def_c = (PSSExpressionConstraint) def_c_list.get(i);
-				if (!def_c.isActive(item)) continue;
-				PSSInst def_inst = ((PSSEqualExpression) def_c.getExpression()).getInsts(item).get(0);
-				if (!def_c.validate(item)) res.add(def_inst);
-			}
+		for (Default d : effectiveDefaults()) {
+			if (!d.constraint.validate(d.ctx)) res.add(d.target());
 		}
 		for (PSSInst item : m_inst_list.keySet()) {
 			PSSConstraintList c_list = m_inst_list.get(item);
@@ -528,9 +638,5 @@ public class PSSSolver {
 
 	public final LinkedHashMap<PSSInst, PSSConstraintList> getInstList() {
 		return m_inst_list;
-	}
-
-	public final LinkedHashMap<PSSInst, PSSConstraintList> getDefaultConstraintList() {
-		return m_default_constraint_list;
 	}
 }

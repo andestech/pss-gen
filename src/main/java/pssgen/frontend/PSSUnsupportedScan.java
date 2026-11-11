@@ -106,16 +106,6 @@ public final class PSSUnsupportedScan {
 			return "visitExec_super_stmt";
 		if (ctx instanceof PSSParser.Symbol_declarationContext)
 			return "visitSymbol_declaration";
-		if (ctx instanceof PSSParser.Constraint_body_itemContext) {
-			PSSParser.Constraint_body_itemContext c = (PSSParser.Constraint_body_itemContext) ctx;
-			// 'default' 'disable' hierarchical_id ';'
-			if (c.expression_constraint_item() == null && c.foreach_constraint_item() == null
-				&& c.forall_constraint_item() == null && c.if_constraint_item() == null
-				&& c.implication_constraint_item() == null && c.unique_constraint_item() == null
-				&& c.constant_expression() == null && c.hierarchical_id() != null)
-				return "visitConstraint_body_item";
-			return null;
-		}
 		if (ctx instanceof PSSParser.Forall_constraint_itemContext)
 			return "visitForall_constraint_item";
 		if (ctx instanceof PSSParser.Implication_constraint_itemContext)

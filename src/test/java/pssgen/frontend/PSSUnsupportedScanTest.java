@@ -69,6 +69,14 @@ class PSSUnsupportedScanTest {
 		assertTrue(text.matches("PSSGenVisitor\\.visitTypedef_declaration\\(\\), Ln\\d+: Syntax is not yet supported: 'typedefbit\\[8\\]byte_t;'\n"), text);
 	}
 
+	/** #50: default disable is supported, so it is no finding next to one that is. */
+	@Test
+	void defaultDisableIsNotReported() throws Exception {
+		String text = run("component pss_top {\n    typedef bit[8] byte_t;\n    action root_a {\n        rand bit[8] v;\n"
+			+ "        constraint default disable v;\n    }\n}\n");
+		assertTrue(text.matches("PSSGenVisitor\\.visitTypedef_declaration\\(\\), Ln\\d+: Syntax is not yet supported: 'typedefbit\\[8\\]byte_t;'\n"), text);
+	}
+
 	@Test
 	void unsupportedAcrossFilesInFileOrder() throws Exception {
 		String text = run("component pss_top {\n    action root_a {\n        activity { replicate (2) { do root_a; } }\n    }\n}\n",

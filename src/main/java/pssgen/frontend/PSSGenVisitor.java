@@ -99,6 +99,7 @@ import pssgen.proc.PSSTargetCode;
 import pssgen.proc.PSSVoidFunctionCallProcStmt;
 import pssgen.proc.PSSWhileProcStmt;
 import pssgen.solver.PSSConstraint;
+import pssgen.solver.PSSDefaultDisableConstraint;
 import pssgen.solver.PSSExpressionConstraint;
 import pssgen.solver.PSSForeachConstraint;
 import pssgen.solver.PSSIfConstraint;
@@ -1108,6 +1109,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			m_context = outer;
 		}
 
+		if (ctx.getChild(0).getText().equals("dynamic") && !set.defaults.isEmpty()) {
+			PSSMessage.Error("PSS 2.0 Section 17.1.10",
+				"default and default disable constraints may not be used under dynamic constraints");
+		}
+
 		for (PSSConstraint item : set.constraints) {
 			root.addConstraint(item);
 		}
@@ -1157,7 +1163,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			set.defaults.add(item);
 		} else if (ctx.hierarchical_id() != null) {
 			// Syntax: 'default' 'disable' hierarchical_id ';'
-			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+			set.defaults.add(new PSSDefaultDisableConstraint((PSSExpression) visit(ctx.hierarchical_id())));
 		}
 		return set;
 	}

@@ -1,0 +1,8 @@
+// PSS 2.0 17.1.10 c): the attribute of a default disable constraint shall be rand.
+component pss_top {
+    action root_a {
+        int v = 1;
+        constraint default disable v;
+        exec body ASM = """v = {{v}}""";
+    }
+}
