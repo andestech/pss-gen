@@ -3,8 +3,10 @@ package pssgen.expr;
 import java.util.*;
 
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSStringInst;
 import pssgen.solver.PSSDomain;
 import pssgen.solver.PSSDomainMap;
+import pssgen.value.PSSStringVal;
 import pssgen.value.PSSVal;
 
 public class PSSNotEqualExpression extends PSSExpression {
@@ -28,6 +30,8 @@ public class PSSNotEqualExpression extends PSSExpression {
 		PSSVal result;
 		PSSVal leftVal = expecting(m_left, m_right, var).eval(var);
 		PSSVal rightVal = expecting(m_right, m_left, var).eval(var);
+		PSSEqualExpression.checkOperands("!=", leftVal instanceof PSSStringVal, rightVal instanceof PSSStringVal,
+			m_left, m_right);
 
 		return leftVal.NotEqual(rightVal);
 	}
@@ -38,6 +42,8 @@ public class PSSNotEqualExpression extends PSSExpression {
 		PSSInst leftInst = m_left.getInst(var);
 		if (leftInst != null) {
 			PSSVal rightVal = expecting(m_right, leftInst).eval(var);
+			PSSEqualExpression.checkOperands("!=", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal,
+				m_left, m_right);
 			PSSDomain left_domain = leftInst.getInitDomain();
 			left_domain = left_domain.reduceDomainNotEqual(rightVal);
 			map.add(leftInst, left_domain);

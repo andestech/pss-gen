@@ -3,8 +3,11 @@ package pssgen.expr;
 import java.util.ArrayList;
 
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSStringInst;
 import pssgen.solver.PSSDomain;
 import pssgen.solver.PSSDomainMap;
+import pssgen.util.PSSMessage;
+import pssgen.value.PSSStringVal;
 import pssgen.value.PSSVal;
 
 public class PSSEqualExpression extends PSSExpression {
@@ -24,9 +27,28 @@ public class PSSEqualExpression extends PSSExpression {
 		return (left_isRandomable || right_isRandomable);
 	}
 
+	/**
+	 * PSS 2.0 Section 9.5.3 defines '==' and '!=' on two strings or on two operands
+	 * of other types, never on a string and a number.
+	 */
+	static void checkOperands(String op, boolean left_string, boolean right_string,
+			PSSExpression left, PSSExpression right) {
+		if (left_string != right_string)
+			PSSMessage.Error("PSS 2.0 Section 9.5.3", "'" + op + "' compares a string only with a string: '"
+				+ operandText(left) + " " + op + " " + operandText(right) + "'");
+	}
+
+	/** The text of operand e for a message: a string literal keeps its quotes. */
+	static String operandText(PSSExpression e) {
+		if (e instanceof PSSPrimaryExpression && ((PSSPrimaryExpression) e).m_val instanceof PSSStringVal)
+			return "\"" + e.getText() + "\"";
+		return e.getText();
+	}
+
 	public PSSVal eval(PSSInst var) {
 		PSSVal leftVal = expecting(m_left, m_right, var).eval(var);
 		PSSVal rightVal = expecting(m_right, m_left, var).eval(var);
+		checkOperands("==", leftVal instanceof PSSStringVal, rightVal instanceof PSSStringVal, m_left, m_right);
 
 		return leftVal.Equal(rightVal);
 	}
@@ -37,6 +59,7 @@ public class PSSEqualExpression extends PSSExpression {
 		PSSInst leftInst = m_left.getInst(var);
 		if (leftInst != null) {
 			PSSVal rightVal = expecting(m_right, leftInst).eval(var);
+			checkOperands("==", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal, m_left, m_right);
 			PSSDomain left_domain = leftInst.getInitDomain();
 			left_domain = left_domain.reduceDomainEqual(rightVal);
 			map.add(leftInst, left_domain);
