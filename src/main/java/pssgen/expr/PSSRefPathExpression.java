@@ -135,12 +135,15 @@ public class PSSRefPathExpression extends PSSExpression {
 		}
 	}
 
-	/** The path for a message that quotes the input, with string literals in quotes. */
+	/**
+	 * The path for a message that quotes the input, with string literals in quotes and a
+	 * part-select as written, [msb:lsb] (m_bit_slice_to holds the msb).
+	 */
 	public String writtenText() {
 		return (m_type_identifier_elems == null || m_type_identifier_elems.equals("") ? ""
 				: (m_type_identifier_elems + "::")) + m_ref_path.writtenText(null)
 				+ (m_bit_slice_from == null || m_bit_slice_to == null ? ""
-						: "[" + m_bit_slice_from.getText() + ":" + m_bit_slice_to.getText() + "]");
+						: "[" + m_bit_slice_to.getText() + ":" + m_bit_slice_from.getText() + "]");
 	}
 
 	/**
