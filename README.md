@@ -143,8 +143,12 @@ of fields compared with a value, and draws again until all constraints hold or
 `-set_random_limit` draws have failed. Its random sequence decides the output of every
 existing test and pattern for a given seed. When it fails (the draws run out, or a
 narrowed domain becomes empty) it solves the action again with `-solver propagate`,
-starting from the domains the fields had before; only when that fails too is the failure
-of the first attempt reported. `-info` prints a line for each such second attempt.
+starting from the domains the fields had before. A domain narrowed by the value drawn for
+another field (`a < b` narrows `a` by the `b` of this draw) is empty for that draw, not
+for the model; so when the first attempt ended at an empty domain and the draws of the
+second run out, a third attempt draws as the first does, with a draw that empties a domain
+counted as a failed draw. Only when every attempt fails is the failure of the first one
+reported. `-info` prints a line for each further attempt.
 
 `-solver propagate` first narrows the domains of the int, bit and bool fields of linear
 comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=` over sums of fields times constants, and
@@ -152,7 +156,9 @@ comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=` over sums of fields times constant
 before any draw. It then draws these fields one by one from what the earlier values leave,
 and when a constraint does not hold it draws only the fields of the violated constraints
 again. Fields it does not narrow (strings, enums, fields in `if` or `foreach`
-constraints) get their domains as with the default solver. It solves constraints such as
+constraints) get their domains as with the default solver; a draw that leaves one of them
+an empty domain is a failed draw, and when the draws run out the field of the last such
+draw is reported as over-constrained. It solves constraints such as
 `a == b` or `a + b == 1000` on wide fields, on which the first attempt of the default
 solver can use up `-set_random_limit`; for a given seed it produces other values than the
 default solver. Neither solver guarantees that every solution is drawn with the same
@@ -476,6 +482,24 @@ action main {
     }
 }
 ```
+
+### Solving a constraint that draws cannot find
+
+Both solvers find a solution by drawing values and checking the constraints, so a model
+whose solutions are a tiny part of the value space can use up `-set_random_limit` draws:
+
+- A chain of comparisons that share a field (`a < b; b < c;`) inside an `if` or `foreach`
+  constraint on wide fields, e.g. `bit[31]` fields with `a in [100]` and `c <= 102`, ends
+  in `[OVERCONSTRAINT]` at the default limit for both solvers. The same chain outside
+  `if` and `foreach` is narrowed first and works. Raise the limit, e.g.
+  `-set_random_limit 200000`, or write the constraint outside the `if`.
+- With `-solver propagate`, a product of two fields (`a * b > 1`) can end in
+  `randomize fail`: after a failed check only the fields of the violated constraints are
+  drawn again, and the kept value of another field can leave no solution. The default
+  solver solves it.
+- A model that no values satisfy and that only draws can show this ends in an error after
+  up to three attempts (see Constraint solvers) of `-set_random_limit` draws each, so the
+  time to the error is up to about three times that of a single attempt.
 
 ## License
 

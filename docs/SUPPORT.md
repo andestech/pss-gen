@@ -424,7 +424,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Member constraints, named and unnamed, with `==`, relational, `&&`, `||` and `in` expressions**: 🟢 supported
   - LRM: 17.1.1, 17.1.4 / 16.1.1, 16.1.4
-  - Test: tests/samples/test_with_constraint_ops
+  - Test: tests/samples/test_with_constraint_ops, tests/issues/43, tests/issues/43_product
+  - Notes: Comparisons that share a random field, e.g. `a < b; b < c;`, are solved together: a draw of one field that leaves another no value is drawn again and is not reported as `[OVERCONSTRAINT]` (see README, Constraint solvers).
+  - Limitations: a product of fields under `-solver propagate`, and wide fields in a chain inside `if` or `foreach`, can use up `-set_random_limit` (see README, Known limitations).
 
 - **Constraint whose expression, or an operand of its `&&` / `||`, is not a comparison or `in`, e.g. `x + 1;`, `!(x == 1);`**: 🔴 unsupported
   - LRM: 17.1.4 / 16.1.4
@@ -452,11 +454,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`if` / `else if` / `else` constraints**: 🟢 supported
   - LRM: 17.1.6 / 16.1.6
-  - Test: tests/samples/test_if_constraint_item
+  - Test: tests/samples/test_if_constraint_item, tests/issues/43_if, tests/issues/43_unsat
 
 - **`foreach` constraints**: 🟢 supported
   - LRM: 17.1.7 / 16.1.7
-  - Test: tests/issues/42
+  - Test: tests/issues/42, tests/issues/43_foreach
 
 - **`forall`**: 🔴 unsupported
   - LRM: 17.1.8 / 16.1.8

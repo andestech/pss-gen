@@ -18,7 +18,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 import pssgen.cli.PSSGenMain;
 
-/** The default solver: retry first, propagate when retry fails, the retry failure when both fail. */
+/**
+ * The default solver: retry first, propagate when retry fails, retry with an empty domain as a
+ * failed draw when propagate fails too, and the failure of the first attempt when all fail.
+ */
 class PSSRetryFallbackTest {
 
 	@TempDir
@@ -93,6 +96,89 @@ class PSSRetryFallbackTest {
 		assertTrue(info.find(), r[3]);
 		assertTrue(error.find(), r[3]);
 		assertTrue(Double.parseDouble(error.group(1)) >= Double.parseDouble(info.group(1)), r[3]);
+		assertNull(r[2]);
+	}
+
+	private static final String BITS = "        rand bit [2] a;\n        rand bit [2] b;\n        rand bit [2] c;\n";
+	/** the only solution is 1 2 3 */
+	private static final String IF_CHAIN = "        rand bool en;\n" + BITS
+		+ "        constraint en == true;\n        constraint a == 1;\n        constraint { if (en) { a < b; b < c; } }";
+	/** the only solution is 0 1 2 3 */
+	private static final String FOREACH_CHAIN = "        rand bit [2] arr[4];\n"
+		+ "        constraint { foreach (arr[i]) { if (i > 0) { arr[i - 1] < arr[i]; } } }";
+	/** the only solution is 1 2 3 */
+	private static final String PRODUCT_CHAIN = BITS
+		+ "        constraint a == 1;\n        constraint a < b * b;\n        constraint b < c;\n        constraint a * b > 1;";
+
+	private void assertSolved(String fields, String template, String expected) throws Exception {
+		for (int seed = 1; seed <= 40; seed++) {
+			String[] r = run(fields, template, "-seed", String.valueOf(seed));
+			assertEquals("0", r[0], "seed " + seed + ": " + r[1]);
+			assertEquals(expected, r[2], "seed " + seed);
+		}
+	}
+
+	@Test
+	void chainOfComparisonsThatShareAFieldIsSolved() throws Exception {
+		assertSolved(BITS + "        constraint a == 1;\n        constraint { a < b; b < c; }", "{{a}} {{b}} {{c}}", "1 2 3");
+	}
+
+	@Test
+	void chainInsideIfIsSolved() throws Exception {
+		assertSolved(IF_CHAIN, "{{a}} {{b}} {{c}}", "1 2 3");
+	}
+
+	@Test
+	void chainOverTheElementsOfAnArrayIsSolved() throws Exception {
+		assertSolved(FOREACH_CHAIN, "{{arr[0]}} {{arr[1]}} {{arr[2]}} {{arr[3]}}", "0 1 2 3");
+	}
+
+	@Test
+	void chainWithProductsIsSolved() throws Exception {
+		assertSolved(PRODUCT_CHAIN, "{{a}} {{b}} {{c}}", "1 2 3");
+	}
+
+	@Test
+	void modelThatPropagateSolvesKeepsThePropagateOutput() throws Exception {
+		// retry empties a domain on each of these seeds; the values are those of the second attempt
+		String[] expected = { "1 2 3", "1 2 3", "1 2 3", "0 1 3", "0 2 3", "1 2 3", "1 2 3", "0 2 3" };
+		for (int seed = 1; seed <= expected.length; seed++) {
+			String[] r = run(BITS + "        constraint a < b;\n        constraint b < c;", "{{a}} {{b}} {{c}}", "-seed",
+				String.valueOf(seed));
+			assertEquals("0", r[0], r[1]);
+			assertEquals(expected[seed - 1], r[2], "seed " + seed);
+		}
+	}
+
+	@Test
+	void seedThatSolvedAChainInsideIfKeepsItsOutput() throws Exception {
+		String fields = "        rand bool en;\n        rand bit [3] a;\n        rand bit [3] b;\n        rand bit [3] c;\n"
+			+ "        rand bit [3] d;\n        constraint { if (en) { a < b; b < c; } else { a > b; b > c; } }\n"
+			+ "        constraint d > a;";
+		String[][] expected = { { "2", "true 0 5 6 5" }, { "8", "true 0 3 4 2" } };
+		for (String[] e : expected) {
+			String[] r = run(fields, "{{en}} {{a}} {{b}} {{c}} {{d}}", "-seed", e[0]);
+			assertEquals("0", r[0], r[1]);
+			assertEquals(e[1], r[2], "seed " + e[0]);
+		}
+	}
+
+	@Test
+	void chainThatNoValuesSatisfyEndsInTheErrorOfRetry() throws Exception {
+		for (int seed = 1; seed <= 5; seed++) {
+			String[] r = run(IF_CHAIN.replace("a == 1", "a == 2"), "{{a}} {{b}} {{c}}", "-seed", String.valueOf(seed));
+			assertEquals("1", r[0], r[1]);
+			assertTrue(r[1].contains("PSS-ERROR: [OVERCONSTRAINT] 'pss_top.root_a."), r[1]);
+			assertNull(r[2]);
+		}
+	}
+
+	@Test
+	void productsThatNoValuesSatisfyEndInRandomizeFail() throws Exception {
+		String[] r = run("        rand bit [3] x;\n        rand bit [3] y;\n        rand bit [3] z;\n        constraint x == 1;\n"
+			+ "        constraint x + 1 < y;\n        constraint y * 2 < z;\n        constraint z != 7;", "{{x}} {{y}} {{z}}");
+		assertEquals("1", r[0], r[1]);
+		assertTrue(r[1].endsWith("randomize fail\n"), r[1]);
 		assertNull(r[2]);
 	}
 }

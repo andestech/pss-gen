@@ -132,6 +132,53 @@ class PSSPropagateSolverTest {
 		assertTrue(bo.toString("UTF-8").contains("PSS-ERROR: [OPT] invalid value 'exact' for option '-solver': expected retry or propagate"));
 	}
 
+	@Test
+	void chainInsideIfIsSolved() throws Exception {
+		// b and c are not narrowed before the first draw; a draw of c leaves no value for b
+		for (int seed = 1; seed <= 40; seed++) {
+			String[] r = run("        rand bool en;\n        rand bit [2] a;\n        rand bit [2] b;\n        rand bit [2] c;\n"
+				+ "        constraint en == true;\n        constraint a == 1;\n        constraint { if (en) { a < b; b < c; } }",
+				"{{a}} {{b}} {{c}}", "-seed", String.valueOf(seed));
+			assertEquals("0", r[0], "seed " + seed + ": " + r[1]);
+			assertEquals("1 2 3", r[2], "seed " + seed);
+		}
+	}
+
+	@Test
+	void chainOverTheElementsOfAnArrayIsSolved() throws Exception {
+		for (int seed = 1; seed <= 40; seed++) {
+			String[] r = run("        rand bit [2] arr[4];\n"
+				+ "        constraint { foreach (arr[i]) { if (i > 0) { arr[i - 1] < arr[i]; } } }",
+				"{{arr[0]}} {{arr[1]}} {{arr[2]}} {{arr[3]}}", "-seed", String.valueOf(seed));
+			assertEquals("0", r[0], "seed " + seed + ": " + r[1]);
+			assertEquals("0 1 2 3", r[2], "seed " + seed);
+		}
+	}
+
+	@Test
+	void seedThatSolvedAChainInsideIfKeepsItsOutput() throws Exception {
+		String fields = "        rand bool en;\n        rand bit [3] a;\n        rand bit [3] b;\n        rand bit [3] c;\n"
+			+ "        rand bit [3] d;\n        constraint { if (en) { a < b; b < c; } else { a > b; b > c; } }\n"
+			+ "        constraint d > a;";
+		String[][] expected = { { "1", "false 4 1 0 5" }, { "2", "true 0 5 6 5" }, { "3", "true 4 5 7 6" },
+			{ "5", "true 0 1 6 3" }, { "8", "true 2 4 7 4" } };
+		for (String[] e : expected) {
+			String[] r = run(fields, "{{en}} {{a}} {{b}} {{c}} {{d}}", "-seed", e[0]);
+			assertEquals("0", r[0], r[1]);
+			assertEquals(e[1], r[2], "seed " + e[0]);
+		}
+	}
+
+	@Test
+	void chainInsideIfThatNoValuesSatisfyIsOverconstrained() throws Exception {
+		String[] r = run("        rand bool en;\n        rand bit [2] a;\n        rand bit [2] b;\n        rand bit [2] c;\n"
+			+ "        constraint en == true;\n        constraint a == 2;\n        constraint { if (en) { a < b; b < c; } }",
+			"{{a}} {{b}} {{c}}");
+		assertEquals("1", r[0], r[1]);
+		assertTrue(r[1].contains("PSS-ERROR: [OVERCONSTRAINT] 'pss_top.root_a."), r[1]);
+		assertNull(r[2]);
+	}
+
 	private static int count(String text, String what) {
 		int n = 0;
 		for (int i = text.indexOf(what); i >= 0; i = text.indexOf(what, i + 1))

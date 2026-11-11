@@ -24,7 +24,8 @@ public class PSSSolver {
 	private LinkedHashMap<PSSInst, PSSConstraintList> m_inst_list;
 	private LinkedHashMap<PSSInst, PSSConstraintList> m_default_constraint_list;
 	// The domain each field had before the solver first narrowed it, for
-	// solveRetryThenPropagate to start solvePropagate from the state before solve().
+	// solveRetryThenPropagate to start each further attempt from the state before
+	// solve(), and for solve() to start again after a draw that emptied a domain.
 	private final LinkedHashMap<PSSInst, PSSDomain> m_saved_domains = new LinkedHashMap<PSSInst, PSSDomain>();
 
 	public PSSSolver(PSSInst inst) {
@@ -198,16 +199,37 @@ public class PSSSolver {
 		return true;
 	}
 
-	int solve() {
+	/**
+	 * Draws every field, narrows the domains by the values drawn and draws again until
+	 * all constraints hold.
+	 *
+	 * A domain that reduceDomain() empties is empty for the values of this draw only:
+	 * a comparison narrows one field by the value drawn for the other. PSS 2.0 Section
+	 * 17 makes the constraints "determine the legal value space", so such a draw is no
+	 * contradiction in the model. With emptyIsFailedDraw it counts as a failed draw and
+	 * the next draw starts from the domains before solve(); without, it ends solve()
+	 * with OVERCONSTRAINT.
+	 */
+	int solve(boolean emptyIsFailedDraw) {
 		int retry = 0;
+		boolean open;
 
 		reduceDefaultDomain();
 
 		do {
 			m_inst.randomize();
-			reduceDomain();	// reduce domain with constraints
+			open = true;
+			try {
+				reduceDomain();	// reduce domain with constraints
+			} catch (PSSException e) {
+				if (!emptyIsFailedDraw || !isEmptyDomain(e))
+					throw e;
+				restoreSavedDomains();
+				reduceDefaultDomain();
+				open = false;
+			}
 			m_inst.run().random().limitRetry(++retry);
-		} while (validate() == false);
+		} while (!open || validate() == false);
 
 		return retry;
 	}
@@ -218,39 +240,74 @@ public class PSSSolver {
 		}
 	}
 
+	private void restoreSavedDomains() {
+		for (Map.Entry<PSSInst, PSSDomain> d : m_saved_domains.entrySet()) {
+			d.getKey().restoreDomain(d.getValue());
+		}
+	}
+
 	/**
-	 * The default solver: solve(), and when it gives up (randomize fail or an empty
-	 * domain), solvePropagate() from the domains the fields had before solve(). A model
-	 * that solve() solves gets exactly the output of solve(). When both give up, the
-	 * failure of solve() is reported.
+	 * The default solver, up to three attempts, each from the domains the fields had
+	 * before the first: solve() ending at the first empty domain; when it gives up
+	 * (randomize fail or an empty domain), solvePropagate(); and when the draws of that
+	 * run out after solve() ended at an empty domain, solve() again with an empty
+	 * domain as a failed draw. The order keeps the output of every model that an
+	 * earlier attempt solves: a model that solve() solves gets exactly the output of
+	 * solve(). When all give up, the failure of the first attempt is reported.
 	 *
-	 * @return the number of draws of the solver that succeeded
+	 * @return the number of draws of the attempt that succeeded
 	 */
 	public int solveRetryThenPropagate() {
 		try {
-			return solve();
+			return solve(false);
 		} catch (PSSException e) {
 			if (!givesUp(e))
 				throw e;
-			for (Map.Entry<PSSInst, PSSDomain> d : m_saved_domains.entrySet()) {
-				d.getKey().restoreDomain(d.getValue());
-			}
+			restoreSavedDomains();
 			m_inst.run().log().Info("retry solver: " + e.getMessage() + "; solving again with -solver propagate");
+			LinkedHashMap<PSSInst, PSSIntDomain> base = new LinkedHashMap<PSSInst, PSSIntDomain>();
+			PSSPropagator prop;
 			try {
-				return solvePropagate();
+				prop = narrowBeforeDraws(base);
+			} catch (PSSException proven) {
+				// No draw is involved: no values satisfy the constraints.
+				throw givesUp(proven) ? raisedNow(e) : proven;
+			}
+			try {
+				return drawPropagated(prop, base);
 			} catch (PSSException e2) {
 				if (!givesUp(e2))
 					throw e2;
-				// A PSS-ERROR is stamped now, so that its time follows the messages of
-				// the second attempt.
-				throw e.getID() == null ? e : PSSException.error(e.getID(), e.getMessage(), System.currentTimeMillis());
+				if (!isEmptyDomain(e))
+					throw raisedNow(e);
+				restoreSavedDomains();
+				m_inst.run().log().Info("propagate solver: " + e2.getMessage()
+					+ "; solving again with -solver retry, an empty domain being a failed draw");
+				try {
+					return solve(true);
+				} catch (PSSException e3) {
+					throw givesUp(e3) ? raisedNow(e) : e3;
+				}
 			}
 		}
 	}
 
+	/**
+	 * e to throw after later messages: a PSS-ERROR is stamped again, so that its time
+	 * follows theirs.
+	 */
+	private static RuntimeException raisedNow(PSSException e) {
+		return e.getID() == null ? e : PSSException.error(e.getID(), e.getMessage(), System.currentTimeMillis());
+	}
+
 	/** True for the failures that end a solver without a fault in the model: no value found. */
 	private static boolean givesUp(PSSException e) {
-		return "OVERCONSTRAINT".equals(e.getID()) || (e.getID() == null && "randomize fail".equals(e.getMessage()));
+		return isEmptyDomain(e) || (e.getID() == null && "randomize fail".equals(e.getMessage()));
+	}
+
+	/** True for the failure that assignDomain() raises for an empty domain. */
+	private static boolean isEmptyDomain(PSSException e) {
+		return "OVERCONSTRAINT".equals(e.getID());
 	}
 
 	/**
@@ -262,6 +319,17 @@ public class PSSSolver {
 	 * @return the number of draws
 	 */
 	public int solvePropagate() {
+		LinkedHashMap<PSSInst, PSSIntDomain> base = new LinkedHashMap<PSSInst, PSSIntDomain>();
+		PSSPropagator prop = narrowBeforeDraws(base);
+		return drawPropagated(prop, base);
+	}
+
+	/**
+	 * The part of solvePropagate() before the first draw: fills base with the narrowed
+	 * domain of every variable of the comparisons and assigns it. An empty domain here
+	 * follows from the constraints alone and is reported as OVERCONSTRAINT.
+	 */
+	private PSSPropagator narrowBeforeDraws(LinkedHashMap<PSSInst, PSSIntDomain> base) {
 		PSSRun run = m_inst.run();
 
 		// Default value constraints, as solve() applies them; PSSPropagator then
@@ -269,7 +337,6 @@ public class PSSSolver {
 		reduceDefaultDomain();
 
 		PSSPropagator prop = new PSSPropagator(withDefaults(), this::isDrawnScalar);
-		LinkedHashMap<PSSInst, PSSIntDomain> base = new LinkedHashMap<PSSInst, PSSIntDomain>();
 		for (PSSInst v : prop.variables()) {
 			base.put(v, (PSSIntDomain) v.getInitDomain());
 		}
@@ -277,14 +344,35 @@ public class PSSSolver {
 			prop.emptyVariable().assignDomain(new PSSIntDomain());	// reports OVERCONSTRAINT
 		}
 		for (PSSInst v : prop.variables()) {
+			saveDomain(v);
 			v.assignDomain(base.get(v));
 			run.log().Info(v.getId() + " domain: " + base.get(v).getText());
 		}
+		return prop;
+	}
+
+	/**
+	 * The draws of solvePropagate(), from the domains of narrowBeforeDraws().
+	 *
+	 * A domain that deduceOtherDomains() empties is empty for the values of this draw
+	 * only, as in solve(): the draw has failed, the variables that PSSPropagator does
+	 * not handle get back the domains they had before the first draw, and everything
+	 * is drawn again. When the draws run out, the OVERCONSTRAINT of the last such draw
+	 * is the failure reported, as it names a variable.
+	 */
+	private int drawPropagated(PSSPropagator prop, LinkedHashMap<PSSInst, PSSIntDomain> base) {
+		PSSRun run = m_inst.run();
+		LinkedHashMap<PSSInst, PSSDomain> others = new LinkedHashMap<PSSInst, PSSDomain>();
+		PSSException empty = null;	// of the last draw that emptied a domain
 
 		int retry = 0;
 		Set<PSSInst> redraw = null;	// null: everything
 		do {
-			run.random().limitRetry(++retry);
+			try {
+				run.random().limitRetry(++retry);
+			} catch (PSSException e) {
+				throw empty != null ? raisedNow(empty) : e;
+			}
 			if (redraw == null) {
 				m_inst.randomize();
 			}
@@ -293,7 +381,20 @@ public class PSSSolver {
 			draw(new PSSPropagator(withDefaults(), this::isDrawnScalar), base, redraw);
 			redraw = violatedVariables();
 			if (redraw == null || !redraw.isEmpty()) {
-				deduceOtherDomains(prop.variables());
+				try {
+					deduceOtherDomains(prop.variables(), others);
+				} catch (PSSException e) {
+					if (!isEmptyDomain(e))
+						throw e;
+					for (Map.Entry<PSSInst, PSSDomain> d : others.entrySet()) {
+						// An array element that an earlier draw reached through a random
+						// index was first narrowed from its domain of that draw.
+						PSSDomain start = base.get(d.getKey());
+						d.getKey().restoreDomain(start != null ? start : d.getValue());
+					}
+					empty = e;
+					redraw = null;
+				}
 			}
 		} while (redraw == null || !redraw.isEmpty());
 
@@ -324,6 +425,7 @@ public class PSSSolver {
 			}
 			// After a dead end the remaining variables come from their base domains;
 			// the check then fails and the next round draws them again.
+			saveDomain(v);
 			v.assignDomain(open ? dom.get(v) : base.get(v));
 			v.randomize();
 			if (open) {
@@ -343,9 +445,10 @@ public class PSSSolver {
 	/**
 	 * Gives the variables that PSSPropagator does not handle (strings, enums, fields
 	 * only in if or foreach constraints, ...) the domains that the constraints leave
-	 * with the values drawn so far, as solve() does for every variable.
+	 * with the values drawn so far, as solve() does for every variable. before keeps
+	 * the domain that each of them had when it was first narrowed here.
 	 */
-	private void deduceOtherDomains(List<PSSInst> propagated) {
+	private void deduceOtherDomains(List<PSSInst> propagated, Map<PSSInst, PSSDomain> before) {
 		PSSDomainMap result = new PSSDomainMap();
 		LinkedHashMap<PSSInst, PSSConstraintList> constraints = withDefaults();
 		for (PSSInst inst : constraints.keySet()) {
@@ -359,6 +462,8 @@ public class PSSSolver {
 		}
 		for (Map.Entry<PSSInst, PSSDomain> e : result.getMap().entrySet()) {
 			if (!propagated.contains(e.getKey())) {
+				saveDomain(e.getKey());
+				before.putIfAbsent(e.getKey(), e.getKey().getDomain());
 				e.getKey().assignDomain(e.getValue());
 			}
 		}
