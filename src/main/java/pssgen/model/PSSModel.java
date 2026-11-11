@@ -10,6 +10,7 @@ import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
 import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 
 public class PSSModel {
 
@@ -66,7 +67,16 @@ public class PSSModel {
 			m_static_index.putIfAbsent(inst.getId(), inst);
 	}
 
-	public PSSInst findStaticInst(String id) {
+	/**
+	 * Returns the static instance (static constant or enum item) named id in this
+	 * model, its enums and the enums of the packages it wildcard-imports.
+	 *
+	 * @param id  the name
+	 * @param run the run the lookup belongs to, which a static constant is evaluated
+	 *            for; null outside a run
+	 * @return the instance, or null
+	 */
+	public PSSInst findStaticInst(String id, PSSRun run) {
 		// static instances in this model; the index keeps the first of each id, as a
 		// scan of m_static_insts in order would find
 		if (m_static_index == null) {
@@ -76,10 +86,10 @@ public class PSSModel {
 		}
 		PSSInst own = m_static_index.get(id);
 		if (own != null)
-			return own.resolveStatic();
+			return own.resolveStatic(run);
 		// enum items in this model
 		for (PSSModel c : m_enum_children) {
-			PSSInst inst = c.findStaticInst(id);
+			PSSInst inst = c.findStaticInst(id, run);
 			if (inst != null)
 				return inst;
 		}
@@ -137,6 +147,19 @@ public class PSSModel {
 	public PSSInst declInst(String id, boolean rand) {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::declInst is not implemented");
 		return null;
+	}
+
+	/**
+	 * Declares a new instance of this model for a run. Only a component needs the run
+	 * while it is declared, for the initializers of its fields; the instance is not yet
+	 * in the instance tree that leads to the run.
+	 *
+	 * @param id   name of the instance
+	 * @param rand {@code true} if the instance can be randomized
+	 * @param run  the run, or null
+	 */
+	public PSSInst declInst(String id, boolean rand, PSSRun run) {
+		return declInst(id, rand);
 	}
 
 	/**

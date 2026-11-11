@@ -339,6 +339,32 @@ class NameResolutionTest {
 		assertGenerates("foreach_iterators", "sum=8", "val=1", "val=3", "val=5");
 	}
 
+	// --- the initializer of a static const (PSS 2.0 9.2, 23.1.2)
+
+	/** PSS 2.0 9.2, 21.3 b), c): a call in the initializer names a function of the scopes around the constant. */
+	@Test
+	void constInitializerCallsFunctionsOfItsPackagesAndQualified() throws Exception {
+		assertGenerates("const_context_function", "pk=8 gk=111");
+	}
+
+	@Test
+	void constInitializerDoesNotReachPssTop() throws Exception {
+		assertFails("const_context_pss_top", "PSS-ERROR: [PSS 2.0 Section 9.2] A constant expression reads only constants,"
+			+ " enum items and function arguments: 'K = pss_top.tv+1' reads 'pss_top.tv'");
+	}
+
+	@Test
+	void constInitializerHasNoComp() throws Exception {
+		assertFails("const_context_comp", "PSS-ERROR: [PSS 2.0 Section 9.2] A constant expression reads only constants,"
+			+ " enum items and function arguments: 'K = comp.tv' reads 'comp.tv'");
+	}
+
+	@Test
+	void constInitializerHasNoThis() throws Exception {
+		assertFails("const_context_this", "PSS-ERROR: [PSS 2.0 Section 9.2] A constant expression reads only constants,"
+			+ " enum items and function arguments: 'K = this.x' reads 'this.x'");
+	}
+
 	// --- the redeclaration check of procedural data declarations
 
 	@Test

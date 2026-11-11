@@ -18,4 +18,8 @@ public class PSSMessage {
 	public static void Error(String ID, String msg){
 		throw PSSException.error(ID, msg, System.currentTimeMillis());
 	}
+	/** A PSS-ERROR raised while a static constant is evaluated, whose text names the constant. */
+	public static void ErrorInConst(String ID, String msg){
+		throw PSSException.errorInConst(ID, msg, System.currentTimeMillis());
+	}
 }

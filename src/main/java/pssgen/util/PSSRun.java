@@ -1,6 +1,10 @@
 package pssgen.util;
 
 import java.io.PrintStream;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
 
 /**
  * Everything one generation run owns: its options, its messages, its random source
@@ -8,12 +12,32 @@ import java.io.PrintStream;
  * instance reaches it through its root instance (PSSInst.run()), and values and
  * domains get the PSSRandom or PSSLog they need as an argument. Nothing of a run is
  * kept in a static field, so runs in one JVM do not see each other.
+ * <p>
+ * A run also knows which static constants it is evaluating (PSS 2.0 Section 9.2): the
+ * initializer of a constant may call a function that reads another constant, so the
+ * evaluations nest. The stack of these evaluations and of the functions they call
+ * finds a constant that depends on itself and names the constant in messages.
  */
 public final class PSSRun {
 	private final PSSOptions m_options;
 	private final PSSLog m_log;
 	private final PSSRandom m_random;
 	private final PSSTest m_test;
+
+	/** one static constant under evaluation, or one function it calls */
+	private static final class Frame {
+		final String name;
+		/** the declaration as written, e.g. "K = mk(3)"; null for a function */
+		final String text;
+
+		Frame(String name, String text) {
+			this.name = name;
+			this.text = text;
+		}
+	}
+
+	/** innermost first */
+	private final Deque<Frame> m_const_frames = new ArrayDeque<Frame>();
 
 	/** A run whose messages and reports go to out. */
 	public PSSRun(PrintStream out) {
@@ -29,10 +53,114 @@ public final class PSSRun {
 	public PSSLog log() {
 		return m_log;
 	}
+
+	/**
+	 * Returns the random source. A constant expression has no random values (PSS 2.0
+	 * Sections 9.2, 23.1.2): a draw while a constant is evaluated would make the
+	 * constant, and the rest of the run, depend on which statement reads it first.
+	 */
 	public PSSRandom random() {
+		return random(null);
+	}
+
+	/**
+	 * Returns the random source for a use that a message can name.
+	 *
+	 * @param what the construct that draws, e.g. "shuffle()", or null
+	 */
+	public PSSRandom random(String what) {
+		if (inConstEvaluation()) {
+			String fn = constFunction();
+			PSSMessage.ErrorInConst("PSS 2.0 Section 9.2", "A constant expression has no random values: '" + constText()
+				+ "'" + (what != null ? " calls '" + what + "'" : " draws a random value")
+				+ (fn != null ? " in '" + fn + "'" : ""));
+		}
 		return m_random;
 	}
 	public PSSTest test() {
 		return m_test;
+	}
+
+	/**
+	 * Starts the evaluation of a static constant.
+	 *
+	 * @param name the constant's name
+	 * @param text its declaration as written, e.g. "K = mk(3)"
+	 */
+	public void enterConst(String name, String text) {
+		m_const_frames.push(new Frame(name, text));
+	}
+
+	/** Ends the evaluation that {@link #enterConst} started last. */
+	public void leaveConst() {
+		m_const_frames.pop();
+	}
+
+	/**
+	 * Records a call of a function while a constant is evaluated; does nothing
+	 * otherwise.
+	 *
+	 * @param name the function's name
+	 * @return true when the call is recorded and {@link #leaveFunction} must follow
+	 */
+	public boolean enterFunction(String name) {
+		if (!inConstEvaluation())
+			return false;
+		m_const_frames.push(new Frame(name, null));
+		return true;
+	}
+
+	/** Ends the call that {@link #enterFunction} recorded last. */
+	public void leaveFunction() {
+		m_const_frames.pop();
+	}
+
+	/** True while the initializer of a static constant is evaluated. */
+	public boolean inConstEvaluation() {
+		return !m_const_frames.isEmpty();
+	}
+
+	/**
+	 * True when the expression evaluated now belongs to the initializer itself, not to
+	 * the body of a function it calls.
+	 */
+	public boolean inConstInitializer() {
+		return inConstEvaluation() && m_const_frames.peek().text != null;
+	}
+
+	/** The declaration of the innermost constant under evaluation, e.g. "K = mk(3)"; null if none. */
+	public String constText() {
+		for (Frame f : m_const_frames) {
+			if (f.text != null)
+				return f.text;
+		}
+		return null;
+	}
+
+	/** The function the evaluation is in now; null in the initializer itself. */
+	public String constFunction() {
+		Frame f = m_const_frames.peek();
+		return f == null || f.text != null ? null : f.name;
+	}
+
+	/**
+	 * Returns how a constant under evaluation depends on itself, e.g.
+	 * "'A = f(1)' -> f() -> B -> A".
+	 *
+	 * @param name a constant's name
+	 * @return the chain, or null when that constant is not under evaluation
+	 */
+	public String constChain(String name) {
+		List<Frame> inward = new ArrayList<Frame>();
+		for (Frame f : m_const_frames) {
+			inward.add(0, f);
+			if (f.text != null && f.name.equals(name)) {
+				StringBuilder sb = new StringBuilder("'" + f.text + "'");
+				for (Frame g : inward.subList(1, inward.size()))
+					sb.append(" -> ").append(g.text == null ? g.name + "()" : g.name);
+				return sb.append(" -> ").append(name).toString();
+			}
+		}
+		return null;
 	}
 }

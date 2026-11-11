@@ -1,0 +1,16 @@
+// PSS 2.0 9.5.1: a division by zero inside a function that a static const initializer calls
+// is reported with its own ID and names the constant.
+pure function int ratio(int d) {
+    int z = d - 4;
+    return 8 / z;
+}
+static const int K = ratio(4);
+component pss_top {
+    action root_a {
+        int a = 0;
+        exec post_solve {
+            a = K;
+        }
+        exec body ASM = """a={{a}}""";
+    }
+}

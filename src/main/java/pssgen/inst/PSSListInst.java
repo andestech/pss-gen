@@ -381,7 +381,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * @note Support after PSSv2.1
      */
     public void shuffle() {
-        Random rnd = run().random().getRandomObj();
+        Random rnd = run().random("shuffle()").getRandomObj();
         Collections.shuffle(m_list, rnd);
     }
 

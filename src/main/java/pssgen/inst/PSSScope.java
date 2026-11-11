@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 
 /**
  * Name resolution: what the first token of a path such as {@code a.b.c} names,
@@ -140,10 +141,17 @@ public final class PSSScope {
 		String[] tokens = path.split("\\.", 2);
 
 		PSSInst inst = null;
+		// The initializer of a static constant reads no instance (PSS 2.0 Section 9.2);
+		// the caller reports this, naming the constant.
+		PSSRun run = start.runOrNull();
+		boolean in_const = run != null && run.inConstEvaluation();
 		if (steps.contains(Step.KEYWORD_THIS) && "this".equals(tokens[0])) {
-			inst = thisAction(start, steps.contains(Step.THIS_TRAVERSING_ACTION));
+			if (!in_const || nearestAction(start) != null)
+				inst = thisAction(start, steps.contains(Step.THIS_TRAVERSING_ACTION));
 		} else if (steps.contains(Step.KEYWORD_COMP) && "comp".equals(tokens[0])) {
 			PSSInst action = nearestAction(start);
+			if (action == null && in_const)
+				return null;
 			if (action == null)
 				PSSMessage.Error("", "The reference \"comp\" should be used in an action.");
 			inst = action.findChild("comp");

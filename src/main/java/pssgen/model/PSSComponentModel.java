@@ -7,6 +7,7 @@ import pssgen.inst.PSSInst;
 import pssgen.proc.PSSExecBlock;
 import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 
 public class PSSComponentModel extends PSSModel {
 
@@ -58,7 +59,19 @@ public class PSSComponentModel extends PSSModel {
 
 	@Override
 	public PSSComponentInst declInst(String id, boolean rand) {
+		return declInst(id, rand, null);
+	}
+
+	/**
+	 * Declares a component instance and its fields. The instance gets the run before
+	 * its fields are declared: their initializers may read a static constant whose
+	 * initializer calls a function, which runs in the run.
+	 */
+	@Override
+	public PSSComponentInst declInst(String id, boolean rand, PSSRun run) {
 		PSSComponentInst comp = new PSSComponentInst(id, getId(), this);
+		if (run != null)
+			comp.setRun(run);
 
 		// The enum items are declared first: a data field initializer may name one
 		// (PSS 2.0 Sections 8.4 g), h)).

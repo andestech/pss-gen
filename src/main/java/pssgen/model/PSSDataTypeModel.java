@@ -2,6 +2,7 @@ package pssgen.model;
 
 import pssgen.inst.PSSInst;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 
 /**
  * A {@code PSSDataTypeModel} is a data type with delayed resolution.
@@ -42,13 +43,18 @@ public class PSSDataTypeModel extends PSSModel {
 
 	@Override
 	public PSSInst declInst(String id, boolean rand) {
+		return declInst(id, rand, null);
+	}
+
+	@Override
+	public PSSInst declInst(String id, boolean rand, PSSRun run) {
 		PSSModel type_decl = resolve();
 		if (type_decl == null) {
 			PSSMessage.Error("DataType", "Cannot find type declaration '" + m_type +
 					"'");
 		}
 
-		return type_decl.declInst(id, rand);
+		return type_decl.declInst(id, rand, run);
 	}
 
 	@Override

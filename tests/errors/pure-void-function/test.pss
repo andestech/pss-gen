@@ -1,0 +1,10 @@
+// PSS 2.0 22.2.5 a): only non-void functions with no output or inout parameters may be
+// declared pure.
+pure function void touch() {
+    return;
+}
+component pss_top {
+    action root_a {
+        exec body ASM = """a""";
+    }
+}

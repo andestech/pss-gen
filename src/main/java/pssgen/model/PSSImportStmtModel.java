@@ -4,6 +4,7 @@ import java.util.*;
 
 import pssgen.inst.PSSInst;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 
 public class PSSImportStmtModel extends PSSModel {
 
@@ -48,7 +49,7 @@ public class PSSImportStmtModel extends PSSModel {
 			return null;
 		for (PSSModel c : package_decl.getChildren()) {
 			if (c instanceof PSSEnumModel) {
-				PSSInst inst = c.findStaticInst(id);
+				PSSInst inst = c.findStaticInst(id, null);
 				if (inst != null)
 					return inst;
 			}
@@ -74,10 +75,10 @@ public class PSSImportStmtModel extends PSSModel {
 	}
 
 	@Override
-	public PSSInst findStaticInst(String id) {
+	public PSSInst findStaticInst(String id, PSSRun run) {
 		if (getId().isEmpty())
-			return super.findStaticInst(id);
-		return findPackage().findStaticInst(id);
+			return super.findStaticInst(id, run);
+		return findPackage().findStaticInst(id, run);
 	}
 
 	public PSSModel findDeclaration(String id) {

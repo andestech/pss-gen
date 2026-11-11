@@ -1,0 +1,15 @@
+// PSS 2.0 9.2, 22.2.1: a function of a component runs on a component instance, which a
+// constant expression does not have.
+component pss_top {
+    pure function int f() {
+        return 1;
+    }
+    static const int K = f();
+    action root_a {
+        int a = 0;
+        exec post_solve {
+            a = K;
+        }
+        exec body ASM = """a={{a}}""";
+    }
+}

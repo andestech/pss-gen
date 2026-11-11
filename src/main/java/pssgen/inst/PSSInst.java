@@ -128,9 +128,10 @@ public class PSSInst {
 	/**
 	 * Returns the instance that this static member of a type or package stands for.
 	 *
+	 * @param run the run the lookup belongs to, or null outside a run
 	 * @return the instance, or null when it cannot be given a value
 	 */
-	public PSSInst resolveStatic() {
+	public PSSInst resolveStatic(PSSRun run) {
 		return this;
 	}
 
@@ -165,6 +166,20 @@ public class PSSInst {
 				return i.m_run;
 		}
 		throw new IllegalStateException("instance '" + m_id + "' belongs to no run");
+	}
+
+	/**
+	 * Returns the run this instance belongs to, as {@link #run()} does, or null when
+	 * neither this instance nor an instance containing it has a run.
+	 *
+	 * @return the run of this instance, or null
+	 */
+	public PSSRun runOrNull() {
+		for (PSSInst i = this; i != null; i = i.m_parent != null ? i.m_parent : i.m_owner) {
+			if (i.m_run != null)
+				return i.m_run;
+		}
+		return null;
 	}
 
 	/**
@@ -262,8 +277,9 @@ public class PSSInst {
 			m = base.getTypeModel();
 			base = base.m_parent;
 		}
+		PSSRun run = runOrNull();
 		while (m != null) {
-			res = m.findStaticInst(hierarchiy_id);
+			res = m.findStaticInst(hierarchiy_id, run);
 			if (res != null)
 				break;
 			m = m.getParent();

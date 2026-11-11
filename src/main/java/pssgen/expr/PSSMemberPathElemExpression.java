@@ -9,8 +9,10 @@ import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
+import pssgen.model.PSSComponentModel;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSFunctionModel;
 import pssgen.model.PSSFunctionParameter;
@@ -18,6 +20,7 @@ import pssgen.model.PSSModel;
 import pssgen.model.PSSPlatformQualifier;
 import pssgen.model.PSSRefModel;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 import pssgen.value.PSSRefVal;
 import pssgen.value.PSSVal;
 
@@ -196,6 +199,44 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         return (PSSActionInst) inst;
     }
 
+    /** the first names of a path that name an instance of the component tree */
+    private static final Set<String> INSTANCE_KEYWORDS = Set.of("pss_top", "comp", "this");
+
+    /**
+     * The scope in which the initializer of a static constant is evaluated, at or
+     * above inst; null when inst is not in one.
+     */
+    private static PSSNamespaceInst constScope(PSSInst inst) {
+        for (; inst != null; inst = inst.getContainer()) {
+            if (inst instanceof PSSNamespaceInst && ((PSSNamespaceInst) inst).getConstDecl() != null)
+                return (PSSNamespaceInst) inst;
+        }
+        return null;
+    }
+
+    /**
+     * Checks a call made while a static constant is evaluated. PSS 2.0 Section 9.2: a
+     * constant expression calls pure functions with constant arguments; the purity of
+     * the function the initializer names is checked, as the LRM declares it per
+     * function (PSS 2.0 Section 22.2.5). A constant has no component instance to call
+     * a component function on, and it is evaluated at elaboration, where no target
+     * function is available (PSS 2.0 Sections 22.3.1, 23.1.2).
+     */
+    private void checkConstCall(PSSRun run, PSSFunctionModel fm) {
+        PSSModel owner = fm.getParent();
+        if (owner instanceof PSSComponentModel)
+            PSSMessage.ErrorInConst("PSS 2.0 Section 9.2", "A constant expression cannot call a component function: '"
+                    + run.constText() + "' calls '" + owner.getHierarchyId() + "::" + m_id
+                    + "', which needs a component instance");
+        if (fm.getPlatformQualifier() == PSSPlatformQualifier.target)
+            PSSMessage.ErrorInConst("PSS 2.0 Section 22.3.1", "A constant expression cannot call a target function: '"
+                    + run.constText() + "' calls '" + m_id
+                    + "'; static const initializers are evaluated at elaboration (PSS 2.0 Section 23.1.2)");
+        if (run.inConstInitializer() && !fm.isPure())
+            PSSMessage.ErrorInConst("PSS 2.0 Section 9.2", "A constant expression calls only pure functions: '"
+                    + run.constText() + "' calls '" + m_id + "', which is not declared pure (PSS 2.0 Section 22.2.5)");
+    }
+
     /**
      * Resolve m_id.
      *
@@ -220,9 +261,17 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                         && ((PSSActionInst) parent.getParent()).traverseRecorded((PSSActionInst) parent))
                     inst = parent.findInstanceUnder(m_id);
             } else {
-                inst = pkg.findStaticInst(m_id);
+                inst = pkg.findStaticInst(m_id, ctx.runOrNull());
             }
             if (inst == null && m_parent == null && pkg == null) {
+                PSSRun run = ctx.runOrNull();
+                if (run != null && run.inConstEvaluation() && INSTANCE_KEYWORDS.contains(m_id)) {
+                    String fn = run.constFunction();
+                    PSSMessage.ErrorInConst("PSS 2.0 Section 9.2",
+                            "A constant expression reads only constants, enum items and function arguments: '"
+                                    + run.constText() + "' reads '" + getText() + "'"
+                                    + (fn != null ? " in '" + fn + "'" : ""));
+                }
                 String hidden = ctx.hiddenByTraversal(m_id, m_context);
                 if (hidden != null)
                     PSSMessage.Error("PSS 2.0 Section 21.3", hidden);
@@ -258,7 +307,14 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     PSSInst f = parent;
                     while (f != null && !(f instanceof PSSFunctionInst))
                         f = f.getParent();
-                    m = f == null ? null : f.getTypeModel().getParent().findDeclaration(m_id);
+                    if (f != null) {
+                        m = f.getTypeModel().getParent().findDeclaration(m_id);
+                    } else {
+                        // PSS 2.0 Section 9.2: the initializer of a static constant may
+                        // call a function of its scope or of the scopes around it.
+                        PSSNamespaceInst scope = constScope(parent);
+                        m = scope == null ? null : scope.getTypeModel().findFunction(m_id);
+                    }
                 }
             } else {
                 // Find in package
@@ -268,6 +324,13 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 
             if (m instanceof PSSFunctionModel) {
                 PSSFunctionModel fm = (PSSFunctionModel) m;
+                PSSRun run = ctx.runOrNull();
+                if (run == null && constScope(ctx) != null)
+                    PSSMessage.ErrorInConst("PSS 2.0 Section 9.2",
+                            "A constant expression that calls a function needs a run: '"
+                                    + constScope(ctx).getConstDecl() + "' is used before the run starts");
+                if (run != null && run.inConstEvaluation())
+                    checkConstCall(run, fm);
 
                 // Check function availability
                 PSSPlatformQualifier pq = fm.getPlatformQualifier();
@@ -307,9 +370,12 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 if (ci == null)
                     fi.setRun(ctx.run());
                 fi.setExecKind(k);
+                boolean recorded = run != null && run.enterFunction(m_id);
                 try {
                     inst = fi.eval(parent);
                 } finally {
+                    if (recorded)
+                        run.leaveFunction();
                     // Release the function invocation (and its local variables) once it
                     // returns. declInst() attached fi to the calling component instance ci;
                     // without this every call accumulates on ci for the whole generation, so

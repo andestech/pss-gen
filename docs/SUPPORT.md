@@ -538,7 +538,19 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 8.1.1, 21.1.1, 21.3 / 7.1.1, 20.1.1, 20.3
   - Message: `[] ... is read-only`
   - Test: tests/samples/test_static_const
-  - Notes: The value is the initializer's, which may name enum items and other constants. Assigning to it is the error under Message. In a component or action it is also readable through an instance, e.g. `comp.name`.
+  - Notes: The value is the initializer's, which may name enum items and other constants and call pure functions (see the next entry). Assigning to it is the error under Message. In a component or action it is also readable through an instance, e.g. `comp.name`, with the same value.
+
+- **Static const initializer that calls a pure function, e.g. `static const set<string> S = mk_set({"a", "b"});`**: 🟢 supported
+  - LRM: 9.2, 22.2.5, 23.1.2 / 8.2, 21.2.5, 22.1.2
+  - Message: `[PSS 2.0 Section 9.2] A constant expression calls only pure functions: '...' calls '...', which is not declared pure (PSS 2.0 Section 22.2.5)`; `[PSS 2.0 Section 9.2] A constant expression reads only constants, enum items and function arguments: '...' reads '...' in '...'`; `[PSS 2.0 Section 9.2] A constant expression has no random values: '...' calls 'shuffle()' in '...'`; `[PSS 2.0 Section 21.2] A constant cannot depend on itself: '...' -> f() -> B -> A`; `[PSS 2.0 Section 22.3.1] A constant expression cannot call a target function: '...' calls '...'; static const initializers are evaluated at elaboration (PSS 2.0 Section 23.1.2)`; `[PSS 2.0 Section 9.2] A constant expression cannot call a component function: '...' calls '...', which needs a component instance`
+  - Test: tests/samples/8_2_Constant_expressions, tests/errors/const-init-not-pure, tests/errors/const-init-reads-pss-top, tests/errors/const-init-reads-comp, tests/errors/const-init-random, tests/errors/const-init-cycle, tests/errors/const-self-reference, tests/errors/const-init-target-function, tests/errors/const-init-component-function, tests/errors/const-init-error-inside
+  - Notes: The function is found from the constant's scope outward, in the enclosing packages and the unnamed global package, or by `pkg::f`; its arguments are constant expressions. The function the initializer calls must be declared `pure`; the functions it calls in turn need not be, as the LRM declares purity per function. Inside the function body the names are its parameters and locals, static consts, enum items and package functions; `pss_top`, `comp`, `this` and component or action fields are not visible, and the function cannot draw random values, so the value does not depend on where or when the constant is first read. Reading a static const in a pure function is an interpretation: the LRM says the return value depends only on the parameters, and a static const has the same value at every call. A `solve` or unqualified function may be called, a `target` function or a component function not. A constant is evaluated once per run, when it is first read. Another error raised while the constant is evaluated keeps its ID and gets ` (while evaluating static const '...')` appended.
+
+> [!WARNING]
+> **Constant referenced in an initializer before its declaration, `const int A = B + 1; const int B = 2;`**: 🟡 partial
+> - LRM: 21.2 b), 23.1.2 / 20.2 b), 22.1.2
+> - Test: tests/samples/8_2_Constant_expressions/test_const_init_chain
+> - Notes: Accepted, although the LRM allows a reference only after the declaration: a constant is evaluated when it is first read, so the order of the declarations, also across files, does not matter. A constant that depends on itself is reported (see the previous entry).
 
 - **Field whose type name resolves to a package**: 🔴 unsupported
   - LRM: 21.1 / 20.1
@@ -573,6 +585,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 22.2, 22.3 / 21.2, 21.3
   - Test: tests/samples/test_native_functions
   - Notes: An unqualified call in an action names a function of the action's own component and runs on its `comp`, then a function of the enclosing scopes and imported packages; an action or other member of the same name is passed over (21.3 b), 22.2.1 b); tests/samples/test_comp_unqualified_call).
+
+- **`pure` functions, also without parameters and with parameters that have no direction**: 🟢 supported
+  - LRM: 22.2.5, 22.3.3 / 21.2.5, 21.3.2
+  - Message: `[PSS 2.0 Section 22.2.5 (a)] Only non-void functions with no output or inout parameters may be declared pure.`
+  - Test: tests/samples/22_2_6_Pure_functions, tests/errors/pure-void-function
+  - Notes: A parameter without a direction is an input. That the body has no side effects is not checked, as the LRM does not require it; only a static const initializer has to call a pure function.
 
 - **`ref action`, `ref component`, `struct` parameters; aggregates passed by handle; struct and collection return values**: 🟢 supported
   - LRM: 22.2.2, 22.3.3 / 21.2.2, 21.3.2
