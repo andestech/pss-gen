@@ -34,27 +34,22 @@ public class PSSImportStmtModel extends PSSModel {
 
 	}
 	/**
-	 * Returns an item of an enum declared in the package that this wildcard import
-	 * imports. Imports are not transitive (PSS 2.0 Section 21.1.3), so the package's
-	 * own imports are not searched.
+	 * Returns a static constant or an enum item declared in the package that this
+	 * wildcard import imports. Imports are not transitive (PSS 2.0 Section 21.1.3), so
+	 * the package's own imports are not searched.
 	 *
-	 * @param id the item name
-	 * @return the item, or null
+	 * @param id  the name
+	 * @param run the run the lookup belongs to, which a static constant is evaluated
+	 *            for; null outside a run
+	 * @return the constant or item, or null
 	 */
-	public PSSInst findImportedEnumItem(String id) {
+	public PSSInst findImportedStatic(String id, PSSRun run) {
 		if (!m_wildcard)
 			return null;
 		PSSModel package_decl = getParent().findPackageDeclaration(m_type_id);
 		if (!(package_decl instanceof PSSPackageModel))
 			return null;
-		for (PSSModel c : package_decl.getChildren()) {
-			if (c instanceof PSSEnumModel) {
-				PSSInst inst = c.findStaticInst(id, null);
-				if (inst != null)
-					return inst;
-			}
-		}
-		return null;
+		return package_decl.findOwnStaticInst(id, run);
 	}
 
 	/** true while a lookup searches the imported package through this import */
