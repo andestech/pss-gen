@@ -294,6 +294,23 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 10.4, 10.5 / 9.3, 9.4
   - Test: tests/samples/test_pss2.0_example169_name_resolution_inside_with_constraint_block
 
+- **`pss_top.<field>` and `pss_top.<sub>.<field>` read from any action or function**: 🟢 supported
+  - LRM: 8.8.3, 10.5.1 / 7.9.3, 9.4.1
+  - Test: tests/samples/9_4_Component_instantiation/test_pss_top_field_paths, src/test/java/pssgen/inst/PSSScopeTest.java
+  - Notes: A field of the root component, or of a component instantiated in it, read by its absolute path, as the LRM's own example in 8.8.3 does (`foo_list3 = pss_top.foo_list1;`). It works in every member kind (field initializer, member and in-line constraint, activity condition, exec block, template, package and component function), also in the actions of a component that is never instantiated, when the root component is named `pss_top`. `pss_top` is no keyword: a field or local named `pss_top` comes first (tests/samples/test_local_named_pss_top). A static constant is read by its name or as `T::name`, `pkg::name`, not through `pss_top.`.
+
+> [!WARNING]
+> **Assigning or modifying a component field after construction, e.g. `pss_top.<field> = ...`, `pss_top.<list>.push_back(...)`**: 🟡 partial
+> - LRM: 10.5.1 / 9.4.1
+> - Test: tests/samples/9_4_Component_instantiation/test_pss_top_field_paths
+> - Notes: PSSGen extension; the LRM forbids it: "Component data fields are considered immutable once construction of the component tree is complete. Actions can read the value of these fields, but cannot modify their value." (10.5.1 e)). Accepted in every exec block and function; the value persists, and the actions solved later read it. See README, PSSGen extensions.
+
+> [!WARNING]
+> **`pss_top.root_a.<field>` and `pss_top.root_a.<handle>.<field>`, read and assigned**: 🟡 partial
+> - LRM: 21.3 / 20.3
+> - Test: tests/samples/9_4_Component_instantiation/test_pss_top_root_a_paths, src/test/java/pssgen/inst/PSSScopeTest.java
+> - Notes: PSSGen extension: the LRM has no absolute path to an action instance. A field of the root action, or of a sub-action handle of it, in every member kind of any action and in package functions; exempt from the 21.3 check of #49 (see "A name in an action that is a field of an action traversing it"). See README, PSSGen extensions.
+
 > [!WARNING]
 > **`comp` of an action, `this`**: 🟡 partial
 > - LRM: 10.6 / 9.5
@@ -437,7 +454,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 21.3, 17.1.3 / 20.3, 16.1.3
   - Message: `[PSS 2.0 Section 21.3] '...' is a field of the traversing action '...' and is not visible in '...'; pass the value to '...' with an in-line constraint on its traversal (PSS 2.0 Section 17.1.3)`
   - Test: tests/issues/49, tests/issues/27, src/test/java/pssgen/inst/NameResolutionTest.java
-  - Notes: Rejected, as the LRM requires, in member constraints, activities, exec blocks (read or assigned), templates, field initializers and array sizes, and in the constraints of a struct field of the action, however many traversals up the field is. For an index or iterator of the traversing action's activity the message says `is a repeat index in the activity of` or `is a foreach iterator or index in the activity of`; for a handle traversed in another action's activity it says `is an action handle of the traversing action '...' and is not visible in '...'; traverse it in the activity of '...'`. An in-line `with` constraint sees the fields, handles and activity variables of the containing action, one action up and no further; a name two or more traversals up is reported as `... is not visible in an in-line constraint in '...', which sees the fields of '...' and of the traversed action; ...`. A static const or enum item of the component is found although a traversing action has a field of the same name.
+  - Notes: Rejected, as the LRM requires, in member constraints, activities, exec blocks (read or assigned), templates, field initializers and array sizes, and in the constraints of a struct field of the action, however many traversals up the field is. For an index or iterator of the traversing action's activity the message says `is a repeat index in the activity of` or `is a foreach iterator or index in the activity of`; for a handle traversed in another action's activity it says `is an action handle of the traversing action '...' and is not visible in '...'; traverse it in the activity of '...'`. An in-line `with` constraint sees the fields, handles and activity variables of the containing action, one action up and no further; a name two or more traversals up is reported as `... is not visible in an in-line constraint in '...', which sees the fields of '...' and of the traversed action; ...`. A static const or enum item of the component is found although a traversing action has a field of the same name. A field of the root action or of a component is still reached by its absolute path, `pss_top.root_a.<field>` or `pss_top.<field>` (see the entries in Components And Actions).
 
 - **Unqualified enum item where an enum is expected, while a field or local has the same name**: 🟢 supported
   - LRM: 21.3 / 20.3

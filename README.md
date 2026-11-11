@@ -379,6 +379,51 @@ workflow checks it. Merging it tags the commit, publishes the GitHub Release wit
 [docs/RELEASE.md](docs/RELEASE.md), and [CONTRIBUTING.md](CONTRIBUTING.md) for issues and
 pull requests.
 
+## PSSGen extensions
+
+PSSGen accepts a few constructs that the LRM does not define or forbids. They are supported:
+the regression tests pin them, and a change to them is a change of PSSGen's behavior.
+[docs/SUPPORT.md](docs/SUPPORT.md) marks each as partial.
+
+### Absolute paths from `pss_top`
+
+`pss_top.<field>` and `pss_top.<sub>.<field>` name a field of the root component and of a
+component instantiated in it; `pss_top.root_a.<field>` and `pss_top.root_a.<handle>.<field>`
+name a field of the root action and of a sub-action handle of it. They can be read and
+assigned in every exec block and function, and read in constraints, activities, templates and
+field initializers, from any action, also one of a component that is never instantiated:
+
+```pss
+function int seen() { return pss_top.count; }
+
+component lib_c {
+    action step_a {
+        int n = 0;
+        exec post_solve {
+            pss_top.count = pss_top.count + 1;   // persists for the actions solved later
+            n = seen();
+        }
+        exec body ASM = """ # step {{n}}""";     // step 1, then step 2
+    }
+}
+
+component pss_top {
+    int count = 0;
+    action root_a {
+        activity { do lib_c::step_a; do lib_c::step_a; }
+    }
+}
+```
+
+The LRM reads a root component field so in its own example (PSS 2.0 Section 8.8.3), but it
+does not let an action write one: "Component data fields are considered immutable once
+construction of the component tree is complete. Actions can read the value of these fields,
+but cannot modify their value." (PSS 2.0 Section 10.5.1 e)). It has no absolute path to an
+action instance at all. In PSSGen these paths are the way to share mutable state between
+actions that do not traverse one another. A description meant for other LRM tools keeps such
+state in flow or state objects instead; PSSGen does not run pools. The paths work when the
+root component is named `pss_top`, and a field or local named `pss_top` comes first.
+
 ## Known limitations
 
 [docs/SUPPORT.md](docs/SUPPORT.md) lists, per section of the LRM, which constructs PSSGen supports, which it

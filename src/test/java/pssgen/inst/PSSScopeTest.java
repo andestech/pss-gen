@@ -84,6 +84,32 @@ class PSSScopeTest {
 			() -> PSSScope.policy(Context.MEMBER_CONSTRAINT).remove(Step.TRAVERSING_ACTION));
 	}
 
+	/**
+	 * The absolute paths pss_top.<field>, pss_top.<sub>.<field>, pss_top.root_a.<field>
+	 * and pss_top.root_a.<handle>.<field> (a PSSGen extension, docs/SUPPORT.md) name
+	 * the same instance from an action deep in the tree in every context that looks up
+	 * pss_top.
+	 */
+	@Test
+	void absolutePathsFromPssTopResolveInEveryContext() {
+		PSSComponentInst top = new PSSComponentInst("pss_top", "pss_top", null);
+		PSSInst x = top.addInst(new PSSInst("x", "", false));
+		PSSInst sub = top.addInst(new PSSComponentInst("sub", "sub_c", null));
+		PSSInst k = sub.addInst(new PSSInst("k", "", false));
+		PSSActionInst root = action(top, "root_a", "y");
+		PSSActionInst h = action(root, "h", "z");
+		PSSActionInst leaf = action(h, "leaf_a", null);
+		for (Context c : Context.values()) {
+			if (!PSSScope.policy(c).contains(Step.KEYWORD_PSS_TOP))
+				continue;
+			assertSame(x, PSSScope.resolve(leaf, "pss_top.x", c), c.name());
+			assertSame(k, PSSScope.resolve(leaf, "pss_top.sub.k", c), c.name());
+			assertSame(root.findChild("y"), PSSScope.resolve(leaf, "pss_top.root_a.y", c), c.name());
+			assertSame(h.findChild("z"), PSSScope.resolve(leaf, "pss_top.root_a.h.z", c), c.name());
+			assertNull(PSSScope.resolve(leaf, "pss_top.nope", c), c.name());
+		}
+	}
+
 	/** A path names the child of its first token's instance, found from the start's parent. */
 	@Test
 	void resolvesFirstTokenUpTheTreeAndTheRestDown() {
