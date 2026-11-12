@@ -51,6 +51,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 4.1
   - Test: tests/samples/test_demo
 
+- **Keywords of PSS 3.0 Table 3, including the 12 added in PSS 2.1 and 3.0: `atomic`, `concat`, `cover`, `dist`, `eventually`, `float32`, `float64`, `monitor`, `pre_body`, `randomize`, `this`, `yield`**: 🟢 supported
+  - LRM: 4.4
+  - Message: `[SYNTAX] '...'; '...' is a reserved keyword (PSS 3.0 Section 4.4)`
+  - Test: tests/errors/lrm30-reserved-keyword, tests/errors/lrm30-this-declared
+  - Notes: A keyword cannot be the name of a declaration. A parse error at one of the 12 keywords gets the suffix of the Message, also when the keyword starts a construct that PSSGen does not parse, such as `dist`. `overlap` is not a keyword (Table 3 does not list it) and stays a legal name.
+
 - **Sized and based numbers (`8'b01101010`, `2'b10`, `'h8045`)**: 🟢 supported
   - LRM: 4.6
   - Test: tests/issues/35
@@ -133,6 +139,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - LRM: 7.2
 > - Test: tests/samples/7_2_Integer_types/test_int_32_bits, tests/samples/4_6_Numbers/test_binary, test_decimal, test_hexadecimal (skipped)
 > - Notes: PSSGen makes `int` 65 bits signed instead of 32, so it holds every 64-bit value, signed or unsigned: `int c = (1 << 63) - 1` is 9223372036854775807, and a `rand int` takes values outside -2147483648..2147483647. A value stored into an `int` or `int[N]` field, or cast to a signed type, is not wrapped to its width: `int[8] a = 255` holds 255, not -1. This is why the four tests are skipped; the goldens of the three 4_6_Numbers tests also contain values the LRM does not give. Values within 32 bits are in tests/samples/7_2_Integer_types/test_rules. See README, Known limitations.
+
+- **Floating-point types `float32` and `float64`**: 🔴 unsupported
+  - LRM: 7.3
+  - Message: `[UNSUPPORTED] floating-point type (PSS 3.0 Section 7.3) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-float-type
+  - Notes: The message starts with the file, line and column of the type. A field of such a type is reported when the action, struct or component that holds it is instantiated. A collection with such an element, key or value type is accepted until an element is created or read, as in tests/samples/7_9_Collections. A function parameter or return value of such a type is reported when the function is called. A local variable of such a type in a procedural block is reported when its declaration is executed, so one in a branch that is not taken is accepted.
 
 - **`bool`, rand and non-rand; printed as `true`/`false` in templates**: 🟢 supported
   - LRM: 7.4
@@ -359,7 +371,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > **`comp` of an action, `this`**: 🟡 partial
 > - LRM: 9.5
 > - Test: tests/samples/test_this
-> - Notes: `comp` of an action declared in another component is the first instance of that component type under the traversing action's component (tests/samples/test_comp_context). When the tree has no such instance, `comp` stays the traversing action's component; the model is not rejected.
+> - Notes: `comp` of an action declared in another component is the first instance of that component type under the traversing action's component (tests/samples/test_comp_context). When the tree has no such instance, `comp` stays the traversing action's component; the model is not rejected. `this` is a reserved keyword (LRM 4.4) and cannot name a field (tests/errors/lrm30-this-declared).
 
 - **Integer field with a value domain in a component, e.g. `bit[4] in [1..2] x;`, `bit[8] in [2, 4] x;`**: 🔴 unsupported
   - LRM: 9

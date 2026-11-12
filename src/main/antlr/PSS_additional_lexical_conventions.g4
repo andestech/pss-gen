@@ -12,6 +12,23 @@ ID : [a-zA-Z_] [a-zA-Z0-9_]* ;
 
 RANGE : '..' ;
 
+// No rule uses this one: it makes the lexer reserve the keywords that PSS 2.1 and 3.0 added (PSS 3.0 Section 4.4, Table 3).
+// VerboseListener reads the list from it to name such a keyword in a syntax error.
+reserved_keyword_3_0
+	: 'atomic'
+	| 'concat'
+	| 'cover'
+	| 'dist'
+	| 'eventually'
+	| 'float32'
+	| 'float64'
+	| 'monitor'
+	| 'pre_body'
+	| 'randomize'
+	| 'this'
+	| 'yield'
+;
+
 string_literal
 	: QUOTED_STRING
 	| TRIPLE_QUOTED_STRING

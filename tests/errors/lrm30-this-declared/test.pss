@@ -1,0 +1,6 @@
+// The keyword this used as the name of a field.
+component pss_top {
+    action root_a {
+        int this;
+    }
+}

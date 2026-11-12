@@ -60,6 +60,7 @@ import pssgen.model.PSSDataInstModel;
 import pssgen.model.PSSDataTypeModel;
 import pssgen.model.PSSEnumModel;
 import pssgen.model.PSSExecKind;
+import pssgen.model.PSSFloatTypeModel;
 import pssgen.model.PSSFlowRefModel;
 import pssgen.model.PSSFunctionModel;
 import pssgen.model.PSSFunctionParameter;
@@ -676,6 +677,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			return visit(ctx.string_type());
 		} else if (ctx.bool_type() != null) {
 			return visit(ctx.bool_type());
+		} else if (ctx.float_type() != null) {
+			return new TypeSpec(new PSSFloatTypeModel(root, ctx.getText(),
+				PSSUnsupportedScan.lrm30Message(ctx, PSSUnsupportedScan.FLOAT_TYPE)));
 		} else {
 			if (ctx.enum_type().domain_open_range_list() != null) {
 				PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.enum_type().getText() + "'");
@@ -1406,7 +1410,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitMember_path_elem(PSSParser.Member_path_elemContext ctx) {
-		String id = ctx.identifier().getText();
+		String id = ctx.path_identifier().getText();
 		List<PSSExpression> args = null;
 		PSSExpression index = null;
 		if (ctx.function_parameter_list() != null) {

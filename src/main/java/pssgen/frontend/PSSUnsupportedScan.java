@@ -27,24 +27,32 @@ public final class PSSUnsupportedScan {
 		public final String file;
 		public final int line;
 		public final int col;
-		/** the method of PSSGenVisitor that rejects it, as its Fatal message names it */
+		/**
+		 * the method of PSSGenVisitor that rejects it, as its Fatal message names it,
+		 * or null for a PSS 3.0 construct that PSSGen recognizes but does not implement
+		 */
 		public final String method;
-		/** the visitor's message, without the location prefix */
+		/** the message, without the location prefix */
 		public final String text;
 
-		Finding(String file, int line, int col, String method, String text) {
-			this.file = file;
-			this.line = line;
-			this.col = col;
+		/** start is the first token of the construct; its column is counted from 0 */
+		Finding(Token start, String method, String text) {
+			this.file = start.getTokenSource().getSourceName();
+			this.line = start.getLine();
+			this.col = start.getCharPositionInLine();
 			this.method = method;
 			this.text = text;
 		}
 
 		@Override
 		public String toString() {
-			return file + ":" + line + ":" + col + ": PSSGenVisitor." + method + "(): " + text;
+			String where = file + ":" + line + ":" + col + ": ";
+			return method == null ? where + text : where + "PSSGenVisitor." + method + "(): " + text;
 		}
 	}
+
+	/** the construct label of a floating-point type */
+	public static final String FLOAT_TYPE = "floating-point type (PSS 3.0 Section 7.3)";
 
 	private final List<Finding> m_findings = new ArrayList<Finding>();
 
@@ -68,15 +76,22 @@ public final class PSSUnsupportedScan {
 			ParserRuleContext ctx = (ParserRuleContext) t;
 			String method = rejectingMethod(ctx);
 			if (method != null) {
-				Token start = ctx.getStart();
-				m_findings.add(new Finding(start.getTokenSource().getSourceName(), start.getLine(),
-					start.getCharPositionInLine(), method, "Syntax is not yet supported: '" + ctx.getText() + "'"));
+				m_findings.add(new Finding(ctx.getStart(), method, "Syntax is not yet supported: '" + ctx.getText() + "'"));
 				return;
 			}
 		}
 		for (int i = 0; i < t.getChildCount(); i++) {
 			walk(t.getChild(i));
 		}
+	}
+
+	/**
+	 * The message of a PSS 3.0 construct that PSSGen recognizes but does not implement:
+	 * the line of a finding without a method, made of the location of its first token,
+	 * the construct label with its section, and the text of ctx.
+	 */
+	public static String lrm30Message(ParserRuleContext ctx, String label) {
+		return new Finding(ctx.getStart(), null, label + " is not yet supported: '" + ctx.getText() + "'").toString();
 	}
 
 	/**

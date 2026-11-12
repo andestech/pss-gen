@@ -19,6 +19,7 @@ scalar_data_type
 	| string_type
 	| bool_type
 	| enum_type
+	| float_type
 ;
 
 casting_type
@@ -72,6 +73,11 @@ enum_item
 
 enum_type
 	: enum_type_identifier ('in' '[' domain_open_range_list ']')?
+;
+
+float_type
+	: 'float32'
+	| 'float64'
 ;
 
 collection_type

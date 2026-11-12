@@ -19,7 +19,13 @@ hierarchical_id
 ;
 
 member_path_elem
-	: identifier function_parameter_list? ('[' expression ']')?
+	: path_identifier function_parameter_list? ('[' expression ']')?
+;
+
+// The keyword this (PSS 3.0 Section 16.1.3) is accepted in any element of a path and resolved by name; declarations use identifier, which excludes it.
+path_identifier
+	: identifier
+	| 'this'
 ;
 
 action_identifier
