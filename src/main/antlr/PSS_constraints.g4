@@ -1,5 +1,5 @@
 //
-// B.14 Constraints
+// B.15 Constraints
 //
 
 
@@ -28,6 +28,7 @@ constraint_body_item
 	| unique_constraint_item
 	| 'default' hierarchical_id '==' constant_expression ';'
 	| 'default' 'disable' hierarchical_id ';'
+	| dist_directive
 	| stmt_terminator
 ;
 
@@ -54,6 +55,27 @@ implication_constraint_item
 
 unique_constraint_item
 	: 'unique' '{' hierarchical_id_list '}' ';'
+;
+
+// A dist list without a weight, dist x in [1, 2];, also reads as an in_expression up
+// to the ']', so the SLL pass fails on it and the file is parsed again in LL mode.
+dist_directive
+	: 'dist' expression 'in' '[' dist_list ']' ';'
+;
+
+dist_list
+	: dist_item (',' dist_item)*
+;
+
+dist_item
+	: open_range_value dist_weight?
+;
+
+// The weight operators are two adjacent tokens, ':' '=' and ':' '/', so that ':'
+// followed by a comment, as in c ? a :/*x*/ b, still lexes as ':' and a comment.
+dist_weight
+	: ':' '=' {_input.LT(-2).getStopIndex() + 1 == _input.LT(-1).getStartIndex()}?<fail={"requires the ':' and '=' of ':=' to be adjacent"}> expression
+	| ':' '/' {_input.LT(-2).getStopIndex() + 1 == _input.LT(-1).getStartIndex()}?<fail={"requires the ':' and '/' of ':/' to be adjacent"}> expression
 ;
 
 

@@ -55,7 +55,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 4.4
   - Message: `[SYNTAX] '...'; '...' is a reserved keyword (PSS 3.0 Section 4.4)`
   - Test: tests/errors/lrm30-reserved-keyword, tests/errors/lrm30-this-declared
-  - Notes: A keyword cannot be the name of a declaration. A parse error at one of the 12 keywords gets the suffix of the Message, also when the keyword starts a construct that PSSGen does not parse, such as `dist`. `overlap` is not a keyword (Table 3 does not list it) and stays a legal name.
+  - Notes: A keyword cannot be the name of a declaration. A parse error at one of the 12 keywords gets the suffix of the Message, also when the keyword starts a construct in a place where the grammar does not allow it, such as `yield;` in an activity. `overlap` is not a keyword (Table 3 does not list it) and stays a legal name.
 
 - **Sized and based numbers (`8'b01101010`, `2'b10`, `'h8045`)**: 🟢 supported
   - LRM: 4.6
@@ -66,6 +66,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 4.6
   - Test: tests/samples/4_6_Numbers/test_octal (skipped)
   - Notes: Rejected with `[SYNTAX] '...'`, as the LRM requires. The test is skipped because its own input contains this literal; its golden also has wrong values.
+
+- **Floating-point constants `1.5`, `2.5e+10`, `1e-3`**: 🔴 unsupported
+  - LRM: 4.6.2
+  - Message: `[UNSUPPORTED] floating-point constant (PSS 3.0 Section 4.6.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-float-constant
+  - Notes: The message starts with the file, line and column of the constant; a constant in a template reference `{{...}}` has none. `1..5` stays a range and `1.e5` is no constant (a digit is needed on each side of the point).
 
 - **Quoted `"..."` and triple-quoted `"""..."""` strings**: 🟢 supported
   - LRM: 4.7
@@ -231,6 +237,18 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 7.12
   - Message: `PSSGenVisitor.visitCasting_type()`: `Cast to enum_type is not yet supported: '...'`
   - Notes: Every `(<name>) x` cast takes this path.
+
+- **Cast to a floating-point type `(float32) x`**: 🔴 unsupported
+  - LRM: 7.12.1
+  - Message: `[UNSUPPORTED] cast to a floating-point type (PSS 3.0 Section 7.12.1) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-float-cast
+  - Notes: The message starts with the file, line and column of the cast. It is reported when PSSGen builds the expression, not with the constructs of [Inputs with several unsupported constructs](#inputs-with-several-unsupported-constructs).
+
+- **Cast to a reference type `(ref T) x`**: 🔴 unsupported
+  - LRM: 7.12.1
+  - Message: `[UNSUPPORTED] cast to a reference type (PSS 3.0 Section 7.12.1) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-cast-ref
+  - Notes: The message starts with the file, line and column of the cast.
 
 - **Integer cast of a non-numeric field, e.g. a string**: 🔴 unsupported
   - LRM: 7.12
@@ -430,6 +448,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 12.3.5
   - Test: tests/samples/test_demo
 
+- **`atomic` block**: 🔴 unsupported
+  - LRM: 12.3.7
+  - Message: `[UNSUPPORTED] atomic block (PSS 3.0 Section 12.3.7) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-atomic
+  - Notes: The message starts with the file, line and column of `atomic`.
+
 - **`repeat (n)`, `repeat (i : n)`**: 🟢 supported
   - LRM: 12.4.1
   - Test: tests/samples/test_repeat_count
@@ -612,6 +636,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - LRM: 16.1.10
 > - Notes: A default in the struct type adds one default per element and attribute, and the solver joins them one by one in every retry. A `rand array<struct,2000>` with two such defaults did not finish in 300 s with `-solver retry` (8 s with `-solver propagate`); 400 elements take about 4 s.
 
+- **`dist` directive, `dist x in [0..3 := 1, 4 :/ 2];`**: 🔴 unsupported
+  - LRM: 16.1.11
+  - Message: `[UNSUPPORTED] dist directive (PSS 3.0 Section 16.1.11) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-dist
+  - Notes: The message starts with the file, line and column of `dist`.
+
 - **Constraining `comp` of a traversed action**: 🟢 supported
   - LRM: 16.4.5
   - Test: tests/samples/test_pss3.0_example124_name_resolution_inside_with_constraint_block
@@ -625,6 +655,18 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`covergroup` declaration**: 🔴 unsupported
   - LRM: 18.1
   - Message: `PSSGenVisitor.visitCovergroup_declaration()`: `Syntax is not yet supported: '...'`
+
+- **`monitor` and `abstract monitor` declarations**: 🔴 unsupported
+  - LRM: 19.1.1, 19.3
+  - Message: `[UNSUPPORTED] monitor declaration (PSS 3.0 Section 19.1.1) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-monitor
+  - Notes: The message starts with the file, line and column of `monitor`. An `abstract monitor` prints `abstract monitor declaration` and starts at `abstract`. Outside a component only an `abstract monitor` may be declared (Annex B.1); a `monitor` there, as in Example 47, is a syntax error, and PSSGen stops reading the file at it with the warning `[SYNTAX] ... text after the last declaration is ignored`, as for an `action` there, so the rest of the file is not read. `monitor` as the type category of a template type parameter, e.g. `struct s_t <monitor M> { }`, prints `[UNSUPPORTED] type category monitor (PSS 3.0 Section 11.3.2) is not yet supported: 'monitor'`; `extend monitor` gets the message of `extend`. Constructs inside a monitor are not reported separately. A monitor activity takes the statements of Syntax 69, `select` and `super;` included, and a traversal in it takes its in-line constraint in the form of Syntax 70 and 77, `r with {...}`, as well as `r with {...};`; `overlap` is matched there by its text, so it stays a legal name. `eventually s` is accepted with and without the `;` of Syntax 73, which Examples 194 and 198 leave out.
+
+- **`cover` statement, `cover m;` and `cover { ... }`, with or without a label**: 🔴 unsupported
+  - LRM: 19.1.1
+  - Message: `[UNSUPPORTED] cover statement (PSS 3.0 Section 19.1.1) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-cover
+  - Notes: The message starts with the file, line and column of the label, or of `cover` when there is none.
 
 ## Type Inheritance, Extension And Overrides
 
@@ -701,6 +743,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Message: `[ACTION] run_start is not yet supported`
   - Notes: `run_end` prints `run_end`.
 
+- **`exec pre_body`**: 🔴 unsupported
+  - LRM: 22.1.2
+  - Message: `[UNSUPPORTED] exec pre_body (PSS 3.0 Section 22.1.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-pre-body
+  - Notes: The message starts with the file, line and column of `exec`. A target-template `exec pre_body L = "...";` gets the same message.
+
 - **Any `exec` block in a `struct`, `buffer`, `stream`, `state` or `resource`**: 🔴 unsupported
   - LRM: 22.1
   - Message: `PSSModel.addExecBlock()`: `PSSStructModel::addExecBlock is not implemented`
@@ -762,6 +810,18 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 22.7.11
   - Test: tests/errors/break-outside-loop
 
+- **`randomize` statement**: 🔴 unsupported
+  - LRM: 22.7.12
+  - Message: `[UNSUPPORTED] randomize statement (PSS 3.0 Section 22.7.12) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-randomize
+  - Notes: The message starts with the file, line and column of `randomize`.
+
+- **`yield` statement**: 🔴 unsupported
+  - LRM: 22.7.14
+  - Message: `[UNSUPPORTED] yield statement (PSS 3.0 Section 22.7.14) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-yield
+  - Notes: The message starts with the file, line and column of `yield`.
+
 ## Target Templates
 
 - **`exec header`, `exec declaration`, `exec body` templates; several blocks of one kind**: 🟢 supported
@@ -820,9 +880,28 @@ decides that the input cannot be generated:
 | Symbol call | `PSSGenVisitor.visitSymbol_call()` |
 | `replicate` | `PSSGenVisitor.visitActivity_replicate_stmt()` |
 | `super;` in an activity | `PSSGenVisitor.visitActivity_super_stmt()` |
+| Floating-point constant | `[UNSUPPORTED] floating-point constant (PSS 3.0 Section 4.6.2)` |
+| Cast to a reference type | `[UNSUPPORTED] cast to a reference type (PSS 3.0 Section 7.12.1)` |
+| `monitor` as a type category | `[UNSUPPORTED] type category monitor (PSS 3.0 Section 11.3.2)` |
+| `atomic` block | `[UNSUPPORTED] atomic block (PSS 3.0 Section 12.3.7)` |
+| `dist` directive | `[UNSUPPORTED] dist directive (PSS 3.0 Section 16.1.11)` |
+| `monitor` declaration | `[UNSUPPORTED] monitor declaration (PSS 3.0 Section 19.1.1)` |
+| `abstract monitor` declaration | `[UNSUPPORTED] abstract monitor declaration (PSS 3.0 Section 19.1.1)` |
+| `cover` statement | `[UNSUPPORTED] cover statement (PSS 3.0 Section 19.1.1)` |
+| `exec pre_body` | `[UNSUPPORTED] exec pre_body (PSS 3.0 Section 22.1.2)` |
+| `randomize` statement | `[UNSUPPORTED] randomize statement (PSS 3.0 Section 22.7.12)` |
+| `yield` statement | `[UNSUPPORTED] yield statement (PSS 3.0 Section 22.7.14)` |
 
-All carry the text `Syntax is not yet supported: '...'`. An input with one of
-them stops with that Fatal message, as for any other unsupported construct.
+The rows with a `PSSGenVisitor` method carry the text `Syntax is not yet
+supported: '...'`; an input with one of them stops with that Fatal message, as
+for any other unsupported construct. The other rows are PSS 3.0 constructs that
+PSSGen parses but does not implement; a single one of them also stops the run,
+with a PSS-ERROR of this form:
+
+```
+[0.123s] PSS-ERROR: [UNSUPPORTED] test.pss:5:12: yield statement (PSS 3.0 Section 22.7.14) is not yet supported: 'yield;'
+```
+
 An input with two or more stops once, with one PSS-ERROR that lists every
 occurrence in file order, without the occurrences nested inside another one:
 
@@ -833,5 +912,6 @@ test.pss:6:12: PSSGenVisitor.visitActivity_parallel_stmt(): Syntax is not yet su
 ```
 
 Each line gives file, line and column (counted from 0) of the construct. The
-exit status is 1. tests/errors/unsupported-several and
-tests/errors/unsupported-several-files show the message.
+exit status is 1. tests/errors/unsupported-several,
+tests/errors/unsupported-several-files and tests/errors/lrm30-several show the
+message.

@@ -19,6 +19,7 @@ exec_block
 exec_kind
 	: 'pre_solve'
 	| 'post_solve'
+	| 'pre_body'
 	| 'body'
 	| 'header'
 	| 'declaration'

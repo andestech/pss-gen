@@ -1,5 +1,5 @@
 //
-// B.20 Additional lexical conventions
+// B.21 Additional lexical conventions
 // 
 
 grammar PSS_additional_lexical_conventions;

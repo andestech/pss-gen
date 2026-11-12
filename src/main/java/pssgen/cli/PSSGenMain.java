@@ -126,8 +126,9 @@ public class PSSGenMain {
 		PSSGenVisitor eval  = new PSSGenVisitor(run.log(), model);
 
 		run.log().Debug("tree_list.size = " + tree_list.size());
-		// With one such construct the visitor reports it as before; with several, all
-		// of them are reported at once.
+		// With several such constructs, all of them are reported at once. A single one
+		// is left to the visitor, whose message names it, unless it is a PSS 3.0
+		// construct: its PSS-ERROR is the line of the finding.
 		List<PSSUnsupportedScan.Finding> unsupported = PSSUnsupportedScan.scan(tree_list);
 		if (unsupported.size() > 1) {
 			StringBuilder msg = new StringBuilder(unsupported.size() + " unsupported constructs:");
@@ -135,6 +136,8 @@ public class PSSGenMain {
 				msg.append("\n").append(f);
 			}
 			PSSMessage.Error("UNSUPPORTED", msg.toString());
+		} else if (unsupported.size() == 1 && unsupported.get(0).isLrm30()) {
+			PSSMessage.Error("UNSUPPORTED", unsupported.get(0).toString());
 		}
 		for (ParseTree tree_cur : tree_list) {
 			eval.visit(tree_cur);

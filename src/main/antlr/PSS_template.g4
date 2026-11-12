@@ -1,5 +1,5 @@
 //
-// B.12 Template types
+// B.13 Template types
 //
 
 
@@ -33,6 +33,7 @@ type_restriction
 
 type_category
 	: 'action'
+	| 'monitor'
 	| 'component'
 	| struct_kind
 ;

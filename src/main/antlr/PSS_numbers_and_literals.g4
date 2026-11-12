@@ -1,5 +1,5 @@
 //
-// B.19 Numbers and literals
+// B.20 Numbers and literals
 //
 
 grammar PSS_numbers_and_literals;
@@ -14,6 +14,11 @@ number
 	| based_oct_number
 	| based_dec_number
 	| based_hex_number
+	| floating_point_number
+;
+
+floating_point_number
+	: FLOAT_NUMBER
 ;
 
 BIN_NUMBER: '0' [bB] [01] [01_]* ;

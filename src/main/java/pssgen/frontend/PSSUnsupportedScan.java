@@ -3,11 +3,13 @@ package pssgen.frontend;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.antlr.v4.runtime.IntStream;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 
 import pssgen.parser.PSSParser;
+import pssgen.util.PSSMessage;
 
 /**
  * Finds, in parse trees, the constructs that PSSGenVisitor rejects as soon as it
@@ -15,6 +17,14 @@ import pssgen.parser.PSSParser;
  * for, recognized by the rule alone. The visitor visits every such node (it skips
  * no subtree that can hold one), so an input with a finding never builds a model.
  * The scan does not descend into a finding, as the visitor stops there.
+ *
+ * Two kinds of construct are found: those that a PSSGenVisitor method rejects
+ * with "Syntax is not yet supported", and the PSS 3.0 constructs that PSSGen
+ * parses but does not implement (lrm30Construct). Any finding of the second kind
+ * stops the run, even when it is the only one: the scan finds these constructs
+ * wherever they appear, also in subtrees that the visitor reaches late or not at
+ * all, so the run stops before any model is built. A single finding of the first
+ * kind is left to the visitor, so that its Fatal message keeps its form.
  *
  * Constructs whose rejection depends on where they appear (types and expressions
  * in subtrees the visitor does not visit, exec blocks of structs, ...) are left to
@@ -44,6 +54,11 @@ public final class PSSUnsupportedScan {
 			this.text = text;
 		}
 
+		/** true for a PSS 3.0 construct that PSSGen recognizes but does not implement */
+		public boolean isLrm30() {
+			return method == null;
+		}
+
 		@Override
 		public String toString() {
 			String where = file + ":" + line + ":" + col + ": ";
@@ -51,8 +66,20 @@ public final class PSSUnsupportedScan {
 		}
 	}
 
-	/** the construct label of a floating-point type */
+	// The construct labels of the PSS 3.0 constructs, each with its section.
+	static final String FLOAT_CONSTANT = "floating-point constant (PSS 3.0 Section 4.6.2)";
 	public static final String FLOAT_TYPE = "floating-point type (PSS 3.0 Section 7.3)";
+	static final String FLOAT_CAST = "cast to a floating-point type (PSS 3.0 Section 7.12.1)";
+	static final String REFERENCE_CAST = "cast to a reference type (PSS 3.0 Section 7.12.1)";
+	static final String MONITOR_TYPE_CATEGORY = "type category monitor (PSS 3.0 Section 11.3.2)";
+	static final String ATOMIC_BLOCK = "atomic block (PSS 3.0 Section 12.3.7)";
+	static final String DIST_DIRECTIVE = "dist directive (PSS 3.0 Section 16.1.11)";
+	static final String MONITOR = "monitor declaration (PSS 3.0 Section 19.1.1)";
+	static final String ABSTRACT_MONITOR = "abstract monitor declaration (PSS 3.0 Section 19.1.1)";
+	static final String COVER = "cover statement (PSS 3.0 Section 19.1.1)";
+	static final String PRE_BODY = "exec pre_body (PSS 3.0 Section 22.1.2)";
+	static final String RANDOMIZE = "randomize statement (PSS 3.0 Section 22.7.12)";
+	static final String YIELD = "yield statement (PSS 3.0 Section 22.7.14)";
 
 	private final List<Finding> m_findings = new ArrayList<Finding>();
 
@@ -79,6 +106,11 @@ public final class PSSUnsupportedScan {
 				m_findings.add(new Finding(ctx.getStart(), method, "Syntax is not yet supported: '" + ctx.getText() + "'"));
 				return;
 			}
+			String label = lrm30Construct(ctx);
+			if (label != null) {
+				m_findings.add(new Finding(ctx.getStart(), null, lrm30Text(ctx, label)));
+				return;
+			}
 		}
 		for (int i = 0; i < t.getChildCount(); i++) {
 			walk(t.getChild(i));
@@ -88,10 +120,68 @@ public final class PSSUnsupportedScan {
 	/**
 	 * The message of a PSS 3.0 construct that PSSGen recognizes but does not implement:
 	 * the line of a finding without a method, made of the location of its first token,
-	 * the construct label with its section, and the text of ctx.
+	 * the construct label with its section, and the text of ctx. A tree parsed from no
+	 * file, such as a template reference, has no location; its message starts at the
+	 * label.
 	 */
 	public static String lrm30Message(ParserRuleContext ctx, String label) {
-		return new Finding(ctx.getStart(), null, label + " is not yet supported: '" + ctx.getText() + "'").toString();
+		Token start = ctx.getStart();
+		if (IntStream.UNKNOWN_SOURCE_NAME.equals(start.getTokenSource().getSourceName()))
+			return lrm30Text(ctx, label);
+		return new Finding(start, null, lrm30Text(ctx, label)).toString();
+	}
+
+	private static String lrm30Text(ParserRuleContext ctx, String label) {
+		return label + " is not yet supported: '" + ctx.getText() + "'";
+	}
+
+	/**
+	 * Raises the PSS-ERROR of ctx, with the line that the scan reports for it, when
+	 * lrm30Construct gives ctx a label; returns otherwise.
+	 */
+	public static void rejectLrm30(ParserRuleContext ctx) {
+		String label = lrm30Construct(ctx);
+		if (label != null)
+			PSSMessage.Error("UNSUPPORTED", lrm30Message(ctx, label));
+	}
+
+	/**
+	 * The construct label, with its PSS 3.0 section, of ctx when it is a PSS 3.0
+	 * construct that PSSGen parses but rejects wherever it appears, or null.
+	 * Floating-point types and casts to them are left out: PSSGen accepted their
+	 * names as type names before PSS 2.1 reserved them, so they are reported only
+	 * when they are used.
+	 */
+	static String lrm30Construct(ParserRuleContext ctx) {
+		if (ctx instanceof PSSParser.Floating_point_numberContext)
+			return FLOAT_CONSTANT;
+		if (ctx instanceof PSSParser.Cast_expressionContext)
+			return ((PSSParser.Cast_expressionContext) ctx).casting_type().reference_type() != null ? REFERENCE_CAST : null;
+		if (ctx instanceof PSSParser.Type_categoryContext)
+			return ctx.getText().equals("monitor") ? MONITOR_TYPE_CATEGORY : null;
+		if (ctx instanceof PSSParser.Activity_atomic_block_stmtContext)
+			return ATOMIC_BLOCK;
+		if (ctx instanceof PSSParser.Dist_directiveContext)
+			return DIST_DIRECTIVE;
+		if (ctx instanceof PSSParser.Abstract_monitor_declarationContext)
+			return ABSTRACT_MONITOR;
+		if (ctx instanceof PSSParser.Monitor_declarationContext)
+			return MONITOR;
+		if (ctx instanceof PSSParser.Cover_stmtContext)
+			return COVER;
+		if (ctx instanceof PSSParser.Exec_blockContext)
+			return isPreBody(((PSSParser.Exec_blockContext) ctx).exec_kind()) ? PRE_BODY : null;
+		if (ctx instanceof PSSParser.Target_code_exec_blockContext)
+			return isPreBody(((PSSParser.Target_code_exec_blockContext) ctx).exec_kind()) ? PRE_BODY : null;
+		if (ctx instanceof PSSParser.Procedural_randomization_stmtContext)
+			return RANDOMIZE;
+		if (ctx instanceof PSSParser.Procedural_yield_stmtContext)
+			return YIELD;
+		return null;
+	}
+
+	private static boolean isPreBody(PSSParser.Exec_kindContext kind) {
+		return kind.getText().equals("pre_body");
 	}
 
 	/**

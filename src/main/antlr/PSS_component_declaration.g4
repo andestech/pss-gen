@@ -38,6 +38,8 @@ component_body_item
 	| compile_assert_stmt
 	| attr_group
 	| component_body_compile_if
+	| monitor_declaration
+	| cover_stmt
 	| stmt_terminator
 ;
 

@@ -1,5 +1,5 @@
 //
-// B.15 Coverage specification
+// B.16 Coverage specification
 //
 
 

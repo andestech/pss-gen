@@ -1,5 +1,5 @@
 //
-// B.13 Data types
+// B.14 Data types
 //
 
 
@@ -26,6 +26,8 @@ casting_type
 	: integer_type
 	| bool_type
 	| enum_type
+	| float_type
+	| reference_type
 	| type_identifier
 ;
 

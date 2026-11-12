@@ -353,6 +353,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitType_category(PSSParser.Type_categoryContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
 		return PSSTypeCategory.valueOf(ctx.getText());
 	}
 
@@ -564,6 +565,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitExec_block(PSSParser.Exec_blockContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
 		PSSExecKind kind = PSSExecKind.valueOf(ctx.exec_kind().getText());
 
 		PSSExecBlock block = new PSSExecBlock(kind);
@@ -1033,6 +1035,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitTarget_code_exec_block(PSSParser.Target_code_exec_blockContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
 		String language = ctx.language_identifier().getText();
 		PSSExecKind exec_kind = PSSExecKind.valueOf(ctx.exec_kind().getText());
 		String code = ctx.string_literal().QUOTED_STRING() != null ? quotedString(ctx.string_literal().getText())
@@ -1170,6 +1173,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else if (ctx.hierarchical_id() != null) {
 			// Syntax: 'default' 'disable' hierarchical_id ';'
 			set.defaults.add(new PSSDefaultDisableConstraint((PSSExpression) visit(ctx.hierarchical_id())));
+		} else if (ctx.dist_directive() != null) {
+			visit(ctx.dist_directive());
 		}
 		return set;
 	}
@@ -1383,6 +1388,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				return new PSSPrimaryExpression(PSSNumber.newBasedOctNumber(text));
 			} else if (ctx.number().based_dec_number() != null) {
 				return new PSSPrimaryExpression(PSSNumber.newBasedDecNumber(text));
+			} else if (ctx.number().floating_point_number() != null) {
+				return visit(ctx.number().floating_point_number());
 			} else {
 				return new PSSPrimaryExpression(PSSNumber.newBasedHexNumber(text));
 			}
@@ -1502,6 +1509,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitCast_expression(PSSParser.Cast_expressionContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
+		// A float cast is reported here and not by the scan: a source written for PSS 2.0
+		// may hold one, read as a cast to a type named float32, where it is never visited.
+		if (ctx.casting_type().float_type() != null)
+			PSSMessage.Error("UNSUPPORTED", PSSUnsupportedScan.lrm30Message(ctx, PSSUnsupportedScan.FLOAT_CAST));
 		PSSModel cast_type = ((TypeSpec) visit(ctx.casting_type())).model;
 		PSSExpression rhs_exp = (PSSExpression) visit(ctx.primary());
 		return new PSSCastExpression(cast_type, rhs_exp);
@@ -1788,6 +1800,58 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitActivity_super_stmt(PSSParser.Activity_super_stmtContext ctx) {
 		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		return null;
+	}
+
+	// The PSS 3.0 constructs that PSSUnsupportedScan reports wherever they appear.
+	// The scan walks every source tree before it is visited, so these stubs report
+	// such a construct in a tree parsed elsewhere, as a floating-point constant in a
+	// template reference, and keep the visitor from modelling any of them.
+	@Override
+	public Object visitFloating_point_number(PSSParser.Floating_point_numberContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitActivity_atomic_block_stmt(PSSParser.Activity_atomic_block_stmtContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitDist_directive(PSSParser.Dist_directiveContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitAbstract_monitor_declaration(PSSParser.Abstract_monitor_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitMonitor_declaration(PSSParser.Monitor_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitCover_stmt(PSSParser.Cover_stmtContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitProcedural_randomization_stmt(PSSParser.Procedural_randomization_stmtContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitProcedural_yield_stmt(PSSParser.Procedural_yield_stmtContext ctx) {
+		PSSUnsupportedScan.rejectLrm30(ctx);
 		return null;
 	}
 

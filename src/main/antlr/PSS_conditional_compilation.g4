@@ -1,5 +1,5 @@
 //
-// B.16 Conditional compilation
+// B.17 Conditional compilation
 //
 
 
@@ -14,6 +14,15 @@ package_body_compile_if
 package_body_compile_if_item
 	: package_body_item
 	| '{' package_body_item* '}'
+;
+
+monitor_body_compile_if
+	: 'compile' 'if' '(' constant_expression ')'
+	  monitor_body_compile_if_item ('else' monitor_body_compile_if_item)?
+;
+
+monitor_body_compile_if_item
+	: '{' monitor_body_item* '}'
 ;
 
 action_body_compile_if

@@ -1,0 +1,8 @@
+// A yield statement in a target exec block.
+component pss_top {
+    action root_a {
+        exec body {
+            yield;
+        }
+    }
+}

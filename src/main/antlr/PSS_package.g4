@@ -15,6 +15,7 @@ package_id_path
 
 package_body_item
 	: abstract_action_declaration
+	| abstract_monitor_declaration
 	| struct_declaration
 	| enum_declaration
 	| covergroup_declaration
@@ -61,6 +62,7 @@ extend_stmt
 	| 'extend' 'component' type_identifier '{' component_body_item* '}'
 	| 'extend' struct_kind type_identifier '{' struct_body_item* '}'
 	| 'extend' 'enum' type_identifier '{' (enum_item (',' enum_item)*)? '}'
+	| 'extend' 'monitor' type_identifier '{' monitor_body_item* '}'
 ;
 
 const_field_declaration

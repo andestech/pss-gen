@@ -27,6 +27,7 @@ labeled_activity_stmt
 	| activity_match_stmt
 	| activity_replicate_stmt
 	| activity_super_stmt
+	| activity_atomic_block_stmt
 	| symbol_call
 ;
 
@@ -125,6 +126,10 @@ activity_replicate_stmt
 
 activity_super_stmt
 	: 'super' ';'
+;
+
+activity_atomic_block_stmt
+	: 'atomic' '{' activity_stmt* '}'
 ;
 
 activity_bind_stmt

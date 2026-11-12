@@ -1,5 +1,5 @@
 //
-// B.8 Component declarations
+// B.19 Identifiers
 //
 
 
@@ -76,6 +76,10 @@ language_identifier
 	: identifier
 ;
 
+monitor_identifier
+	: identifier
+;
+
 package_identifier
 	: identifier
 ;
@@ -105,6 +109,10 @@ buffer_type_identifier
 ;
 
 component_type_identifier
+	: type_identifier
+;
+
+monitor_type_identifier
 	: type_identifier
 ;
 

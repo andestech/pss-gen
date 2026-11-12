@@ -1,0 +1,145 @@
+//
+// B.12 Behavioral coverage specification
+//
+
+
+grammar PSS_behavioral_coverage;
+
+cover_stmt
+	: (label_identifier ':')? 'cover' type_identifier ';'
+	| (label_identifier ':')? 'cover' '{' monitor_body_item* '}'
+;
+
+monitor_declaration
+	: 'monitor' monitor_identifier
+	  template_param_decl_list? monitor_super_spec? '{' monitor_body_item* '}'
+;
+
+abstract_monitor_declaration
+	: 'abstract' monitor_declaration
+;
+
+monitor_super_spec
+	: ':' type_identifier
+;
+
+monitor_body_item
+	: monitor_activity_declaration
+	| override_declaration
+	| monitor_constraint_declaration
+	| monitor_field_declaration
+	| covergroup_declaration
+	| attr_group
+	| compile_assert_stmt
+	| covergroup_instantiation
+	| monitor_body_compile_if
+	| stmt_terminator
+;
+
+monitor_field_declaration
+	: const_field_declaration
+	| action_handle_declaration
+	| monitor_handle_declaration
+;
+
+monitor_activity_declaration
+	: 'activity' '{' monitor_activity_stmt* '}'
+;
+
+// A label on 'do T' is taken by monitor_activity_monitor_traversal_stmt, since
+// activity_action_traversal_stmt keeps the PSS 2.0 form without a label.
+monitor_activity_stmt
+	: (label_identifier ':')? labeled_monitor_activity_stmt
+	| activity_action_traversal_stmt
+	| monitor_activity_monitor_traversal_stmt
+	| action_handle_declaration
+	| monitor_handle_declaration
+	| monitor_activity_constraint_stmt
+	| stmt_terminator
+;
+
+// PSS 3.0 Section 19.3, Syntax 69: also a select and super;, which Annex B leaves out.
+labeled_monitor_activity_stmt
+	: monitor_activity_sequence_block_stmt
+	| monitor_activity_concat_stmt
+	| monitor_activity_eventually_stmt
+	| monitor_activity_overlap_stmt
+	| monitor_activity_schedule_stmt
+	| monitor_activity_select_stmt
+	| activity_super_stmt
+;
+
+monitor_handle_declaration
+	: monitor_type_identifier monitor_instantiation ';'
+;
+
+monitor_instantiation
+	: monitor_identifier array_dim? (',' monitor_identifier array_dim?)*
+;
+
+monitor_activity_sequence_block_stmt
+	: 'sequence'? '{' monitor_activity_stmt* '}'
+;
+
+monitor_activity_concat_stmt
+	: 'concat' '{' monitor_activity_stmt* '}'
+;
+
+// Syntax 73 ends the statement with ';', Examples 194 and 198 (eventually r;,
+// eventually {}) do not; both forms are accepted.
+monitor_activity_eventually_stmt
+	: 'eventually' monitor_activity_stmt ';'?
+;
+
+// overlap is no keyword (PSS 3.0 Table 3 does not list it), so it is an ID here and
+// stays a legal name elsewhere.
+monitor_activity_overlap_stmt
+	: {_input.LT(1).getText().equals("overlap")}? ID '{' monitor_activity_stmt* '}'
+;
+
+monitor_activity_select_stmt
+	: 'select' '{' monitor_activity_stmt monitor_activity_stmt monitor_activity_stmt* '}'
+;
+
+monitor_activity_schedule_stmt
+	: 'schedule' '{' monitor_activity_stmt* '}'
+;
+
+// The in-line constraint is 'with' constraint_set without a trailing ';' (PSS 3.0
+// Section 19.3.9, Syntax 77, and Section 19.3.1, Syntax 70); PSSGen's
+// inline_constraints_or_empty requires that ';' and is kept for action activities.
+// In a monitor activity an action traversal reads the same as a monitor traversal,
+// so 'r with {...}' parses here for an action handle and a monitor handle alike,
+// and 'r with {...};' as an activity_action_traversal_stmt.
+monitor_activity_monitor_traversal_stmt
+	: monitor_identifier ('[' expression ']')? ('with' constraint_set | ';')
+	| (label_identifier ':')? 'do' monitor_type_identifier ('with' constraint_set | ';')
+;
+
+monitor_activity_constraint_stmt
+	: 'constraint' monitor_constraint_set
+;
+
+monitor_constraint_declaration
+	: 'constraint' monitor_constraint_set
+	| 'constraint' identifier monitor_constraint_block
+;
+
+monitor_constraint_set
+	: monitor_constraint_body_item
+	| monitor_constraint_block
+;
+
+monitor_constraint_block
+	: '{' monitor_constraint_body_item* '}'
+;
+
+monitor_constraint_body_item
+	: expression_constraint_item
+	| foreach_constraint_item
+	| forall_constraint_item
+	| if_constraint_item
+	| implication_constraint_item
+	| unique_constraint_item
+	| stmt_terminator
+;
