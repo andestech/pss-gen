@@ -1,4 +1,4 @@
-// PSS 2.0 21.3 c), 22.7.3: a bare name in a package function is the package constant G, also
+// PSS 3.0 21.3 c), 22.7.3: a bare name in a package function is the package constant G, also
 // when the component of the calling action has a field G; the write to the constant is reported
 // with the field that may have been meant.
 static const map<string, int> G = {"FLAG" : 0, "t0" : 5};

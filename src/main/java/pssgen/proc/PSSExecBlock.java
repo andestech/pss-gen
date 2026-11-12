@@ -38,7 +38,7 @@ public class PSSExecBlock extends PSSModel {
 	}
 
 	public void eval(PSSInst inst) {
-		// An anonymous scope for exec local data (PSS 2.0 Section 22.7.1), associated
+		// An anonymous scope for exec local data (PSS 3.0 Section 22.7.1), associated
 		// with this model so that the exec kind can be detected
 		PSSInst block_inst = new PSSNamespaceInst("", this);
 		inst.addInst(block_inst);

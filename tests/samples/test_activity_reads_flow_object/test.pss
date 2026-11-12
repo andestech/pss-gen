@@ -1,4 +1,4 @@
-// PSS 2.0 13.3.1 a), 17.4.6: an activity expression is evaluated at its point in the flow,
+// PSS 3.0 12.3.1.1 a), 16.4.8: an activity expression is evaluated at its point in the flow,
 // after the traversals in front of it, so a foreach, repeat, if, match or select that reads
 // a bound flow object through an action handle reads what the producer solved and assigned.
 component pss_top {

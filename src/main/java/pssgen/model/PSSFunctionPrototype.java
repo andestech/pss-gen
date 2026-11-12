@@ -33,14 +33,14 @@ public class PSSFunctionPrototype {
         m_id = id;
         m_params = params;
 
-        // Check PSS 2.0 Section 22.2.3 (b)
+        // Check PSS 3.0 Section 22.2.4 (b)
         if (params != null) {
             boolean has_default = false;
             for (PSSFunctionParameter param : params) {
                 if (param.getDefaultValue() != null)
                     has_default = true;
                 else if (has_default)
-                    PSSMessage.Error("PSS 2.0 Section 22.2.3 (b)",
+                    PSSMessage.Error("PSS 3.0 Section 22.2.4 (b)",
                             "In a function declaration, following a parameter with a specified default value, all subsequent parameters must also have default values specified.");
             }
         }
@@ -104,22 +104,22 @@ public class PSSFunctionPrototype {
      */
     public void redeclare(PSSFunctionPrototype p) {
         if (!getReturnType().equals(p.getReturnType())) {
-            PSSMessage.Error("PSS 2.0 Section 22.2",
+            PSSMessage.Error("PSS 3.0 Section 22.2",
                     "The function declaration in the derived component must have the same return type as that in the base component.");
         }
         if (getParameters().size() != p.getParameters().size()) {
-            PSSMessage.Error("PSS 2.0 Section 22.2",
+            PSSMessage.Error("PSS 3.0 Section 22.2",
                     "The function declaration in the derived component must have the same arguments as that in the base component.");
         }
         for (int i = 0; i < getParameters().size(); i++) {
             PSSFunctionParameter param = getParameters().get(i);
             PSSFunctionParameter param_re = p.getParameters().get(i);
             if (!param.getDataType().equals(param_re.getDataType())) {
-                PSSMessage.Error("PSS 2.0 Section 22.2",
+                PSSMessage.Error("PSS 3.0 Section 22.2",
                         "The function declaration in the derived component must have the same arguments as that in the base component.");
             }
             if (param_re.getDefaultValue() != null) {
-                PSSMessage.Error("PSS 2.0 Section 22.2.3 (c)",
+                PSSMessage.Error("PSS 3.0 Section 22.2.4 (c)",
                         "A default parameter value shall not be specified in the redeclaration of a function if already declared for the same parameter in a previous declaration.");
             }
         }

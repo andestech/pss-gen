@@ -65,7 +65,7 @@ public class PSSListVal extends PSSVal implements PSSICollection {
 
     /**
      * Returns an empty list for the value of a value list literal, whose collection type
-     * comes from the context (PSS 2.0 Section 4.8.2).
+     * comes from the context (PSS 3.0 Section 4.8.2).
      *
      * @return an empty list
      */

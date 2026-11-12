@@ -1,4 +1,4 @@
-// PSS 2.0 9.5.9: an integer without [...] is not a valid right-hand side of 'in'.
+// PSS 3.0 8.5.9: an integer without [...] is not a valid right-hand side of 'in'.
 component pss_top {
     action root_a {
         rand int v;

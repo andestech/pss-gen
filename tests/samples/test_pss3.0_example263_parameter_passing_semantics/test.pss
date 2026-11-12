@@ -4,10 +4,10 @@
 @file
 @author         Ming-Hsien Tsai
 @data           2023/05/31
-@brief          A modified version of Example 315 in Portable Test and Stimulus Standard Version 2.0
+@brief          A modified version of Example 263 in Portable Test and Stimulus Standard Version 3.0
 @version
-Portable Test and Stimulus Standard Version 2.0 <br>
-> 22.3.3 Parameter passing semantics <br>
+Portable Test and Stimulus Standard Version 3.0 <br>
+> 22.3.2 Parameter passing semantics <br>
 
 ### Test Command
 

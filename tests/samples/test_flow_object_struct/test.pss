@@ -1,4 +1,4 @@
-// PSS 2.0 17.4.1.1 a): the rand struct fields of a flow object are randomized with it, so the
+// PSS 3.0 16.4.1.1 a): the rand struct fields of a flow object are randomized with it, so the
 // constraints of their struct type hold.
 component pss_top {
     struct s_t {

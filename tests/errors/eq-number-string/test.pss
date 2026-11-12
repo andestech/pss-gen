@@ -1,4 +1,4 @@
-// PSS 2.0 9.5.3: '==' is not defined on a number and a string.
+// PSS 3.0 8.5.3: '==' is not defined on a number and a string.
 component pss_top {
     action root_a {
         rand int v;

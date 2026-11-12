@@ -50,7 +50,7 @@ public class PSSCastExpression extends PSSExpression {
     }
 
     /**
-     * PSS 2.0 Section 8.11.1: the value of the operand represented as the casting type.
+     * PSS 3.0 Section 7.12.1: the value of the operand represented as the casting type.
      * The conversion works on a copy, so the operand (a field, a literal) keeps its
      * own value and type.
      */

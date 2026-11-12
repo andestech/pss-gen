@@ -6,9 +6,8 @@ target templates to a test file. This document lists, per chapter of the
 Accellera Portable Test and Stimulus Standard (LRM), which constructs PSSGen
 handles and how.
 
-LRM references are given as `2.0 / 2.1`: the PSS 2.0 section first (the
-edition the PSSGen sources cite), then the PSS 2.1 section, which is numbered
-one chapter lower from the data types on.
+LRM references are the section numbers of PSS 3.0, the edition the PSSGen
+sources cite.
 
 ## How To Read The Entries
 
@@ -49,345 +48,345 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 ## Lexical Conventions
 
 - **Comments `//` and `/* */`**: 🟢 supported
-  - LRM: 4.1 / 4.1
+  - LRM: 4.1
   - Test: tests/samples/test_demo
 
 - **Sized and based numbers (`8'b01101010`, `2'b10`, `'h8045`)**: 🟢 supported
-  - LRM: 4.6 / 4.6
+  - LRM: 4.6
   - Test: tests/issues/35
   - Notes: `'h` numbers are in tests/samples/test_demo (softconfig.pss).
 
 - **A digit string that is no legal number, e.g. `01234567890`**: 🟢 supported
-  - LRM: 4.6 / 4.6
+  - LRM: 4.6
   - Test: tests/samples/4_6_Numbers/test_octal (skipped)
   - Notes: Rejected with `[SYNTAX] '...'`, as the LRM requires. The test is skipped because its own input contains this literal; its golden also has wrong values.
 
 - **Quoted `"..."` and triple-quoted `"""..."""` strings**: 🟢 supported
-  - LRM: 4.7 / 4.7
+  - LRM: 4.7
   - Test: tests/samples/test_multi_constraint
 
 - **Escape sequences in quoted strings, in expressions and in target templates**: 🟢 supported
-  - LRM: 4.7 / 4.7
-  - Message: `[PSS 2.0 Section 4.7] illegal escape sequence '...' in string literal ...`
+  - LRM: 4.7
+  - Message: `[PSS 3.0 Section 4.7] illegal escape sequence '...' in string literal ...`
   - Test: tests/samples/4_7_String_literals
-  - Notes: Each escape of Table 3 becomes one character; an escape not in the table is the error under Message. A quoted target template is inserted without its quotes. Triple-quoted strings have no escapes.
+  - Notes: Each escape of Table 4 becomes one character; an escape not in the table is the error under Message. A quoted target template is inserted without its quotes. Triple-quoted strings have no escapes.
 
 - **Empty `{}`, value list `{1, 2}` and map `{1: 2}` literals**: 🟢 supported
-  - LRM: 4.8.1-4.8.3 / 4.8.1-4.8.3
+  - LRM: 4.8.1-4.8.3
   - Test: tests/samples/test_function_chaining
 
 - **Structure literal `{.a = 1}`**: 🔴 unsupported
-  - LRM: 4.8.4 / 4.8.4
+  - LRM: 4.8.4
   - Message: `PSSGenVisitor.visitAggregate_literal()`: `Syntax is not yet supported: '...'`
 
 ## Data Types
 
 - **`bit` and `int` with a width `[N]` or `[msb:lsb]`, rand and non-rand**: 🟢 supported
-  - LRM: 8.2 / 7.2
+  - LRM: 7.2
   - Test: tests/samples/7_2_Integer_types/test_rules
   - Notes: `bit` is unsigned and 1 bit wide by default, `int[N]` is signed, and `[N]` is the same as `[N-1:0]`. The width must be a decimal number without underscores; see the next two entries.
 
 - **Width that is a constant expression or a number other than a plain decimal number: `bit[2+2]`, `bit[N]`, `bit[0x4]`, `bit[1_6]`**: 🔴 unsupported
-  - LRM: 8.2 / 7.2
+  - LRM: 7.2
   - Message: `Exception in thread "main" java.lang.NumberFormatException: For input string: "..."`
   - Test: tests/samples/7_2_Integer_types/test_width_expression (skipped)
   - Notes: A Java stack trace, not a PSS-ERROR or Fatal message. `bit[1_6]` is a legal decimal number (LRM 4.6: "The underscore character (_) shall be legal anywhere in a number except as the first character") and gives the same trace. This is why the test is skipped.
 
 > [!WARNING]
 > **Width of zero `bit[0]`; non-zero lower bound `bit[8:1]`**: 🟡 partial
-> - LRM: 8.2 / 7.2
+> - LRM: 7.2
 > - Notes: The LRM requires a positive width and 0 as the lower bound. PSSGen reports neither: a `bit[0]` field holds 0 whatever is stored into it, and `bit[8:1]` is 8 bits wide.
 
 - **Value domain of ranges on the type: `int in [1..5]`, `[100..]`, `[..10]`, `[10..11, 30..31]`**: 🟢 supported
-  - LRM: 8.2 / 7.2
+  - LRM: 7.2
   - Test: tests/issues/14
   - Notes: A field holds the values in the intersection of its width and its domain, e.g. `bit[4] in [..100]` holds 0 to 15 (tests/samples/7_2_Integer_types/test_rules).
 
 - **Value domain on the element type of an array or list, `array<bit[8] in [1..3], 4> a`, `list<int in [0..7]> l`, and on an array field `bit[8] in [1..3] a[4]`**: 🟢 supported
-  - LRM: 8.2, 8.8 / 7.2, 7.9
+  - LRM: 7.2, 7.9
   - Test: tests/samples/test_domain_elements
   - Notes: Every element is kept in the domain.
 
 - **Value domain on the element, key or value type of a `set` or `map`, e.g. `set<bit[8] in [1..3]> s`, `map<bit[8] in [10..12], int> m`**: 🟢 supported
-  - LRM: 8.2, 8.8 / 7.2, 7.9
+  - LRM: 7.2, 7.9
   - Test: tests/samples/test_domain_set_map, tests/errors/set-element-domain
   - Notes: Every element, key and value is kept in the domain. As for a list, the collection is not random, so the check warns that the constraint is meaningless, and a value outside the domain ends in `randomize fail`.
 
 - **Value domain item that is a single value, alone or with ranges: `bit in [1]`, `int in [0, 1]`, `bit[8] in [1, 4..6]`, `[7, 200..]`, `[..3, 5, 9..]`**: 🟢 supported
-  - LRM: 8.2 / 7.2
+  - LRM: 7.2
   - Test: tests/samples/test_domain_single_value, tests/issues/24, tests/samples/7_2_Integer_types/test_multi_bit, test_single_bit, tests/samples/test_domain_single_value_with, tests/errors/domain-single-value-out-of-width, domain-single-value-negative-unsigned
   - Notes: On a rand field of an action or struct and on the element, key and value types of collections. An item outside the width of the type is never chosen; when no item is inside the width, a rand field ends in `[OVERCONSTRAINT]`. A non-rand field is only checked at solve time: a warning, and `randomize fail` when its value is outside the domain. A domain with a duplicated or overlapping item, such as `[1, 1]` or `[1..5, 3]`, does not finish under `-solver propagate` (nor under the default solver when it falls back to it); this solver defect also affects the range form and is not fixed by this entry. The value domain of a function parameter or of a local variable of an `exec` block is accepted and not checked, whatever its items. tests/samples/7_2_Integer_types/test_int stays skipped: its checks assume a 32-bit `int`.
 
 - **Value domain on a `typedef`, `typedef bit[8] in [1, 3] t;`**: 🔴 unsupported
-  - LRM: 8.2 / 7.2
+  - LRM: 7.2
   - Message: `PSSGenVisitor.visitTypedef_declaration()`: `Syntax is not yet supported: '...'`
   - Test: tests/errors/domain-single-value-typedef
 
 - **Value domain item with more than two bounds, `bit[8] in [1..2..3]`**: 🔴 unsupported
-  - LRM: 8.2 / 7.2
+  - LRM: 7.2
   - Message: `PSSGenVisitor.visitDomain_open_range_value()`: `Syntax is not yet supported: '...'`
   - Test: tests/errors/domain-range-chain
   - Notes: Not an item of the LRM syntax; the grammar accepts it.
 
 > [!WARNING]
 > **`int` without a width; a value stored into a signed field**: 🟡 partial
-> - LRM: 8.2 / 7.2
+> - LRM: 7.2
 > - Test: tests/samples/7_2_Integer_types/test_int_32_bits, tests/samples/4_6_Numbers/test_binary, test_decimal, test_hexadecimal (skipped)
 > - Notes: PSSGen makes `int` 65 bits signed instead of 32, so it holds every 64-bit value, signed or unsigned: `int c = (1 << 63) - 1` is 9223372036854775807, and a `rand int` takes values outside -2147483648..2147483647. A value stored into an `int` or `int[N]` field, or cast to a signed type, is not wrapped to its width: `int[8] a = 255` holds 255, not -1. This is why the four tests are skipped; the goldens of the three 4_6_Numbers tests also contain values the LRM does not give. Values within 32 bits are in tests/samples/7_2_Integer_types/test_rules. See README, Known limitations.
 
 - **`bool`, rand and non-rand; printed as `true`/`false` in templates**: 🟢 supported
-  - LRM: 8.3 / 7.4
+  - LRM: 7.4
   - Test: tests/samples/7_4_Booleans/test_bool_type
   - Notes: `true` equals 1 and `false` equals 0 (tests/samples/7_4_Booleans/test_bool_default_scopes).
 
 - **Non-rand `int`, `bit`, `bool` or `string` field without initializer, referenced in a template or an expression**: 🟢 supported
-  - LRM: 8.2, 8.3, 8.5 / 7.2, 7.4, 7.6
+  - LRM: 7.2, 7.4, 7.6
   - Test: tests/samples/7_4_Booleans/test_bool
   - Notes: The LRM default value: 0, `false`, `""`. A `bool` struct field, array element and procedural variable also default to `false` (tests/samples/7_4_Booleans/test_bool_default_scopes).
 
 - **`enum` with and without item values, at top level and in a component; rand enum fields; `e::ITEM`**: 🟢 supported
-  - LRM: 8.4 / 7.5
+  - LRM: 7.5
   - Test: tests/samples/test_enum_declaration
   - Notes: An item also initializes a component data field (tests/samples/test_comp_field_enum_init). An item has the value it is written with at any size, so `0xFFFFFFFE` is 4294967294; the fields of an enum type with an item outside the 32-bit signed range are as wide as `int` (tests/samples/test_enum_item_wide).
 
 - **Non-rand enum field without initializer, referenced in a template**: 🟢 supported
-  - LRM: 8.4 / 7.5
+  - LRM: 7.5
   - Test: tests/samples/test_enum (skipped)
   - Notes: The first enum item, the LRM default. The test is skipped because its template names `outVal_2`, which the test does not declare.
 
 - **Enum type with a domain `e in [A, B]`**: 🔴 unsupported
-  - LRM: 8.4 / 7.5
+  - LRM: 7.5
   - Message: `PSSGenVisitor.visitScalar_data_type()`: `Syntax is not yet supported: '...'`
 
 - **`string`; rand strings constrained with `==` and `in [...]`**: 🟢 supported
-  - LRM: 8.5 / 7.6
+  - LRM: 7.6
   - Test: tests/samples/test_with_multi_constraint
 
 - **String type with a domain `string in ["a", "b"]`**: 🔴 unsupported
-  - LRM: 8.5 / 7.6
+  - LRM: 7.6
   - Message: `PSSGenVisitor.visitString_type()`: `Syntax is not yet supported: '...'`
 
 - **`chandle`**: 🔴 unsupported
-  - LRM: 8.6 / 7.7
+  - LRM: 7.7
   - Message: `PSSGenVisitor.visitScalar_data_type()`: `Syntax is not yet supported: '...'`
 
 - **`struct`: fields, nested field access, struct as function parameter and return value**: 🟢 supported
-  - LRM: 8.7 / 7.8
+  - LRM: 7.8
   - Test: tests/issues/13
   - Notes: Comparison of struct values: see Operators.
 
 - **Arrays `T a[N]` and `array<T,N>`: initialization, assignment, `==`, `!=`, `in`, `[]`, `foreach`, `size()`, `sum()`, `to_list()`, `to_set()`**: 🟢 supported
-  - LRM: 8.8.2 / 7.9.2
+  - LRM: 7.9.2
   - Test: tests/samples/7_9_Collections/arrays
 
 - **`list<T>`: initialization, assignment, `==`, `!=`, `in`, `[]`, `foreach`, `size`, `clear`, `delete`, `insert`, `pop_back`, `pop_front`, `push_back`, `push_front`, `shuffle`, `to_set`**: 🟢 supported
-  - LRM: 8.8.3 / 7.9.3
+  - LRM: 7.9.3
   - Test: tests/samples/7_9_Collections/lists
   - Notes: On a static constant only `size` and `to_set` may be called (see the `static const` entry).
 
 - **`map<K,V>`: initialization, assignment, `==`, `!=`, `[]`, `foreach`, `clear`, `delete`, `insert`, `keys`, `size`, `values`**: 🟢 supported
-  - LRM: 8.8.4 / 7.9.4
+  - LRM: 7.9.4
   - Test: tests/samples/7_9_Collections/maps
   - Notes: Nested type parameter lists may end in `>>`, as in `map<int, list<int>>` (tests/samples/test_nested_type_close). In a map literal, `{}` and a value list literal `{1, 2}` are values of a list, set or map value type (tests/samples/test_map_nested_empty, test_map_set_literal). On a static constant only `keys`, `size` and `values` may be called. Reading an element with a key the map does not hold gives the default value of the value type and adds the key, although the LRM makes such a use illegal; on a static constant it is an error (see the `static const` entry).
 
 - **`set<T>`: initialization, assignment, `==`, `!=`, `in`, `foreach`, `clear`, `delete`, `insert`, `size`, `to_list`**: 🟢 supported
-  - LRM: 8.8.5 / 7.9.5
+  - LRM: 7.9.5
   - Test: tests/samples/7_9_Collections/sets
   - Notes: On a static constant only `size` and `to_list` may be called (see the `static const` entry).
 
 - **Reference type `ref T` as a field or variable type**: 🔴 unsupported
-  - LRM: 8.9 / 7.10
+  - LRM: 7.10
   - Message: `PSSGenVisitor.visitData_type()`: `Syntax is not yet supported: '...'`
   - Notes: `ref action`, `ref component` function parameters are supported (see Functions).
 
 - **`null`**: 🔴 unsupported
-  - LRM: 8.9 / 7.10
+  - LRM: 7.10
   - Message: `PSSGenVisitor.visitPrimary()`: `Syntax is not yet supported: '...'`
 
 - **`typedef`**: 🔴 unsupported
-  - LRM: 8.10 / 7.11
+  - LRM: 7.11
   - Message: `PSSGenVisitor.visitTypedef_declaration()`: `Syntax is not yet supported: '...'`
 
 - **Cast to an integer type `(bit[4]) x`**: 🟢 supported
-  - LRM: 8.11 / 7.12
+  - LRM: 7.12
   - Test: tests/issues/35
 
 - **Cast to `bool`**: 🔴 unsupported
-  - LRM: 8.11 / 7.12
+  - LRM: 7.12
   - Message: `PSSGenVisitor.visitCasting_type()`: `Cast to bool_type is not yet supported: '...'`
 
 - **Cast to an enum or other named type `(e) x`**: 🔴 unsupported
-  - LRM: 8.11 / 7.12
+  - LRM: 7.12
   - Message: `PSSGenVisitor.visitCasting_type()`: `Cast to enum_type is not yet supported: '...'`
   - Notes: Every `(<name>) x` cast takes this path.
 
 - **Integer cast of a non-numeric field, e.g. a string**: 🔴 unsupported
-  - LRM: 8.11 / 7.12
+  - LRM: 7.12
   - Message: `PSSCastExpression.eval()`: `Casting < PSSStringInst > is not yet support.`
   - Notes: The class names the kind of the operand.
 
 - **Integer cast of an expression that refers to no field, e.g. `(bit[8]) (1 + 2)`**: 🔴 unsupported
-  - LRM: 8.11 / 7.12
+  - LRM: 7.12
   - Message: `PSSCastExpression.eval()`: `Casting < PSSAddExpression > ( ... ) is not yet support.`
   - Notes: The class names the kind of the operand.
 
 ## Operators And Expressions
 
 - **Assignment `=`, `+=`, `-=`, `|=`**: 🟢 supported
-  - LRM: 9.3 / 8.3
+  - LRM: 8.3
   - Test: tests/samples/test_repeat_count
 
 - **Operator precedence and associativity**: 🟢 supported
-  - LRM: 9.4.1 / 8.4.1
+  - LRM: 8.4.1
   - Test: tests/samples/8_4_1_Operator_precedence_and_associativity/test_precedence, test_associativity, test_constraint
   - Notes: For the supported operators, in procedural code and in constraints. `**`, `?:` and the reduction operators are unsupported (see their entries), so their rows of the table have no test. `&` in a constraint is unsupported too (`PSSExpression.deduceDomain()`: `PSSBitwiseAndExpression.deduceDomain() is not implemented`).
 
 > [!WARNING]
 > **`x in collection` followed by another operator, e.g. `x in c || y`**: 🟡 partial
-> - LRM: 9.4.1, 9.5.9 / 8.4.1, 8.5.9
+> - LRM: 8.4.1, 8.5.9
 > - Message: `PSSVal.LogicalOr()`: `PSSListVal::LogicalOr is not implemented`
 > - Test: tests/samples/8_4_1_Operator_precedence_and_associativity/test_in_collection (skipped)
 > - Notes: `in` takes the rest of the expression as its right operand, where the LRM gives it the precedence of the relational operators. `4 in values || false` is read as `4 in (values || false)` and stops with the Message, also in a constraint (`LogicalAnd` for `&&`). This is why the test is skipped. `x in [a, b..c]` is not affected, and `(x in c) || y` and `y || x in c` work.
 
 - **`+ - * / %`**: 🟢 supported
-  - LRM: 9.5.1 / 8.5.1
-  - Message: `[PSS 2.0 Section 9.5.1] division by zero: ...`, `[PSS 2.0 Section 9.5.1] modulus by zero: ...`
+  - LRM: 8.5.1
+  - Message: `[PSS 3.0 Section 8.5.1] division by zero: ...`, `[PSS 3.0 Section 8.5.1] modulus by zero: ...`
   - Test: tests/samples/test_native_functions
   - Notes: `/` is in tests/samples/test_aggregate_function_parameters, `%` in tests/samples/test_continue. A zero right operand is the error under Message, as the LRM requires (tests/errors/division-by-zero, modulus-by-zero). `/` truncates toward zero and `%` takes the sign of the first operand (tests/samples/test_mod_sign).
 
 - **Power `**`**: 🔴 unsupported
-  - LRM: 9.5.1 / 8.5.1
+  - LRM: 8.5.1
   - Message: `PSSExpression.eval()`: `PSSBinaryExpression.eval() is not implemented`
   - Notes: In a constraint the text is `PSSBinaryExpression.deduceDomain() is not implemented`.
 
 - **`< <= > >=`, `&&`, `||`**: 🟢 supported
-  - LRM: 9.5.2, 9.5.4 / 8.5.2, 8.5.4
+  - LRM: 8.5.2, 8.5.4
   - Test: tests/samples/test_with_constraint_ops
   - Notes: `<=` and `>=` are in tests/samples/test_aggregate_function_parameters.
 
 - **`==`, `!=` on numbers, strings, enums and collections of scalars**: 🟢 supported
-  - LRM: 9.5.3 / 8.5.3
-  - Message: `[PSS 2.0 Section 9.5.3] '==' compares a string only with a string: '...'` (`'!='` for `!=`)
+  - LRM: 8.5.3
+  - Message: `[PSS 3.0 Section 8.5.3] '==' compares a string only with a string: '...'` (`'!='` for `!=`)
   - Test: tests/samples/7_9_Collections/lists/test_list_operator_equality
   - Notes: A string compared with an operand of another type, e.g. `v == "one"` with `int v`, is the error under Message, as the LRM requires, in procedural code and in constraints (tests/errors/eq-number-string, eq-number-string-constraint, ne-string-number). The check runs when the comparison is evaluated, so one in a branch or body that never runs is not reported.
 
 - **`==`, `!=` and `in` on struct values, also through arrays and lists of structs**: 🟢 supported
-  - LRM: 9.5.3, 9.5.9 / 8.5.3, 8.5.9
+  - LRM: 8.5.3, 8.5.9
   - Test: tests/issues/46
   - Notes: Compared field by field.
 
 - **`~`, and `|` through `|=`**: 🟢 supported
-  - LRM: 9.5.5 / 8.5.5
+  - LRM: 8.5.5
   - Test: tests/issues/22
   - Notes: `|=` is in tests/samples/8_6_Primary_expressions/test_bit_selects.
 
 - **Reduction `&x`, `|x`, `^x`**: 🔴 unsupported
-  - LRM: 9.5.6 / 8.5.6
+  - LRM: 8.5.6
   - Message: `PSSGenVisitor.visitExpression()`: `unary operator '...'is not yet supported`
   - Notes: No space before `is` in the message.
 
 - **`<<`**: 🟢 supported
-  - LRM: 9.5.7 / 8.5.7
+  - LRM: 8.5.7
   - Test: tests/issues/35
 
 > [!WARNING]
 > **Shift whose result is assigned to a wider target, e.g. `ans = src << 8` with `bit[8] src` and `bit[32] ans`**: 🟡 partial
-> - LRM: 9.7.1 / 8.7.1
+> - LRM: 8.7.1
 > - Test: tests/issues/52
 > - Notes: `<<` keeps the bits shifted past its operand's width, and an unsigned target truncates the result to its own width, so the example gives 27136. As for every operator, intermediate results are not truncated to the width of the assignment: `(src << 4) >> 4` assigned to a `bit[8]` gives 106 where the LRM gives 10. A signed target `int[N]` keeps a value outside its N bits.
 
 > [!WARNING]
 > **Bit size and signedness of an expression**: 🟡 partial
-> - LRM: 9.7.1, 9.8.1 / 8.7.1, 8.8.1
+> - LRM: 8.7.1, 8.8.1
 > - Test: tests/samples/8_7_Bit_sizes_for_numeric_expressions/test_context_sizes, test_select_unsigned, test_literal_signedness; test_self_determined, test_signedness (skipped)
 > - Notes: PSSGen evaluates every operator on integers of unlimited size and cuts a value to a width only when it is a sized unsigned number, is cast to an unsigned type, or is stored into an unsigned field. The expressions of test_context_sizes, which an assignment sizes, have the LRM values, and bit-selects and part-selects are unsigned (test_select_unsigned). The deviations, which are why the two tests are skipped: an operator result is not cut to max(L(i),L(j)) bits, so with `bit[4] n4 = 15` the comparison `(n4 + 4'h1) == 4'h0` is false; a sized signed number is not wrapped, so `4'sd12` is 12 where the LRM gives -4; and an unsigned operand does not make an expression unsigned, so `-1 < 0x0`, `-1 < 'd0` and `s8 < u8` (`int[8] s8 = -1`, `bit[8] u8 = 1`) are true and `-'d12 / 3` is -4. Expressions of signed operands follow the LRM (test_literal_signedness).
 
 - **Conditional `c ? a : b`**: 🔴 unsupported
-  - LRM: 9.5.8 / 8.5.8
+  - LRM: 8.5.8
   - Message: `[VISITOR-0001] visitExpression is not fully implemented yet`
 
 - **`x in [a, b..c]` and `x in collection`**: 🟢 supported
-  - LRM: 9.5.9 / 8.5.9
-  - Message: `[PSS 2.0 Section 9.5.9] The right-hand side of 'in' shall be [open_range_list] or a collection: '...'`
+  - LRM: 8.5.9
+  - Message: `[PSS 3.0 Section 8.5.9] The right-hand side of 'in' shall be [open_range_list] or a collection: '...'`
   - Test: tests/issues/20
   - Notes: A right-hand side that is neither `[...]` nor a collection, e.g. `s in "abc"` or `v in 5`, is the error under Message, as the LRM requires, in procedural code and in constraints (tests/errors/in-scalar-rhs, in-scalar-rhs-proc, in-int-rhs). The check runs when the expression is evaluated, so an `in` in a branch or body that never runs is not reported.
 
 > [!WARNING]
 > **Unqualified enum item on the left of `in`**: 🟡 partial
-> - LRM: 9.5.9 / 8.5.9
-> - Message: `[PSS 2.0 Section 9.5.9] The left-hand side of 'in' shall not be an unqualified enum item: '...'`
+> - LRM: 8.5.9
+> - Message: `[PSS 3.0 Section 8.5.9] The left-hand side of 'in' shall not be an unqualified enum item: '...'`
 > - Test: tests/issues/47
 > - Notes: Rejected, as the LRM requires, also in parentheses `(ITEM) in ...` (tests/errors/in-lhs-paren); `e::ITEM in ...` is accepted. The check runs when the expression is evaluated, so an `in` in a branch or body that never runs is not reported.
 
 - **Operators other than `==`, `!=`, `in` on strings**: 🔴 unsupported
-  - LRM: 9.5 / 8.5
+  - LRM: 8.5
   - Message: `PSSVal.Add()`: `PSSStringVal::Add is not implemented`
   - Notes: The LRM defines no other string operator, so the input is illegal. Each operator names its own method (`Sub`, `Mul`, `GreaterEqual`, ...); as a constraint, e.g. `s > "a"`, the message is `PSSDomain.reduceDomainGreaterThan()`: `PSSStringDomain::reduceDomainGreaterThan is not implemented`.
 
 - **Bit-select and part-select, read and assigned**: 🟢 supported
-  - LRM: 9.6.1 / 8.6.1
+  - LRM: 8.6.1
   - Test: tests/issues/32
   - Notes: Part-select assignment is in tests/issues/33, bit-selects in tests/samples/8_6_Primary_expressions/test_bit_selects.
 
 - **Indexing arrays, lists and maps, also on call results `m.values()[0]`**: 🟢 supported
-  - LRM: 9.6.2 / 8.6.2
+  - LRM: 8.6.2
   - Test: tests/samples/test_function_chaining
 
 ## Components And Actions
 
 - **Components, component instances, `C::name` type references**: 🟢 supported
-  - LRM: 10.4, 10.5 / 9.3, 9.4
-  - Test: tests/samples/test_pss2.0_example169_name_resolution_inside_with_constraint_block
+  - LRM: 9.3, 9.4
+  - Test: tests/samples/test_pss3.0_example124_name_resolution_inside_with_constraint_block
 
 - **`pss_top.<field>` and `pss_top.<sub>.<field>` read from any action or function**: 🟢 supported
-  - LRM: 8.8.3, 10.5.1 / 7.9.3, 9.4.1
+  - LRM: 7.9.3, 9.4.1
   - Test: tests/samples/9_4_Component_instantiation/test_pss_top_field_paths, src/test/java/pssgen/inst/PSSScopeTest.java
-  - Notes: A field of the root component, or of a component instantiated in it, read by its absolute path, as the LRM's own example in 8.8.3 does (`foo_list3 = pss_top.foo_list1;`). It works in every member kind (field initializer, member and in-line constraint, activity condition, exec block, template, package and component function), also in the actions of a component that is never instantiated, when the root component is named `pss_top`. `pss_top` is no keyword: a field or local named `pss_top` comes first (tests/samples/test_local_named_pss_top). A static constant of the root component is also read as `pss_top.<name>`, as through any instance of its component (see the `static const` entry); its qualified name is `pss_top::<name>`.
+  - Notes: A field of the root component, or of a component instantiated in it, read by its absolute path, as the LRM's own example in 7.9.3 does (`foo_list3 = pss_top.foo_list1;`). It works in every member kind (field initializer, member and in-line constraint, activity condition, exec block, template, package and component function), also in the actions of a component that is never instantiated, when the root component is named `pss_top`. `pss_top` is no keyword: a field or local named `pss_top` comes first (tests/samples/test_local_named_pss_top). A static constant of the root component is also read as `pss_top.<name>`, as through any instance of its component (see the `static const` entry); its qualified name is `pss_top::<name>`.
 
 > [!WARNING]
 > **Assigning or modifying a component field after construction, e.g. `pss_top.<field> = ...`, `pss_top.<list>.push_back(...)`**: 🟡 partial
-> - LRM: 10.5.1 / 9.4.1
+> - LRM: 9.4.1
 > - Test: tests/samples/9_4_Component_instantiation/test_pss_top_field_paths
-> - Notes: PSSGen extension; the LRM forbids it: "Component data fields are considered immutable once construction of the component tree is complete. Actions can read the value of these fields, but cannot modify their value." (10.5.1 e)). Accepted in every exec block and function; the value persists, and the actions solved later read it. See README, PSSGen extensions.
+> - Notes: PSSGen extension; the LRM forbids it: "Component data fields are considered immutable once construction of the component tree is complete. Actions can read the value of these fields, but cannot modify their value." (9.4.1 e)). Accepted in every exec block and function; the value persists, and the actions solved later read it. See README, PSSGen extensions.
 
 > [!WARNING]
 > **`pss_top.root_a.<field>` and `pss_top.root_a.<handle>.<field>`, read and assigned**: 🟡 partial
-> - LRM: 21.3 / 20.3
+> - LRM: 21.3
 > - Test: tests/samples/9_4_Component_instantiation/test_pss_top_root_a_paths, src/test/java/pssgen/inst/PSSScopeTest.java
 > - Notes: PSSGen extension: the LRM has no absolute path to an action instance. A field of the root action, or of a sub-action handle of it, in every member kind of any action and in package functions; exempt from the 21.3 check of #49 (see "A name in an action that is a field of an action traversing it"). See README, PSSGen extensions.
 
 > [!WARNING]
 > **`comp` of an action, `this`**: 🟡 partial
-> - LRM: 10.6 / 9.5
+> - LRM: 9.5
 > - Test: tests/samples/test_this
 > - Notes: `comp` of an action declared in another component is the first instance of that component type under the traversing action's component (tests/samples/test_comp_context). When the tree has no such instance, `comp` stays the traversing action's component; the model is not rejected.
 
 - **Integer field with a value domain in a component, e.g. `bit[4] in [1..2] x;`, `bit[8] in [2, 4] x;`**: 🔴 unsupported
-  - LRM: 10 / 9
+  - LRM: 9
   - Message: `PSSModel.addConstraint()`: `PSSComponentModel::addConstraint is not implemented`
   - Test: tests/errors/domain-single-value-component
   - Notes: A package-level `const` field with a domain stops the same way, naming its scope's class.
 
 - **Atomic actions with `exec body`; compound actions with `activity`; rand fields; root action from `-root`**: 🟢 supported
-  - LRM: 11.3.1, 11.3.2 / 10.2.1, 10.2.2
+  - LRM: 10.2.1, 10.2.2
   - Test: tests/samples/test_demo
 
 > [!WARNING]
 > **Compound action that also has an `exec body`**: 🟡 partial
-> - LRM: 11.1 / 10.1
+> - LRM: 10.1
 > - Test: tests/samples/test_demo
 > - Notes: Accepted and not reported, although the LRM forbids it: the body's output comes before the output of the activity (`main_a` of the test). See README, Known limitations.
 
 - **`abstract action`**: 🔴 unsupported
-  - LRM: 11.3.3 / 10.2.3
+  - LRM: 10.2.3
   - Message: `PSSGenVisitor.visitAbstract_action_declaration()`: `Syntax is not yet supported: '...'`
   - Test: tests/errors/inheritance
   - Notes: An abstract action is only usable as a base type, and inheritance is not supported.
 
 > [!WARNING]
 > **Two fields with the same name in one type, flow-object and resource-object references included**: 🟡 partial
-> - LRM: 4.2, 21.3 / 4.2, 20.3
-> - Message: `[PSS 2.0 Section 4.2] '...' is declared more than once in '...'`
+> - LRM: 4.2, 21.3
+> - Message: `[PSS 3.0 Section 4.2] '...' is declared more than once in '...'`
 > - Test: tests/issues/48, tests/errors/duplicate-flow-ref
 > - Notes: Rejected, as the LRM requires. Both branches of a `compile if` are read, so a field declared in a `compile if` branch of its type is not reported.
 
@@ -395,385 +394,385 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 > [!WARNING]
 > **`do T`, handle traversal `h;`, `with { ... }`**: 🟡 partial
-> - LRM: 13.3.1 / 12.3.1
+> - LRM: 12.3.1
 > - Test: tests/samples/test_demo
-> - Notes: Each traversal of a handle selects new values (tests/samples/test_handle_retraverse). A handle traversed more than once in one sequential, parallel or schedule scope (13.3.1 c)) is not reported.
+> - Notes: Each traversal of a handle selects new values (tests/samples/test_handle_retraverse). A handle traversed more than once in one sequential, parallel or schedule scope (12.3.1.1 c)) is not reported.
 
 > [!WARNING]
 > **A field of a traversed action handle read by a later activity expression, e.g. `h; repeat (h.n) ...`**: 🟡 partial
-> - LRM: 17.4.6 / 16.4.8
+> - LRM: 16.4.8
 > - Test: tests/samples/test_handle_field_in_activity
 > - Notes: Reads the handle's solved values, post_solve updates included. A handle traversed again, in a loop or a later block, is randomized anew with the in-line constraints of that traversal only, and a later read gets the most recent values, also after another handle is read first (tests/samples/test_handle_retraverse, tests/samples/test_handle_retraverse_read). A read before the first traversal, or while a sub-action up to the handle waits for a flow object that a later `bind` or inference supplies, is reported as `[PSSMemberPathElemExpression] ... is not defined.`
 
 > [!WARNING]
 > **A `foreach`, `repeat`, `if`, `match` or `select` expression after traversals of the same activity**: 🟡 partial
-> - LRM: 13.3.1, 17.4.6 / 12.3.1, 16.4.8
+> - LRM: 12.3.1, 16.4.8
 > - Test: tests/samples/test_activity_reads_flow_object, tests/issues/17
 > - Notes: The sub-actions recorded in front of the statement are solved before its expression is evaluated, so it reads what their solve and exec blocks gave the flow objects they reference (e.g. `c.i.n` after `p; c; bind p.o c.i;`). An expression that is a literal, e.g. `repeat (3)` or a weight `[10]`, solves nothing, and a `select` without guards or weights solves nothing either. The sub-actions are solved only up to the first one that still has an unbound flow object, which a `bind` further on or inference after the activity binds: an expression behind it reads values as they were before it, e.g. no iteration of `repeat (c.i.v)` behind a `do cons_a` whose producer is inferred. Sub-actions solved this way keep their place when inference reorders the others, so the output is in solve order. See README, Known limitations.
 
 - **`parallel`**: 🔴 unsupported
-  - LRM: 13.3.4 / 12.3.4
+  - LRM: 12.3.4
   - Message: `PSSGenVisitor.visitActivity_parallel_stmt()`: `Syntax is not yet supported: '...'`
 
 - **`schedule`**: 🟢 supported
-  - LRM: 13.3.5 / 12.3.5
+  - LRM: 12.3.5
   - Test: tests/samples/test_demo
 
 - **`repeat (n)`, `repeat (i : n)`**: 🟢 supported
-  - LRM: 13.4.1 / 12.4.1
+  - LRM: 12.4.1
   - Test: tests/samples/test_repeat_count
 
 - **`foreach` over a collection, with or without an index**: 🟢 supported
-  - LRM: 13.4.3 / 12.4.3
+  - LRM: 12.4.3
   - Test: tests/samples/test_reference_path_resolution
 
 - **`select` with weights and guards**: 🟢 supported
-  - LRM: 13.4.4 / 12.4.4
+  - LRM: 12.4.4
   - Test: tests/samples/test_demo
-  - Notes: a bare `;` between the braces of a `select` is a redundant semicolon and is ignored, so `select { {...}; {...}; }` has two branches; a `;` with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch. A `select` left with fewer than two branches is a `[PSS 2.0 Section 13.4.4]` PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt).
+  - Notes: a bare `;` between the braces of a `select` is a redundant semicolon and is ignored, so `select { {...}; {...}; }` has two branches; a `;` with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch. A `select` left with fewer than two branches is a `[PSS 3.0 Section 12.4.4]` PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt).
 
 - **`if` / `else`**: 🟢 supported
-  - LRM: 13.4.5 / 12.4.5
-  - Message: `[PSS 2.0 Section 13.4.5] the condition '...' of an activity if shall be of type bool`
+  - LRM: 12.4.5
+  - Message: `[PSS 3.0 Section 12.4.5] the condition '...' of an activity if shall be of type bool`
   - Test: tests/samples/test_demo
   - Notes: A condition that is not bool, e.g. `if (1)`, is the error under Message when the `if` is reached.
 
 - **`match`**: 🟢 supported
-  - LRM: 13.4.6 / 12.4.6
+  - LRM: 12.4.6
   - Test: tests/samples/test_match
 
 - **`replicate`**: 🔴 unsupported
-  - LRM: 13.5.1 / 12.5.1
+  - LRM: 12.5.1
   - Message: `PSSGenVisitor.visitActivity_replicate_stmt()`: `Syntax is not yet supported: '...'`
 
 - **`super;` in an activity**: 🔴 unsupported
-  - LRM: 13.6 / 12.6
+  - LRM: 12.6
   - Message: `PSSGenVisitor.visitActivity_super_stmt()`: `Syntax is not yet supported: '...'`
 
 - **`symbol` declaration**: 🔴 unsupported
-  - LRM: 13.7 / 12.7
+  - LRM: 12.7
   - Message: `PSSGenVisitor.visitSymbol_declaration()`: `Syntax is not yet supported: '...'`
 
 - **Symbol call**: 🔴 unsupported
-  - LRM: 13.7 / 12.7
+  - LRM: 12.7
   - Message: `PSSGenVisitor.visitSymbol_call()`: `Syntax is not yet supported: '...'`
 
 - **Action handle or data field declared in an activity; `constraint` statement or scheduling constraint in an activity**: 🔴 unsupported
-  - LRM: 13.2, 17.2 / 12.2, 16.2
+  - LRM: 12.2, 16.2
   - Message: `PSSGenVisitor.visitActivity_stmt()`: `Syntax is not yet supported: '...'`
   - Test: tests/errors/activity-handle-declaration
 
 - **Empty statement `;` in an activity (e.g. `do A with {...};;`, `if (...) {...};`, `repeat (n) ;`)**: 🟢 supported
-  - LRM: 13.2 / 12.2
+  - LRM: 12.2
   - Test: tests/samples/test_activity_empty_stmt, tests/samples/test_activity_empty_stmt_schedule, tests/samples/test_activity_empty_stmt_select, tests/errors/activity-select-one-branch-after-empty-stmt, tests/issues/18, tests/issues/23, tests/issues/51
   - Notes: A redundant `;` is ignored where it only separates statements: in an activity body, a sequence block, a `schedule` and between the branches of a `select`, so the scenario of a seed is the same with and without it. As the statement of an `if`, `else`, `repeat`, `foreach` or `match` choice it is an empty body, and a `select` branch with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch that traverses nothing when chosen. A `select` left with fewer than two branches is a PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt). As the grammar has it, a `;` stays a `[SYNTAX]` error between an `if` body and its `else` (`if (c) {...}; else {...}`, tests/errors/activity-empty-stmt-before-else), between two `match` choices (tests/errors/activity-empty-stmt-between-match-choices) and after a label inside a block (`{ L: ; }`, tests/errors/activity-empty-stmt-labeled-in-block). A label before `;` is accepted only at the top level of an `activity` body (`L: ;`), and `replicate (n) ;` stays a `[SYNTAX]` error because `replicate` takes a labeled statement.
 
 - **`bind` of buffer objects**: 🟢 supported
-  - LRM: 13.9 / 12.9
+  - LRM: 12.9
   - Test: tests/samples/test_hello_world
 
 ## Flow Objects, Resources And Pools
 
 - **`buffer` objects, `input` / `output`, constraints on buffer fields**: 🟢 supported
-  - LRM: 14.1, 14.4 / 13.1, 13.4
+  - LRM: 13.1, 13.4
   - Test: tests/samples/test_buffer_constraint
 
 - **Inferred producer action for an unbound input**: 🟢 supported
-  - LRM: 18.1 / 17.1
+  - LRM: 17.1
   - Test: tests/samples/test_action_inference
 
 - **`pool` declaration**: 🔴 unsupported
-  - LRM: 16 / 15
+  - LRM: 15
   - Message: `PSSGenVisitor.visitComponent_pool_declaration()`: `Syntax is not yet supported: '...'`
 
 ## Randomization And Constraints
 
 - **Member constraints, named and unnamed, with `==`, relational, `&&`, `||` and `in` expressions**: 🟢 supported
-  - LRM: 17.1.1, 17.1.4 / 16.1.1, 16.1.4
+  - LRM: 16.1.1, 16.1.4
   - Test: tests/samples/test_with_constraint_ops, tests/issues/43, tests/issues/43_product
   - Notes: Comparisons that share a random field, e.g. `a < b; b < c;`, are solved together: a draw of one field that leaves another no value is drawn again and is not reported as `[OVERCONSTRAINT]` (see README, Constraint solvers).
   - Limitations: a product of fields under `-solver propagate`, and wide fields in a chain inside `if` or `foreach`, can use up `-set_random_limit` (see README, Known limitations).
 
 - **Constraint whose expression, or an operand of its `&&` / `||`, is not a comparison or `in`, e.g. `x + 1;`, `!(x == 1);`**: 🔴 unsupported
-  - LRM: 17.1.4 / 16.1.4
+  - LRM: 16.1.4
   - Message: `PSSExpression.deduceDomain()`: `PSSAddExpression.deduceDomain() is not implemented`
   - Notes: The class names the kind of expression.
 
 - **In-line `with` constraints, including names of the containing action and `comp`**: 🟢 supported
-  - LRM: 17.1.3 / 16.1.3
-  - Test: tests/samples/test_pss2.0_example169_name_resolution_inside_with_constraint_block
+  - LRM: 16.1.3
+  - Test: tests/samples/test_pss3.0_example124_name_resolution_inside_with_constraint_block
 
 - **A name in an action that is a field of an action traversing it**: 🟢 supported
-  - LRM: 21.3, 17.1.3 / 20.3, 16.1.3
-  - Message: `[PSS 2.0 Section 21.3] '...' is a field of the traversing action '...' and is not visible in '...'; pass the value to '...' with an in-line constraint on its traversal (PSS 2.0 Section 17.1.3)`
+  - LRM: 21.3, 16.1.3
+  - Message: `[PSS 3.0 Section 21.3] '...' is a field of the traversing action '...' and is not visible in '...'; pass the value to '...' with an in-line constraint on its traversal (PSS 3.0 Section 16.1.3)`
   - Test: tests/issues/49, tests/issues/27, src/test/java/pssgen/inst/NameResolutionTest.java
   - Notes: Rejected, as the LRM requires, in member constraints, activities, exec blocks (read or assigned), templates, field initializers and array sizes, and in the constraints of a struct field of the action, however many traversals up the field is. For an index or iterator of the traversing action's activity the message says `is a repeat index in the activity of` or `is a foreach iterator or index in the activity of`; for a handle traversed in another action's activity it says `is an action handle of the traversing action '...' and is not visible in '...'; traverse it in the activity of '...'`. An in-line `with` constraint sees the fields, handles and activity variables of the containing action, one action up and no further; a name two or more traversals up is reported as `... is not visible in an in-line constraint in '...', which sees the fields of '...' and of the traversed action; ...`. A static const or enum item of the component is found although a traversing action has a field of the same name. A field of the root action or of a component is still reached by its absolute path, `pss_top.root_a.<field>` or `pss_top.<field>` (see the entries in Components And Actions).
 
 - **Unqualified enum item where an enum is expected, while a field or local has the same name**: 🟢 supported
-  - LRM: 21.3 / 20.3
+  - LRM: 21.3
   - Test: tests/samples/test_enum_expected_type, test_enum_expected_in_match_args, test_enum_expected_return
-  - Notes: The item wins, as 21.3 a) requires, on the right of `=` to an enum field, in an enum field's initializer, opposite an enum field in `==` and `!=`, in the `[...]` of `in` and of a `match` choice on an enum field, in a function argument for an enum parameter, and in the `return` statement of a function returning an enum (9.4.3). A cast to an enum type is unsupported (see the 8.11 entries).
+  - Notes: The item wins, as 21.3 a) requires, on the right of `=` to an enum field, in an enum field's initializer, opposite an enum field in `==` and `!=`, in the `[...]` of `in` and of a `match` choice on an enum field, in a function argument for an enum parameter, and in the `return` statement of a function returning an enum (8.4.3). A cast to an enum type is unsupported (see the 7.12 entries).
 
 - **Implication `a -> b`**: 🔴 unsupported
-  - LRM: 17.1.5 / 16.1.5
+  - LRM: 16.1.5
   - Message: `PSSGenVisitor.visitImplication_constraint_item()`: `Syntax is not yet supported: '...'`
 
 - **`if` / `else if` / `else` constraints**: 🟢 supported
-  - LRM: 17.1.6 / 16.1.6
+  - LRM: 16.1.6
   - Test: tests/samples/test_if_constraint_item, tests/issues/43_if, tests/issues/43_unsat
 
 - **`foreach` constraints**: 🟢 supported
-  - LRM: 17.1.7 / 16.1.7
+  - LRM: 16.1.7
   - Test: tests/issues/42, tests/issues/43_foreach
 
 - **`forall`**: 🔴 unsupported
-  - LRM: 17.1.8 / 16.1.8
+  - LRM: 16.1.8
   - Message: `PSSGenVisitor.visitForall_constraint_item()`: `Syntax is not yet supported: '...'`
 
 - **`unique`**: 🟢 supported
-  - LRM: 17.1.9 / 16.1.9
+  - LRM: 16.1.9
   - Test: tests/samples/test_unique
 
 - **`default x == c;` that no other constraint contradicts**: 🟢 supported
-  - LRM: 17.1.10 / 16.1.10
+  - LRM: 16.1.10
   - Test: tests/samples/16_1_10_Default_value_constraints/test_default_basic
 
 - **`default x == c;` that another constraint contradicts**: 🟢 supported
-  - LRM: 17.1.10 / 16.1.10
+  - LRM: 16.1.10
   - Message: `[OVERCONSTRAINT] '...' is over-constrained`
   - Test: tests/issues/15
   - Notes: Reported as a contradiction, as the LRM requires; also tests/samples/16_1_10_Default_value_constraints/test_override.
 
 - **Several default constraints on one field**: 🟢 supported
-  - LRM: 17.1.10 / 16.1.10
+  - LRM: 16.1.10
   - Test: tests/samples/16_1_10_Default_value_constraints/test_precedence_context, test_precedence_order; tests/issues/50
   - Notes: Rule d): a default from a higher-level containing context overrides one from a lower-level context (the `with` block of a traversal over the action type, the action over the struct type of a field, a struct over the struct type of its field), and in one context the later one overrides the earlier one. Only the overriding default is in effect; a constraint that contradicts it is reported (tests/samples/16_1_10_Default_value_constraints/test_override_contradiction). Precedence of a derived type over its base type does not arise, because type inheritance is unsupported.
 
 - **`default x == c;` in a struct type**: 🟢 supported
-  - LRM: 17.1.10 / 16.1.10
+  - LRM: 16.1.10
   - Message: `[OVERCONSTRAINT] '...' is over-constrained`
-  - Test: tests/samples/16_1_10_Default_value_constraints/test_struct_default, test_example184
+  - Test: tests/samples/16_1_10_Default_value_constraints/test_struct_default, test_example133
   - Notes: Holds for every `rand` instance of the struct, the elements of a `rand` array of the struct included; a constraint of a containing context that contradicts it is reported with the message (test_struct_default_contradiction). A struct instance that is not `rand` is not randomized, and the defaults of its type do not apply to it.
 
 > [!WARNING]
 > **`default x == c;` in a flow object type**: 🟡 partial
-> - LRM: 17.1.10 / 16.1.10
+> - LRM: 16.1.10
 > - Test: tests/samples/16_1_10_Default_value_constraints/test_flow_object_default
 > - Notes: The default holds for the object; the action that outputs the object overrides or disables it, and an action that inputs the object then reads the value the producer left. Each action is solved on its own, in traversal order: a default or default disable constraint on the object in one action is not seen by the actions solved before it, and a default of a later action replaces the value an earlier action selected.
 
 > [!WARNING]
 > **Default constraint under `if` / `else` with a constant condition**: 🟡 partial
-> - LRM: 17.1.10 / 16.1.10
+> - LRM: 16.1.10
 > - Test: tests/issues/31
 > - Notes: Only the defaults of the branch the condition selects apply. A condition on a random field, which the LRM forbids, is not reported; it is evaluated against the field's value before and after the draw.
 
 - **`default disable x;`**: 🟢 supported
-  - LRM: 17.1.10 / 16.1.10
-  - Test: tests/samples/16_1_10_Default_value_constraints/test_default_disable, test_disable_aggregate, test_example186; tests/issues/50
+  - LRM: 16.1.10
+  - Test: tests/samples/16_1_10_Default_value_constraints/test_default_disable, test_disable_aggregate, test_example134; tests/issues/50
   - Notes: Removes the defaults on `x` that it overrides by rule d); a default of a higher-level context, or a later one in the same context, applies again. On a struct, an array or an array element it removes the defaults on every attribute under it (rule e). Under a constant `if` it takes part only in the selected branch (test_precedence_order).
 
 - **`default` or `default disable` on an attribute that is not `rand`**: 🟢 supported
-  - LRM: 17.1.10 / 16.1.10
-  - Message: `[PSS 2.0 Section 17.1.10] default constraint on a non-rand attribute: '...'`, `[PSS 2.0 Section 17.1.10] default disable constraint on a non-rand attribute: '...'`
+  - LRM: 16.1.10
+  - Message: `[PSS 3.0 Section 16.1.10] default constraint on a non-rand attribute: '...'`, `[PSS 3.0 Section 16.1.10] default disable constraint on a non-rand attribute: '...'`
   - Test: tests/errors/default-non-rand, default-disable-non-rand
   - Notes: The error rule c) requires, reported when the action that holds the constraint is solved. A `rand` field of a struct instance that is not `rand` is accepted.
 
 - **`default x == {...};` on an array as a whole**: 🔴 unsupported
-  - LRM: 17.1.10 / 16.1.10
+  - LRM: 16.1.10
   - Message: `PSSInst.getInitDomain()`: `PSSArrayInst::getInitDomain is not implemented`
   - Notes: Rule e) for a default value. Write a default per element; `default disable` on an aggregate is supported. This includes a default in a struct or flow object type, which was ignored before and now ends in this error.
 
 - **`default` or `default disable` in the body of a `foreach` constraint**: 🔴 unsupported
-  - LRM: 17.1.10 / 16.1.10
+  - LRM: 16.1.10
   - Message: `[PSSMemberPathElemExpression] ... is not defined.`
   - Test: tests/errors/default-under-foreach
   - Notes: The message names the iterator of the `foreach`. This includes a default in a struct or flow object type, which was ignored before and now ends in this error.
 
 > [!WARNING]
 - **`default` or `default disable` under a `dynamic constraint`**: 🟢 supported
-  - LRM: 17.1.10 / 16.1.10
-  - Message: `[PSS 2.0 Section 17.1.10] default and default disable constraints may not be used under dynamic constraints`
+  - LRM: 16.1.10
+  - Message: `[PSS 3.0 Section 16.1.10] default and default disable constraints may not be used under dynamic constraints`
   - Test: tests/errors/default-dynamic
   - Notes: Rule g) forbids it; it is reported when the `dynamic constraint` is declared.
 
 > [!WARNING]
 > **Large arrays of structs with struct-type defaults**: 🟡 partial
-> - LRM: 17.1.10 / 16.1.10
+> - LRM: 16.1.10
 > - Notes: A default in the struct type adds one default per element and attribute, and the solver joins them one by one in every retry. A `rand array<struct,2000>` with two such defaults did not finish in 300 s with `-solver retry` (8 s with `-solver propagate`); 400 elements take about 4 s.
 
 - **Constraining `comp` of a traversed action**: 🟢 supported
-  - LRM: 17.4.4 / 16.4.5
-  - Test: tests/samples/test_pss2.0_example169_name_resolution_inside_with_constraint_block
+  - LRM: 16.4.5
+  - Test: tests/samples/test_pss3.0_example124_name_resolution_inside_with_constraint_block
 
 - **`exec pre_solve` and `exec post_solve` in actions**: 🟢 supported
-  - LRM: 17.4.10 / 16.4.12
+  - LRM: 16.4.12
   - Test: tests/samples/test_if_constraint_item
 
 ## Coverage
 
 - **`covergroup` declaration**: 🔴 unsupported
-  - LRM: 19.1 / 18.1
+  - LRM: 18.1
   - Message: `PSSGenVisitor.visitCovergroup_declaration()`: `Syntax is not yet supported: '...'`
 
 ## Type Inheritance, Extension And Overrides
 
 - **Base type `: base` of a component, action, struct, flow object or resource**: 🔴 unsupported
-  - LRM: 20.1 / 19.1
+  - LRM: 20.1
   - Message: `PSSGenVisitor.visitComponent_super_spec()`, `PSSGenVisitor.visitAction_super_spec()`, `PSSGenVisitor.visitStruct_super_spec()`: `Syntax is not yet supported: ':...'`
   - Test: tests/errors/inheritance, tests/errors/inheritance-action
   - Notes: Flow objects and resources use the struct message.
 
 - **`super.x` in an expression or in a template `{{super.x}}`**: 🔴 unsupported
-  - LRM: 20.1 / 19.1
+  - LRM: 20.1
   - Message: `PSSGenVisitor.visitRef_path()`: `super in ref_path is not implemented`
   - Notes: In a template the message comes while the output file is written.
 
 - **`extend` of any type, enum extension included**: 🔴 unsupported
-  - LRM: 20.2 / 19.2
+  - LRM: 20.2
   - Message: `PSSGenVisitor.visitExtend_stmt()`: `Syntax is not yet supported: '...'`
 
 - **`override` block**: 🔴 unsupported
-  - LRM: 20.5 / 19.5
+  - LRM: 20.5
   - Message: `PSSGenVisitor.visitOverride_declaration()`: `Syntax is not yet supported: '...'`
 
 ## Source Organization
 
 - **Several input files; file list `-f`; library directory `-y`**: 🟢 supported
-  - LRM: 21 / 20
+  - LRM: 21
   - Test: tests/samples/test_filelist
 
 - **Enums, structs and functions declared outside any component**: 🟢 supported
-  - LRM: 21 / 20
-  - Test: tests/samples/test_pss2.0_example315_parameter_passing_semantics
+  - LRM: 21
+  - Test: tests/samples/test_pss3.0_example263_parameter_passing_semantics
 
 - **`static const` field of a component, action or struct; `const` field of a package; read by name inside the type or a type nested in it, or as `T::name`, `pkg::name`**: 🟢 supported
-  - LRM: 8.1.1, 8.8.4, 21.1.1, 21.3, 22.3.3, 22.7.3 / 7.1.1, 7.9.4, 20.1.1, 20.3, 21.3.2, 21.7.3
-  - Message: `[PSS 2.0 Section 22.7.3] A static constant is never assigned: '...' writes static const '...'` (also `writes an element of static const`, `writes a field of static const`); `[PSS 2.0 Section 22.7.3] A static constant is never modified: '...' modifies static const '...'`, through a parameter followed by `, passed to '...' by handle (PSS 2.0 Section 22.3.3)`; `[PSS 2.0 Section 8.8.4] A key that a map does not hold references no element: '...' on static const '...'`. When the root component has a field with the constant's name, each message ends in `; the component field of the same name is 'pss_top.<name>'`.
+  - LRM: 7.1.1, 7.9.4, 21.1.1, 21.3, 22.3.2, 22.7.3
+  - Message: `[PSS 3.0 Section 22.7.3] A static constant is never assigned: '...' writes static const '...'` (also `writes an element of static const`, `writes a field of static const`); `[PSS 3.0 Section 22.7.3] A static constant is never modified: '...' modifies static const '...'`, through a parameter followed by `, passed to '...' by handle (PSS 3.0 Section 22.3.2)`; `[PSS 3.0 Section 7.9.4] A key that a map does not hold references no element: '...' on static const '...'`. When the root component has a field with the constant's name, each message ends in `; the component field of the same name is 'pss_top.<name>'`.
   - Test: tests/samples/test_static_const, tests/samples/21_1_1_Package_declarations/test_const_read_only_uses, tests/errors/const-assign, tests/errors/const-compound-assign, tests/errors/const-bit-select-assign, tests/errors/const-part-select-assign, tests/errors/const-map-index-assign, tests/errors/const-struct-field-assign, tests/errors/const-map-insert, tests/errors/const-list-shuffle, tests/errors/const-write-through-parameter, tests/errors/const-write-in-init-down, tests/errors/const-write-in-const-init, tests/errors/const-map-missing-key, tests/errors/const-same-name-field-hint, src/test/java/pssgen/inst/ConstWriteTest.java
   - Notes: The value is the initializer's, which may name enum items and other constants and call pure functions (see the next entry). In a component or action it is also readable through an instance, e.g. `comp.name`, with the same value. A constant is never written, in any exec block or function: no assignment or compound assignment to it, to a bit-select, an element or a field of it at any depth; no method that changes a collection (`clear`, `delete`, `insert`, `pop_back`, `pop_front`, `push_back`, `push_front`, `shuffle`) on it or on a collection in it; none of these through an aggregate function parameter, which is passed by handle; no element access with a key a constant map does not hold, read or write. Every read is legal, and a copy of a constant in a local or a field is no constant and may be changed, as may the collection `keys()`, `values()`, `to_list()` or `to_set()` returns. The 2.0 LRM has no sentence that forbids the write; 22.7.3 lists what an assignment may set, which a constant is not, and 3.0 22.2.3 shows such a write as an error. A foreach iterator still reports `[] ... is read-only`.
 
 - **Static const initializer that calls a pure function, e.g. `static const set<string> S = mk_set({"a", "b"});`**: 🟢 supported
-  - LRM: 9.2, 22.2.5, 23.1.2 / 8.2, 21.2.5, 22.1.2
-  - Message: `[PSS 2.0 Section 9.2] A constant expression calls only pure functions: '...' calls '...', which is not declared pure (PSS 2.0 Section 22.2.5)`; `[PSS 2.0 Section 9.2] A constant expression reads only constants, enum items and function arguments: '...' reads '...' in '...'`; `[PSS 2.0 Section 9.2] A constant expression has no random values: '...' calls 'shuffle()' in '...'`; `[PSS 2.0 Section 21.2] A constant cannot depend on itself: '...' -> f() -> B -> A`; `[PSS 2.0 Section 22.3.1] A constant expression cannot call a target function: '...' calls '...'; static const initializers are evaluated at elaboration (PSS 2.0 Section 23.1.2)`; `[PSS 2.0 Section 9.2] A constant expression cannot call a component function: '...' calls '...', which needs a component instance`
+  - LRM: 8.2, 22.2.6, 23.1.2
+  - Message: `[PSS 3.0 Section 8.2] A constant expression calls only pure functions: '...' calls '...', which is not declared pure (PSS 3.0 Section 22.2.6)`; `[PSS 3.0 Section 8.2] A constant expression reads only constants, enum items and function arguments: '...' reads '...' in '...'`; `[PSS 3.0 Section 8.2] A constant expression has no random values: '...' calls 'shuffle()' in '...'`; `[PSS 3.0 Section 21.2] A constant cannot depend on itself: '...' -> f() -> B -> A`; `[PSS 3.0 Section 22.3.1] A constant expression cannot call a target function: '...' calls '...'; static const initializers are evaluated at elaboration (PSS 3.0 Section 23.1.2)`; `[PSS 3.0 Section 8.2] A constant expression cannot call a component function: '...' calls '...', which needs a component instance`
   - Test: tests/samples/8_2_Constant_expressions, tests/errors/const-init-not-pure, tests/errors/const-init-reads-pss-top, tests/errors/const-init-reads-comp, tests/errors/const-init-random, tests/errors/const-init-cycle, tests/errors/const-self-reference, tests/errors/const-init-target-function, tests/errors/const-init-component-function, tests/errors/const-init-error-inside
   - Notes: The function is found from the constant's scope outward, in the enclosing packages and the unnamed global package, or by `pkg::f`; its arguments are constant expressions. The function the initializer calls must be declared `pure`; the functions it calls in turn need not be, as the LRM declares purity per function. Inside the function body the names are its parameters and locals, static consts, enum items and package functions; `pss_top`, `comp`, `this` and component or action fields are not visible, and the function cannot draw random values, so the value does not depend on where or when the constant is first read. Reading a static const in a pure function is an interpretation: the LRM says the return value depends only on the parameters, and a static const has the same value at every call. A `solve` or unqualified function may be called, a `target` function or a component function not. A constant is evaluated once per run, when it is first read. Another error raised while the constant is evaluated keeps its ID and gets ` (while evaluating static const '...')` appended.
 
 > [!WARNING]
 > **Constant referenced in an initializer before its declaration, `const int A = B + 1; const int B = 2;`**: 🟡 partial
-> - LRM: 21.2 b), 23.1.2 / 20.2 b), 22.1.2
+> - LRM: 21.2 b), 23.1.2
 > - Test: tests/samples/8_2_Constant_expressions/test_const_init_chain
 > - Notes: Accepted, although the LRM allows a reference only after the declaration: a constant is evaluated when it is first read, so the order of the declarations, also across files, does not matter. A constant that depends on itself is reported (see the previous entry).
 
 > [!WARNING]
 > **Wildcard import `import p::*;` of a package's constants and enum items into a package or component**: 🟡 partial
-> - LRM: 21.1.3, 21.3 / 20.1.3, 20.3
+> - LRM: 21.1.3, 21.3
 > - Test: tests/samples/21_3_Name_resolution/test_package_function_imported_names, tests/errors/package-import-not-transitive, tests/errors/package-import-ambiguous, tests/samples/test_import_precedence
 > - Notes: A bare name finds a static constant or enum item of a wildcard-imported package after the importing package's or component's own members, and before the enclosing packages (21.3 b) 4), c) 2)). Imports are not transitive, and a name that two wildcard-imported packages declare is imported from neither and is reported as not defined (21.1.3). The LRM limits an import to the package declaration statement it appears in; PSSGen merges the statements of one package, so an import in one of them applies to all.
 
 - **Field whose type name resolves to a package**: 🔴 unsupported
-  - LRM: 21.1 / 20.1
+  - LRM: 21.1
   - Message: `PSSModel.declInst()`: `PSSPackageModel::declInst is not implemented`
   - Notes: Not legal PSS.
 
 - **`compile has`**: 🔴 unsupported
-  - LRM: 23.3 / 22.3
+  - LRM: 23.3
   - Message: `PSSGenVisitor.visitPrimary()`: `Syntax is not yet supported: '...'`
 
 ## Exec Blocks, Functions And Procedural Statements
 
 - **`exec init_down` and `exec init_up` in components**: 🟢 supported
-  - LRM: 22.1.3 / 21.1.2
+  - LRM: 22.1.2
   - Test: tests/samples/test_comp_init
 
 - **`exec run_start`, `exec run_end` in an action**: 🔴 unsupported
-  - LRM: 22.1.3 / 21.1.2
+  - LRM: 22.1.2
   - Message: `[ACTION] run_start is not yet supported`
   - Notes: `run_end` prints `run_end`.
 
 - **Any `exec` block in a `struct`, `buffer`, `stream`, `state` or `resource`**: 🔴 unsupported
-  - LRM: 22.1 / 21.1
+  - LRM: 22.1
   - Message: `PSSModel.addExecBlock()`: `PSSStructModel::addExecBlock is not implemented`
   - Notes: A target-template exec (`exec body L = "...";`) there ends in a Java ClassCastException instead.
 
 - **`super;` in an exec block**: 🔴 unsupported
-  - LRM: 22.1.5 / 21.1.4
+  - LRM: 22.1.4
   - Message: `PSSGenVisitor.visitExec_super_stmt()`: `Syntax is not yet supported: '...'`
 
 - **Native functions: prototype then definition, recursion, default parameter values, `void` calls, `return`**: 🟢 supported
-  - LRM: 22.2, 22.3 / 21.2, 21.3
+  - LRM: 22.2, 22.3
   - Test: tests/samples/test_native_functions
-  - Notes: An unqualified call in an action names a function of the action's own component and runs on its `comp`, then a function of the enclosing scopes and imported packages; an action or other member of the same name is passed over (21.3 b), 22.2.1 b); tests/samples/test_comp_unqualified_call).
+  - Notes: An unqualified call in an action names a function of the action's own component and runs on its `comp`, then a function of the enclosing scopes and imported packages; an action or other member of the same name is passed over (21.3 b), 22.2.1.1 d); tests/samples/test_comp_unqualified_call).
 
 - **A name in a function of a package or of the unnamed global package**: 🟢 supported
-  - LRM: 21.3 / 20.3
-  - Message: `[PSSMemberPathElemExpression] ... is not defined; the component field is 'pss_top.<path>', which a package function names by that path (PSS 2.0 Section 21.3 c))`, for a static constant of the component `... is not defined; the static const is 'pss_top::<name>', which a package function names by that path (PSS 2.0 Section 21.3 c))`
+  - LRM: 21.3
+  - Message: `[PSSMemberPathElemExpression] ... is not defined; the component field is 'pss_top.<path>', which a package function names by that path (PSS 3.0 Section 21.3 c))`, for a static constant of the component `... is not defined; the static const is 'pss_top::<name>', which a package function names by that path (PSS 3.0 Section 21.3 c))`
   - Test: tests/samples/21_3_Name_resolution/test_package_function_names, tests/samples/21_3_Name_resolution/test_package_function_imported_names, tests/errors/package-function-component-field, tests/errors/package-function-component-static-const, tests/errors/package-function-const-same-name, src/test/java/pssgen/inst/NameResolutionTest.java
   - Notes: A bare name resolves in the function's parameters and locals, then in the packages: static consts, enum items and functions (21.3 c)), also those of a package wildcard-imported into the function's package (see the wildcard import entry), wherever the function is called from. The fields of the component of the calling action are not visible, so a component field never hides a package constant of the same name; the function reaches the field by its path from `pss_top` (see Components And Actions) or through a component reference parameter. When the calling action's component or the root component has a data field of the name, the message names it. A function of a component still sees the fields of its component.
 
 - **`pure` functions, also without parameters and with parameters that have no direction**: 🟢 supported
-  - LRM: 22.2.5, 22.3.3 / 21.2.5, 21.3.2
-  - Message: `[PSS 2.0 Section 22.2.5 (a)] Only non-void functions with no output or inout parameters may be declared pure.`
+  - LRM: 22.2.6, 22.3.2
+  - Message: `[PSS 3.0 Section 22.2.6 (a)] Only non-void functions with no output or inout parameters may be declared pure.`
   - Test: tests/samples/22_2_6_Pure_functions, tests/errors/pure-void-function
   - Notes: A parameter without a direction is an input. That the body has no side effects is not checked, as the LRM does not require it; only a static const initializer has to call a pure function.
 
 - **`ref action`, `ref component`, `struct` parameters; aggregates passed by handle; struct and collection return values**: 🟢 supported
-  - LRM: 22.2.2, 22.3.3 / 21.2.2, 21.3.2
+  - LRM: 22.2.2, 22.3.2
   - Test: tests/samples/test_ref_function_parameters, tests/samples/22_3_2_Parameter_passing_semantics/test_aggregate_parameter_temporary
   - Notes: Also tests/samples/test_aggregate_function_parameters. An aggregate argument that is a literal or a function result is passed as a handle to a temporary, which the function may assign and change; so may a mutating method called on a function result, e.g. `f().push_back(4)`, which changes a copy.
 
 - **Calling a function that has a prototype only (implemented outside PSS)**: 🔴 unsupported
-  - LRM: 22.4 / 21.4
+  - LRM: 22.4
   - Message: `PSSFunctionInst.eval()`: `Invocation of an external function is not implemented yet`
 
 - **Scoped blocks and local variables**: 🟢 supported
-  - LRM: 22.7.1, 22.7.2 / 21.7.1, 21.7.2
+  - LRM: 22.7.1, 22.7.2
   - Test: tests/samples/test_proc_stmt_scope
 
 - **`repeat`, `repeat (i : n)`, `repeat ... while`, `while`**: 🟢 supported
-  - LRM: 22.7.6, 22.7.7 / 21.7.6, 21.7.7
+  - LRM: 22.7.6, 22.7.7
   - Test: tests/samples/test_break
 
 - **`foreach`**: 🟢 supported
-  - LRM: 22.7.8 / 21.7.8
+  - LRM: 22.7.8
   - Test: tests/samples/test_continue
 
 > [!WARNING]
 > **Names in a `foreach` body that never runs**: 🟡 partial
-> - LRM: 22.7.8 / 21.7.8
+> - LRM: 22.7.8
 > - Test: tests/samples/7_9_Collections/sets/test_set_operator_foreach
 > - Notes: Undeclared names are not reported while the collection is empty.
 
 - **`if` / `else`, `match`**: 🟢 supported
-  - LRM: 22.7.9, 22.7.10 / 21.7.9, 21.7.10
+  - LRM: 22.7.9, 22.7.10
   - Test: tests/samples/test_match
 
 - **`break`, `continue`; either one outside a loop is reported**: 🟢 supported
-  - LRM: 22.7.11 / 21.7.11
+  - LRM: 22.7.11
   - Test: tests/errors/break-outside-loop
 
 ## Target Templates
 
 - **`exec header`, `exec declaration`, `exec body` templates; several blocks of one kind**: 🟢 supported
-  - LRM: 22.5 / 21.5
+  - LRM: 22.5
   - Test: tests/samples/test_target_code
 
 - **`{{field}}`, `{{a.b.c}}`, `{{comp.x}}`, `{{a[0]}}` for int, bit, bool and string fields, and a call with no arguments, `{{l.size()}}`, `{{f()}}`**: 🟢 supported
-  - LRM: 22.5.3 / 21.5.3
+  - LRM: 22.5.3
   - Test: tests/samples/test_template_language, test_template_method
   - Notes: In every target language: `int` signed decimal, `bit` unsigned decimal at any width, `bool` `true` / `false`, `string` as is (22.5.3.2).
 
 - **`{{e}}` for an enum field**: 🟢 supported
-  - LRM: 22.5.3 / 21.5.3
+  - LRM: 22.5.3
   - Test: tests/samples/test_template_language
   - Notes: A target language other than `ASM` prints the item name, as in the LRM example. `ASM` prints the item's integer value, which the generated assembly uses; the language is matched exactly, so `asm` prints names. An enum item named directly, `{{A}}` or `{{e_t::A}}`, and an enum field whose value is no item print the integer value.
 
 - **`{{x}}` for a collection or struct field**: 🔴 unsupported
-  - LRM: 22.5.3 / 21.5.3
+  - LRM: 22.5.3
   - Message: `PSSInst.toTargetCode()`: `PSSListInst::toTargetCode is not implemented`
   - Notes: The class names the kind of the field. The LRM defines no text form for these types.
 
 - **`{{s[0]}}` on a string field**: 🔴 unsupported
-  - LRM: 22.5.3 / 21.5.3
+  - LRM: 22.5.3
   - Message: `PSSInst.indexOf()`: `PSSStringInst::indexOf is not implemented`
 
 Other Fatal messages of the form `<Class>::<method> is not implemented` or

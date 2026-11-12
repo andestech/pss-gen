@@ -114,7 +114,7 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
         m_keys.clear();
         m_values.clear();
 
-        // PSS 2.0 Section 22.3.3
+        // PSS 3.0 Section 22.3.2
         // Parameters of aggregate data types are passed as a handle.
         // Assigning a reference to an aggregate variable is possible in a function.
         val = PSSRefVal.deref(val);
@@ -218,10 +218,10 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
         if (!map_type.getKeyType().isCompatible(PSSRefVal.typeOf(k)))
             PSSMessage.Error("", "The key type " + PSSRefVal.typeOf(k).getText() + " of " + k.getText()
                     + " is incompatible with map " + getId());
-        // PSS 2.0 Section 4.8.1: the empty literal {} has no type of its own; it is the
+        // PSS 3.0 Section 4.8.1: the empty literal {} has no type of its own; it is the
         // empty value of a collection value type, and the assignment below checks it.
         PSSModel vt = PSSRefVal.typeOf(v);
-        // PSS 2.0 Section 4.8.2: a value list literal is the value of an array, a list or a
+        // PSS 3.0 Section 4.8.2: a value list literal is the value of an array, a list or a
         // set; for a map of sets it is a set of the literal's elements.
         if (v instanceof PSSListVal && ((PSSListVal) v).isLiteral() && vt != null
                 && map_type.getValueType() instanceof PSSSetModel)
@@ -290,7 +290,7 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
     }
 
     public void randomize() {
-        // PSS V2.0 - 8.1 General
+        // PSS V3.0 - 7.1 General
         // The map collection type is not randomizable.
     }
 

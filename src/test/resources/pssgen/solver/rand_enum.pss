@@ -1,4 +1,4 @@
-// PSS 2.0 8.4: a rand enum field takes one of its items, with or without constraints.
+// PSS 3.0 7.5: a rand enum field takes one of its items, with or without constraints.
 component pss_top {
     enum e_t { A = 5, B = 7, C = 9 };
     action root_a {

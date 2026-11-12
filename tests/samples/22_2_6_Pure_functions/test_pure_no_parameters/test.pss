@@ -1,6 +1,6 @@
-// PSS 2.0 22.2.5 a): only non-void functions with no output or inout parameters may be
+// PSS 3.0 22.2.6 a): only non-void functions with no output or inout parameters may be
 // declared pure, so a pure function may have no parameter at all; it may initialize a
-// static const (9.2) and be called in an exec block and a template.
+// static const (8.2) and be called in an exec block and a template.
 pure function int seven() {
     return 7;
 }

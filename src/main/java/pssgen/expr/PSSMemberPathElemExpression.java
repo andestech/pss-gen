@@ -186,8 +186,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 
     /**
      * The action whose definition holds a call evaluated at inst: the nearest action,
-     * or, in an in-line constraint, the action that traverses it (PSS 2.0 Section
-     * 17.1.3); null in a function body.
+     * or, in an in-line constraint, the action that traverses it (PSS 3.0 Section
+     * 16.1.3); null in a function body.
      */
     private PSSActionInst callingAction(PSSInst inst) {
         while (inst != null && !(inst instanceof PSSActionInst) && !(inst instanceof PSSFunctionInst))
@@ -220,26 +220,26 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     }
 
     /**
-     * Checks a call made while a static constant is evaluated. PSS 2.0 Section 9.2: a
+     * Checks a call made while a static constant is evaluated. PSS 3.0 Section 8.2: a
      * constant expression calls pure functions with constant arguments; the purity of
      * the function the initializer names is checked, as the LRM declares it per
-     * function (PSS 2.0 Section 22.2.5). A constant has no component instance to call
+     * function (PSS 3.0 Section 22.2.6). A constant has no component instance to call
      * a component function on, and it is evaluated at elaboration, where no target
-     * function is available (PSS 2.0 Sections 22.3.1, 23.1.2).
+     * function is available (PSS 3.0 Sections 22.3.1, 23.1.2).
      */
     private void checkConstCall(PSSRun run, PSSFunctionModel fm) {
         PSSModel owner = fm.getParent();
         if (owner instanceof PSSComponentModel)
-            PSSMessage.ErrorInConst("PSS 2.0 Section 9.2", "A constant expression cannot call a component function: '"
+            PSSMessage.ErrorInConst("PSS 3.0 Section 8.2", "A constant expression cannot call a component function: '"
                     + run.constText() + "' calls '" + owner.getHierarchyId() + "::" + m_id
                     + "', which needs a component instance");
         if (fm.getPlatformQualifier() == PSSPlatformQualifier.target)
-            PSSMessage.ErrorInConst("PSS 2.0 Section 22.3.1", "A constant expression cannot call a target function: '"
+            PSSMessage.ErrorInConst("PSS 3.0 Section 22.3.1", "A constant expression cannot call a target function: '"
                     + run.constText() + "' calls '" + m_id
-                    + "'; static const initializers are evaluated at elaboration (PSS 2.0 Section 23.1.2)");
+                    + "'; static const initializers are evaluated at elaboration (PSS 3.0 Section 23.1.2)");
         if (run.inConstInitializer() && !fm.isPure())
-            PSSMessage.ErrorInConst("PSS 2.0 Section 9.2", "A constant expression calls only pure functions: '"
-                    + run.constText() + "' calls '" + m_id + "', which is not declared pure (PSS 2.0 Section 22.2.5)");
+            PSSMessage.ErrorInConst("PSS 3.0 Section 8.2", "A constant expression calls only pure functions: '"
+                    + run.constText() + "' calls '" + m_id + "', which is not declared pure (PSS 3.0 Section 22.2.6)");
     }
 
     /**
@@ -258,7 +258,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         if (m_function_parameter_list == null) {
             if (pkg == null || m_parent != null) {
                 inst = m_parent == null ? ctx.findInstance(m_id, m_context) : parent.findInstanceUnder(m_id);
-                // PSS 2.0 Section 17.4.6: an activity reads a field of a sub-action handle
+                // PSS 3.0 Section 16.4.8: an activity reads a field of a sub-action handle
                 // after the activity has traversed it; the handle is solved on that read.
                 if (inst == null && m_parent != null && m_context == PSSScope.Context.ACTIVITY
                         && parent instanceof PSSActionInst && !parent.isTraversed()
@@ -272,25 +272,25 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 PSSRun run = ctx.runOrNull();
                 if (run != null && run.inConstEvaluation() && INSTANCE_KEYWORDS.contains(m_id)) {
                     String fn = run.constFunction();
-                    PSSMessage.ErrorInConst("PSS 2.0 Section 9.2",
+                    PSSMessage.ErrorInConst("PSS 3.0 Section 8.2",
                             "A constant expression reads only constants, enum items and function arguments: '"
                                     + run.constText() + "' reads '" + getText() + "'"
                                     + (fn != null ? " in '" + fn + "'" : ""));
                 }
                 String hidden = ctx.hiddenByTraversal(m_id, m_context);
                 if (hidden != null)
-                    PSSMessage.Error("PSS 2.0 Section 21.3", hidden);
+                    PSSMessage.Error("PSS 3.0 Section 21.3", hidden);
             }
             if (inst == null && m_parent == null && pkg == null) {
                 String field = PSSScope.componentFieldOfCaller(ctx, m_id);
                 if (field != null)
                     PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; " + field
-                            + ", which a package function names by that path (PSS 2.0 Section 21.3 c))");
+                            + ", which a package function names by that path (PSS 3.0 Section 21.3 c))");
             }
             if (inst == null)
                 PSSMessage.Error("PSSMemberPathElemExpression", getUpperHierarchicalID() + " is not defined.");
         } else if (m_parent == null || parent instanceof PSSComponentInst || parent instanceof PSSComponentRefInst) {
-            // PSS 2.0 Section 10.6: comp is the component instance of the action, so
+            // PSS 3.0 Section 9.5: comp is the component instance of the action, so
             // comp.f() calls a function of that component.
             if (parent instanceof PSSComponentRefInst)
                 parent = ((PSSComponentRefInst) parent).getReference();
@@ -304,7 +304,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 ci = parent.getComponentInst();
                 PSSActionInst action = m_parent == null ? callingAction(parent) : null;
                 if (action != null && action.getTypeDecl().getParent() != null) {
-                    // PSS 2.0 Section 21.3 b) 5) and 22.2.1 b): an unqualified call in an
+                    // PSS 3.0 Section 21.3 b) 5) and 22.2.1.1 d): an unqualified call in an
                     // action names a function of the action's component, called on comp.
                     m = action.getTypeDecl().getParent().findFunction(m_id);
                     PSSInst comp = action.findInstanceUnder("comp");
@@ -313,7 +313,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 } else if (ci != null) {
                     m = ci.getTypeModel().findDeclaration(m_id);
                 } else {
-                    // PSS 2.0 Section 21.3 c): in a function of a package, which runs
+                    // PSS 3.0 Section 21.3 c): in a function of a package, which runs
                     // without a component, a call names a function of that package.
                     PSSInst f = parent;
                     while (f != null && !(f instanceof PSSFunctionInst))
@@ -321,7 +321,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     if (f != null) {
                         m = f.getTypeModel().getParent().findDeclaration(m_id);
                     } else {
-                        // PSS 2.0 Section 9.2: the initializer of a static constant may
+                        // PSS 3.0 Section 8.2: the initializer of a static constant may
                         // call a function of its scope or of the scopes around it.
                         PSSNamespaceInst scope = constScope(parent);
                         m = scope == null ? null : scope.getTypeModel().findFunction(m_id);
@@ -337,7 +337,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 PSSFunctionModel fm = (PSSFunctionModel) m;
                 PSSRun run = ctx.runOrNull();
                 if (run == null && constScope(ctx) != null)
-                    PSSMessage.ErrorInConst("PSS 2.0 Section 9.2",
+                    PSSMessage.ErrorInConst("PSS 3.0 Section 8.2",
                             "A constant expression that calls a function needs a run: '"
                                     + constScope(ctx).getConstDecl() + "' is used before the run starts");
                 if (run != null && run.inConstEvaluation())
@@ -347,7 +347,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 PSSPlatformQualifier pq = fm.getPlatformQualifier();
                 PSSExecKind k = getContextExecKind(ctx);
                 if (pq != null && k != null && !pq.isAvailable(k)) {
-                    PSSMessage.Error("PSS 2.0 Section 22.4.1.3",
+                    PSSMessage.Error("PSS 3.0 Section 22.2.1.3",
                             "The function call " + getUpperHierarchicalID() + "("
                                     + String.join(", ",
                                             m_function_parameter_list.stream().map(p -> p.getText())
@@ -360,13 +360,13 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 List<PSSVal> actuals = new ArrayList<PSSVal>();
                 List<PSSFunctionParameter> params = fm.getPrototype().getParameters();
                 for (int j = 0; j < m_function_parameter_list.size(); j++) {
-                    // PSS 2.0 Section 21.3 a): the expected type of an argument is the type
+                    // PSS 3.0 Section 21.3 a): the expected type of an argument is the type
                     // of its parameter.
                     PSSExpression arg = m_function_parameter_list.get(j);
                     if (j < params.size() && params.get(j).isPlainDataType())
                         arg = expecting(arg, params.get(j).getDataType());
                     PSSInst arg_inst = arg.getInst(ctx);
-                    // PSS 2.0 Section 22.3.3
+                    // PSS 3.0 Section 22.3.2
                     // Parameters of aggregate data types are passed as a handle to the instance in
                     // the caller. Updates to these parameters in the callee will modify the
                     // instances in the caller.
@@ -376,7 +376,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                         actuals.add(arg.eval(ctx));
                     }
                 }
-                // PSS 2.0 Section 21.3 c): a bare name in a function of a package resolves in
+                // PSS 3.0 Section 21.3 c): a bare name in a function of a package resolves in
                 // the package, so its invocation is no child of the calling component, whose
                 // fields would hide the package's constants. The caller stays its owner, so
                 // the run and the absolute paths from pss_top are found through it.

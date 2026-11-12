@@ -1,4 +1,4 @@
-// PSS 2.0 8.2.1 Syntax 11: an item of a value domain is a value or a range of at most two
+// PSS 3.0 7.2.1 Syntax 9: an item of a value domain is a value or a range of at most two
 // bounds; 'a..b..c' is not an item.
 component pss_top {
     action root_a {

@@ -1,4 +1,4 @@
-// PSS 2.0 4.2, 22.7.2: pss_top is no keyword; a block may declare a local named pss_top.
+// PSS 3.0 4.2, 22.7.2: pss_top is no keyword; a block may declare a local named pss_top.
 component pss_top {
     action root_a {
         int v = 0;

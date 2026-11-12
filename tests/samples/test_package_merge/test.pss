@@ -1,4 +1,4 @@
-// PSS 2.0 21.1.1.1 a), 21.3: several package statements of one name form one package.
+// PSS 3.0 21.1.1.1 a), 21.3: several package statements of one name form one package.
 package p {
     function int one() {
         return 1;

@@ -1,6 +1,6 @@
-// PSS 2.0 17.1.10 e): default disable on an attribute of an aggregate type
+// PSS 3.0 16.1.10 e): default disable on an attribute of an aggregate type
 // disables the default value constraints on all attributes under it (after
-// Example 187, with defaults on the single elements).
+// Example 135, with defaults on the single elements).
 component pss_top {
     struct elem_s {
         rand int in [100..199] v;

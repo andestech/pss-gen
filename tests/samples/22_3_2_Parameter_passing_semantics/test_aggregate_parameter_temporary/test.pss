@@ -1,4 +1,4 @@
-// PSS 2.0 22.3.3: an aggregate parameter is a handle to the caller's instance. When the
+// PSS 3.0 22.3.2: an aggregate parameter is a handle to the caller's instance. When the
 // argument is a literal or a function result, the handle refers to a temporary, which the
 // callee may assign and change; none of this is a write to a static constant (22.7.3).
 struct S {

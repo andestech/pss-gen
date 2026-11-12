@@ -27,7 +27,7 @@ public class PSSReturnProcStmt extends PSSProcStmt {
     }
 
     /**
-     * PSS 2.0 Section 9.4.3: the return type of a function determines the expected type
+     * PSS 3.0 Section 8.4.3: the return type of a function determines the expected type
      * of the expression in its return statement. Returns the result instance of the
      * function invocation that inst is in, or null.
      */

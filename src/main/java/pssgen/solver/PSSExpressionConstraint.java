@@ -35,7 +35,7 @@ public class PSSExpressionConstraint extends PSSConstraint {
 	}
 
 	/**
-	 * PSS 2.0 Section 17.1.10 f): a default constraint may be conditioned on a constant
+	 * PSS 3.0 Section 16.1.10 f): a default constraint may be conditioned on a constant
 	 * expression; it applies only where all its conditions hold.
 	 *
 	 * @param var the instance the constraint belongs to

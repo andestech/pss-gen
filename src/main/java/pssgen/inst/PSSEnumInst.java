@@ -17,7 +17,7 @@ public class PSSEnumInst extends PSSIntInst {
 		m_enum_model = type_decl;
 
 		/*
-		 * PSS 2.0, Section 8.4 Enumeration types:
+		 * PSS 3.0, Section 7.5 Enumeration types:
 		 * When not initialized, the default value of an enum field shall be the first
 		 * enum_item in the list. This is not necessarily the value 0 nor the enum_item
 		 * with the minimum value.
@@ -29,7 +29,7 @@ public class PSSEnumInst extends PSSIntInst {
 	}
 
 	/**
-	 * PSS 2.0 Section 8.4: an enum field holds one of its items. The draw from the
+	 * PSS 3.0 Section 7.5: an enum field holds one of its items. The draw from the
 	 * domain is kept, so the random stream does not change; a drawn value that is no
 	 * item is replaced by one of the items in the domain, chosen by the drawn value.
 	 */

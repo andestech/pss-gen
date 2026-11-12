@@ -3,11 +3,11 @@ package pssgen.inst;
 import pssgen.util.PSSMessage;
 
 /**
- * The errors for a write to a static constant. PSS 2.0 Section 21.1.1.1 b) calls the
+ * The errors for a write to a static constant. PSS 3.0 Section 21.1.1.1 b) calls the
  * field a static constant, and Section 22.7.3 lists what an assignment in an exec block
- * or a function may set, which a constant is not; Section 22.3.3 passes an aggregate
+ * or a function may set, which a constant is not; Section 22.3.2 passes an aggregate
  * argument by handle, so a write through such a parameter writes the constant too.
- * Section 8.8.4 makes the use of a key a map does not hold illegal, which for a constant
+ * Section 7.9.4 makes the use of a key a map does not hold illegal, which for a constant
  * map is always a mistake: no write can add the key later.
  */
 public final class PSSConstWrite {
@@ -29,7 +29,7 @@ public final class PSSConstWrite {
 			return;
 		String what = target.isConstValue() ? "static const" : target.getParent() == null
 			? "an element of static const" : "a field of static const";
-		PSSMessage.Error("PSS 2.0 Section 22.7.3", "A static constant is never assigned: '" + text + "' writes " + what
+		PSSMessage.Error("PSS 3.0 Section 22.7.3", "A static constant is never assigned: '" + text + "' writes " + what
 			+ " '" + c + "'" + byHandle(first) + sameNameField(c, ctx));
 	}
 
@@ -45,7 +45,7 @@ public final class PSSConstWrite {
 		String c = target.constOf();
 		if (c == null)
 			return;
-		PSSMessage.Error("PSS 2.0 Section 22.7.3", "A static constant is never modified: '" + text + "' modifies static const '"
+		PSSMessage.Error("PSS 3.0 Section 22.7.3", "A static constant is never modified: '" + text + "' modifies static const '"
 			+ c + "'" + byHandle(first) + sameNameField(c, ctx));
 	}
 
@@ -58,7 +58,7 @@ public final class PSSConstWrite {
 	 */
 	public static void missingKey(PSSInst map, String text, PSSInst ctx) {
 		String c = map.constOf();
-		PSSMessage.Error("PSS 2.0 Section 8.8.4", "A key that a map does not hold references no element: '" + text
+		PSSMessage.Error("PSS 3.0 Section 7.9.4", "A key that a map does not hold references no element: '" + text
 			+ "' on static const '" + c + "'" + sameNameField(c, ctx));
 	}
 
@@ -66,7 +66,7 @@ public final class PSSConstWrite {
 	private static String byHandle(PSSInst first) {
 		if (!(first instanceof PSSRefInst) || !(first.getParent() instanceof PSSFunctionInst))
 			return "";
-		return ", passed to '" + first.getParent().getTypeModel().getId() + "' by handle (PSS 2.0 Section 22.3.3)";
+		return ", passed to '" + first.getParent().getTypeModel().getId() + "' by handle (PSS 3.0 Section 22.3.2)";
 	}
 
 	/**

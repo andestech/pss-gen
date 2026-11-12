@@ -1,4 +1,4 @@
-// PSS 2.0 9.5.9: an unqualified enum item on the left of 'in' is an error, in parentheses too.
+// PSS 3.0 8.5.9: an unqualified enum item on the left of 'in' is an error, in parentheses too.
 component pss_top {
     enum e_t { A = 3, B = 4 };
     action root_a {

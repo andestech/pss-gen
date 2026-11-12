@@ -74,7 +74,7 @@ public class PSSComponentModel extends PSSModel {
 			comp.setRun(run);
 
 		// The enum items are declared first: a data field initializer may name one
-		// (PSS 2.0 Sections 8.4 g), h)).
+		// (PSS 3.0 Sections 7.5.1 h), i)).
 		declEnumInst(comp);
 		m_data_list.declInst(comp);
 

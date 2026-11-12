@@ -1,4 +1,4 @@
-// PSS 2.0 22.3.1, 23.1.2: a static const initializer is evaluated at elaboration, where a
+// PSS 3.0 22.3.1, 23.1.2: a static const initializer is evaluated at elaboration, where a
 // function restricted to the target platform is not available.
 target pure function int tf() {
     return 1;

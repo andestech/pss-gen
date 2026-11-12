@@ -1,4 +1,4 @@
-// PSS 2.0 21.2 b): a constant cannot depend on itself, also through a function its
+// PSS 3.0 21.2 b): a constant cannot depend on itself, also through a function its
 // initializer calls.
 pure function int f(int x) {
     return B + x;

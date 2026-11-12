@@ -38,7 +38,7 @@ public class PSSTargetCode extends PSSModel {
 
 	private void execute(PSSInst inst) {
 		// A reference may be qualified with '::', e.g. {{e_t::A}}, and may call a method
-		// with no arguments, e.g. {{s.size()}} (PSS 2.0 Section 22.5.3).
+		// with no arguments, e.g. {{s.size()}} (PSS 3.0 Section 22.5.3).
 		Pattern pattern = Pattern.compile("\\{\\{((?:[\\w\\.\\[\\]]|::|\\(\\))+)\\}\\}");
 
 		int begin = 0;
@@ -89,7 +89,7 @@ public class PSSTargetCode extends PSSModel {
 	}
 
 	/**
-	 * The text of a {@code {{...}}} reference. PSS 2.0 Section 22.5.3, Example 326,
+	 * The text of a {@code {{...}}} reference. PSS 3.0 Section 22.5.3, Example 268,
 	 * prints an enum field as the name of its item; ASM templates print the item's
 	 * value, which the generated assembly uses.
 	 */

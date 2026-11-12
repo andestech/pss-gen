@@ -1,4 +1,4 @@
-// PSS 2.0 17.1.10 d) 3): in one type context the later default or default
+// PSS 3.0 16.1.10 d) 3): in one type context the later default or default
 // disable constraint overrides the earlier one; f): one under a constant if
 // takes part only in the branch the condition selects.
 component pss_top {

@@ -1,4 +1,4 @@
-// PSS 2.0 8.4 g), h), 10.5.1 d): a component data field may be initialized with an enum item,
+// PSS 3.0 7.5.1 h), i), 9.4.1 d): a component data field may be initialized with an enum item,
 // qualified, or unqualified where the field is of the enum type.
 component pss_top {
     enum mode_e { M0 = 3, M1 = 7 };

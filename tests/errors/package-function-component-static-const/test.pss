@@ -1,4 +1,4 @@
-// PSS 2.0 21.3 c): a bare name in a function of a package resolves in the package. A static
+// PSS 3.0 21.3 c): a bare name in a function of a package resolves in the package. A static
 // constant of the root component is a member of the component type, not of the package; the
 // function names it pss_top::K (21.3, qualified name).
 function int rd_k() {

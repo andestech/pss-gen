@@ -9,15 +9,15 @@ import pssgen.util.PSSRun;
 import pssgen.value.PSSVal;
 
 /**
- * A static constant of a type or package (PSS 2.0 Sections 8.1.1, 21.1.1.1 b)). Its
- * initializer is a constant expression (PSS 2.0 Section 9.2) that may name enum items and
+ * A static constant of a type or package (PSS 3.0 Sections 7.1.1, 21.1.1.1 b)). Its
+ * initializer is a constant expression (PSS 3.0 Section 8.2) that may name enum items and
  * other static constants, which exist only once the model is instantiated, and may call
  * pure functions, which run in a run; so the constant takes its value when it is first
  * looked up in a run, once per run.
  * <p>
  * The initializer is evaluated in a scope of its own, which holds no instance of the
  * component tree: a compile-time expression depends only on types and static constants
- * (PSS 2.0 Section 23.1.2), so its value does not depend on where or when it is first
+ * (PSS 3.0 Section 23.1.2), so its value does not depend on where or when it is first
  * read.
  */
 public class PSSStaticConstInst extends PSSInst {
@@ -56,10 +56,10 @@ public class PSSStaticConstInst extends PSSInst {
 			return m_value;
 		String text = m_decl.getText();
 		if (m_evaluating) {
-			// PSS 2.0 Section 21.2 b): a constant is referenced in the initializer of
+			// PSS 3.0 Section 21.2 b): a constant is referenced in the initializer of
 			// another constant only after its declaration, so never in its own.
 			String chain = run == null ? null : run.constChain(constName());
-			PSSMessage.ErrorInConst("PSS 2.0 Section 21.2", "A constant cannot depend on itself: "
+			PSSMessage.ErrorInConst("PSS 3.0 Section 21.2", "A constant cannot depend on itself: "
 				+ (chain != null ? chain : "'" + text + "' -> " + constName()));
 		}
 		m_evaluating = true;

@@ -32,9 +32,9 @@ public class PSSIfElseActivity extends PSSActivity {
 	public void evalActivity(PSSInst inst) {
 		flushBefore(inst, m_cond);
 		PSSVal cond = m_cond.eval(inst);
-		// PSS 2.0 Section 13.4.5 a): "expression shall be of type bool."
+		// PSS 3.0 Section 12.4.5 a): "expression shall be of type bool."
 		if (!(cond instanceof PSSBoolVal))
-			PSSMessage.Error("PSS 2.0 Section 13.4.5", "the condition '" + m_cond.getText() + "' of an activity if shall be of type bool");
+			PSSMessage.Error("PSS 3.0 Section 12.4.5", "the condition '" + m_cond.getText() + "' of an activity if shall be of type bool");
 
 		if (cond.toBool()) {
 			m_true_stmt.evalActivity(inst);

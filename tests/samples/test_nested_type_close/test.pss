@@ -1,4 +1,4 @@
-// PSS 2.0 8.8.1: '>>' closes two nested type parameter lists, as in the LRM examples; it is
+// PSS 3.0 7.9.1: '>>' closes two nested type parameter lists, as in the LRM examples; it is
 // still the right shift operator in an expression.
 component pss_top {
     action root_a {

@@ -66,7 +66,7 @@ public class PSSSolver {
 	}
 
 	/**
-	 * PSS 2.0 Section 17.1.10 d) 1): "A constraint from a higher-level containing
+	 * PSS 3.0 Section 16.1.10 d) 1): "A constraint from a higher-level containing
 	 * context overrides one from a lower-level containing context." The solved action
 	 * contains every instance it is solved with, flow objects included, whichever
 	 * action their instance tree hangs them under, so it is the highest level. The
@@ -98,7 +98,7 @@ public class PSSSolver {
 	/**
 	 * Adds default and default disable constraints of the solved action. Within one
 	 * instance a constraint added later overrides an earlier one: the constraints of
-	 * the action type in source order (PSS 2.0 Section 17.1.10 d) 3), then those of the
+	 * the action type in source order (PSS 3.0 Section 16.1.10 d) 3), then those of the
 	 * with block of the traversal, a higher-level context (d) 1).
 	 */
 	public void addDefaultConstraint (PSSInst inst, PSSConstraintList list) {
@@ -135,7 +135,7 @@ public class PSSSolver {
 			PSSConstraintList c_list = inst.getTypeModel().getConstraintList();
 			add(inst, c_list);
 			if (inst.isRand()) {
-				// PSS 2.0 Section 17.1.10 c): default constraints are for attributes that are
+				// PSS 3.0 Section 16.1.10 c): default constraints are for attributes that are
 				// randomized, which the fields of a struct that is not rand are not.
 				addDefaultConstraint(inst, ((PSSStructInst) inst).getTypeModel().getDefaultConstraint(), flow_object);
 				addRandomized(inst.getInsts(), flow_object);
@@ -158,7 +158,7 @@ public class PSSSolver {
 	}
 
 	/**
-	 * PSS 2.0 Sections 17.4.1.1 a) and 8.8.1: the rand struct fields of a rand struct
+	 * PSS 3.0 Sections 16.4.1.1 a) and 7.9.1: the rand struct fields of a rand struct
 	 * or a flow object and the elements of a rand array are randomized with their
 	 * container, so the constraints of their struct types hold for them too.
 	 */
@@ -170,8 +170,8 @@ public class PSSSolver {
 	}
 
 	/**
-	 * The default value constraints in effect, in the order they were added (PSS 2.0
-	 * Section 17.1.10 b), d) and e): of the constraints on one attribute, the one of
+	 * The default value constraints in effect, in the order they were added (PSS 3.0
+	 * Section 16.1.10 b), d) and e): of the constraints on one attribute, the one of
 	 * the highest context level, and within a level the last one, decides. When it is
 	 * a default value constraint it alone is in effect for the attribute; when it is
 	 * a default disable constraint none is. A default disable constraint on an
@@ -190,7 +190,7 @@ public class PSSSolver {
 				continue;
 			PSSInst target = d.target();
 			if (!target.isRand()) {
-				PSSMessage.Error("PSS 2.0 Section 17.1.10", (d.isDisable() ? "default disable" : "default")
+				PSSMessage.Error("PSS 3.0 Section 16.1.10", (d.isDisable() ? "default disable" : "default")
 					+ " constraint on a non-rand attribute: '" + target.getHierarchyId() + "'");
 			}
 			if (d.flow_object != null && !d.isDisable() && d.flow_object.isDefaultReleased(target))
@@ -257,7 +257,7 @@ public class PSSSolver {
 
 	/**
 	 * The constraints of each instance with its default constraints that apply:
-	 * PSS 2.0 Section 17.1.10 a) gives a default "the same semantics as the
+	 * PSS 3.0 Section 16.1.10 a) gives a default "the same semantics as the
 	 * corresponding equality constraint", so it narrows domains as one does, and a
 	 * conflict with another constraint empties a domain (a contradiction).
 	 */
@@ -302,7 +302,7 @@ public class PSSSolver {
 	}
 
 	public boolean validate () {
-		// Validate default constraint (PSS 2.0 Section 17.1.10 a): "The equality must hold")
+		// Validate default constraint (PSS 3.0 Section 16.1.10 a): "The equality must hold")
 		for (Default d : effectiveDefaults()) {
 			if (d.constraint.validate(d.ctx) == false) return false;
 		}
@@ -320,8 +320,8 @@ public class PSSSolver {
 	 * all constraints hold.
 	 *
 	 * A domain that reduceDomain() empties is empty for the values of this draw only:
-	 * a comparison narrows one field by the value drawn for the other. PSS 2.0 Section
-	 * 17 makes the constraints "determine the legal value space", so such a draw is no
+	 * a comparison narrows one field by the value drawn for the other. PSS 3.0 Section
+	 * 16 makes the constraints "determine the legal value space", so such a draw is no
 	 * contradiction in the model. With emptyIsFailedDraw it counts as a failed draw and
 	 * the next draw starts from the domains before solve(); without, it ends solve()
 	 * with OVERCONSTRAINT.

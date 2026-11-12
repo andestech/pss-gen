@@ -66,7 +66,7 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
             PSSFunctionParameter param = params.get(i);
             PSSVal actual = i < m_actuals.size() ? m_actuals.get(i) : null;
 
-            // PSS 2.0 Section 22.3.3
+            // PSS 3.0 Section 22.3.2
             // Parameters of aggregate data types are passed as a handle to the instance in
             // the caller. Updates to these parameters in the callee will modify the
             // instances in the caller.
@@ -143,7 +143,7 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
             PSSMessage.Fatal("Invocation of an external function is not implemented yet");
 
         if (params.size() > 0 && params.get(params.size() - 1).isVarargs())
-            PSSMessage.Error("PSS 2.0 Section 22.2.4",
+            PSSMessage.Error("PSS 3.0 Section 22.2.5",
                     "PSS does not provide a native mechanism to operate on an unspecified number of parameters or on parameters with no declared type, nor does PSS define mapping of functions with generic/varargs parameters to foreign languages.");
 
         if (m_actuals.size() > params.size())

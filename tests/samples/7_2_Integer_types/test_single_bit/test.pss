@@ -19,12 +19,12 @@ make
 */
 component pss_top {
 	action root_a {
-        rand bit             single_bit_0; // 7.2.1 DSL syntax: The default value of the bit and int types is 0.
+        rand bit             single_bit_0; // 7.2.1 Syntax: The default value of the bit and int types is 0.
         rand bit in [ 1 ]    single_bit_1;
         rand bit in [ 0.. ]  single_bit_2;
         rand bit in [..1 ]   single_bit_3;
         rand bit in [ 0 , 1] single_bit_4;
-        rand bit in [..2 ]   single_bit_5; // 7.2.1 DSL syntax: The width and value domain specifications are independent.
+        rand bit in [..2 ]   single_bit_5; // 7.2.1 Syntax: The width and value domain specifications are independent.
 
         bit [8] default_0;
         bit [8] default_1;

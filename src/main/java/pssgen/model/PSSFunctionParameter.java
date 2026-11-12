@@ -114,7 +114,7 @@ public class PSSFunctionParameter {
      */
     public static PSSFunctionParameter newRefParameter(PSSTypeCategory type_category, String id) {
         if (PSSTypeCategory.STRUCT.equals(type_category))
-            PSSMessage.Error("PSS 2.0 Section 22.2.4",
+            PSSMessage.Error("PSS 3.0 Section 22.2.5",
                     "In the case of the struct category, the ref modifier shall not be used.");
         return new PSSFunctionParameter(null, null, id, null, false, false, type_category, false);
     }

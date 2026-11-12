@@ -1,4 +1,4 @@
-// PSS 2.0 21.1.1.1 b), 22.7.3: a static constant of a component is never assigned, also not
+// PSS 3.0 21.1.1.1 b), 22.7.3: a static constant of a component is never assigned, also not
 // by a compound assignment.
 component pss_top {
     static const int K = 3;

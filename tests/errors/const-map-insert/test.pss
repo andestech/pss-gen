@@ -1,4 +1,4 @@
-// PSS 2.0 21.1.1.1 b), 22.7.3: a method that changes a collection is not called on a static
+// PSS 3.0 21.1.1.1 b), 22.7.3: a method that changes a collection is not called on a static
 // constant.
 static const map<string, int> M = {"a" : 1};
 component pss_top {

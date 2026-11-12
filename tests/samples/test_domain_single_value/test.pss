@@ -1,4 +1,4 @@
-// PSS 2.0 8.2.1 d), e): an item of a value domain may be a single value. The field holds a
+// PSS 3.0 7.2.1 d), e): an item of a value domain may be a single value. The field holds a
 // value of the union of the items, within the width of the type.
 component pss_top {
     struct s_t {

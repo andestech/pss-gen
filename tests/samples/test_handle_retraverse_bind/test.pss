@@ -1,4 +1,4 @@
-// PSS 2.0 13.3.1 a): each traversal of a handle is randomized anew; a bind statement names
+// PSS 3.0 12.3.1.1 a): each traversal of a handle is randomized anew; a bind statement names
 // the handle, so every traversal of it consumes the bound flow object.
 component pss_top {
     buffer data_b {

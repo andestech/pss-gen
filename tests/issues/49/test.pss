@@ -5,7 +5,7 @@
 @author         Luther Lee
 @data           2026/11/10
 @brief          Test issue 49: a member constraint of sub_a names a field of root_a, the action that
-                traverses sub_a, which is not visible in sub_a (PSS 2.0 Section 21.3).
+                traverses sub_a, which is not visible in sub_a (PSS 3.0 Section 21.3).
 
 
 ---------------------------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-// PSS 2.0 10.6: comp refers to the component instance of an action, so comp.f() calls a
+// PSS 3.0 9.5: comp refers to the component instance of an action, so comp.f() calls a
 // function of that component.
 component pss_top {
     int base = 4;

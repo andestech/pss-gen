@@ -27,7 +27,7 @@ public class PSSOpenRangeValueExpression extends PSSExpression {
 
 	/**
 	 * Evaluates the value or range where its expected type is the type of expected (PSS
-	 * 2.0 Section 21.3 a)).
+	 * 3.0 Section 21.3 a)).
 	 *
 	 * @param var      the instance the item is evaluated in
 	 * @param expected the field whose type is expected, or null

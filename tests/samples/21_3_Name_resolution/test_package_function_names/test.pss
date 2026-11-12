@@ -1,4 +1,4 @@
-// PSS 2.0 21.3 c): a bare name in a function of a package resolves in the package, not in the
+// PSS 3.0 21.3 c): a bare name in a function of a package resolves in the package, not in the
 // component of the action that calls the function. Here the package constant G and the component
 // field pss_top.G share a name: the functions read the constant when they are called from an
 // action of pss_top, from an action of lib_c, which is never instantiated, from a component

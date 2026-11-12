@@ -1,4 +1,4 @@
-// PSS 2.0 21.1.1, 21.3: 'package outer::inner' declares a package inside outer; a leading
+// PSS 3.0 21.1.1, 21.3: 'package outer::inner' declares a package inside outer; a leading
 // '::' starts a qualified name at the outermost namespace.
 package outer::inner {
     function int get() {

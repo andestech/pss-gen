@@ -81,15 +81,15 @@ class NameResolutionTest {
 
 	/** "... is not visible in 'user'; ..." for a field of the traversing action 'owner'. */
 	private static String hiddenField(String id, String owner, String user) {
-		return "PSS-ERROR: [PSS 2.0 Section 21.3] '" + id + "' is a field of the traversing action '" + owner
+		return "PSS-ERROR: [PSS 3.0 Section 21.3] '" + id + "' is a field of the traversing action '" + owner
 			+ "' and is not visible in '" + user + "'; " + passHint(user);
 	}
 
 	private static String passHint(String user) {
-		return "pass the value to '" + user + "' with an in-line constraint on its traversal (PSS 2.0 Section 17.1.3)";
+		return "pass the value to '" + user + "' with an in-line constraint on its traversal (PSS 3.0 Section 16.1.3)";
 	}
 
-	/** #49, PSS 2.0 21.3 b): a member constraint's names resolve in its own type, not in the traversing action. */
+	/** #49, PSS 3.0 21.3 b): a member constraint's names resolve in its own type, not in the traversing action. */
 	@Test
 	void memberConstraintDoesNotSeeTraversingActionField() throws Exception {
 		assertFails("traversing_member_constraint", hiddenField("root_val", "root_a", "sub_a"));
@@ -134,7 +134,7 @@ class NameResolutionTest {
 	/** An activity does not traverse a handle of the traversing action. */
 	@Test
 	void activityDoesNotTraverseTraversingActionHandle() throws Exception {
-		assertFails("traversing_handle", "PSS-ERROR: [PSS 2.0 Section 21.3] 'h' is an action handle of the traversing action"
+		assertFails("traversing_handle", "PSS-ERROR: [PSS 3.0 Section 21.3] 'h' is an action handle of the traversing action"
 			+ " 'root_a' and is not visible in 'mid_a'; traverse it in the activity of 'root_a'");
 	}
 
@@ -159,13 +159,13 @@ class NameResolutionTest {
 	/** A repeat index of the traversing action's activity is no field; the message says what it is. */
 	@Test
 	void templateDoesNotSeeTraversingActionRepeatIndex() throws Exception {
-		assertFails("traversing_repeat_index", "PSS-ERROR: [PSS 2.0 Section 21.3] 'i' is a repeat index in the activity of"
+		assertFails("traversing_repeat_index", "PSS-ERROR: [PSS 3.0 Section 21.3] 'i' is a repeat index in the activity of"
 			+ " the traversing action 'root_a' and is not visible in 'sub_a'; " + passHint("sub_a"));
 	}
 
 	@Test
 	void memberConstraintDoesNotSeeTraversingActionForeachIterator() throws Exception {
-		assertFails("traversing_foreach_iterator", "PSS-ERROR: [PSS 2.0 Section 21.3] 'v' is a foreach iterator or index"
+		assertFails("traversing_foreach_iterator", "PSS-ERROR: [PSS 3.0 Section 21.3] 'v' is a foreach iterator or index"
 			+ " in the activity of the traversing action 'root_a' and is not visible in 'sub_a'; " + passHint("sub_a"));
 	}
 
@@ -175,34 +175,34 @@ class NameResolutionTest {
 		assertFails("traversing_function_body", "PSS-ERROR: [PSSMemberPathElemExpression] root_val is not defined.");
 	}
 
-	/** PSS 2.0 21.3 b) 5): a static const of the component, not the traversing action's field of that name. */
+	/** PSS 3.0 21.3 b) 5): a static const of the component, not the traversing action's field of that name. */
 	@Test
 	void staticConstIsNotHiddenByTraversingActionField() throws Exception {
 		assertGenerates("static_const_not_hidden_by_traversing_action", "val=5");
 	}
 
-	/** PSS 2.0 21.3 b) 5): an enum item of the component, not the traversing action's field of that name. */
+	/** PSS 3.0 21.3 b) 5): an enum item of the component, not the traversing action's field of that name. */
 	@Test
 	void enumItemIsNotHiddenByTraversingActionField() throws Exception {
 		assertGenerates("enum_item_not_hidden_by_traversing_action", "slow=2 fast=1");
 	}
 
-	/** PSS 2.0 17.1.3: an in-line constraint may name fields of the containing action. */
+	/** PSS 3.0 16.1.3: an in-line constraint may name fields of the containing action. */
 	@Test
 	void inlineConstraintSeesTraversingActionField() throws Exception {
 		assertGenerates("traversing_inline_constraint", "val=9");
 	}
 
-	/** PSS 2.0 17.1.3: only the containing action, not the action that traverses it in turn. */
+	/** PSS 3.0 16.1.3: only the containing action, not the action that traverses it in turn. */
 	@Test
 	void inlineConstraintDoesNotSeeFieldTwoTraversalsUp() throws Exception {
-		assertFails("traversing_inline_two_levels", "PSS-ERROR: [PSS 2.0 Section 21.3] 'root_val' is a field of the"
+		assertFails("traversing_inline_two_levels", "PSS-ERROR: [PSS 3.0 Section 21.3] 'root_val' is a field of the"
 			+ " traversing action 'root_a' and is not visible in an in-line constraint in 'mid_a', which sees the fields"
 			+ " of 'mid_a' and of the traversed action; declare a rand field in 'mid_a' and set it with an in-line"
-			+ " constraint on the traversal of 'mid_a' (PSS 2.0 Section 17.1.3)");
+			+ " constraint on the traversal of 'mid_a' (PSS 3.0 Section 16.1.3)");
 	}
 
-	/** PSS 2.0 17.1.3: a handle, this.field, a struct path and activity names of the containing action. */
+	/** PSS 3.0 16.1.3: a handle, this.field, a struct path and activity names of the containing action. */
 	@Test
 	void inlineConstraintSeesNamesOfTheContainingAction() throws Exception {
 		assertGenerates("inline_containing_action_names",
@@ -221,7 +221,7 @@ class NameResolutionTest {
 		assertGenerates("flow_bind_inline", "prod d=7", "cons d=7");
 	}
 
-	/** PSS 2.0 17.1.3: the containing action may itself be traversed. */
+	/** PSS 3.0 16.1.3: the containing action may itself be traversed. */
 	@Test
 	void inlineConstraintSeesActivityVariablesOfATraversedContainingAction() throws Exception {
 		assertGenerates("inline_activity_variables", "val=3", "val=3", "val=4", "val=5", "val=6");
@@ -279,25 +279,25 @@ class NameResolutionTest {
 		assertEquals("m=2 n=1\n", r[2], r[1]);
 	}
 
-	/** PSS 2.0 21.1.3: pkg::type::item from a component outside the package. */
+	/** PSS 3.0 21.1.3: pkg::type::item from a component outside the package. */
 	@Test
 	void enumItemQualifiedWithAnotherPackage() throws Exception {
 		assertGenerates("package_statics_qualified", "m=2");
 	}
 
-	/** PSS 2.0 21.1.3, 21.3 a): an item of an enum of a wildcard-imported package, unqualified. */
+	/** PSS 3.0 21.1.3, 21.3 a): an item of an enum of a wildcard-imported package, unqualified. */
 	@Test
 	void enumItemOfAWildcardImportedPackage() throws Exception {
 		assertGenerates("package_statics_import", "n=1");
 	}
 
-	/** PSS 2.0 21.1.3: "If the same name is declared in two wildcard-imported packages, neither is imported." */
+	/** PSS 3.0 21.1.3: "If the same name is declared in two wildcard-imported packages, neither is imported." */
 	@Test
 	void enumItemOfTwoWildcardImportedPackagesIsNotFound() throws Exception {
 		assertFails("package_statics_import_ambiguous", "PSS-ERROR: [PSSMemberPathElemExpression] IDLE is not defined.");
 	}
 
-	/** PSS 2.0 21.1.3: "import statements are not transitive." */
+	/** PSS 3.0 21.1.3: "import statements are not transitive." */
 	@Test
 	void enumItemOfAPackageImportedByAnImportedPackageIsNotFound() throws Exception {
 		assertFails("package_statics_not_transitive", "PSS-ERROR: [PSSMemberPathElemExpression] B is not defined.");
@@ -323,7 +323,7 @@ class NameResolutionTest {
 		assertGenerates("function_body", "r=8");
 	}
 
-	/** PSS 2.0 21.3 c): a bare name in a package function is the package's constant, not the caller's field. */
+	/** PSS 3.0 21.3 c): a bare name in a package function is the package's constant, not the caller's field. */
 	@Test
 	void packageFunctionSeesItsPackageNotTheCallingComponent() throws Exception {
 		assertGenerates("package_function_names", "r=72");
@@ -333,7 +333,7 @@ class NameResolutionTest {
 	@Test
 	void packageFunctionDoesNotSeeTheCallingComponentsField() throws Exception {
 		assertFails("package_function_component_field", "PSS-ERROR: [PSSMemberPathElemExpression] k is not defined; the"
-			+ " component field is 'pss_top.sub.k', which a package function names by that path (PSS 2.0 Section 21.3 c))");
+			+ " component field is 'pss_top.sub.k', which a package function names by that path (PSS 3.0 Section 21.3 c))");
 	}
 
 	@Test
@@ -341,7 +341,7 @@ class NameResolutionTest {
 		assertGenerates("activity_names", "val=1", "val=1", "val=2");
 	}
 
-	/** PSS 2.0 17.4.6: a handle's fields are read only after the activity traverses it. */
+	/** PSS 3.0 16.4.8: a handle's fields are read only after the activity traverses it. */
 	@Test
 	void activityDoesNotReadAHandleBeforeItsTraversal() throws Exception {
 		assertFails("handle_not_yet_traversed", "PSS-ERROR: [PSSMemberPathElemExpression] c.y is not defined.");
@@ -352,9 +352,9 @@ class NameResolutionTest {
 		assertGenerates("foreach_iterators", "sum=8", "val=1", "val=3", "val=5");
 	}
 
-	// --- the initializer of a static const (PSS 2.0 9.2, 23.1.2)
+	// --- the initializer of a static const (PSS 3.0 8.2, 23.1.2)
 
-	/** PSS 2.0 9.2, 21.3 b), c): a call in the initializer names a function of the scopes around the constant. */
+	/** PSS 3.0 8.2, 21.3 b), c): a call in the initializer names a function of the scopes around the constant. */
 	@Test
 	void constInitializerCallsFunctionsOfItsPackagesAndQualified() throws Exception {
 		assertGenerates("const_context_function", "pk=8 gk=111");
@@ -362,19 +362,19 @@ class NameResolutionTest {
 
 	@Test
 	void constInitializerDoesNotReachPssTop() throws Exception {
-		assertFails("const_context_pss_top", "PSS-ERROR: [PSS 2.0 Section 9.2] A constant expression reads only constants,"
+		assertFails("const_context_pss_top", "PSS-ERROR: [PSS 3.0 Section 8.2] A constant expression reads only constants,"
 			+ " enum items and function arguments: 'K = pss_top.tv+1' reads 'pss_top.tv'");
 	}
 
 	@Test
 	void constInitializerHasNoComp() throws Exception {
-		assertFails("const_context_comp", "PSS-ERROR: [PSS 2.0 Section 9.2] A constant expression reads only constants,"
+		assertFails("const_context_comp", "PSS-ERROR: [PSS 3.0 Section 8.2] A constant expression reads only constants,"
 			+ " enum items and function arguments: 'K = comp.tv' reads 'comp.tv'");
 	}
 
 	@Test
 	void constInitializerHasNoThis() throws Exception {
-		assertFails("const_context_this", "PSS-ERROR: [PSS 2.0 Section 9.2] A constant expression reads only constants,"
+		assertFails("const_context_this", "PSS-ERROR: [PSS 3.0 Section 8.2] A constant expression reads only constants,"
 			+ " enum items and function arguments: 'K = this.x' reads 'this.x'");
 	}
 
@@ -385,13 +385,13 @@ class NameResolutionTest {
 		assertGenerates("redeclaration_function", "r=1");
 	}
 
-	/** PSS 2.0 22.7.1: an exec block is a nested scope; its local hides the action's field there. */
+	/** PSS 3.0 22.7.1: an exec block is a nested scope; its local hides the action's field there. */
 	@Test
 	void execBlockLocalMayTakeTheNameOfAnActionField() throws Exception {
 		assertGenerates("redeclaration_exec_block", "x=2");
 	}
 
-	/** A local is no member of a namespace (PSS 2.0 21.3), so it may take the name of an enum item. */
+	/** A local is no member of a namespace (PSS 3.0 21.3), so it may take the name of an enum item. */
 	@Test
 	void localMayTakeTheNameOfAnEnumItem() throws Exception {
 		assertGenerates("redeclaration_enum_item", "r=1");

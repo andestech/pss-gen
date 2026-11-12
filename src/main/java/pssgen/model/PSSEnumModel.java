@@ -11,7 +11,7 @@ import pssgen.value.PSSVal;
 
 public class PSSEnumModel extends PSSModel {
 
-	/** PSS 2.0 Section 8.4: each item has the integer value of its constant expression */
+	/** PSS 3.0 Section 7.5: each item has the integer value of its constant expression */
 	private LinkedHashMap<String, BigInteger> m_items;
 
 	private BigInteger m_default_val;
@@ -67,7 +67,7 @@ public class PSSEnumModel extends PSSModel {
 
 	/**
 	 * The width of a field of this type: 32 bits (signed) when every item fits, else the
-	 * width of {@code int}, so that an item keeps its value (PSS 2.0 Section 8.4 d): the
+	 * width of {@code int}, so that an item keeps its value (PSS 3.0 Section 7.5.1 e): the
 	 * values of the items are distinct).
 	 */
 	public int fieldWidth() {
@@ -99,7 +99,7 @@ public class PSSEnumModel extends PSSModel {
 
 			// Enum items can be declared in a package or a component. Enum items are
 			// considered static constant members of the enumeration type in which they are
-			// declared (PSS 2.0 Section 8.4.1).
+			// declared (PSS 3.0 Section 7.5.1).
 			addStaticInst(item);
 		});
 	}

@@ -1,4 +1,4 @@
-// PSS 2.0 17.1.10 b): default disable removes the default constraints on its
+// PSS 3.0 16.1.10 b): default disable removes the default constraints on its
 // attribute, if any; d) 3): a default written after the disable applies again.
 component pss_top {
     action root_a {

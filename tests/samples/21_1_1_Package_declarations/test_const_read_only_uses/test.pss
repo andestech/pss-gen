@@ -1,4 +1,4 @@
-// PSS 2.0 21.1.1.1 b), 22.7.3: a static constant is never written, but every read of it is
+// PSS 3.0 21.1.1.1 b), 22.7.3: a static constant is never written, but every read of it is
 // legal: an element or field, the non-mutating methods, 'in', '==', '!=', foreach, an index
 // of an existing key or in range. A copy of a constant is no constant, so it may be changed,
 // as may a collection that keys(), values() or to_list() returns. A constant may be passed

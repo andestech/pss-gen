@@ -1,4 +1,4 @@
-// PSS 2.0 9.2, 22.2.5: lookup tables as static consts built by a pure function whose
+// PSS 3.0 8.2, 22.2.6: lookup tables as static consts built by a pure function whose
 // parameter has no direction. The function calls functions that are not declared pure and
 // that read a struct constant, a constant set and a constant map. A set built this way
 // iterates in the same order as the same set assigned to a field in an exec block.

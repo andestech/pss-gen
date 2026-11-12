@@ -1,4 +1,4 @@
-// PSS 2.0 17.1.10 a) after d) 1): the default of the with block overrides the
+// PSS 3.0 16.1.10 a) after d) 1): the default of the with block overrides the
 // one of the action type, and a plain constraint that conflicts with it is a
 // contradiction.
 component pss_top {

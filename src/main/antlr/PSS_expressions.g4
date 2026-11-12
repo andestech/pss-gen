@@ -1,5 +1,5 @@
 //
-// B.17 Expressions
+// B.18 Expressions
 //
 
 
@@ -53,7 +53,7 @@ binary_operator_precedence5
 ;
 
 // The right shift is two adjacent '>' tokens, so that '>>' can also close two nested
-// type parameter lists, as in map<int, list<int>> (PSS 2.0 Section 8.8.1).
+// type parameter lists, as in map<int, list<int>> (PSS 3.0 Section 7.9.1).
 binary_operator_precedence6
     : '<<'
 	| '>' '>' {_input.LT(-2).getStopIndex() + 1 == _input.LT(-1).getStartIndex()}?<fail={"requires the two '>' of '>>' to be adjacent"}>

@@ -1,4 +1,4 @@
-// PSS 2.0 9.5.1: a division by zero inside a function that a static const initializer calls
+// PSS 3.0 8.5.1: a division by zero inside a function that a static const initializer calls
 // is reported with its own ID and names the constant.
 pure function int ratio(int d) {
     int z = d - 4;

@@ -68,7 +68,7 @@ public class PSSBoolInst extends PSSInst implements PSSIScalarInst {
 		m_val = val.toBool();
 	}
 
-	/** PSS 2.0 Section 8.3: a bool that is not initialized is false. */
+	/** PSS 3.0 Section 7.4: a bool that is not initialized is false. */
 	public String toTargetCode() {
 		return String.valueOf(m_val);
 	}

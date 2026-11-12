@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 import pssgen.cli.PSSGenMain;
 
 /**
- * #31, PSS 2.0 17.1.10 f): a default constraint under if / else, nested ifs included,
+ * #31, PSS 3.0 16.1.10 f): a default constraint under if / else, nested ifs included,
  * applies only in the branch its constant conditions select, on both solvers.
  */
 class DefaultUnderIfTest {
@@ -46,7 +46,7 @@ class DefaultUnderIfTest {
 		return new String(Files.readAllBytes(out), StandardCharsets.UTF_8);
 	}
 
-	/** PSS 2.0 17.1.10 a): "The equality must hold", also next to a hard constraint on the field. */
+	/** PSS 3.0 16.1.10 a): "The equality must hold", also next to a hard constraint on the field. */
 	@Test
 	void aDefaultHoldsNextToAHardConstraintItAgreesWith() throws Exception {
 		for (String solver : new String[] { "retry", "propagate" }) {

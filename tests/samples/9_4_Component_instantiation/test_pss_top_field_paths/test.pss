@@ -1,7 +1,7 @@
 // pss_top.<field> and pss_top.<sub>.<field>: fields of the root component and of a component
-// instantiated in it, read and written by their absolute path. PSS 2.0 8.8.3 itself reads a root
+// instantiated in it, read and written by their absolute path. PSS 3.0 7.9.3 itself reads a root
 // component field so (foo_list3 = pss_top.foo_list1). Writing a component field after construction
-// is a PSSGen extension: 10.5.1 e) makes component data fields immutable once the component tree is
+// is a PSSGen extension: 9.4.1 e) makes component data fields immutable once the component tree is
 // constructed. Every member kind uses the paths: a field initializer, a member constraint, an
 // in-line constraint, an activity condition, exec init_down, pre_solve and post_solve, a template,
 // a package function and a component function. The actions are in pss_top, in the instantiated

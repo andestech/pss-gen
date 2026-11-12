@@ -42,8 +42,8 @@ public class PSSComponentRefInst extends PSSRefInst {
     }
 
     /**
-     * PSS 2.0 Section 10.6: the static type of comp is the action's context component,
-     * and Section 17.4.4: comp is assigned a component instance of that type. Returns
+     * PSS 3.0 Section 9.5: the static type of comp is the action's context component,
+     * and Section 16.4.5: comp is assigned a component instance of that type. Returns
      * comp when it is of type context, else the first instance of type context in its
      * sub-tree (depth first, in declaration order), else comp.
      */
@@ -70,7 +70,7 @@ public class PSSComponentRefInst extends PSSRefInst {
     @Override
     public PSSInst getReference() {
         if (m_ref == null) {
-            // In PSS 2.0 Example 264, b_foo.comp is read before randomized.
+            // In PSS 3.0 Example 213, b_foo.comp is read before randomized.
             // Allow the access (current implementation)? Return null but make the
             // constraint hold vacuously?
             setReference(findComponentInst());

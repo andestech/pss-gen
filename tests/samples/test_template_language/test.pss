@@ -1,5 +1,5 @@
-// PSS 2.0 22.5.3: a template reference prints int as %d, bit as %ud, bool as true/false,
-// string as %s and, in a non-ASM language, an enum field as its item name (Example 326).
+// PSS 3.0 22.5.3: a template reference prints int as %d, bit as %ud, bool as true/false,
+// string as %s and, in a non-ASM language, an enum field as its item name (Example 268).
 component pss_top {
     enum e_t { A = 5, B = -3, C = 9 };
     action root_a {

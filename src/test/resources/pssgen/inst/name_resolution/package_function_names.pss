@@ -1,4 +1,4 @@
-// PSS 2.0 21.3 c): a bare name in a package function resolves in its package: K is the package
+// PSS 3.0 21.3 c): a bare name in a package function resolves in its package: K is the package
 // constant, not the field of the calling action's component; pss_top.K is the field.
 static const int K = 7;
 function int rd() {

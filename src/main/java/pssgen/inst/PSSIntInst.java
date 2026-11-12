@@ -23,7 +23,7 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 
 	public PSSIntInst(String id, boolean rand, int width, boolean sign) {
 		super(id, "int", rand);
-		m_val = new PSSIntVal(0, width, sign); // PSS v2.0 8.2.1: the default value of the bit and int types is 0
+		m_val = new PSSIntVal(0, width, sign); // PSS v3.0 7.2.1: the default value of the bit and int types is 0
 		m_width = width;
 		m_sign = sign;
 		m_domain = new PSSIntDomain(width, sign);
@@ -43,7 +43,7 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 	@Override
 	public PSSInst indexOf (PSSVal index) {
 		int i = index.toInt();
-		/** [9.6.1 Bit-selects]: It shall be illegal for a bit-select to access on out-of-bounds bit index. */
+		/** [8.6.1 Bit-selects]: It shall be illegal for a bit-select to access on out-of-bounds bit index. */
 		if (i > m_width) {
 			String errObj = "'" + getHierarchyId() + "[" + index.getText() + "]" + "'";
 			String errMsg = "Bit-selects access out-of-bounds bit index.";

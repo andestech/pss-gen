@@ -151,7 +151,7 @@ public class PSSActionInst extends PSSInst {
 
 	/**
 	 * Adds the default constraints of an in-line {@code with} block of a traversal of
-	 * this action (PSS 2.0 Section 17.1.3).
+	 * this action (PSS 3.0 Section 16.1.3).
 	 *
 	 * @param c_list the default constraints
 	 */
@@ -174,9 +174,9 @@ public class PSSActionInst extends PSSInst {
 	private List<PSSActionInst> m_traversals;
 
 	/**
-	 * The instance a traversal of this action handle records. PSS 2.0 Section 13.3.1 a):
+	 * The instance a traversal of this action handle records. PSS 3.0 Section 12.3.1.1 a):
 	 * the handle is randomized and evaluated where each traversal occurs, and Section
-	 * 17.1.3: the in-line constraints of a traversal apply to that traversal only. The
+	 * 16.1.3: the in-line constraints of a traversal apply to that traversal only. The
 	 * first traversal records this instance; a later one records a new instance of the
 	 * same type, which takes the place of this one in the parent and keeps the flow
 	 * object bindings of the handle.
@@ -233,7 +233,7 @@ public class PSSActionInst extends PSSInst {
 	/**
 	 * Puts this traversal instance of a handle in the handle's place before it is
 	 * traversed, so that a reference to the handle reads the most recently selected
-	 * values (PSS 2.0 Section 17.1.3).
+	 * values (PSS 3.0 Section 16.1.3).
 	 */
 	public void takeHandlePlace() {
 		PSSActionInst cur = m_handle.m_current;

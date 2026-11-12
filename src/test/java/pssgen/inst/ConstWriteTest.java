@@ -28,8 +28,8 @@ import pssgen.model.PSSMapModel;
 import pssgen.model.PSSSetModel;
 
 /**
- * Every write to a static constant is an error (PSS 2.0 Sections 21.1.1.1 b), 22.7.3,
- * 22.3.3, 8.8.4): each write form on a constant of a package, a component and an
+ * Every write to a static constant is an error (PSS 3.0 Sections 21.1.1.1 b), 22.7.3,
+ * 22.3.2, 7.9.4): each write form on a constant of a package, a component and an
  * action, and the procedural contexts a write can be in. Every native method of a
  * collection says whether it changes the collection, so that a method added later is
  * checked as well.
@@ -63,8 +63,8 @@ class ConstWriteTest {
 		}
 	}
 
-	private static final String ASSIGNED = "[PSS 2.0 Section 22.7.3] A static constant is never assigned: ";
-	private static final String MODIFIED = "[PSS 2.0 Section 22.7.3] A static constant is never modified: ";
+	private static final String ASSIGNED = "[PSS 3.0 Section 22.7.3] A static constant is never assigned: ";
+	private static final String MODIFIED = "[PSS 3.0 Section 22.7.3] A static constant is never modified: ";
 
 	private static Form assign(String name, String type, String dim, String init, String stmt, String what) {
 		return new Form(name, type, dim, init, stmt, ASSIGNED + "'%S' writes " + what + " '@'");
@@ -103,9 +103,9 @@ class ConstWriteTest {
 		FORMS.add(new Form("struct_list_field_push_back", "st_s", "", null, "$.l.push_back(1);",
 			MODIFIED + "'#.l.push_back(1)' modifies static const '@'"));
 		FORMS.add(new Form("map_missing_key_read", "map<string, int>", "", "{\"a\" : 1}", "r = $[\"zz\"];",
-			"[PSS 2.0 Section 8.8.4] A key that a map does not hold references no element: '#[\"zz\"]' on static const '@'"));
+			"[PSS 3.0 Section 7.9.4] A key that a map does not hold references no element: '#[\"zz\"]' on static const '@'"));
 		FORMS.add(new Form("map_missing_key_write", "map<string, int>", "", "{\"a\" : 1}", "$[\"zz\"] = 1;",
-			"[PSS 2.0 Section 8.8.4] A key that a map does not hold references no element: '#[\"zz\"]' on static const '@'"));
+			"[PSS 3.0 Section 7.9.4] A key that a map does not hold references no element: '#[\"zz\"]' on static const '@'"));
 	}
 
 	private static final String STRUCTS = "struct in_s {\n    int y = 1;\n};\nstruct st_s {\n    int x = 1;\n    in_s inner;\n"

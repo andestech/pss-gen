@@ -4,10 +4,10 @@
 @file
 @author         Ming-Hsien Tsai
 @data           2023/05/25
-@brief          A modified version of Example 169 in Portable Test and Stimulus Standard Version 2.0
+@brief          A modified version of Example 124 in Portable Test and Stimulus Standard Version 3.0
 @version
-Portable Test and Stimulus Standard Version 2.0 <br>
-> 17.1.3 Action traversal in-line constraints <br>
+Portable Test and Stimulus Standard Version 3.0 <br>
+> 16.1.3 Action traversal in-line constraints <br>
 
 ### Test Command
 

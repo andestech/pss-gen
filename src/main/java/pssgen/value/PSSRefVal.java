@@ -78,7 +78,7 @@ public class PSSRefVal extends PSSVal {
 	}
 
 	/**
-	 * PSS 2.0 Section 9.5.3: two references are equal when they refer to the same
+	 * PSS 3.0 Section 8.5.3: two references are equal when they refer to the same
 	 * entity; two struct values, aggregates, are compared field by field.
 	 */
 	@Override

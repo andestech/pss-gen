@@ -30,7 +30,7 @@ public class PSSProcStmt extends PSSModel {
 	 * @param keyword "break" or "continue"
 	 */
 	public static void outsideLoop(String keyword) {
-		PSSMessage.Error("PSS 2.0 Section 22.7.11", "'" + keyword
+		PSSMessage.Error("PSS 3.0 Section 22.7.11", "'" + keyword
 			+ "' may only appear within a loop statement (repeat, repeat-while or foreach)");
 	}
 }

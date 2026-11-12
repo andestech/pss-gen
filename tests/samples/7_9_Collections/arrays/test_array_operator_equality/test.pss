@@ -6,7 +6,7 @@
 @data           2023/10/25
 @brief          Test array equality operator `==`.
 @version
-Portable Test and Stimulus Standard Version 2.1 <br>
+Portable Test and Stimulus Standard Version 3.0 <br>
 > Section 7.9 : Collections <br>
 > Section 7.9.2 : Arrays <br>
 

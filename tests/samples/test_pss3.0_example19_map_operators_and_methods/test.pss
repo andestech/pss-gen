@@ -4,10 +4,10 @@
 @file
 @author         Ming-Hsien Tsai
 @data           2023/05/19
-@brief          A modified version of Example 23 in Portable Test and Stimulus Standard Version 2.0
+@brief          A modified version of Example 19 in Portable Test and Stimulus Standard Version 3.0
 @version
-Portable Test and Stimulus Standard Version 2.0 <br>
-> Section 8.8.4 : Maps <br>
+Portable Test and Stimulus Standard Version 3.0 <br>
+> Section 7.9.4 : Maps <br>
 
 ### Test Command
 

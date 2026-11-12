@@ -1,5 +1,5 @@
-// PSS 2.0 8.4: an enum item has the integer value of its constant expression, and the values
-// of the items are distinct (8.4 d)), so 0xFFFFFFFE is 4294967294, not -2.
+// PSS 3.0 7.5: an enum item has the integer value of its constant expression, and the values
+// of the items are distinct (7.5.1 e)), so 0xFFFFFFFE is 4294967294, not -2.
 component pss_top {
     enum big_e { NEG = -2, LO = 1, TOP = 0x80000000, HI = 0xFFFFFFFE };
     action root_a {

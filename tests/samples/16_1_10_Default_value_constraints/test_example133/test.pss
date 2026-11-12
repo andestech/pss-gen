@@ -1,4 +1,4 @@
-// PSS 2.0 17.1.10 Example 184: s1.attr1 is 0 by (1); s2.attr1 is 2 because (3)
+// PSS 3.0 16.1.10 Example 133: s1.attr1 is 0 by (1); s2.attr1 is 2 because (3)
 // overrides (1), which leaves 3 for s2.attr2; in s3 (4) disables (1), so
 // s3.attr1 is in 1..2 and less than s3.attr2.
 component pss_top {

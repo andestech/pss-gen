@@ -6,9 +6,9 @@
 @data           2023/06/27
 @brief          Test integer constants with decimal format and assigned to int and bit types.
 @version
-Portable Test and Stimulus Standard Version 2.0 <br>
+Portable Test and Stimulus Standard Version 3.0 <br>
 > Section 4.6 : Numbers <br>
-> Section 8.2 : Numeric types <br>
+> Section 7.2 : Integer types <br>
 
 
 ---------------------------------------------------------------------------------------------------

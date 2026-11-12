@@ -108,7 +108,7 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
 
     @Override
     public void assign(PSSVal val) {
-        // PSS 2.0 Section 22.3.3
+        // PSS 3.0 Section 22.3.2
         // Parameters of aggregate data types are passed as a handle.
         // Assigning a reference to an aggregate variable is possible in a function.
         val = PSSRefVal.deref(val);

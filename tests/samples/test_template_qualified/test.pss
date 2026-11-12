@@ -1,4 +1,4 @@
-// PSS 2.0 22.5.3: a template reference may be a qualified name, {{e_t::B}}.
+// PSS 3.0 22.5.3: a template reference may be a qualified name, {{e_t::B}}.
 package p {
     enum q_e { X = 11, Y = 12 };
 }

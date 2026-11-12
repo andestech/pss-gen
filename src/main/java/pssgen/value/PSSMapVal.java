@@ -102,7 +102,7 @@ public class PSSMapVal extends PSSVal implements PSSICollection {
 		return m == null || model == null || m.isCompatible(model);
 	}
 
-	/* Map functions in PSS v20 Section 8.8.4.2 */
+	/* Map functions in PSS v3.0 Section 7.9.4.2 */
 
 	/**
 	 * Returns the number of elements in the map.

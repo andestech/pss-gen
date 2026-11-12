@@ -1,4 +1,4 @@
-// PSS 2.0 17.4.6: an activity may not read a field of a handle it has not traversed yet.
+// PSS 3.0 16.4.8: an activity may not read a field of a handle it has not traversed yet.
 component pss_top {
     action root_a {
         sub_a c;

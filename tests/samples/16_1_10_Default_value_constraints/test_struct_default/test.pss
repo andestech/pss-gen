@@ -1,4 +1,4 @@
-// PSS 2.0 17.1.10 a) and d) 1): a default constraint of a struct type holds for
+// PSS 3.0 16.1.10 a) and d) 1): a default constraint of a struct type holds for
 // every rand instance of the struct, and one from a containing context (the
 // containing struct, the action) overrides it.
 component pss_top {

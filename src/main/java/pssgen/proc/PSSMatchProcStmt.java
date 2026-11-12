@@ -91,7 +91,7 @@ public class PSSMatchProcStmt extends PSSProcStmt {
 		return d_stmt;
 	}
 
-    /** PSS 2.0 Section 21.3 a): the expected type of a choice is that of the match expression. */
+    /** PSS 3.0 Section 21.3 a): the expected type of a choice is that of the match expression. */
     private PSSVal choice(PSSExpression range, PSSInst inst) {
         if (range instanceof PSSOpenRangeListExpression)
             return ((PSSOpenRangeListExpression) range).eval(inst, m_cond.plainInst(inst));

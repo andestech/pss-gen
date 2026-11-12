@@ -1,4 +1,4 @@
-// PSS 2.0 8.2.1 e): the single-value domain of a field of a sub-action holds in an in-line
+// PSS 3.0 7.2.1 e): the single-value domain of a field of a sub-action holds in an in-line
 // with constraint. The with constraint narrows the field to one of the two values.
 component pss_top {
     action sub_a {
