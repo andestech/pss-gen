@@ -124,6 +124,16 @@ class PSSUnsupportedScanTest {
 				+ "            if (true) ; else ;\n        }\n    }\n}\n"));
 	}
 
+	/** PSS 3.1 B.9 lists 'super;' among the activity statements; it keeps the message of its own method. */
+	@Test
+	void activitySuperStatementKeepsItsMethod() throws Exception {
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] 2 unsupported constructs:\n"
+			+ "f0.pss:5:12: PSSGenVisitor.visitActivity_super_stmt(): Syntax is not yet supported: 'super;'\n"
+			+ "f0.pss:6:12: PSSGenVisitor.visitActivity_parallel_stmt(): Syntax is not yet supported: 'parallel{dosub_a;}'\n",
+			run("component pss_top {\n    action sub_a { }\n    action root_a {\n        activity {\n"
+				+ "            super;\n            parallel { do sub_a; }\n        }\n    }\n}\n"));
+	}
+
 	@Test
 	void inheritanceAndAbstractActionsReportedTogether() throws Exception {
 		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] 3 unsupported constructs:\n"

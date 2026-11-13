@@ -44,8 +44,12 @@ activity_declaration
 	: 'activity' '{' activity_declaration_body_stmt* '}'
 ;
 
+// PSS 3.1 B.2 gives the statements of an activity no label of their own; a label
+// is part of the activity_stmt. 'L: ;' is kept for PSS 2.0 sources, which allow a
+// label before any statement at the top level of an activity.
 activity_declaration_body_stmt
-	: (label_identifier ':')? activity_stmt
+	: activity_stmt
+	| label_identifier ':' stmt_terminator
 ;
 	
 action_field_declaration

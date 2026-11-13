@@ -4,20 +4,37 @@ import java.util.ArrayList;
 
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
+import pssgen.inst.PSSStringInst;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSBoolVal;
 import pssgen.value.PSSIntVal;
+import pssgen.value.PSSStringVal;
 import pssgen.value.PSSVal;
 
 public class PSSCastExpression extends PSSExpression {
 
     PSSModel      m_lhs_casting_type;
     PSSExpression m_rhs_expression;
+    /** "file:line:col: " of the cast, or "" for a cast parsed from no file */
+    private transient String m_where;
+    /** the cast as written, without white space */
+    private transient String m_source;
 
-    public PSSCastExpression (PSSModel lhs, PSSExpression rhs) {
+    /**
+     * Constructs a cast.
+     *
+     * @param lhs    the casting type
+     * @param rhs    the operand
+     * @param where  "file:line:col: " of the cast, which an error message starts with,
+     *               or "" when the cast was parsed from no file
+     * @param source the cast as written, without white space, which an error message quotes
+     */
+    public PSSCastExpression (PSSModel lhs, PSSExpression rhs, String where, String source) {
         m_lhs_casting_type = lhs;
         m_rhs_expression   = rhs;
+        m_where            = where;
+        m_source           = source;
     }
 
     /** A cast is random when its operand is. */
@@ -35,11 +52,16 @@ public class PSSCastExpression extends PSSExpression {
     @Override
     public PSSVal eval (PSSInst var) {
         if (m_rhs_expression instanceof PSSPrimaryExpression) {
-            return convert(m_rhs_expression.eval(var));
+            PSSVal val = m_rhs_expression.eval(var);
+            if (val instanceof PSSStringVal)
+                rejectString();
+            return convert(val);
         }
         ArrayList<PSSInst> insts = m_rhs_expression.getInsts(var);
         if (insts.size() > 0) {
             PSSInst rhs_inst = insts.get(0);
+            if (rhs_inst instanceof PSSStringInst && isReference())
+                rejectString();
             if (!(rhs_inst instanceof PSSIntInst)) {
                 PSSMessage.Fatal("Casting < " + rhs_inst.getClass().getSimpleName() + " > is not yet support.");
             }
@@ -47,6 +69,27 @@ public class PSSCastExpression extends PSSExpression {
         }
         PSSMessage.Fatal("Casting < " + m_rhs_expression.getClass().getSimpleName() + " > ( " + m_rhs_expression.getText() + " ) is not yet support.");
         return null;
+    }
+
+    /**
+     * Returns true when the operand is a path or a call, whose one field is its value.
+     * The first field of a compound operand is not its value: in {@code (int) (s == "a")}
+     * it is the string {@code s}, while the value cast is Boolean.
+     */
+    private boolean isReference () {
+        return m_rhs_expression instanceof PSSRefPathExpression
+                || m_rhs_expression instanceof PSSMemberPathElemExpression
+                || m_rhs_expression instanceof PSSFunctionCallExpression;
+    }
+
+    /**
+     * PSS 3.1 Section 7.12.1 a): only a numeric, Boolean or enumeration value, cast to
+     * such a type, and a reference value, cast to a compatible reference type, can be
+     * cast; a string value is neither.
+     */
+    private void rejectString () {
+        PSSMessage.Error("PSS 3.1 Section 7.12.1", m_where
+                + "a string value cannot be cast: '" + m_source + "'");
     }
 
     /**

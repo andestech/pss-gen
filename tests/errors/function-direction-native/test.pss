@@ -1,0 +1,17 @@
+// PSS 3.1 20.3.2: if the declaration of a function has directions for its parameters,
+// the function shall not have a native implementation (20.2.2).
+package p {
+    function void setv(output int x);
+    function void setv(int x) {
+        x = 4;
+    }
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            p::setv(r);
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

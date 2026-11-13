@@ -86,6 +86,14 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     /** the built-in attribute of every modeling element (PSS 3.1 Section 9), which PSSGen does not implement */
     public static final String UID = "uid";
 
+    /** the action handle that the label of a 'do' traversal names, which PSSGen does not implement */
+    private static final String LABELED_TRAVERSAL_HANDLE =
+            "action handle named by the label of a do traversal (PSS 3.1 Section 11.3.1.1)";
+
+    /** a path through the label of a named sub-activity, which PSSGen does not implement */
+    private static final String NAMED_SUB_ACTIVITY_REFERENCE =
+            "hierarchical reference using a named sub-activity (PSS 3.1 Section 11.8.3)";
+
     /**
      * Constructs this expression.
      *
@@ -396,6 +404,38 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     }
 
     /**
+     * PSS 3.1 Section 13.4.12: pre_solve cannot access handle-type fields, inputs,
+     * outputs and action handles, nor their children: they are null handles until the
+     * solve is complete.
+     *
+     * @param ctx    the instance where the path is used
+     * @param parent what the elements of the path before this one name, or null for
+     *               the first element; only a path through the action itself,
+     *               'this.i', reaches its handles from there
+     * @param inst   what this element names
+     */
+    private void rejectPreSolveHandle(PSSInst ctx, PSSInst parent, PSSInst inst) {
+        PSSRun run = ctx.runOrNull();
+        if (run == null || !run.inPreSolve())
+            return;
+        PSSInst action = ctx;
+        while (action != null && !(action instanceof PSSActionInst))
+            action = action.getParent();
+        if (parent != null && parent != action)
+            return;
+        String kind = null;
+        if (inst instanceof PSSFlowRefInst) {
+            kind = ((PSSFlowRefInst) inst).isOutput() ? "the output" : "the input";
+        } else if (inst instanceof PSSActionInst) {
+            if (action != null && inst.getParent() == action)
+                kind = "the action handle";
+        }
+        if (kind != null)
+            PSSMessage.Error("PSS 3.1 Section 13.4.12", located("pre_solve cannot access " + kind + " '" + m_id
+                    + "', a handle-type field that is null until the solve"));
+    }
+
+    /**
      * Resolve m_id.
      *
      * @param pkg    an optional package containing m_id (m_parent != null implies
@@ -430,10 +470,17 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                                     + run.constText() + "' reads '" + getText() + "'"
                                     + (fn != null ? " in '" + fn + "'" : ""));
                 }
+                Boolean label = PSSScope.activityLabel(ctx, m_id, m_context);
+                if (label != null)
+                    PSSMessage.Error("UNSUPPORTED", located(PSSMessage.unsupported(
+                            label ? LABELED_TRAVERSAL_HANDLE : NAMED_SUB_ACTIVITY_REFERENCE,
+                            getLowerHierarchicalID())));
                 String hidden = ctx.hiddenByTraversal(m_id, m_context);
                 if (hidden != null)
                     PSSMessage.Error("PSS 3.1 Section 18.3", hidden);
             }
+            if (inst != null && pkg == null)
+                rejectPreSolveHandle(ctx, m_parent == null ? null : parent, inst);
             if (inst == null && m_parent != null)
                 rejectUid(parent);
             if (inst == null && m_parent == null && pkg == null) {
@@ -441,6 +488,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 if (field != null)
                     PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; " + field
                             + ", which a package function names by that path (PSS 3.1 Section 18.3 c))");
+                String comp = PSSScope.componentOfStruct(ctx, m_id);
+                if (comp != null)
+                    PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; a struct type declared in"
+                            + " component '" + comp + "' shall not reference its non-static member '" + m_id
+                            + "' (PSS 3.1 Section 9.1.4.1 g))");
             }
             if (inst == null)
                 PSSMessage.Error("PSSMemberPathElemExpression", getUpperHierarchicalID() + " is not defined.");

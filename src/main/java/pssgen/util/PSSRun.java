@@ -39,6 +39,9 @@ public final class PSSRun {
 	/** innermost first */
 	private final Deque<Frame> m_const_frames = new ArrayDeque<Frame>();
 
+	/** the number of pre_solve exec blocks under evaluation */
+	private int m_pre_solve;
+
 	/** A run whose messages and reports go to out. */
 	public PSSRun(PrintStream out) {
 		m_options = new PSSOptions();
@@ -113,6 +116,24 @@ public final class PSSRun {
 	/** Ends the call that {@link #enterFunction} recorded last. */
 	public void leaveFunction() {
 		m_const_frames.pop();
+	}
+
+	/** Starts the evaluation of a pre_solve exec block. */
+	public void enterPreSolve() {
+		m_pre_solve++;
+	}
+
+	/** Ends the evaluation that {@link #enterPreSolve} started last. */
+	public void leavePreSolve() {
+		m_pre_solve--;
+	}
+
+	/**
+	 * True while a pre_solve exec block, or a function it calls, is evaluated: handle-type
+	 * fields are null handles then (PSS 3.1 Section 13.4.12).
+	 */
+	public boolean inPreSolve() {
+		return m_pre_solve > 0;
 	}
 
 	/** True while the initializer of a static constant is evaluated. */

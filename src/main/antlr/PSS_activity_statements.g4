@@ -5,12 +5,16 @@
 
 grammar PSS_activity_statements;
 
+// PSS 3.1 B.9 lists 'super;' among the activity statements that take no label
+// (Section 11.6). A label on a traversal of a handle, 'L: a;', parses, so that the
+// visitor can report it with its section (11.3.1.1).
 activity_stmt
 	: ( label_identifier ':')? labeled_activity_stmt
 	| activity_data_field
 	| activity_bind_stmt
 	| action_handle_declaration
 	| activity_constraint_stmt
+	| activity_super_stmt
 	| activity_scheduling_constraint
 	| annotation_usage activity_stmt
 	| stmt_terminator
@@ -27,7 +31,6 @@ labeled_activity_stmt
 	| activity_if_else_stmt
 	| activity_match_stmt
 	| activity_replicate_stmt
-	| activity_super_stmt
 	| activity_atomic_block_stmt
 	| symbol_call
 ;

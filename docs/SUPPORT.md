@@ -299,10 +299,16 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/errors/lrm30-cast-ref
   - Notes: The message starts with the file, line and column of the cast.
 
-- **Integer cast of a non-numeric field, e.g. a string**: 🔴 unsupported
+- **Cast of a string, `(int) s`, `(bit[8]) "12"`**: 🟢 supported
+  - LRM: 7.12.1
+  - Message: `[PSS 3.1 Section 7.12.1] a string value cannot be cast: '...'`
+  - Test: tests/errors/cast-string
+  - Notes: Rejected, as the LRM requires: a numeric, Boolean or enumeration value is cast only to such a type, and a reference value only to a compatible reference type (7.12.1 a)); a string value is neither. The message starts with the file, line and column of the cast. It is reported when the cast is evaluated, for a string field, a string local, a string literal and a call that returns a string. An operand that only reads a string, such as the Boolean `(int) (s == "abc")`, is legal and is not reported here (see the next entry).
+
+- **Integer cast of a field that is neither an integer nor a string, e.g. a `bool` field, or of an expression whose first field is not an integer, e.g. `(int) (s == "abc")`**: 🔴 unsupported
   - LRM: 7.12
-  - Message: `PSSCastExpression.eval()`: `Casting < PSSStringInst > is not yet support.`
-  - Notes: The class names the kind of the operand.
+  - Message: `PSSCastExpression.eval()`: `Casting < PSSBoolInst > is not yet support.`
+  - Notes: The class names the kind of the operand, or for an expression the kind of the first field it reads: `PSSStringInst` for `(int) (s == "abc")`.
 
 - **Integer cast of an expression that refers to no field, e.g. `(bit[8]) (1 + 2)`**: 🔴 unsupported
   - LRM: 7.12
@@ -458,6 +464,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - Test: tests/samples/9_1_4_Component_instantiation/test_pss_top_field_paths
 > - Notes: PSSGen extension; the LRM forbids it unless the field is declared `mutable`, a qualifier that PSSGen accepts and ignores: "Component data fields are considered immutable once construction of the component tree is complete. Actions can read the value of these fields, but cannot modify their value. Fields declared as mutable are an exception and may be modified after the construction of the component tree" (9.1.4.1 e)). Accepted in every exec block and function; the value persists, and the actions solved later read it. See README, PSSGen extensions.
 
+- **A non-static field of a component read in a struct type declared in the component**: 🟢 supported
+  - LRM: 9.1.4.1
+  - Message: `[PSSMemberPathElemExpression] ... is not defined; a struct type declared in component '...' shall not reference its non-static member '...' (PSS 3.1 Section 9.1.4.1 g))`
+  - Test: tests/errors/struct-component-field
+  - Notes: Rejected, as the LRM requires (9.1.4.1 g)), with the message of an undefined name that also names the rule. It is reported when the struct is solved. A static const of the component is read as usual.
+
 > [!WARNING]
 > **`pss_top.root_a.<field>` and `pss_top.root_a.<handle>.<field>`, read and assigned**: 🟡 partial
 > - LRM: 18.3
@@ -527,6 +539,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 ## Activities
 
+- **Labeled activity statements `L: { ... }`, `L: sequence { ... }`, `L: do A;`**: 🟢 supported
+  - LRM: 11.2.1, 11.3.1.1, 11.8.2
+  - Message: `[PSS 3.1 Section 11.3.1.1] a traversal of an action handle shall not be labeled; a label names the action of a 'do' traversal: '...'`; `[PSS 3.1 Section 11.8.2] the label '...' is used twice in one named sub-activity: '...'`; `[PSS 3.1 Section 11.8.2] the label '...' is the name of an action handle of action '...': '...'`
+  - Test: tests/errors/activity-label-handle-traversal, tests/errors/activity-label-duplicate, tests/errors/activity-label-field, tests/errors/activity-label-super, tests/samples/test_activity_label_data_field, tests/samples/test_activity_empty_stmt
+  - Notes: A label changes nothing in the scenario; a path through it is not supported (see the entries on the action handle that a label names and on hierarchical references using a named sub-activity). The errors are those of the LRM: a label on the traversal of a handle, `L: a;` (11.3.1.1, only the `do` form takes one), a label used twice in one named sub-activity, the nearest labeled statement around it, also when an unlabeled statement such as an `if` stands between (Example 122), and a label at the top level of the activity that is the name of an action handle that is a field of the action, which shares that scope, as a path `L.x` from the action's scope would name both (11.8.2, Example 123). Labels shall not conflict with local variable names, including named action handles; a data field of the action is neither, so a label may have its name (`n: repeat (n) {...}`, where `n` is the field). Each message starts with the file, line and column of the label. A labeled `super;` is a `[SYNTAX]` error, as `super;` shall not be labeled (11.6, B.9). `L: ;` at the top level of an `activity` body is accepted (see the empty statement entry), and its label is checked as the others are; PSS 2.0 allowed a label before any statement there, and the other forms of that, e.g. `L: bind ...;` or a second label, are `[SYNTAX]` errors.
+
 > [!WARNING]
 > **`do T`, handle traversal `h;`, `with { ... }`**: 🟡 partial
 > - LRM: 11.3.1
@@ -537,6 +555,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 11.3.1
   - Test: tests/samples/test_inline_with_terminator
   - Notes: The in-line constraint ends with its constraint set, a block or a single constraint with its own `;`. A further `;` is accepted as part of the traversal (`do A with {...};`, `do A with { };`, `do A with x == 1;;`), also between an `if` body and its `else` (`if (c) do A with {...}; else ...`, `if (c) h with {...}; else ...`). The same holds before the next choice of a `match` (`match (e) { [1]: do A with {...}; default: ... }`). Both forms are an extension: PSS 3.1 reads the `;` as an empty statement, which ends the `if` or stands between two choices, so it rejects them as it rejects `if (c) {...}; else` (tests/errors/activity-empty-stmt-before-else) and a `;` between two `match` choices (tests/errors/activity-empty-stmt-between-match-choices).
+
+- **Action handle named by the label of a `do` traversal, `L: do A; ... L.x`**: 🔴 unsupported
+  - LRM: 11.3.1.1
+  - Message: `[UNSUPPORTED] action handle named by the label of a do traversal (PSS 3.1 Section 11.3.1.1) is not yet supported: '...'`
+  - Test: tests/errors/activity-label-handle-reference, tests/errors/activity-label-handle-constraint, tests/samples/test_activity_label_hidden_by_field
+  - Notes: A path whose first name is such a label, in an activity, a constraint or an exec block of the action, or in an in-line constraint of a traversal in its activity. A field, local or iterator of that name comes first, as name resolution finds it, also a field of the traversed action in an in-line constraint (13.1.4): the label is looked up only where the name names nothing else, in place of the message of an undefined name. So the path is reported when it is evaluated, and not in a branch that is not taken. The labels of every nesting level count: `M.x` outside `L` in `L: { M: do A; }`, where only `L.M.x` names the handle (11.8.3), gets this message too. The message starts with the file, line and column of the path; a path in a template reference `{{...}}` has none. `L: do A;` itself is supported.
 
 - **Action attribute initialization `do A {.a = 1}`, `h {.a = 1}`, `A h {.a = 1};`**: 🔴 unsupported
   - LRM: 11.3.1.2
@@ -586,8 +610,8 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`select` with weights and guards**: 🟢 supported
   - LRM: 11.4.4
-  - Test: tests/samples/test_demo
-  - Notes: a bare `;` between the braces of a `select` is a redundant semicolon and is ignored, so `select { {...}; {...}; }` has two branches; a `;` with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch. A `select` left with fewer than two branches is a `[PSS 3.1 Section 11.4.4]` PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt).
+  - Test: tests/samples/test_demo, tests/samples/test_select_weight_zero
+  - Notes: A weight is a non-negative integer, and a branch of weight 0 is never chosen (11.4.4.1 d)). When no enabled branch has a weight above 0, because every guard is false, which is illegal (11.4.4.1 f)), or every weight is 0, the run stops with the Java exception `java.lang.IllegalArgumentException: bound must be positive` instead of a PSS-ERROR. A bare `;` between the braces of a `select` is a redundant semicolon and is ignored, so `select { {...}; {...}; }` has two branches; a `;` with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch. A `select` left with fewer than two branches is a `[PSS 3.1 Section 11.4.4]` PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt).
 
 - **`if` / `else`**: 🟢 supported
   - LRM: 11.4.5
@@ -606,6 +630,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`super;` in an activity**: 🔴 unsupported
   - LRM: 11.6
   - Message: `PSSGenVisitor.visitActivity_super_stmt()`: `Syntax is not yet supported: '...'`
+  - Notes: A labeled `super;` is a `[SYNTAX]` error (tests/errors/activity-label-super): the statement shall not be labeled (11.6).
 
 - **`symbol` declaration**: 🔴 unsupported
   - LRM: 11.7
@@ -625,6 +650,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/samples/test_activity_empty_stmt, tests/samples/test_activity_empty_stmt_schedule, tests/samples/test_activity_empty_stmt_select, tests/errors/activity-select-one-branch-after-empty-stmt, tests/issues/18, tests/issues/23, tests/issues/51
   - Notes: A redundant `;` is ignored where it only separates statements: in an activity body, a sequence block, a `schedule` and between the branches of a `select`, so the scenario of a seed is the same with and without it. As the statement of an `if`, `else`, `repeat`, `foreach` or `match` choice it is an empty body, and a `select` branch with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch that traverses nothing when chosen. A `select` left with fewer than two branches is a PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt). As the grammar has it, a `;` stays a `[SYNTAX]` error between an `if` body and its `else` (`if (c) {...}; else {...}`, tests/errors/activity-empty-stmt-before-else), between two `match` choices (tests/errors/activity-empty-stmt-between-match-choices) and after a label inside a block (`{ L: ; }`, tests/errors/activity-empty-stmt-labeled-in-block). A label before `;` is accepted only at the top level of an `activity` body (`L: ;`), and `replicate (n) ;` stays a `[SYNTAX]` error because `replicate` takes a labeled statement.
 
+- **Hierarchical reference using a named sub-activity, `L: { M: do A; } ... L.M.x`**: 🔴 unsupported
+  - LRM: 11.8.3
+  - Message: `[UNSUPPORTED] hierarchical reference using a named sub-activity (PSS 3.1 Section 11.8.3) is not yet supported: '...'`
+  - Test: tests/errors/activity-label-sub-activity-reference
+  - Notes: A path whose first name is the label of an activity statement other than a `do` traversal, at any nesting level, is reported where name resolution finds nothing else, as the label of a `do` traversal is (see the entry on the action handle that a label names). The message starts with the file, line and column of the path; a path in a template reference `{{...}}` has none. A path that reaches the sub-activity through an action handle, `b.L.M.x`, gets the message of an undefined name, `[PSSMemberPathElemExpression] b.L is not defined.`
+
 - **`bind` of buffer objects**: 🟢 supported
   - LRM: 11.9
   - Test: tests/samples/test_hello_world
@@ -634,6 +665,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`buffer` objects, `input` / `output`, constraints on buffer fields**: 🟢 supported
   - LRM: 9.3.1, 9.3.4
   - Test: tests/samples/test_buffer_constraint
+
+- **A `bind` of the buffer output of an action to its own input, `bind x.o x.i;`**: 🟢 supported
+  - LRM: 9.3.1.1
+  - Message: `[PSS 3.1 Section 9.3.1.1] an action may not have the same buffer object as both an input and an output: the bind makes '...' and '...' of '...' one object: '...'`
+  - Test: tests/errors/buffer-input-output-same-object
+  - Notes: Rejected, as the LRM requires (9.3.1.1 f)), when the bind is evaluated. The message starts with the file, line and column of `bind`. An input and an output of one buffer type that refer to two objects are legal. Only the references of one `bind` statement are compared: an input and an output of one action that two `bind` statements together make the same object, or that inference binds to one object, are not reported.
 
 - **Array of flow object references `input T b[N];`**: 🔴 unsupported
   - LRM: 9.3.4
@@ -799,7 +836,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`exec pre_solve` and `exec post_solve` in actions**: 🟢 supported
   - LRM: 13.4.12
-  - Test: tests/samples/test_if_constraint_item
+  - Message: `[PSS 3.1 Section 13.4.12] pre_solve cannot access the input '...', a handle-type field that is null until the solve` (also `the output`, `the action handle`)
+  - Test: tests/samples/test_if_constraint_item, tests/samples/test_pre_solve_initial_value, tests/errors/pre-solve-input-handle, tests/errors/pre-solve-input-handle-this
+  - Notes: A random plain-data field read in pre_solve gives its initial value; the solve then selects its value. pre_solve cannot access an input, an output or an action handle of the action, nor their fields, also through `this` (`this.i.v`), as the LRM requires; the message starts with the file, line and column of the path and is reported when the statement runs. An element of an action handle array read in pre_solve (`h[0].x`) stops with the message of an undefined name instead. An assignment to a random field in pre_solve prints a PSS-WARNING, as the solve overwrites it. When several blocks of one kind are declared, they run as one block, in source order (20.1.1 d), tests/samples/test_exec_blocks_same_kind).
 
 ## Coverage
 
@@ -874,6 +913,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - Test: tests/samples/18_3_Name_resolution/test_package_function_imported_names, tests/errors/package-import-not-transitive, tests/errors/package-import-ambiguous, tests/samples/test_import_precedence
 > - Notes: A bare name finds a static constant or enum item of a wildcard-imported package after the importing package's or component's own members, and before the enclosing packages (18.3 b) 4), c) 2)). Imports are not transitive, and a name that two wildcard-imported packages declare is imported from neither and is reported as not defined (18.1.3). The LRM limits an import to the package declaration statement it appears in; PSSGen merges the statements of one package, so an import in one of them applies to all.
 
+- **Package alias `import p as pp;` in a package or component**: 🟢 supported
+  - LRM: 18.1.4, 18.3
+  - Message: `[PSS 3.1 Section 18.1.4] a package alias shall not have the name of a package of its namespace, '...': '...'`; `[PSS 3.1 Section 18.1.4] two package aliases of one scope shall not have the same name '...': '...'`
+  - Test: tests/samples/test_import_alias, tests/samples/18_3_Name_resolution/test_package_alias_after_members, tests/errors/package-alias-package-name, tests/errors/package-alias-twice
+  - Notes: `pp::x` names `x` of package `p`, for functions, types, enum items and constants. Rejected, as the LRM requires: an alias with the name of a package that this or an earlier source file adds to the same namespace, and two aliases of one name in one package declaration statement, component or file top level. A package of the alias's name that a later file adds is legal, and a qualified name finds it before the alias, as the members of a package are searched before its aliases (18.3 c) 1) before 2) i)). Each message starts with the file, line and column of `import`. As for the wildcard import, PSSGen merges the statements of one package, so an alias of one of them is seen in all.
+
 - **Field whose type name resolves to a package**: 🔴 unsupported
   - LRM: 18.1
   - Message: `PSSModel.declInst()`: `PSSPackageModel::declInst is not implemented`
@@ -945,8 +990,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Native functions: prototype then definition, recursion, default parameter values, `void` calls, `return`**: 🟢 supported
   - LRM: 20.2, 20.3
-  - Test: tests/samples/test_native_functions
-  - Notes: An unqualified call in an action names a function of the action's own component and runs on its `comp`, then a function of the enclosing scopes and imported packages; an action or other member of the same name is passed over (18.3 b), 20.2.1.1 d); tests/samples/test_comp_unqualified_call).
+  - Message: `[PSS 3.1 Section 20.2] Function ... is already defined.`; `[PSS 3.1 Section 20.2.2] In the declaration of native functions and target-template functions, direction modifiers shall not be used.`
+  - Test: tests/samples/test_native_functions, tests/errors/function-defined-twice, tests/errors/function-direction-native
+  - Notes: A model holds one definition of a function (20.2); a second one in the same package or component is the first message. A parameter direction (`input`, `output`, `inout`) is the second message, in a definition and in a declaration, also one whose definition has no directions (20.3.2): only an imported function may have them (20.2.2), and PSSGen does not implement imported functions. An unqualified call in an action names a function of the action's own component and runs on its `comp`, then a function of the enclosing scopes and imported packages; an action or other member of the same name is passed over (18.3 b), 20.2.1.1 d); tests/samples/test_comp_unqualified_call).
 
 - **`static` function; `target` or `solve` on a function declaration without a body; `const` parameter**: 🔴 unsupported
   - LRM: 20.2, 20.2.1.3, 20.2.3
@@ -964,7 +1010,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 20.2.6, 20.3.2
   - Message: `[PSS 3.1 Section 20.2.6 (a)] Only non-void functions with no output or inout parameters may be declared pure.`
   - Test: tests/samples/20_2_6_Pure_functions, tests/errors/pure-void-function
-  - Notes: A parameter without a direction is an input. That the body has no side effects is not checked, as the LRM does not require it; only a static const initializer has to call a pure function.
+  - Notes: A parameter without a direction is an input. A definition may omit `pure` when the declaration has it, and the function stays pure (20.2.6 b), tests/samples/20_2_6_Pure_functions/test_pure_omitted_in_definition). That the body has no side effects is not checked, as the LRM does not require it; only a static const initializer has to call a pure function.
 
 - **`ref action`, `ref component`, `struct` parameters; aggregates passed by handle; struct and collection return values**: 🟢 supported
   - LRM: 20.2.2, 20.3.2

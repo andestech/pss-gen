@@ -24,6 +24,14 @@ public class PSSActionModel extends PSSModel {
 	private PSSConstraintList m_default_constraint;
 	private ArrayList<PSSExecBlock> m_exec_list;
 	private PSSTargetCodeList m_target_code;
+	/**
+	 * The labels in the activities, at every nesting level, each mapped to true when it
+	 * labels a 'do' traversal and names its action handle (PSS 3.1 Section 11.3.1.1 c)),
+	 * and to false when it names a sub-activity, through which a path reaches the action
+	 * handles declared in it (11.8.3). PSSGen implements neither reference; the labels
+	 * serve a message only and are not part of the model.
+	 */
+	private transient Map<String, Boolean> m_labels = Collections.emptyMap();
 
 	public PSSActionModel(String id) {
 		super(id);
@@ -57,6 +65,29 @@ public class PSSActionModel extends PSSModel {
 
 		return inst;
 	}
+
+	/**
+	 * Sets the labels in the activities of this action.
+	 *
+	 * @param labels the labels, at every nesting level, each mapped to true for a 'do'
+	 *               traversal and to false for a named sub-activity
+	 */
+	public void setActivityLabels(Map<String, Boolean> labels) {
+		m_labels = labels;
+	}
+
+	/**
+	 * Tells whether id is a label in the activities of this action, at any nesting level,
+	 * and what it labels.
+	 *
+	 * @param id a name
+	 * @return true for the label of a 'do' traversal, false for the label of a named
+	 *         sub-activity, null when id is no label
+	 */
+	public Boolean activityLabel(String id) {
+		return m_labels.get(id);
+	}
+
 	public void addActivityStmt (PSSActivity node) {
 		m_activity.add(node);
 		node.setParent(this);
@@ -114,7 +145,12 @@ public class PSSActionModel extends PSSModel {
 		for (int i = 0; i < m_exec_list.size(); i++) {
 			PSSExecBlock block = m_exec_list.get(i);
 			if (block.getKind().equals(PSSExecKind.pre_solve)) {
-				block.eval(inst);
+				inst.run().enterPreSolve();
+				try {
+					block.eval(inst);
+				} finally {
+					inst.run().leavePreSolve();
+				}
 			}
 		}
 	}
@@ -264,6 +300,26 @@ public class PSSActionModel extends PSSModel {
 		for (PSSFlowRefModel ref : m_flowref) {
 			if (ref.getId().equals(id))
 				return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Tells whether id is a field of this action whose type is an action type, a named
+	 * action handle. It resolves the type of the field, so it is called once every
+	 * declaration of the model is known.
+	 *
+	 * @param id a name
+	 * @return true when id is a field, or an array field, of an action type
+	 */
+	public boolean declaresActionHandle(String id) {
+		for (PSSAttrField field : m_attrfield) {
+			if (field.m_data_decl.declares(id)) {
+				PSSModel type = field.m_data_decl.getType();
+				if (type instanceof PSSDataTypeModel)
+					type = ((PSSDataTypeModel) type).resolve();
+				return type instanceof PSSActionModel;
+			}
 		}
 		return false;
 	}

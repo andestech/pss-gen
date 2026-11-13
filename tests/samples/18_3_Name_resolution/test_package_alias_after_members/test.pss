@@ -1,0 +1,20 @@
+// PSS 3.1 18.1.4: a later source unit may add a package with the name of a package alias.
+// PSS 3.1 18.3 c): a qualified name then finds that package, a member of the namespace (1),
+// before the alias (2) i)). later.pss, read after this file, adds package P::foo, so foo::k
+// in package P and P::foo::k are P::foo::k, not bar::k.
+package bar {
+    const int k = 7;
+}
+package P {
+    import bar as foo;
+    const int z = foo::k;
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = P::z * 10 + P::foo::k;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

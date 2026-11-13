@@ -1,0 +1,22 @@
+// PSS 3.1 18.1.4, Example 260: two package aliases defined in the same lexical scope
+// shall not have the same name.
+package foo {
+    const int k = 6;
+}
+package bar {
+    const int k = 7;
+}
+package P {
+    import foo as my_alias;
+    import bar as my_alias;
+    const int z = 1;
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = P::z;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

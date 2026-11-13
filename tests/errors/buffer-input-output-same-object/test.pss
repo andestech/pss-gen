@@ -1,0 +1,19 @@
+// PSS 3.1 9.3.1.1 f): an action may not have the same buffer object declared as both an
+// input and an output; binding the output of 'x' to its own input makes them one object.
+buffer b_t {
+    rand int v;
+}
+component pss_top {
+    action both {
+        input b_t i;
+        output b_t o;
+        exec body ASM = """both""";
+    }
+    action root_a {
+        both x;
+        activity {
+            x;
+            bind x.o x.i;
+        }
+    }
+}

@@ -1,0 +1,17 @@
+// PSS 3.1 9.1.4.1 g): a struct type declared in a component shall not reference the
+// non-static members of that component.
+component pss_top {
+    int base = 5;
+    struct s_t {
+        rand int f;
+        constraint f == base;
+    }
+    action root_a {
+        rand s_t s;
+        int r = 0;
+        exec post_solve {
+            r = s.f;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

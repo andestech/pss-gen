@@ -1,0 +1,18 @@
+// PSS 3.1 20.2.6 b): the definition of a function may omit pure when its declaration has
+// it, and the function stays pure, so it may initialize a static const (8.2).
+package p {
+    pure function int dbl(int n);
+    function int dbl(int n) {
+        return n * 2;
+    }
+    static const int K = dbl(3);
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = p::K;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

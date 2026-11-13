@@ -6,6 +6,10 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
+import pssgen.model.PSSActionModel;
+import pssgen.model.PSSComponentModel;
+import pssgen.model.PSSModel;
+import pssgen.model.PSSStructModel;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
 
@@ -334,6 +338,65 @@ public final class PSSScope {
 				: "the component field is '" + c.getHierarchyId() + "." + id + "'";
 		}
 		return null;
+	}
+
+	/**
+	 * Finds the component whose non-static data field a bare name in a struct type
+	 * may have meant. PSS 3.1 Section 9.1.4.1 g): a struct type declared in a component
+	 * does not reference the non-static members of that component.
+	 *
+	 * @param start the instance where the name is used
+	 * @param id    the name, a single token
+	 * @return the name of the component that declares the struct type of start's scope
+	 *         and a data field id, or null
+	 */
+	public static String componentOfStruct(PSSInst start, String id) {
+		for (PSSInst i = start; i != null; i = i.getParent()) {
+			if (i instanceof PSSActionInst || i instanceof PSSComponentInst || i instanceof PSSFunctionInst)
+				return null;
+			if (i.getTypeModel() instanceof PSSStructModel) {
+				for (PSSModel m = i.getTypeModel().getParent(); m != null; m = m.getParent())
+					if (m instanceof PSSComponentModel)
+						return m.declaresField(id) ? m.getId() : null;
+				return null;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Tells whether a bare name that names nothing where it is used is a label in the
+	 * activities of the action whose scope that is, or, in an in-line constraint, of the
+	 * action that contains the traversal (PSS 3.1 Sections 11.3.1.1 c), 11.8.3 and
+	 * 13.1.4), and what it labels. The label of a 'do' traversal names an action handle;
+	 * the label of another statement names a sub-activity, through which a path reaches
+	 * the action handles declared in it. The name is looked up as a label only after
+	 * every field, local and iterator, which come first.
+	 *
+	 * @param start the instance where the name is used
+	 * @param id    the name, a single token
+	 * @param c     the context of the use
+	 * @return true for the label of a 'do' traversal, false for the label of a named
+	 *         sub-activity, null when id is no such label
+	 */
+	public static Boolean activityLabel(PSSInst start, String id, Context c) {
+		PSSInst action = start;
+		while (action != null && !(action instanceof PSSActionInst)) {
+			// A function, a struct and a component do not see the names of an action.
+			if (action instanceof PSSFunctionInst || action instanceof PSSComponentInst
+					|| action.getTypeModel() instanceof PSSStructModel)
+				return null;
+			action = action.getParent();
+		}
+		if (action == null)
+			return null;
+		Boolean label = action.getTypeModel() instanceof PSSActionModel
+				? ((PSSActionModel) action.getTypeModel()).activityLabel(id) : null;
+		if (label != null || c != Context.INLINE_CONSTRAINT)
+			return label;
+		PSSInst containing = nearestAction(action.getParent());
+		return containing != null && containing.getTypeModel() instanceof PSSActionModel
+				? ((PSSActionModel) containing.getTypeModel()).activityLabel(id) : null;
 	}
 
 	private static String typeName(PSSInst inst) {

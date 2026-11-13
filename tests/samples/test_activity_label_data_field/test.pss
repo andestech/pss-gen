@@ -1,0 +1,17 @@
+// PSS 3.1 11.8.2: a label shall not conflict with local variable names, including named
+// action handles; a data field of the action is neither, so the label 'n' at the top level
+// of the activity is legal, and 'n' in the repeat count is the field.
+component pss_top {
+    action A {
+        exec body ASM = """A""";
+    }
+    action root_a {
+        rand bit[4] n;
+        constraint n == 2;
+        activity {
+            n: repeat (n) {
+                do A;
+            }
+        }
+    }
+}

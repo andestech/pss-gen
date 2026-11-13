@@ -260,13 +260,24 @@ public class PSSModel {
 			id = tokens[0];
 			child_id = tokens[1];
 		}
+		// PSS 3.1 Section 18.3 c) 1), 2) i): the members of the scope come before a
+		// package alias of the same name, which a later source unit may add.
+		PSSModel alias = null;
 		for (int i = 0; i < children.size(); i++) {
 			PSSModel child = children.get(i);
 
-			if (child instanceof PSSImportStmtModel)
+			// Once an alias has matched, the search goes on for members only: an import
+			// after it is not resolved, as it would not be if the alias were returned
+			// at once.
+			if (child instanceof PSSImportStmtModel && alias == null)
 				((PSSImportStmtModel) child).findPackage();
 
 			if (child.m_id.equals(id)) {
+				if (child instanceof PSSImportStmtModel) {
+					if (alias == null)
+						alias = child;
+					continue;
+				}
 				if (child_id.length() == 0) {
 					return child;
 				} else {
@@ -274,6 +285,8 @@ public class PSSModel {
 				}
 			}
 		}
+		if (alias != null)
+			return child_id.length() == 0 ? alias : alias.findDeclaration(child_id);
 		// PSS 3.1 Section 18.3 b): the members of the scope come before the members of
 		// the packages it imports.
 		for (int i = 0; i < children.size(); i++) {

@@ -143,6 +143,7 @@ public class PSSGenMain {
 			eval.visit(tree_cur);
 		}
 		eval.checkAnnotations();
+		eval.checkLabelNames();
 
 		return model;
 	}

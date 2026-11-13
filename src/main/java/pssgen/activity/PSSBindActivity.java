@@ -7,17 +7,34 @@ import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSScope;
 import pssgen.model.PSSModel;
+import pssgen.model.PSSStructKind;
+import pssgen.model.PSSStructModel;
 import pssgen.util.PSSMessage;
 
 public class PSSBindActivity extends PSSActivity {
 
 	String m_bind_id;
 	private ArrayList<String> m_items;
+	/** "file:line:col: " of the bind statement, or "" for one parsed from no file */
+	private transient String m_where = "";
+	/** the bind statement as written, without white space */
+	private transient String m_text;
 
 
 	public PSSBindActivity(String bind_id) {
 		m_bind_id = bind_id;
 		m_items = new ArrayList<String>();
+	}
+
+	/**
+	 * Sets the source of this bind statement, which an error message quotes.
+	 *
+	 * @param where "file:line:col: " of the statement, or "" for one parsed from no file
+	 * @param text  the statement as written, without white space
+	 */
+	public void setSource(String where, String text) {
+		m_where = where;
+		m_text = text;
 	}
 
 	public void addBindItem(String item) {
@@ -38,14 +55,36 @@ public class PSSBindActivity extends PSSActivity {
 
 		bindTraversals(src_inst, flowobj);
 
+		List<PSSFlowRefInst> bound = new ArrayList<PSSFlowRefInst>();
+		bound.add(src_inst);
 		for (int i=0; i<m_items.size(); i++) {
 			String dst_id = m_items.get(i);
 			PSSFlowRefInst dst_inst = (PSSFlowRefInst) action_inst.findInstance(dst_id, PSSScope.Context.FLOW_REF);
 			if (dst_inst == null) {
 				PSSMessage.Error("BIND-0002", "Cannot find destination instance'" + dst_id + "'");
 			}
+			for (PSSFlowRefInst other : bound)
+				rejectInputAndOutput(other, dst_inst);
+			bound.add(dst_inst);
 			bindTraversals(dst_inst, flowobj);
 		}
+	}
+
+	/**
+	 * PSS 3.1 Section 9.3.1.1 f): an action may not have the same buffer object as both
+	 * an input and an output, which a bind of its input to its own output would make.
+	 */
+	private void rejectInputAndOutput(PSSFlowRefInst a, PSSFlowRefInst b) {
+		if (a.getParent() != b.getParent() || a.isOutput() == b.isOutput())
+			return;
+		PSSModel type = a.getTypeModel();
+		if (!(type instanceof PSSStructModel) || ((PSSStructModel) type).getStructKind() != PSSStructKind.BUFFER)
+			return;
+		PSSFlowRefInst input = a.isOutput() ? b : a;
+		PSSFlowRefInst output = a.isOutput() ? a : b;
+		PSSMessage.Error("PSS 3.1 Section 9.3.1.1", m_where + "an action may not have the same buffer object as"
+				+ " both an input and an output: the bind makes '" + input.getId() + "' and '" + output.getId()
+				+ "' of '" + a.getParent().getId() + "' one object: '" + m_text + "'");
 	}
 
 	/**

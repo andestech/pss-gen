@@ -166,6 +166,23 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 	}
 
+	/** A package alias, 'import p as a;' (PSS 3.1 Section 18.1.4). */
+	private static final class Alias {
+		final String name;
+		/** the source unit that declares it */
+		final String file;
+		/** its lexical scope, see m_import_scope */
+		final ParseTree scope;
+		final PSSParser.Import_stmtContext ctx;
+
+		Alias(String name, ParseTree scope, PSSParser.Import_stmtContext ctx) {
+			this.name = name;
+			this.file = ctx.getStart().getTokenSource().getSourceName();
+			this.scope = scope;
+			this.ctx = ctx;
+		}
+	}
+
 	/** the model that declarations are added to: the package, component, action, struct or enum being built */
 	private PSSModel root;
 	// The type models of every bool and every string declaration of this visitor's
@@ -175,13 +192,35 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	private final PSSStringModel m_string_type = new PSSStringModel();
 	/** where the names being built are written; set around each construct that decides it */
 	private PSSScope.Context m_context;
+	/** true while the statements of a pre_solve exec block are built */
+	private boolean m_in_pre_solve;
 	/** The field names declared so far in each type, for the uniqueness check. */
 	private final Map<PSSModel, Set<String>> m_field_ids = new IdentityHashMap<PSSModel, Set<String>>();
+	/**
+	 * The activities of the action being built; their labels are checked when the
+	 * action is complete, as a field may be declared after its activity.
+	 */
+	private List<PSSParser.Activity_declarationContext> m_activities = new ArrayList<PSSParser.Activity_declarationContext>();
+	/**
+	 * The package aliases declared so far, per namespace (PSS 3.1 Section 18.1.4): the
+	 * alias names, each with the source file and the lexical scope that declares it.
+	 */
+	private final Map<PSSModel, List<Alias>> m_aliases = new IdentityHashMap<PSSModel, List<Alias>>();
+	/**
+	 * The lexical scope of the import statements being visited: the package declaration
+	 * statement or component declaration around them, or the tree of a file at its top level.
+	 */
+	private ParseTree m_import_scope;
 	/**
 	 * The checks of the annotation rules that resolve type names, in source order;
 	 * checkAnnotations runs them once every declaration is known.
 	 */
 	private final List<Runnable> m_annotation_checks = new ArrayList<Runnable>();
+	/**
+	 * The checks of the labels at the top level of activities that have the name of a
+	 * field, in source order; checkLabelNames runs them once every declaration is known.
+	 */
+	private final List<Runnable> m_label_checks = new ArrayList<Runnable>();
 	/** The names of the annotation types declared so far, without their package path. */
 	private final Set<String> m_annotation_ids = new HashSet<String>();
 
@@ -206,6 +245,18 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		m_context = context;
 	}
 
+	/** The top level of a source unit is the lexical scope of its import statements. */
+	@Override
+	public Object visitModel(PSSParser.ModelContext ctx) {
+		ParseTree outer_scope = m_import_scope;
+		m_import_scope = ctx;
+		try {
+			return visitChildren(ctx);
+		} finally {
+			m_import_scope = outer_scope;
+		}
+	}
+
 	@Override
 	public Object visitPackage_declaration(PSSParser.Package_declarationContext ctx) {
 		// PSS 3.1 Section 18.1.1.1 a): several package statements of one name declare the
@@ -220,14 +271,25 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 					node = (PSSPackageModel) c;
 			}
 			if (node == null) {
+				// PSS 3.1 Section 18.1.4: a later source unit may add a package of the
+				// name of an alias, the source unit of the alias may not.
+				for (Alias a : m_aliases.getOrDefault(root, Collections.emptyList()))
+					if (a.name.equals(id) && a.file.equals(ctx.getStart().getTokenSource().getSourceName()))
+						rejectAliasOfPackage(a);
 				node = new PSSPackageModel(id);
 				root.addChild(node);
 			}
 			root = node;
 		}
 
-		for (int i = 0; i < ctx.package_body_item().size(); i++) {
-			visit(ctx.package_body_item(i));
+		ParseTree outer_scope = m_import_scope;
+		m_import_scope = ctx;
+		try {
+			for (int i = 0; i < ctx.package_body_item().size(); i++) {
+				visit(ctx.package_body_item(i));
+			}
+		} finally {
+			m_import_scope = outer_scope;
 		}
 
 		root = outer;
@@ -243,10 +305,36 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSParser.Package_import_qualifierContext q = ctx.package_import_pattern().package_import_qualifier();
 		// PSS 3.1 Section 18.1.4: 'import p as pp' names package p pp in this scope.
 		String alias = q != null && q.package_import_alias() != null ? q.package_import_alias().package_identifier().getText() : "";
+		if (!alias.isEmpty())
+			declareAlias(new Alias(alias, m_import_scope, ctx));
 		PSSImportStmtModel node = new PSSImportStmtModel(type_id, q != null && q.package_import_wildcard() != null, alias);
 		root.addChild(node);
 
 		return node;
+	}
+
+	/**
+	 * PSS 3.1 Section 18.1.4: a package alias does not have the name of a package that
+	 * a previous or the current source unit adds to the same namespace, nor the name
+	 * of another alias of its lexical scope.
+	 */
+	private void declareAlias(Alias alias) {
+		for (PSSModel c : root.getChildren())
+			if (c instanceof PSSPackageModel && c.getId().equals(alias.name))
+				rejectAliasOfPackage(alias);
+		List<Alias> aliases = m_aliases.computeIfAbsent(root, r -> new ArrayList<Alias>());
+		for (Alias a : aliases)
+			if (a.name.equals(alias.name) && a.scope == alias.scope)
+				PSSMessage.Error("PSS 3.1 Section 18.1.4", PSSUnsupportedScan.located(alias.ctx,
+					"two package aliases of one scope shall not have the same name '" + alias.name + "': '"
+						+ alias.ctx.getText() + "'"));
+		aliases.add(alias);
+	}
+
+	private static void rejectAliasOfPackage(Alias alias) {
+		PSSMessage.Error("PSS 3.1 Section 18.1.4", PSSUnsupportedScan.located(alias.ctx,
+			"a package alias shall not have the name of a package of its namespace, '" + alias.name + "': '"
+				+ alias.ctx.getText() + "'"));
 	}
 
 	@Override
@@ -267,8 +355,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		root.addChild(node);
 		root = node;
 
-		for (int i = 0; i < ctx.component_body_item().size(); i++) {
-			visit(ctx.component_body_item(i));
+		ParseTree outer_scope = m_import_scope;
+		m_import_scope = ctx;
+		try {
+			for (int i = 0; i < ctx.component_body_item().size(); i++) {
+				visit(ctx.component_body_item(i));
+			}
+		} finally {
+			m_import_scope = outer_scope;
 		}
 
 		root = node.getParent();
@@ -503,10 +597,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else {
 			if (root == fm.getParent()) {
 				// Both functions are in the same model
+				// PSS 3.1 Section 20.2: a model holds one definition of a function.
 				if (fm.getStatements() == null) {
 					fm.define(stmts);
 				} else {
-					PSSMessage.Error("", "Function " + prototype.getID() + " is already defined.");
+					PSSMessage.Error("PSS 3.1 Section 20.2", "Function " + prototype.getID() + " is already defined.");
 				}
 			} else {
 				// Shadowing function fm
@@ -541,9 +636,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		root.addChild(node);
 		root = node;
 
+		List<PSSParser.Activity_declarationContext> outer_activities = m_activities;
+		m_activities = new ArrayList<PSSParser.Activity_declarationContext>();
 		for (int i = 0; i < ctx.action_body_item().size(); i++) {
 			visit(ctx.action_body_item(i));
 		}
+		checkActivityLabels(node, m_activities);
+		m_activities = outer_activities;
 
 		root = node.getParent();
 
@@ -603,6 +702,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSScope.Context outer = m_context;
 		m_context = PSSScope.Context.EXEC_BLOCK;
+		m_in_pre_solve = kind == PSSExecKind.pre_solve;
 		try {
 			for (int i = 0; i < ctx.procedural_stmt().size(); i++) {
 				PSSProcStmt stmt = (PSSProcStmt) visit(ctx.procedural_stmt(i));
@@ -610,6 +710,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			}
 		} finally {
 			m_context = outer;
+			m_in_pre_solve = false;
 		}
 
 		// The scan does not report a procedural exec body of an action, so that a construct
@@ -1173,11 +1274,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitActivity_declaration(PSSParser.Activity_declarationContext ctx) {
 		PSSScope.Context outer = m_context;
 		m_context = PSSScope.Context.ACTIVITY;
+		m_activities.add(ctx);
 		try {
 			for (int i = 0; i < ctx.activity_declaration_body_stmt().size(); i++) {
-				if (isEmptyStmt(ctx.activity_declaration_body_stmt(i).activity_stmt()))
+				// 'L: ;' has no activity_stmt
+				PSSParser.Activity_stmtContext item = ctx.activity_declaration_body_stmt(i).activity_stmt();
+				if (item == null || isEmptyStmt(item))
 					continue;
-				PSSActivity stmt = (PSSActivity) visit(ctx.activity_declaration_body_stmt(i));
+				PSSActivity stmt = (PSSActivity) visit(item);
 				if (stmt != null) {
 					((PSSActionModel) root).addActivityStmt(stmt);
 				}
@@ -1584,10 +1688,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		// depends on what it applies to, which is known only when the path is evaluated;
 		// its message needs the source. A slice that does not end a reference path, or
 		// that is the target of an assignment, is no legal PSS 3.1 wherever it is
-		// written, also in a statement that is never evaluated.
+		// written, also in a statement that is never evaluated. Whether a name in a
+		// pre_solve block is a handle-type field, which pre_solve cannot access, and
+		// whether the first name of a path that names nothing else is the label of a
+		// 'do' traversal, are known only then as well.
+		ParserRuleContext path = pathOf(ctx);
 		if (ctx.slice_bounds() != null || (args != null && PSSMemberPathElemExpression.isCollectionMethod(id))
-				|| (args == null && id.equals(PSSMemberPathElemExpression.UID))) {
-			ParserRuleContext path = pathOf(ctx);
+				|| (args == null && id.equals(PSSMemberPathElemExpression.UID)) || m_in_pre_solve
+				|| (args == null && path.getStart() == ctx.getStart())) {
 			String where = PSSUnsupportedScan.located(path, "");
 			String source = sourceUpTo(path, ctx.getStop());
 			if (ctx.slice_bounds() != null) {
@@ -1793,7 +1901,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSMessage.Error("UNSUPPORTED", PSSUnsupportedScan.lrmMessage(ctx, PSSUnsupportedScan.FLOAT_CAST));
 		PSSModel cast_type = ((TypeSpec) visit(ctx.casting_type())).model;
 		PSSExpression rhs_exp = (PSSExpression) visit(ctx.primary());
-		return new PSSCastExpression(cast_type, rhs_exp);
+		return new PSSCastExpression(cast_type, rhs_exp, PSSUnsupportedScan.located(ctx, ""), ctx.getText());
 	}
 
 	@Override
@@ -1886,6 +1994,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		String id = ctx.hierarchical_id().getText();
 
 		PSSBindActivity node = new PSSBindActivity(id);
+		node.setSource(PSSUnsupportedScan.located(ctx, ""), ctx.getText());
 
 		// FIXME
 		// activity_bind_item_or_list
@@ -2063,10 +2172,84 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		if (isEmptyStmt(ctx)) {
 			return new PSSSequenceActivity();
 		}
-		if (ctx.labeled_activity_stmt() == null && ctx.activity_bind_stmt() == null) {
+		if (ctx.labeled_activity_stmt() == null && ctx.activity_bind_stmt() == null
+				&& ctx.activity_super_stmt() == null) {
 			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
 		}
+		// PSS 3.1 Section 11.3.1.1: only the traversal of an action type takes a label,
+		// which then names its action handle (c)).
+		if (ctx.label_identifier() != null && ctx.labeled_activity_stmt().activity_action_traversal_stmt() != null
+				&& ctx.labeled_activity_stmt().activity_action_traversal_stmt().identifier() != null)
+			PSSMessage.Error("PSS 3.1 Section 11.3.1.1", PSSUnsupportedScan.located(ctx,
+				"a traversal of an action handle shall not be labeled; a label names the action of a 'do' traversal: '"
+					+ ctx.getText() + "'"));
 		return visitChildren(ctx);
+	}
+
+	/**
+	 * PSS 3.1 Section 11.8.2: a label is unique in its named sub-activity, the nearest
+	 * labeled statement around it, and differs from the names of the local variables
+	 * there, named action handles included. Labels at the top level of the activities,
+	 * 'L: ;' among them, share the scope of the action, so a label there differs from
+	 * the action handles that are fields of the action: 'L.x' from the action's scope
+	 * would name both (Example 123). A data field is no action handle and may share a
+	 * label's name. The type of a field may be declared later, so checkLabelNames checks
+	 * these labels once every declaration is known. The label of a 'do' traversal names
+	 * an action handle (11.3.1.1 c)), the label of another statement a sub-activity that
+	 * a path goes through (11.8.3); the action records these labels, so that a path that
+	 * starts at one is reported as unsupported where name resolution finds nothing else.
+	 */
+	private void checkActivityLabels(PSSActionModel action, List<PSSParser.Activity_declarationContext> activities) {
+		Map<String, ParserRuleContext> top = new LinkedHashMap<String, ParserRuleContext>();
+		Map<String, Boolean> labels = new HashMap<String, Boolean>();
+		for (PSSParser.Activity_declarationContext activity : activities)
+			collectLabels(activity, top, labels);
+		if (!labels.isEmpty())
+			action.setActivityLabels(labels);
+		for (Map.Entry<String, ParserRuleContext> e : top.entrySet()) {
+			String label = e.getKey();
+			ParserRuleContext stmt = e.getValue();
+			if (action.declaresField(label))
+				m_label_checks.add(() -> {
+					if (action.declaresActionHandle(label))
+						PSSMessage.Error("PSS 3.1 Section 11.8.2", PSSUnsupportedScan.located(stmt, "the label '" + label
+							+ "' is the name of an action handle of action '" + action.getId() + "': '" + stmt.getText() + "'"));
+				});
+		}
+	}
+
+	/**
+	 * Checks the labels under t and adds them to scope, the labels of its named
+	 * sub-activity, and to labels, mapped to true for a 'do' traversal and to false for
+	 * a named sub-activity; a label used for both is the label of a 'do' traversal.
+	 */
+	private static void collectLabels(ParseTree t, Map<String, ParserRuleContext> scope, Map<String, Boolean> labels) {
+		PSSParser.Label_identifierContext label_ctx = null;
+		if (t instanceof PSSParser.Activity_stmtContext)
+			label_ctx = ((PSSParser.Activity_stmtContext) t).label_identifier();
+		else if (t instanceof PSSParser.Activity_declaration_body_stmtContext)
+			label_ctx = ((PSSParser.Activity_declaration_body_stmtContext) t).label_identifier();
+		if (label_ctx != null) {
+			ParserRuleContext stmt = (ParserRuleContext) t;
+			String label = label_ctx.getText();
+			if (scope.containsKey(label))
+				PSSMessage.Error("PSS 3.1 Section 11.8.2", PSSUnsupportedScan.located(stmt, "the label '" + label
+					+ "' is used twice in one named sub-activity: '" + stmt.getText() + "'"));
+			scope.put(label, stmt);
+			// 'L: ;' labels nothing
+			if (!(t instanceof PSSParser.Activity_stmtContext))
+				return;
+			PSSParser.Labeled_activity_stmtContext labeled = ((PSSParser.Activity_stmtContext) t).labeled_activity_stmt();
+			if (labeled.activity_action_traversal_stmt() != null) {
+				labels.put(label, true);
+				return;
+			}
+			labels.merge(label, false, Boolean::logicalOr);
+			collectLabels(labeled, new HashMap<String, ParserRuleContext>(), labels);
+			return;
+		}
+		for (int i = 0; i < t.getChildCount(); i++)
+			collectLabels(t.getChild(i), scope, labels);
 	}
 
 	// A block leaves its empty statements out instead of adding their node: the number
@@ -2300,6 +2483,16 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 */
 	public void checkAnnotations() {
 		for (Runnable check : m_annotation_checks)
+			check.run();
+	}
+
+	/**
+	 * Runs the checks of the activity labels that have the name of a field of their
+	 * action, once every declaration of the model is known, and stops at the first that
+	 * fails (PSS 3.1 Section 11.8.2).
+	 */
+	public void checkLabelNames() {
+		for (Runnable check : m_label_checks)
 			check.run();
 	}
 
