@@ -9,11 +9,10 @@ exec_block_stmt
 	: exec_block
 	| target_code_exec_block
 	| target_file_exec_block
-	| stmt_terminator
 ;
 
 exec_block
-	: 'exec' exec_kind '{' exec_stmt* '}'
+	: 'exec' exec_kind '{' procedural_stmt* '}'
 ;
 
 // init is no keyword (PSS 3.1 Table 3 does not list it), so it is a legal name; it is
@@ -32,21 +31,20 @@ exec_kind
 	| {_input.LT(1).getText().equals("init")}? ID
 ;
 
-exec_stmt
-	: procedural_stmt
-	| exec_super_stmt
-;
-
 exec_super_stmt
 	: 'super' ';'
 ;
 
 target_code_exec_block
-	: 'exec' exec_kind language_identifier '=' string_literal ';'
+	: 'exec' exec_kind language_identifier '=' (exec_block_tag ':')? string_literal ';'
 ;
 
 target_file_exec_block
-	: 'exec' 'file' filename_string '=' string_literal ';'
+	: 'exec' 'file' filename_string '=' (exec_block_tag ':')? string_literal ';'
+;
+
+exec_block_tag
+	: type_identifier struct_literal?
 ;
 
 

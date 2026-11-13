@@ -42,13 +42,13 @@ public class PSSComponentModel extends PSSModel {
 		if (kind.equals(PSSExecKind.init_up) || kind.equals(PSSExecKind.init_down)) {
 			m_exec_list.add(block);
 			block.setParent(this);
-		} else if (kind.equals(PSSExecKind.header) || kind.equals(PSSExecKind.declaration)
-				|| kind.equals(PSSExecKind.body)) {
+		} else if (kind.equals(PSSExecKind.body)) {
 			PSSMessage.Error("ACTION", kind + " is only valid in action");
 		} else if (kind.equals(PSSExecKind.pre_solve) || kind.equals(PSSExecKind.post_solve)) {
 			PSSMessage.Error("ACTION", kind + " is only valid in action");
-		} else if (kind.equals(PSSExecKind.run_start) || kind.equals(PSSExecKind.run_end)) {
-			PSSMessage.Error("ACTION", kind + " is only valid in action");
+		} else {
+			// The other kinds are reported before the model is built.
+			PSSMessage.Fatal("exec " + kind + " is not implemented in a component");
 		}
 	}
 

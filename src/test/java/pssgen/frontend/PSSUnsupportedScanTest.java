@@ -283,10 +283,149 @@ class PSSUnsupportedScanTest {
 				"f0.pss:3:27", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{# first" },
 			{ "component pss_top {\n    action root_a {\n        string s = \"\"\"a{#b#}c\"\"\";\n    }\n}\n",
 				"f0.pss:3:23", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{#b#}" },
+			{ "struct s_t {\n    rand bit[4] a[2][3];\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:2:16", "multidimensional array (PSS 3.1 Section 7.9.2)", "a[2][3]" },
+			{ "function void f() {\n    int v = 1, m[2][2][2];\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:2:15", "multidimensional array (PSS 3.1 Section 7.9.2)", "m[2][2][2]" },
+			{ "component pss_top {\n    action A { }\n    action root_a {\n        A a1[2], a2[2][2];\n    }\n}\n",
+				"f0.pss:4:17", "multidimensional array (PSS 3.1 Section 7.9.2)", "a2[2][2]" },
+			{ "stream s_t { }\ncomponent pss_top {\n    action root_a {\n        input s_t i, j[2][2];\n    }\n}\n",
+				"f0.pss:4:8", "flow object reference array (PSS 3.1 Section 9.3.4)", "inputs_ti,j[2][2];" },
+			{ "resource r_t { }\ncomponent pss_top {\n    action root_a {\n        share r_t r;\n    }\n}\n",
+				"f0.pss:4:8", "resource claim (PSS 3.1 Section 9.4.2)", "sharer_tr;" },
+			{ "component pss_top {\n    action A { rand int x; }\n    action root_a {\n        A h[2];\n"
+				+ "        activity {\n            h[1] {.x = 1};\n        }\n    }\n}\n",
+				"f0.pss:6:17", "action attribute initialization (PSS 3.1 Section 11.3.1.2)", "{.x=1}" },
+			{ "component pss_top {\n    action A { rand int x; }\n    action root_a {\n        activity {\n"
+				+ "            do A {.x = 1} with { x > 0; }\n        }\n    }\n}\n",
+				"f0.pss:5:17", "action attribute initialization (PSS 3.1 Section 11.3.1.2)", "{.x=1}" },
+			{ "component pss_top {\n    action root_a {\n        int n;\n        exec run_start { n = 1; }\n    }\n}\n",
+				"f0.pss:4:8", "exec run_start (PSS 3.1 Section 20.1.2)", "execrun_start{n=1;}" },
+			{ "component pss_top {\n    exec run_end C = \"done();\";\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "exec run_end (PSS 3.1 Section 20.1.2)", "execrun_endC=\"done();\";" },
+			{ "resource r_t {\n    exec header C = \"#include <r.h>\";\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "exec header in a struct or flow/resource object type (PSS 3.1 Section 20.1.2)",
+				"execheaderC=\"#include <r.h>\";" },
+			{ "component pss_top {\n    struct s_t {\n        int n;\n        exec post_solve { n = 1; }\n    }\n"
+				+ "    action root_a { }\n}\n",
+				"f0.pss:4:8", "exec post_solve in a struct or flow/resource object type (PSS 3.1 Section 20.1.2)",
+				"execpost_solve{n=1;}" },
+			{ "component pss_top {\n    @a exec header C = \"nop\";\n    action root_a { }\n}\n",
+				"f0.pss:2:7", "target exec block in a component (PSS 3.1 Section 20.1.2)", "execheaderC=\"nop\";" },
+			{ "component pss_top {\n    exec file \"a.txt\" = \"a\";\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "exec file (PSS 3.1 Section 20.5.2)", "execfile\"a.txt\"=\"a\";" },
+			{ "struct t_s { }\ncomponent pss_top {\n    action root_a {\n        exec declaration C = t_s : \"int x;\";\n"
+				+ "    }\n}\n",
+				"f0.pss:4:29", "exec block tag (PSS 3.1 Section 20.5.4)", "t_s" },
+			{ "component pss_top {\n    function void f();\n    target C function void f() = \"f();\";\n"
+				+ "    action root_a { }\n}\n",
+				"f0.pss:3:4", "target-template function (PSS 3.1 Section 20.6)", "targetCfunctionvoidf()=\"f();\";" },
+			{ "component pss_top {\n    action root_a {\n        exec pre_solve {\n            { super; }\n        }\n    }\n}\n",
+				"f0.pss:4:14", "super statement (PSS 3.1 Section 20.1.4.2)", "super;" },
 		};
 		for (String[] c : cases) {
 			assertEquals(lrm(c[1], c[2], c[3]), run(c[0]), c[0]);
 		}
+	}
+
+	/**
+	 * A component instance array is named apart, also when its component type is declared
+	 * in another file or in a package.
+	 */
+	@Test
+	void multidimensionalComponentArrayAcrossFiles() throws Exception {
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] 2 unsupported constructs:\n"
+			+ "f0.pss:2:10: multidimensional component instance array (PSS 3.1 Section 9.1.4) is not yet supported: 's[2][2]'\n"
+			+ "f0.pss:3:13: multidimensional component instance array (PSS 3.1 Section 9.1.4) is not yet supported: 'q[1][2]'\n",
+			run("component pss_top {\n    sub_c s[2][2];\n    p::pkg_c q[1][2];\n    action root_a { }\n}\n",
+				"component sub_c { }\npackage p {\n    component pkg_c { }\n}\n"));
+	}
+
+	/**
+	 * An exec block of a kind that PSS 3.1 Section 20.1.2 does not allow in a component or
+	 * in a struct or flow/resource object type is rejected by the type, as a target
+	 * template and as a procedural block.
+	 */
+	@Test
+	void execKindNotAllowedInTheTypeIsRejectedByTheType() throws Exception {
+		String[][] cases = {
+			{ "component pss_top {\n    exec body C = \"nop\";\n    action root_a { }\n}\n",
+				"body is only valid in action" },
+			{ "component pss_top {\n    exec post_solve C = \"nop\";\n    action root_a { }\n}\n",
+				"post_solve is only valid in action" },
+			{ "struct s_t {\n    exec body { }\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"body is only valid in action" },
+			{ "buffer b_t {\n    exec init_up C = \"nop\";\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"init_up is only valid in component" },
+		};
+		for (String[] c : cases) {
+			assertEquals("[T] PSS-ERROR: [ACTION] " + c[1] + "\n", run(c[0]), c[0]);
+		}
+	}
+
+	/**
+	 * init_down and init_up are valid in a component, but as solve execs not as target
+	 * templates (PSS 3.1 Section 20.5).
+	 */
+	@Test
+	void targetTemplateInitInAComponentIsAnError() throws Exception {
+		for (String kind : new String[] { "init_down", "init_up" }) {
+			assertEquals("[T] PSS-ERROR: [PSS 3.1 Section 20.5] f0.pss:2:4: A target-template exec block shall be of a "
+				+ "target exec kind (body, run_start, run_end, header, declaration): 'exec" + kind + "C=\"nop\";'\n",
+				run("component pss_top {\n    exec " + kind + " C = \"nop\";\n    action root_a { }\n}\n"));
+		}
+	}
+
+	/**
+	 * A procedural exec body of an action is reported by the visitor once its statements
+	 * are visited; a construct the scan reports in it is reported on its own.
+	 */
+	@Test
+	void proceduralExecBodyIsReportedByTheVisitor() throws Exception {
+		assertEquals(lrm("f0.pss:4:8", "procedural exec body (PSS 3.1 Section 20.1.2)", "execbody{n=1;}"),
+			run("component pss_top {\n    action root_a {\n        int n;\n        exec body { n = 1; }\n    }\n}\n"));
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] 2 unsupported constructs:\n"
+			+ "f0.pss:2:4: PSSGenVisitor.visitTypedef_declaration(): Syntax is not yet supported: 'typedefintint_t;'\n"
+			+ "f0.pss:4:20: randomize statement (PSS 3.1 Section 20.7.12) is not yet supported: 'randomizen;'\n",
+			run("component pss_top {\n    typedef int int_t;\n    action root_a {\n        exec body { randomize n; }\n"
+				+ "        rand int n;\n    }\n}\n"));
+	}
+
+	/** A super statement in a function body is an error of PSS 3.1 Section 20.1.4.2, also in a nested block. */
+	@Test
+	void superInAFunctionBodyIsAnError() throws Exception {
+		assertEquals("[T] PSS-ERROR: [PSS 3.1 Section 20.1.4.2] f0.pss:3:21: The \"super;\" statement shall not be allowed "
+			+ "in function bodies: 'super;'\n",
+			run("component pss_top {\n    function void f(int x) {\n        if (x > 0) { super; }\n    }\n"
+				+ "    action root_a { }\n}\n"));
+	}
+
+	/**
+	 * An action handle array traversed as a whole, through a foreach iterator or by
+	 * element is reported when the traversal is evaluated, and so is an index on a handle
+	 * that is no array; a handle that is no array is traversed, and a traversal in a
+	 * branch that is not taken stops nothing.
+	 */
+	@Test
+	void handleArrayTraversalIsReportedWhenEvaluated() throws Exception {
+		assertEquals(lrm("f0.pss:5:22", "action handle array traversal (PSS 3.1 Section 11.3.2)", "hs;"),
+			run("component pss_top {\n    action A { }\n    action root_a {\n        A h, hs[2];\n"
+				+ "        activity { h; hs; }\n    }\n}\n"));
+		assertEquals(lrm("f0.pss:5:38", "action handle array traversal (PSS 3.1 Section 11.3.2)", "ewith{x>0;};"),
+			run("component pss_top {\n    action A { rand int x; }\n    action root_a {\n        A hs[2];\n"
+				+ "        activity { foreach (e : hs) { e with { x > 0; }; } }\n    }\n}\n"));
+		assertEquals(lrm("f0.pss:5:19", "action handle array traversal (PSS 3.1 Section 11.3.2)", "hs[1]with{x>0;};"),
+			run("component pss_top {\n    action A { rand int x; }\n    action root_a {\n        A hs[2];\n"
+				+ "        activity { hs[1] with { x > 0; }; }\n    }\n}\n"));
+		assertEquals(lrm("f0.pss:5:19", "action handle array traversal (PSS 3.1 Section 11.3.2)", "h[1];"),
+			run("component pss_top {\n    action A { }\n    action root_a {\n        A h;\n"
+				+ "        activity { h[1]; }\n    }\n}\n"));
+		assertEquals("v=4\n",
+			generate("component pss_top {\n    action A {\n        rand bit[8] v;\n"
+				+ "        exec body ASM = \"\"\"v={{v}}\"\"\";\n    }\n    action root_a {\n        rand bool t;\n"
+				+ "        constraint t == false;\n        A hs[3];\n        A h;\n"
+				+ "        activity {\n            if (t) { hs[1] with { v == 11; }; }\n            h with { v == 4; };\n"
+				+ "        }\n    }\n}\n"));
 	}
 
 	/**

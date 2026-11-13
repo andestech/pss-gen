@@ -23,6 +23,7 @@ procedural_stmt
 	| procedural_randomization_stmt
 	| procedural_compile_if
 	| procedural_yield_stmt
+	| exec_super_stmt
 	| annotation_usage procedural_stmt
 	| stmt_terminator
 ;
@@ -36,7 +37,7 @@ procedural_data_declaration
 ;
 
 procedural_data_instantiation
-	: identifier array_dim? ('=' expression)?
+	: identifier array_dim* ('=' expression)?
 ;
 
 procedural_assignment_stmt

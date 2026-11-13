@@ -552,6 +552,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitFlow_ref_field_declaration(PSSParser.Flow_ref_field_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		String direction = ctx.input_or_output().getText();
 		String type = ctx.flow_object_type().getText();
 		for (int i = 0; i < ctx.object_ref_field().size(); i++) {
@@ -565,6 +566,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitResource_ref_field_declaration(PSSParser.Resource_ref_field_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		for (int i = 0; i < ctx.object_ref_field().size(); i++)
 			declareFieldId(ctx.object_ref_field(i).identifier().getText());
 		return visitChildren(ctx);
@@ -602,14 +604,19 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSScope.Context outer = m_context;
 		m_context = PSSScope.Context.EXEC_BLOCK;
 		try {
-			for (int i = 0; i < ctx.exec_stmt().size(); i++) {
-				PSSProcStmt stmt = (PSSProcStmt) visit(ctx.exec_stmt(i));
+			for (int i = 0; i < ctx.procedural_stmt().size(); i++) {
+				PSSProcStmt stmt = (PSSProcStmt) visit(ctx.procedural_stmt(i));
 				block.addStmt(stmt);
 			}
 		} finally {
 			m_context = outer;
 		}
 
+		// The scan does not report a procedural exec body of an action, so that a construct
+		// in it keeps its own scan message; the body is reported after its statements, so
+		// that an error the visitor raises in them comes first.
+		if (kind == PSSExecKind.body && root instanceof PSSActionModel)
+			PSSMessage.Error("UNSUPPORTED", PSSUnsupportedScan.lrmMessage(ctx, PSSUnsupportedScan.PROCEDURAL_BODY));
 		root.addExecBlock(block);
 
 		return block;
@@ -624,16 +631,6 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		if (kind.ID() != null)
 			PSSMessage.Error("PSS 3.1 Section 20.1.1", PSSUnsupportedScan.located(block,
 				"exec init is not a PSS 3.1 exec kind; use exec init_up: '" + block.getText() + "'"));
-	}
-
-	@Override
-	public Object visitExec_stmt(PSSParser.Exec_stmtContext ctx) {
-
-		if (ctx.procedural_stmt() != null) {
-			return visit(ctx.procedural_stmt());
-		} else {
-			return visit(ctx.exec_super_stmt());
-		}
 	}
 
 	// Type inheritance (LRM 3.1 17.1) is not modeled: a derived type would silently miss
@@ -665,7 +662,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitExec_super_stmt(PSSParser.Exec_super_stmtContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		if (PSSUnsupportedScan.inFunctionBody(ctx))
+			PSSMessage.Error("PSS 3.1 Section 20.1.4.2", PSSUnsupportedScan.located(ctx,
+				"The \"super;\" statement shall not be allowed in function bodies: '" + ctx.getText() + "'"));
+		PSSUnsupportedScan.rejectLrm(ctx);
 		return null;
 	}
 
@@ -927,10 +927,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSParser.Procedural_data_instantiationContext ctx_data_inst = ctx.procedural_data_instantiation(i);
 
 			String id = ctx_data_inst.identifier().getText();
+			PSSUnsupportedScan.rejectLrm(ctx_data_inst);
 
             PSSExpression array_dim = null;
-            if (ctx_data_inst.array_dim() != null) {
-                array_dim = (PSSExpression) visit(ctx_data_inst.array_dim().constant_expression());
+            if (!ctx_data_inst.array_dim().isEmpty()) {
+                array_dim = (PSSExpression) visit(ctx_data_inst.array_dim(0).constant_expression());
             }
 
 			PSSExpression expression = null;
@@ -1106,8 +1107,25 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitTarget_code_exec_block(PSSParser.Target_code_exec_blockContext ctx) {
 		PSSUnsupportedScan.rejectLrm(ctx);
 		rejectExecInit(ctx.exec_kind(), ctx);
+		if (ctx.exec_block_tag() != null)
+			PSSUnsupportedScan.rejectLrm(ctx.exec_block_tag());
 		String language = ctx.language_identifier().getText();
 		PSSExecKind exec_kind = PSSExecKind.valueOf(ctx.exec_kind().getText());
+		// Only an action keeps target templates. In a component or a struct the scan
+		// reports every other kind that PSS 3.1 Section 20.1.2 allows there, and the type
+		// rejects any kind it does not allow as it rejects the procedural block of that
+		// kind. init_down and init_up are valid in a component, but as solve execs only
+		// as procedural blocks (Section 20.5).
+		if (!(root instanceof PSSActionModel)) {
+			if (root instanceof PSSComponentModel
+					&& (exec_kind == PSSExecKind.init_down || exec_kind == PSSExecKind.init_up))
+				PSSMessage.Error("PSS 3.1 Section 20.5", PSSUnsupportedScan.located(ctx,
+					"A target-template exec block shall be of a target exec kind (body, run_start, run_end, header, "
+					+ "declaration): '" + ctx.getText() + "'"));
+			root.addExecBlock(new PSSExecBlock(exec_kind));
+			PSSMessage.Fatal("Target-template exec " + exec_kind + " is not implemented outside an action: '"
+					+ ctx.getText() + "'");
+		}
 		String code = ctx.string_literal().QUOTED_STRING() != null ? quotedString(ctx.string_literal().getText())
 				: ctx.string_literal().getText();
 		PSSTargetCode node = new PSSTargetCode(root, exec_kind, language, code, PSSTemplateRefParser.INSTANCE);
@@ -1137,16 +1155,21 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitActivity_action_traversal_stmt(PSSParser.Activity_action_traversal_stmtContext ctx) {
+		if (ctx.action_initializer_list() != null)
+			visit(ctx.action_initializer_list());
 		String handle_id = "";
 		String type_id = "";
+		String array_traversal = null;
 
 		if (ctx.identifier() != null) { // anonymous
 			handle_id = ctx.identifier().getText();
+			array_traversal = PSSUnsupportedScan.lrmMessage(ctx, PSSUnsupportedScan.HANDLE_ARRAY_TRAVERSAL);
 		} else {
 			type_id = ctx.type_identifier().getText();
 		}
 
-		PSSTraversalActivity node = new PSSTraversalActivity(handle_id, type_id);
+		PSSTraversalActivity node = new PSSTraversalActivity(handle_id, type_id, !ctx.expression().isEmpty(),
+				array_traversal);
 		PSSParser.Inline_constraints_or_emptyContext inline = ctx.inline_constraints_or_empty();
 		if (inline.constraint_block() != null || inline.constraint_body_item() != null) {
 			ConstraintSet set;
@@ -2081,6 +2104,30 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return null;
 	}
 
+	@Override
+	public Object visitTarget_file_exec_block(PSSParser.Target_file_exec_blockContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitTarget_template_function(PSSParser.Target_template_functionContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitAction_initializer_list(PSSParser.Action_initializer_listContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitAction_handle_array_instance(PSSParser.Action_handle_array_instanceContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
 	/**
 	 * Declares an annotation type (PSS 3.1 Section 7.13). PSSGen recognizes no annotation
 	 * type and disregards every annotation, so only the rules of the declaration are
@@ -2370,10 +2417,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSParser.Data_instantiationContext data_inst = ctx.data_instantiation(i);
 
 			String id = data_inst.identifier().getText();
+			// The scan reports every field of more than one dimension before the model is
+			// built, a component instance array with a label of its own; this check, which
+			// does not know the component types, gives any such field the array label.
+			PSSUnsupportedScan.rejectLrm(data_inst);
 			declareFieldId(id);
 			PSSExpression array_dim = null;
-			if (data_inst.array_dim() != null) {
-				array_dim = (PSSExpression) visit(data_inst.array_dim().constant_expression());
+			if (!data_inst.array_dim().isEmpty()) {
+				array_dim = (PSSExpression) visit(data_inst.array_dim(0).constant_expression());
 			}
 
 			PSSExpression const_expression = null;

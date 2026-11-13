@@ -75,7 +75,7 @@ monitor_handle_declaration
 ;
 
 monitor_instantiation
-	: monitor_identifier array_dim? (',' monitor_identifier array_dim?)*
+	: monitor_identifier array_dim* (',' monitor_identifier array_dim*)*
 ;
 
 monitor_activity_sequence_block_stmt
@@ -109,8 +109,8 @@ monitor_activity_schedule_stmt
 // that monitor_activity_stmt lists first, for an action handle and a monitor handle
 // alike; a labeled 'L: do T ...' parses here.
 monitor_activity_monitor_traversal_stmt
-	: monitor_identifier ('[' expression ']')? monitor_activity_inline_constraints_or_empty
-	| (label_identifier ':')? 'do' monitor_type_identifier monitor_activity_inline_constraints_or_empty
+	: monitor_identifier ('[' expression ']')* action_initializer_list? monitor_activity_inline_constraints_or_empty
+	| (label_identifier ':')? 'do' monitor_type_identifier action_initializer_list? monitor_activity_inline_constraints_or_empty
 ;
 
 // The in-line constraint is 'with' monitor_constraint_set without a trailing ';'

@@ -1,7 +1,9 @@
 package pssgen.frontend;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.antlr.v4.runtime.IntStream;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -14,9 +16,10 @@ import pssgen.util.PSSMessage;
 /**
  * Finds, in parse trees, the constructs that PSSGenVisitor rejects as soon as it
  * visits them, whatever the rest of the input is: a rule it never builds a model
- * for, recognized by the rule alone. The visitor visits every such node (it skips
- * no subtree that can hold one), so an input with a finding never builds a model.
- * The scan does not descend into a finding, as the visitor stops there.
+ * for, recognized by the rule and, for some, by the declarations around it (see
+ * lrmConstruct). The visitor visits every such node (it skips no subtree that can
+ * hold one), so an input with a finding never builds a model. The scan does not
+ * descend into a finding, as the visitor stops there.
  *
  * Two kinds of construct are found: those that a PSSGenVisitor method rejects
  * with "Syntax is not yet supported", and the PSS 3.1 constructs that PSSGen
@@ -28,9 +31,11 @@ import pssgen.util.PSSMessage;
  * comment of PSS 3.1 Section 4.7.1.3 is found in the text of a triple-quoted string,
  * which no visitor method looks into; it is reported by the scan only.
  *
- * Constructs whose rejection depends on where they appear (types and expressions
- * in subtrees the visitor does not visit, exec blocks of structs, ...) are left to
- * the visitor.
+ * Constructs whose rejection depends on the model or on evaluation (types and
+ * expressions in subtrees the visitor does not visit, a traversal of an action handle
+ * array, which is reported only when it is evaluated, ...) are left to the visitor,
+ * and so is a procedural exec body of an action: the scan would not descend into it,
+ * and a construct inside it is reported on its own.
  */
 public final class PSSUnsupportedScan {
 
@@ -77,16 +82,22 @@ public final class PSSUnsupportedScan {
 	static final String FLOAT_CONSTANT = "floating-point constant (PSS 3.1 Section 4.6.2)";
 	static final String EMBEDDED_COMMENT = "embedded comment (PSS 3.1 Section 4.7.1.3)";
 	static final String ENUM_BASE_TYPE = "enum base type (PSS 3.1 Section 7.5.1)";
+	static final String MULTIDIM_ARRAY = "multidimensional array (PSS 3.1 Section 7.9.2)";
 	public static final String FLOAT_TYPE = "floating-point type (PSS 3.1 Section 7.3)";
 	static final String FLOAT_CAST = "cast to a floating-point type (PSS 3.1 Section 7.12.1)";
 	static final String REFERENCE_CAST = "cast to a reference type (PSS 3.1 Section 7.12.1)";
 	static final String MULTIPLE_INDEXES = "more than one index on a path element (PSS 3.1 Section 8.6.2)";
+	static final String COMPONENT_ARRAY = "multidimensional component instance array (PSS 3.1 Section 9.1.4)";
 	static final String INSTANCE_REF = "instance-qualified component reference field (PSS 3.1 Section 9.1.5.3)";
 	static final String OVERRIDE_ACTION = "override action declaration (PSS 3.1 Section 9.2.2)";
+	static final String FLOW_REF_ARRAY = "flow object reference array (PSS 3.1 Section 9.3.4)";
+	static final String RESOURCE_CLAIM = "resource claim (PSS 3.1 Section 9.4.2)";
 	static final String TEMPLATE_DECL = "template type declaration (PSS 3.1 Section 10.2)";
 	static final String MONITOR_TYPE_CATEGORY = "type category monitor (PSS 3.1 Section 10.3.2)";
 	static final String NUMERIC_TYPE_CATEGORY = "type category numeric (PSS 3.1 Section 10.3.2)";
 	static final String TEMPLATE_INST = "template type instantiation (PSS 3.1 Section 10.4)";
+	static final String ACTION_INIT = "action attribute initialization (PSS 3.1 Section 11.3.1.2)";
+	static final String HANDLE_ARRAY_TRAVERSAL = "action handle array traversal (PSS 3.1 Section 11.3.2)";
 	static final String ATOMIC_BLOCK = "atomic block (PSS 3.1 Section 11.3.7)";
 	static final String BIND_RANGE = "range in a bind path (PSS 3.1 Section 12.3.1)";
 	static final String BIND_MULTIPLE_INDEXES = "more than one index on a bind path element (PSS 3.1 Section 12.3.1)";
@@ -108,17 +119,29 @@ public final class PSSUnsupportedScan {
 	static final String COMPILE_IF_OVERRIDE = "compile if in an override block (PSS 3.1 Section 19.2)";
 	static final String COMPILE_IF_ANNOTATION = "compile if in an annotation (PSS 3.1 Section 19.2)";
 	static final String PRE_BODY = "exec pre_body (PSS 3.1 Section 20.1.2)";
+	static final String RUN_START = "exec run_start (PSS 3.1 Section 20.1.2)";
+	static final String RUN_END = "exec run_end (PSS 3.1 Section 20.1.2)";
+	static final String COMPONENT_TARGET_EXEC = "target exec block in a component (PSS 3.1 Section 20.1.2)";
+	static final String PROCEDURAL_BODY = "procedural exec body (PSS 3.1 Section 20.1.2)";
+	static final String SUPER = "super statement (PSS 3.1 Section 20.1.4.2)";
 	static final String STATIC_FUNCTION = "static function (PSS 3.1 Section 20.2)";
 	static final String QUALIFIED_FUNCTION_DECL = "platform qualifier on a function declaration (PSS 3.1 Section 20.2.1.3)";
 	static final String CONST_PARAMETER = "const parameter (PSS 3.1 Section 20.2.3)";
 	static final String NUMERIC_PARAMETER = "type category numeric (PSS 3.1 Section 20.2.5)";
 	static final String EXPORT_FUNCTION = "exported function (PSS 3.1 Section 20.4.2)";
+	static final String EXEC_FILE = "exec file (PSS 3.1 Section 20.5.2)";
+	static final String EXEC_BLOCK_TAG = "exec block tag (PSS 3.1 Section 20.5.4)";
+	static final String TARGET_TEMPLATE_FUNCTION = "target-template function (PSS 3.1 Section 20.6)";
 	static final String RANDOMIZE = "randomize statement (PSS 3.1 Section 20.7.12)";
 	static final String YIELD = "yield statement (PSS 3.1 Section 20.7.13)";
 
 	private final List<Finding> m_findings = new ArrayList<Finding>();
+	private final List<ParseTree> m_trees;
+	/** the names of the component types of all trees, collected when first needed */
+	private Set<String> m_components;
 
-	private PSSUnsupportedScan() {
+	private PSSUnsupportedScan(List<ParseTree> trees) {
+		m_trees = trees;
 	}
 
 	/**
@@ -126,7 +149,7 @@ public final class PSSUnsupportedScan {
 	 * tree by tree, each in document order.
 	 */
 	public static List<Finding> scan(List<ParseTree> trees) {
-		PSSUnsupportedScan s = new PSSUnsupportedScan();
+		PSSUnsupportedScan s = new PSSUnsupportedScan(trees);
 		for (ParseTree t : trees) {
 			s.walk(t);
 		}
@@ -144,7 +167,8 @@ public final class PSSUnsupportedScan {
 				m_findings.add(new Finding(ctx.getStart(), method, "Syntax is not yet supported: '" + ctx.getText() + "'"));
 				return;
 			}
-			String label = lrmConstruct(ctx);
+			String label = ctx instanceof PSSParser.Data_instantiationContext
+				? dataInstantiation((PSSParser.Data_instantiationContext) ctx) : lrmConstruct(ctx);
 			if (label != null) {
 				m_findings.add(new Finding(ctx.getStart(), null, lrmText(ctx, label)));
 				return;
@@ -159,6 +183,38 @@ public final class PSSUnsupportedScan {
 		for (int i = 0; i < t.getChildCount(); i++) {
 			walk(t.getChild(i));
 		}
+	}
+
+	/**
+	 * The label of a data field declared with more than one dimension, or null. A
+	 * component instance array has its own label (PSS 3.1 Section 9.1.4); its type may be
+	 * declared in any input file, so the component types of all trees are looked up.
+	 */
+	private String dataInstantiation(PSSParser.Data_instantiationContext ctx) {
+		String label = lrmConstruct(ctx);
+		if (label == null)
+			return null;
+		// A type name parses as a type_identifier or as an enum type; its text, without
+		// a qualifying package, is the name of the type.
+		String type = ((PSSParser.Data_declarationContext) ctx.getParent()).data_type().getText();
+		int at = type.lastIndexOf("::");
+		return componentNames().contains(at < 0 ? type : type.substring(at + 2)) ? COMPONENT_ARRAY : label;
+	}
+
+	private Set<String> componentNames() {
+		if (m_components == null) {
+			m_components = new HashSet<String>();
+			for (ParseTree t : m_trees)
+				collectComponents(t, m_components);
+		}
+		return m_components;
+	}
+
+	private static void collectComponents(ParseTree t, Set<String> names) {
+		if (t instanceof PSSParser.Component_declarationContext)
+			names.add(((PSSParser.Component_declarationContext) t).component_identifier().getText());
+		for (int i = 0; i < t.getChildCount(); i++)
+			collectComponents(t.getChild(i), names);
 	}
 
 	/**
@@ -199,16 +255,38 @@ public final class PSSUnsupportedScan {
 
 	/**
 	 * The construct label, with its PSS 3.1 section, of ctx when it is a PSS 3.1
-	 * construct that PSSGen parses but rejects wherever it appears, or null.
+	 * construct that PSSGen parses but rejects, or null. Most labels follow from the
+	 * rule of ctx alone. Two depend on its ancestors: an exec block is labeled by the
+	 * type it is declared in (execBlock), and a super statement in a function body
+	 * gets no label, as the visitor reports it as an error of PSS 3.1 Section 20.1.4.2.
 	 * Floating-point types and casts to them are left out: PSSGen accepted their
 	 * names as type names before PSS 2.1 reserved them, so they are reported only
-	 * when they are used.
+	 * when they are used. A data field of more than one dimension gets the label of
+	 * any such array here: only the scan, which knows the component types of all
+	 * input files, names a component instance array apart.
 	 */
 	static String lrmConstruct(ParserRuleContext ctx) {
 		if (ctx instanceof PSSParser.Floating_point_numberContext)
 			return FLOAT_CONSTANT;
 		if (ctx instanceof PSSParser.Enum_declarationContext)
 			return ((PSSParser.Enum_declarationContext) ctx).data_type() != null ? ENUM_BASE_TYPE : null;
+		if (ctx instanceof PSSParser.Data_instantiationContext)
+			return ((PSSParser.Data_instantiationContext) ctx).array_dim().size() > 1 ? MULTIDIM_ARRAY : null;
+		if (ctx instanceof PSSParser.Procedural_data_instantiationContext)
+			return ((PSSParser.Procedural_data_instantiationContext) ctx).array_dim().size() > 1 ? MULTIDIM_ARRAY : null;
+		if (ctx instanceof PSSParser.Action_handle_array_instanceContext)
+			return ((PSSParser.Action_handle_array_instanceContext) ctx).array_dim().size() > 1 ? MULTIDIM_ARRAY : null;
+		if (ctx instanceof PSSParser.Flow_ref_field_declarationContext) {
+			for (PSSParser.Object_ref_fieldContext f : ((PSSParser.Flow_ref_field_declarationContext) ctx).object_ref_field()) {
+				if (!f.array_dim().isEmpty())
+					return FLOW_REF_ARRAY;
+			}
+			return null;
+		}
+		if (ctx instanceof PSSParser.Resource_ref_field_declarationContext)
+			return RESOURCE_CLAIM;
+		if (ctx instanceof PSSParser.Action_initializer_listContext)
+			return ACTION_INIT;
 		if (ctx instanceof PSSParser.Member_path_elemContext) {
 			PSSParser.Member_path_elemContext elem = (PSSParser.Member_path_elemContext) ctx;
 			int indexes = elem.expression().size() - (foreachIndex(elem) != null ? 1 : 0);
@@ -279,9 +357,15 @@ public final class PSSUnsupportedScan {
 		if (ctx instanceof PSSParser.Annotation_body_compile_ifContext)
 			return COMPILE_IF_ANNOTATION;
 		if (ctx instanceof PSSParser.Exec_blockContext)
-			return isPreBody(((PSSParser.Exec_blockContext) ctx).exec_kind()) ? PRE_BODY : null;
+			return execBlock(((PSSParser.Exec_blockContext) ctx).exec_kind(), ctx);
 		if (ctx instanceof PSSParser.Target_code_exec_blockContext)
-			return isPreBody(((PSSParser.Target_code_exec_blockContext) ctx).exec_kind()) ? PRE_BODY : null;
+			return execBlock(((PSSParser.Target_code_exec_blockContext) ctx).exec_kind(), ctx);
+		if (ctx instanceof PSSParser.Target_file_exec_blockContext)
+			return EXEC_FILE;
+		if (ctx instanceof PSSParser.Exec_block_tagContext)
+			return EXEC_BLOCK_TAG;
+		if (ctx instanceof PSSParser.Exec_super_stmtContext)
+			return inFunctionBody(ctx) ? null : SUPER;
 		if (ctx instanceof PSSParser.Procedural_randomization_stmtContext)
 			return RANDOMIZE;
 		if (ctx instanceof PSSParser.Procedural_yield_stmtContext)
@@ -297,7 +381,7 @@ public final class PSSUnsupportedScan {
 		if (ctx instanceof PSSParser.Import_functionContext)
 			return ((PSSParser.Import_functionContext) ctx).is_static != null ? STATIC_FUNCTION : null;
 		if (ctx instanceof PSSParser.Target_template_functionContext)
-			return ((PSSParser.Target_template_functionContext) ctx).is_static != null ? STATIC_FUNCTION : null;
+			return ((PSSParser.Target_template_functionContext) ctx).is_static != null ? STATIC_FUNCTION : TARGET_TEMPLATE_FUNCTION;
 		if (ctx instanceof PSSParser.Function_parameterContext)
 			return ((PSSParser.Function_parameterContext) ctx).is_const != null ? CONST_PARAMETER : null;
 		if (ctx instanceof PSSParser.Plain_type_categoryContext)
@@ -325,8 +409,57 @@ public final class PSSUnsupportedScan {
 		return TEMPLATE_DECL;
 	}
 
-	private static boolean isPreBody(PSSParser.Exec_kindContext kind) {
-		return kind.getText().equals("pre_body");
+	/**
+	 * The label of an exec block of kind, written as a target template or not, or null.
+	 * exec pre_body, run_start and run_end are reported in every type. In a struct or
+	 * flow/resource object type, and in a component type, the other kinds that PSS 3.1
+	 * Section 20.1.2 allows there and PSSGen does not keep are reported: pre_solve,
+	 * post_solve, header and declaration in a struct; header and declaration, target
+	 * exec kinds, in a component. A kind the section does not allow in the type is left
+	 * to the type's model, which rejects it as an exec block of the wrong type. Which
+	 * form a kind may take (header and declaration only as target templates, solve kinds
+	 * only as procedural blocks, Sections 20.1.2 and 20.5) is not checked here: a
+	 * target-template init_down or init_up in a component, where the kind is valid, is
+	 * left to the visitor. exec init is left to the visitor, whose message names init_up
+	 * instead.
+	 */
+	private static String execBlock(PSSParser.Exec_kindContext kind, ParserRuleContext block) {
+		if (kind.ID() != null)
+			return null;
+		String k = kind.getText();
+		if (k.equals("pre_body"))
+			return PRE_BODY;
+		if (k.equals("run_start"))
+			return RUN_START;
+		if (k.equals("run_end"))
+			return RUN_END;
+		ParserRuleContext owner = block.getParent();
+		while (!(owner instanceof PSSParser.Struct_declarationContext || owner instanceof PSSParser.Action_declarationContext
+				|| owner instanceof PSSParser.Component_declarationContext)) {
+			owner = owner.getParent();
+			if (owner == null)
+				return null;
+		}
+		boolean target = k.equals("header") || k.equals("declaration");
+		if (owner instanceof PSSParser.Struct_declarationContext)
+			return target || k.equals("pre_solve") || k.equals("post_solve") ? structExec(k) : null;
+		if (owner instanceof PSSParser.Component_declarationContext && target)
+			return COMPONENT_TARGET_EXEC;
+		return null;
+	}
+
+	/** The label of an exec block of kind in a struct or flow/resource object type. */
+	static String structExec(String kind) {
+		return "exec " + kind + " in a struct or flow/resource object type (PSS 3.1 Section 20.1.2)";
+	}
+
+	/** True when ctx is in the body of a function definition. */
+	static boolean inFunctionBody(ParserRuleContext ctx) {
+		for (ParserRuleContext p = ctx.getParent(); p != null; p = p.getParent()) {
+			if (p instanceof PSSParser.Procedural_functionContext)
+				return true;
+		}
+		return false;
 	}
 
 	/**
@@ -445,8 +578,6 @@ public final class PSSUnsupportedScan {
 			return "visitStruct_super_spec";
 		if (ctx instanceof PSSParser.Abstract_action_declarationContext)
 			return "visitAbstract_action_declaration";
-		if (ctx instanceof PSSParser.Exec_super_stmtContext)
-			return "visitExec_super_stmt";
 		if (ctx instanceof PSSParser.Symbol_declarationContext)
 			return "visitSymbol_declaration";
 		if (ctx instanceof PSSParser.Forall_constraint_itemContext)

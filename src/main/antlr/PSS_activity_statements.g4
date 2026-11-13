@@ -33,8 +33,20 @@ labeled_activity_stmt
 ;
 
 activity_action_traversal_stmt
-	: identifier ('[' expression ']')? inline_constraints_or_empty
-	| 'do' type_identifier inline_constraints_or_empty
+	: identifier ('[' expression ']')* action_initializer_list? inline_constraints_or_empty
+	| 'do' type_identifier action_initializer_list? inline_constraints_or_empty
+;
+
+// PSS 3.1 Annex B.2 lists these two rules with the action declarations. They sit in
+// this file, which PSS.g4 imports after grammars that already use each of their
+// literals, so that the literals take no new token type and the expected-token lists
+// of syntax errors stay as they are.
+action_initializer_list
+	: '{' action_initializer (',' action_initializer)* '}'
+;
+
+action_initializer
+	: '.' hierarchical_id '=' expression
 ;
 
 // PSS 3.1 Annex B.9 ends the in-line constraint with its constraint_set, a block or a

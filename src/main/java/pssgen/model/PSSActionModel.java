@@ -97,9 +97,6 @@ public class PSSActionModel extends PSSModel {
 		else if (kind.equals(PSSExecKind.init_up) || kind.equals(PSSExecKind.init_down)) {
 			PSSMessage.Error("ACTION", kind + " is only valid in component");
 		}
-		else if (kind.equals(PSSExecKind.run_start) || kind.equals(PSSExecKind.run_end)) {
-			PSSMessage.Error("ACTION", kind + " is not yet supported");
-		}
 		m_exec_list.add(block);
 		block.setParent(this);
 	}

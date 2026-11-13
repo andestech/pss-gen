@@ -1,0 +1,13 @@
+// An exec pre_solve block in a struct type (PSS 3.1 Section 20.1.2).
+struct cfg_s {
+    rand bit[4] lo;
+    bit[4] hi;
+    exec pre_solve {
+        hi = 8;
+    }
+}
+component pss_top {
+    action root_a {
+        rand cfg_s cfg;
+    }
+}

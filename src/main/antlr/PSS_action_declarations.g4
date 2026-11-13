@@ -89,15 +89,32 @@ resource_object_type
 ;
 
 object_ref_field
-	: identifier array_dim?
+	: identifier array_dim*
 ;
 
+// PSS 3.1 Annex B.2 also ends action_instantiation with ';', which would require
+// 'A a;;'; one ';' ends the declaration, as in every example.
 action_handle_declaration
 	: action_type_identifier action_instantiation ';'
 ;
 
 action_instantiation
-	: action_identifier array_dim? (',' action_identifier array_dim?)*
+	: action_handle_instance (',' action_handle_instance)*
+;
+
+action_handle_instance
+	: action_handle_array_instance
+	| action_handle_single_instance
+;
+
+// Annex B.2 gives zero or more dimensions; a handle without one is the single
+// instance, so that the two forms do not overlap.
+action_handle_array_instance
+	: action_identifier array_dim+
+;
+
+action_handle_single_instance
+	: action_identifier action_initializer_list?
 ;
 
 activity_data_field

@@ -1,0 +1,11 @@
+// An exec body block of an action written in procedural statements (PSS 3.1 Section
+// 20.1.2), not as a target template.
+component pss_top {
+    action root_a {
+        rand bit[4] v;
+        int n;
+        exec body {
+            n = v + 1;
+        }
+    }
+}

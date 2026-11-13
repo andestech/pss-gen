@@ -42,7 +42,7 @@ string_literal
 QUOTED_STRING : '"' ( ~ [\\\n\r"] | '\\' ~ [\n\r] )* '"' ;
 
 
-filename_string : QUOTED_STRING ;
+filename_string : string_literal ;
 
 ESC : '\\"' | '\\\\' ;
 TRIPLE_QUOTED_STRING : '"""' .*? '"""' ;

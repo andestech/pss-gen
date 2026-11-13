@@ -28,7 +28,7 @@ Message:
 
 * A PSS-ERROR is printed as `[<seconds>s] PSS-ERROR: [<ID>] <text>` and is
   identified here by its ID in brackets plus the text, e.g.
-  `[ACTION] run_start is not yet supported`.
+  `[ACTION] pre_solve is only valid in action`.
 * A Fatal message carries no ID. It is printed as
   `<Class>.<method>(), Ln<N>: <text>` and is identified here by
   `<Class>.<method>()` plus the text. The `Ln<N>` part is a source line of
@@ -214,6 +214,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **Arrays `T a[N]` and `array<T,N>`: initialization, assignment, `==`, `!=`, `in`, `[]`, `foreach`, `size()`, `sum()`, `to_list()`, `to_set()`**: 🟢 supported
   - LRM: 7.9.2
   - Test: tests/samples/7_9_Collections/arrays
+
+- **Multidimensional array `T a[N][M]`, of a field, a local variable, component instances or action handles**: 🔴 unsupported
+  - LRM: 7.9.2, 9.1.4, 11.3.2, 20.7.2
+  - Message: `[UNSUPPORTED] multidimensional array (PSS 3.1 Section 7.9.2) is not yet supported: '...'`; for component instances `[UNSUPPORTED] multidimensional component instance array (PSS 3.1 Section 9.1.4) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-multidim-array, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: The message starts with the file, line and column of the name and quotes the name with its dimensions, e.g. `'arr[3][4]'`. A field whose type names a component type of any input file gets the second message. An array of flow object references has a message of its own (see Flow Objects, Resources And Pools).
 
 - **`list<T>`: initialization, assignment, `==`, `!=`, `in`, `[]`, `foreach`, `size`, `clear`, `delete`, `insert`, `pop_back`, `pop_front`, `push_back`, `push_front`, `shuffle`, `to_set`**: 🟢 supported
   - LRM: 7.9.3
@@ -484,7 +490,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - LRM: 4.2, 18.3
 > - Message: `[PSS 3.1 Section 4.2] '...' is declared more than once in '...'`
 > - Test: tests/issues/48, tests/errors/duplicate-flow-ref
-> - Notes: Rejected, as the LRM requires.
+> - Notes: Rejected, as the LRM requires. A resource-object reference is a resource claim, which is reported before its name is checked (see Flow Objects, Resources And Pools).
 
 ## Template Types
 
@@ -512,6 +518,18 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 11.3.1
   - Test: tests/samples/test_inline_with_terminator
   - Notes: The in-line constraint ends with its constraint set, a block or a single constraint with its own `;`. A further `;` is accepted as part of the traversal (`do A with {...};`, `do A with { };`, `do A with x == 1;;`), also between an `if` body and its `else` (`if (c) do A with {...}; else ...`, `if (c) h with {...}; else ...`). The same holds before the next choice of a `match` (`match (e) { [1]: do A with {...}; default: ... }`). Both forms are an extension: PSS 3.1 reads the `;` as an empty statement, which ends the `if` or stands between two choices, so it rejects them as it rejects `if (c) {...}; else` (tests/errors/activity-empty-stmt-before-else) and a `;` between two `match` choices (tests/errors/activity-empty-stmt-between-match-choices).
+
+- **Action attribute initialization `do A {.a = 1}`, `h {.a = 1}`, `A h {.a = 1};`**: 🔴 unsupported
+  - LRM: 11.3.1.2
+  - Message: `[UNSUPPORTED] action attribute initialization (PSS 3.1 Section 11.3.1.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-action-initializer, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: On a traversal of an action type or of a handle, and on the declaration of a handle in the action body; a handle declared in an activity is reported as an activity statement (`PSSGenVisitor.visitActivity_stmt()`: `Syntax is not yet supported: '...'`). The message starts with the file, line and column of the `{` of the list and quotes the list, e.g. `'{.a=3}'`.
+
+- **Traversal of an action handle array: whole `a_arr;`, by index `a_arr[1];`, through a `foreach` iterator**: 🔴 unsupported
+  - LRM: 11.3.2
+  - Message: `[UNSUPPORTED] action handle array traversal (PSS 3.1 Section 11.3.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-handle-array-traversal, tests/errors/lrm31-handle-array-traversal-element, tests/errors/lrm31-handle-array-traversal-foreach, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: The message starts with the file, line and column of the handle and quotes the traversal statement. Whether a handle names an array is known only when the traversal is evaluated, so every form is reported then, and not in a branch that is not taken. A handle with an index gets the message also when it names no array. An array of action handles that is declared and not traversed is accepted.
 
 > [!WARNING]
 > **A field of a traversed action handle read by a later activity expression, e.g. `h; repeat (h.n) ...`**: 🟡 partial
@@ -597,6 +615,18 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`buffer` objects, `input` / `output`, constraints on buffer fields**: 🟢 supported
   - LRM: 9.3.1, 9.3.4
   - Test: tests/samples/test_buffer_constraint
+
+- **Array of flow object references `input T b[N];`**: 🔴 unsupported
+  - LRM: 9.3.4
+  - Message: `[UNSUPPORTED] flow object reference array (PSS 3.1 Section 9.3.4) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-flow-object-array, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: Of one dimension or more. The message starts with the file, line and column of `input` or `output` and quotes the declaration.
+
+- **Resource claim `lock T r;`, `share T r;`**: 🔴 unsupported
+  - LRM: 9.4.2
+  - Message: `[UNSUPPORTED] resource claim (PSS 3.1 Section 9.4.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-resource-claim, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: Every claim, of one resource object or of an array of them. The message starts with the file, line and column of `lock` or `share` and quotes the declaration.
 
 - **Inferred producer action for an unbound input**: 🟢 supported
   - LRM: 14.1
@@ -852,10 +882,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/errors/lrm31-exec-init, tests/errors/lrm31-exec-init-target
   - Notes: PSS 3.1 has no exec kind `init`; earlier editions kept it as a deprecated alias of `init_up`. The message starts with the file, line and column of `exec`; it is the same in a component, an action and a struct, and for a target-template `exec init L = "...";`.
 
-- **`exec run_start`, `exec run_end` in an action**: 🔴 unsupported
+- **`exec run_start`, `exec run_end`, procedural or target-template, in any type**: 🔴 unsupported
   - LRM: 20.1.2
-  - Message: `[ACTION] run_start is not yet supported`
-  - Notes: `run_end` prints `run_end`.
+  - Message: `[UNSUPPORTED] exec run_start (PSS 3.1 Section 20.1.2) is not yet supported: '...'`, `[UNSUPPORTED] exec run_end (PSS 3.1 Section 20.1.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-run-start, tests/errors/lrm31-run-start-template, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: In a component, an action, a struct and a flow or resource object, where PSS 3.1 allows them. The message starts with the file, line and column of `exec`.
 
 - **`exec pre_body`**: 🔴 unsupported
   - LRM: 20.1.2
@@ -863,14 +894,35 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/errors/lrm30-pre-body
   - Notes: The message starts with the file, line and column of `exec`. A target-template `exec pre_body L = "...";` gets the same message.
 
-- **Any `exec` block in a `struct`, `buffer`, `stream`, `state` or `resource`**: 🔴 unsupported
-  - LRM: 20.1
-  - Message: `PSSModel.addExecBlock()`: `PSSStructModel::addExecBlock is not implemented`
-  - Notes: A target-template exec (`exec body L = "...";`) there ends in a Java ClassCastException instead.
+- **`exec pre_solve`, `exec post_solve`, `exec header`, `exec declaration` in a `struct`, `buffer`, `stream`, `state` or `resource`**: 🔴 unsupported
+  - LRM: 20.1.2
+  - Message: `[UNSUPPORTED] exec <kind> in a struct or flow/resource object type (PSS 3.1 Section 20.1.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-struct-exec, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: `<kind>` is the exec kind, e.g. `exec pre_solve in a struct or flow/resource object type`, for a procedural and a target-template block alike. The message starts with the file, line and column of `exec`. `exec pre_body`, `exec run_start` and `exec run_end` keep their own messages, and `exec init` gets that of `exec init`. A procedural `exec header` or `exec declaration` and a target-template `exec pre_solve` or `exec post_solve` get this message as well, although 20.1.2 and 20.5 allow `header` and `declaration` only as target templates and the solve kinds only as procedural blocks. The other kinds are not valid in these types (20.1.2): `exec body` prints `[ACTION] body is only valid in action`, `exec init_down` and `exec init_up` print `[ACTION] <kind> is only valid in component`.
+
+- **Target exec block in a component: `exec header`, `exec declaration`**: 🔴 unsupported
+  - LRM: 20.1.2
+  - Message: `[UNSUPPORTED] target exec block in a component (PSS 3.1 Section 20.1.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-component-target-exec, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: PSS 3.1 makes `header`, `declaration`, `run_start` and `run_end` exec blocks valid in a component type, `header` and `declaration` only as target templates (20.1.2), and Example 309 declares an `exec file` in a component. Annex B.8 lists only the procedural exec block as a component item; PSSGen also reads the target-template block and `exec file` there, as Section 20 uses them. The message starts with the file, line and column of `exec`. `exec run_start`, `exec run_end` and `exec file` keep their own messages. A procedural `exec header` or `exec declaration` gets this message as well, although 20.1.2 allows `header` and `declaration` only as target templates. A target-template `exec init_down` or `exec init_up`, which 20.5 does not allow as solve execs, prints `[PSS 3.1 Section 20.5] <file>:<line>:<col>: A target-template exec block shall be of a target exec kind (body, run_start, run_end, header, declaration): '...'`. `exec body`, `exec pre_solve` and `exec post_solve`, which 20.1.2 does not allow in a component, print `[ACTION] <kind> is only valid in action`, procedural or target-template.
+
+- **Procedural `exec body { ... }` of an action**: 🔴 unsupported
+  - LRM: 20.1.2
+  - Message: `[UNSUPPORTED] procedural exec body (PSS 3.1 Section 20.1.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-procedural-exec-body, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: The target-template `exec body` is supported (see Target Templates). The message starts with the file, line and column of `exec`. A statement in it that is reported before the model is built, such as `yield;` (tests/errors/lrm30-yield), is reported in its place, and an error in its statements is reported before the block.
 
 - **`super;` in an exec block**: 🔴 unsupported
-  - LRM: 20.1.4
-  - Message: `PSSGenVisitor.visitExec_super_stmt()`: `Syntax is not yet supported: '...'`
+  - LRM: 20.1.4.2
+  - Message: `[UNSUPPORTED] super statement (PSS 3.1 Section 20.1.4.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-super, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: At any depth of a procedural exec block. The message starts with the file, line and column of `super`.
+
+- **`super;` in a function body**: 🟢 supported
+  - LRM: 20.1.4.2
+  - Message: `[PSS 3.1 Section 20.1.4.2] The "super;" statement shall not be allowed in function bodies: '...'`
+  - Test: tests/errors/super-in-function, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: Rejected, as the LRM requires, at any depth of the body. The message starts with the file, line and column of `super`.
 
 - **Native functions: prototype then definition, recursion, default parameter values, `void` calls, `return`**: 🟢 supported
   - LRM: 20.2, 20.3
@@ -971,6 +1023,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 20.5
   - Test: tests/samples/test_target_code
 
+- **`exec file`, with a quoted or a triple-quoted file name**: 🔴 unsupported
+  - LRM: 20.5.2
+  - Message: `[UNSUPPORTED] exec file (PSS 3.1 Section 20.5.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-exec-file, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: In every type, a component included. The message starts with the file, line and column of `exec`.
+
 - **`{{field}}`, `{{a.b.c}}`, `{{comp.x}}`, `{{a[0]}}` for int, bit, bool and string fields, and a call with no arguments, `{{l.size()}}`, `{{f()}}`**: 🟢 supported
   - LRM: 4.7.1.1, 20.5.3
   - Test: tests/samples/test_template_language, test_template_method
@@ -990,6 +1048,18 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`{{s[0]}}` on a string field**: 🔴 unsupported
   - LRM: 20.5.3
   - Message: `PSSInst.indexOf()`: `PSSStringInst::indexOf is not implemented`
+
+- **Exec block tag, `exec header C = tag_s {.k = 1} : """...""";`**: 🔴 unsupported
+  - LRM: 20.5.4
+  - Message: `[UNSUPPORTED] exec block tag (PSS 3.1 Section 20.5.4) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-exec-block-tag, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: The message starts with the file, line and column of the tag and quotes the tag with its struct literal, e.g. `'cache_op_tag{.kind=kind}'`. A tagged block that is reported as a whole, e.g. a tagged `exec run_start` or `exec file`, gets the message of that block. A tagged block of a kind that its type does not allow, e.g. `exec body` in a struct, gets this message, not the message of the type.
+
+- **Target-template function `target ASM function void f(...) = """...""";`**: 🔴 unsupported
+  - LRM: 20.6
+  - Message: `[UNSUPPORTED] target-template function (PSS 3.1 Section 20.6) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-target-template-function, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: The message starts with the file, line and column of `target`. A `static` one prints `static function` (see Exec Blocks, Functions And Procedural Statements).
 
 Other Fatal messages of the form `<Class>::<method> is not implemented` or
 `<Class>.<method>() is not implemented`, and the `Syntax is not yet supported`
@@ -1015,7 +1085,6 @@ decides that the input cannot be generated:
 | Base type `: base` of an action | `PSSGenVisitor.visitAction_super_spec()` |
 | Base type `: base` of a struct, flow object or resource | `PSSGenVisitor.visitStruct_super_spec()` |
 | `abstract action` | `PSSGenVisitor.visitAbstract_action_declaration()` |
-| `super;` in an exec block | `PSSGenVisitor.visitExec_super_stmt()` |
 | `symbol` declaration | `PSSGenVisitor.visitSymbol_declaration()` |
 | `forall` | `PSSGenVisitor.visitForall_constraint_item()` |
 | Implication `a -> b` | `PSSGenVisitor.visitImplication_constraint_item()` |
@@ -1027,14 +1096,19 @@ decides that the input cannot be generated:
 | Floating-point constant | `[UNSUPPORTED] floating-point constant (PSS 3.1 Section 4.6.2)` |
 | Embedded comment in a triple-quoted string | `[UNSUPPORTED] embedded comment (PSS 3.1 Section 4.7.1.3)` |
 | Enum base type | `[UNSUPPORTED] enum base type (PSS 3.1 Section 7.5.1)` |
+| Multidimensional array | `[UNSUPPORTED] multidimensional array (PSS 3.1 Section 7.9.2)` |
 | Cast to a reference type | `[UNSUPPORTED] cast to a reference type (PSS 3.1 Section 7.12.1)` |
 | More than one index on a path element | `[UNSUPPORTED] more than one index on a path element (PSS 3.1 Section 8.6.2)` |
+| Multidimensional component instance array | `[UNSUPPORTED] multidimensional component instance array (PSS 3.1 Section 9.1.4)` |
 | `instance` component reference field | `[UNSUPPORTED] instance-qualified component reference field (PSS 3.1 Section 9.1.5.3)` |
 | `override action` | `[UNSUPPORTED] override action declaration (PSS 3.1 Section 9.2.2)` |
+| Array of flow object references | `[UNSUPPORTED] flow object reference array (PSS 3.1 Section 9.3.4)` |
+| `lock` or `share` resource claim | `[UNSUPPORTED] resource claim (PSS 3.1 Section 9.4.2)` |
 | Template type declaration | `[UNSUPPORTED] template type declaration (PSS 3.1 Section 10.2)` |
 | `monitor` as a type category, also of a `ref` parameter | `[UNSUPPORTED] type category monitor (PSS 3.1 Section 10.3.2)` |
 | `numeric` as the type category of a template type parameter | `[UNSUPPORTED] type category numeric (PSS 3.1 Section 10.3.2)` |
 | Template type instantiation | `[UNSUPPORTED] template type instantiation (PSS 3.1 Section 10.4)` |
+| Action attribute initialization | `[UNSUPPORTED] action attribute initialization (PSS 3.1 Section 11.3.1.2)` |
 | `atomic` block | `[UNSUPPORTED] atomic block (PSS 3.1 Section 11.3.7)` |
 | Range in a bind path | `[UNSUPPORTED] range in a bind path (PSS 3.1 Section 12.3.1)` |
 | More than one index on a bind path element | `[UNSUPPORTED] more than one index on a bind path element (PSS 3.1 Section 12.3.1)` |
@@ -1047,11 +1121,18 @@ decides that the input cannot be generated:
 | `cover` statement | `[UNSUPPORTED] cover statement (PSS 3.1 Section 16.1)` |
 | `compile if` | `[UNSUPPORTED] compile if in a package (PSS 3.1 Section 19.2)`, and the other scopes |
 | `exec pre_body` | `[UNSUPPORTED] exec pre_body (PSS 3.1 Section 20.1.2)` |
+| `exec run_start`, `exec run_end` | `[UNSUPPORTED] exec run_start (PSS 3.1 Section 20.1.2)`, `exec run_end` |
+| `exec` block in a struct or flow/resource object type | `[UNSUPPORTED] exec <kind> in a struct or flow/resource object type (PSS 3.1 Section 20.1.2)` |
+| Target exec block in a component | `[UNSUPPORTED] target exec block in a component (PSS 3.1 Section 20.1.2)` |
+| `super;` in an exec block | `[UNSUPPORTED] super statement (PSS 3.1 Section 20.1.4.2)` |
 | `static` function | `[UNSUPPORTED] static function (PSS 3.1 Section 20.2)` |
 | `target` or `solve` on a function declaration | `[UNSUPPORTED] platform qualifier on a function declaration (PSS 3.1 Section 20.2.1.3)` |
 | `const` parameter | `[UNSUPPORTED] const parameter (PSS 3.1 Section 20.2.3)` |
 | `numeric` parameter | `[UNSUPPORTED] type category numeric (PSS 3.1 Section 20.2.5)` |
 | Exported function | `[UNSUPPORTED] exported function (PSS 3.1 Section 20.4.2)` |
+| `exec file` | `[UNSUPPORTED] exec file (PSS 3.1 Section 20.5.2)` |
+| Exec block tag | `[UNSUPPORTED] exec block tag (PSS 3.1 Section 20.5.4)` |
+| Target-template function | `[UNSUPPORTED] target-template function (PSS 3.1 Section 20.6)` |
 | `randomize` statement | `[UNSUPPORTED] randomize statement (PSS 3.1 Section 20.7.12)` |
 | `yield` statement | `[UNSUPPORTED] yield statement (PSS 3.1 Section 20.7.13)` |
 

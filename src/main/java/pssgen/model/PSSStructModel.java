@@ -5,8 +5,10 @@ import java.util.stream.Collectors;
 
 import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSStructInst;
+import pssgen.proc.PSSExecBlock;
 import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
+import pssgen.util.PSSMessage;
 
 public class PSSStructModel extends PSSModel implements PSSIAggregate {
 
@@ -56,6 +58,22 @@ public class PSSStructModel extends PSSModel implements PSSIAggregate {
 		m_default_constraint.add(node);
 		node.setParent(this);
 		return node;
+	}
+
+	/**
+	 * Rejects an exec block of a kind that PSS 3.1 Section 20.1.2 does not allow in a
+	 * struct or flow/resource object type: body, valid only in action types, and
+	 * init_down and init_up, valid only in component types. The kinds the section allows
+	 * here are reported before the model is built, so no exec block is kept.
+	 */
+	@Override
+	public void addExecBlock(PSSExecBlock block) {
+		PSSExecKind kind = block.getKind();
+		if (kind.equals(PSSExecKind.body))
+			PSSMessage.Error("ACTION", kind + " is only valid in action");
+		else if (kind.equals(PSSExecKind.init_up) || kind.equals(PSSExecKind.init_down))
+			PSSMessage.Error("ACTION", kind + " is only valid in component");
+		super.addExecBlock(block);
 	}
 
 	public PSSConstraintList getConstraintList() {

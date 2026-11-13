@@ -1,0 +1,16 @@
+// Action attribute initialization (PSS 3.1 Section 11.3.1.2, Example 84): on a handle
+// declaration, a handle traversal and an action type traversal.
+component pss_top {
+    action A {
+        rand bit[4] a;
+        rand bit[4] b;
+    }
+    action root_a {
+        rand bit[4] knob;
+        A a_h {.a = 1, .b = 2};
+        activity {
+            a_h {.a = 3} with { knob == 0; };
+            do A {.b = knob};
+        }
+    }
+}

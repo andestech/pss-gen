@@ -1,0 +1,10 @@
+// exec file blocks (PSS 3.1 Section 20.5.2, Example 303), with a quoted and with a
+// triple-quoted file name.
+component pss_top {
+    action root_a {
+        rand bit[4] fileid;
+        rand bit[4] data;
+        exec file "data.txt" = """data: {{data}}""";
+        exec file """datafile_{{fileid}}""" = """data: {{data}}""";
+    }
+}
