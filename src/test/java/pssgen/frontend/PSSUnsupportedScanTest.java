@@ -29,26 +29,38 @@ class PSSUnsupportedScanTest {
 		return run(true, files);
 	}
 
-	/** noOutput: the run stops before it writes the test file */
-	private String run(boolean noOutput, String... files) throws Exception {
+	/** Writes files as f0.pss, f1.pss, ..., runs PSSGen on them with options and returns the exit status; log takes the output. */
+	private int invoke(ByteArrayOutputStream log, List<String> options, String... files) throws Exception {
 		List<String> args = new ArrayList<>();
 		for (int i = 0; i < files.length; i++) {
 			Path f = tmp.resolve("f" + i + ".pss");
 			Files.write(f, files[i].getBytes(StandardCharsets.UTF_8));
 			args.add(f.toString());
 		}
-		args.add("-o");
-		args.add(tmp.resolve("test.s").toString());
-		ByteArrayOutputStream out = new ByteArrayOutputStream();
-		int status;
-		try (PrintStream o = new PrintStream(out, true, "UTF-8")) {
-			status = PSSGenMain.run(args.toArray(new String[0]), o, o);
+		args.addAll(options);
+		try (PrintStream o = new PrintStream(log, true, "UTF-8")) {
+			return PSSGenMain.run(args.toArray(new String[0]), o, o);
 		}
+	}
+
+	/** noOutput: the run stops before it writes the test file */
+	private String run(boolean noOutput, String... files) throws Exception {
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		int status = invoke(out, List.of("-o", tmp.resolve("test.s").toString()), files);
 		String text = out.toString("UTF-8").replaceAll("(?m)^\\[\\d+\\.\\d{3}s\\] ", "[T] ");
 		assertEquals(1, status, text);
 		if (noOutput)
 			assertFalse(Files.exists(tmp.resolve("test.s")), text);
 		return text.replace(tmp.toString() + "/", "");
+	}
+
+	/** Runs files, which must succeed, and returns the test file written. */
+	private String generate(String... files) throws Exception {
+		Path out = tmp.resolve("test.s");
+		ByteArrayOutputStream log = new ByteArrayOutputStream();
+		int status = invoke(log, List.of("-o", out.toString(), "-root", "pss_top::root_a"), files);
+		assertEquals(0, status, log.toString("UTF-8"));
+		return new String(Files.readAllBytes(out), StandardCharsets.UTF_8);
 	}
 
 	private static final String TWO =
@@ -155,6 +167,43 @@ class PSSUnsupportedScanTest {
 				"f0.pss:6:26", "cast to a reference type (PSS 3.1 Section 7.12.1)", "(refsub_c)comp.s" },
 			{ "component pss_top {\n    struct s_t <monitor M> { }\n    action root_a { }\n}\n",
 				"f0.pss:2:16", "type category monitor (PSS 3.1 Section 10.3.2)", "monitor" },
+			{ "struct s_t <type T, numeric N> { }\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:1:20", "type category numeric (PSS 3.1 Section 10.3.2)", "numeric" },
+			{ "component pss_top {\n    action a_t <bit[4] N> { }\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "template type declaration (PSS 3.1 Section 10.2)", "actiona_t<bit[4]N>{}" },
+			{ "pure component c_t <struct T = s_t> { }\nstruct s_t { }\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:1:0", "template type declaration (PSS 3.1 Section 10.2)", "purecomponentc_t<structT=s_t>{}" },
+			{ "package p {\n    struct s_t { }\n}\ncomponent pss_top {\n    action root_a {\n        p::s_t<> s;\n    }\n}\n",
+				"f0.pss:6:11", "template type instantiation (PSS 3.1 Section 10.4)", "s_t<>" },
+			{ "component pss_top {\n    action t_a { }\n    action root_a {\n        activity {\n            do t_a<1>;\n"
+				+ "        }\n    }\n}\n",
+				"f0.pss:5:15", "template type instantiation (PSS 3.1 Section 10.4)", "t_a<1>" },
+			{ "component c_t {\n    static const int K = 2;\n}\ncomponent pss_top {\n    action root_a {\n        int y;\n"
+				+ "        exec post_solve { y = c_t<2>::K; }\n    }\n}\n",
+				"f0.pss:7:30", "template type instantiation (PSS 3.1 Section 10.4)", "c_t<2>" },
+			{ "struct t_s { }\nfunction void g(t_s<3> s) { }\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:2:16", "template type instantiation (PSS 3.1 Section 10.4)", "t_s<3>" },
+			{ "component sub_c { }\ncomponent pss_top {\n    sub_c s;\n    public instance list<ref sub_c> l;\n"
+				+ "    action root_a { }\n}\n",
+				"f0.pss:4:4", "instance-qualified component reference field (PSS 3.1 Section 9.1.5.3)", "publicinstancelist<refsub_c>l;" },
+			{ "component pss_top {\n    action root_a {\n        rand int x;\n        dynamic constraint dc { x > 0; }\n    }\n}\n",
+				"f0.pss:4:8", "dynamic constraint (PSS 3.1 Section 13.1.1)", "dynamicconstraintdc{x>0;}" },
+			{ "struct s_t {\n    rand int x;\n    static constraint pos_c() { x > 0; }\n}\n"
+				+ "component pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:3:4", "generic constraint (PSS 3.1 Section 13.1.2)", "staticconstraintpos_c(){x>0;}" },
+			{ "constraint numeric max(numeric a, numeric b) (a < b) ? b : a;\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:1:0", "generic constraint (PSS 3.1 Section 13.1.2)", "constraintnumericmax(numerica,numericb)(a<b)?b:a;" },
+			{ "component pss_top {\n    action root_a {\n        rand int x;\n        constraint c();\n    }\n}\n",
+				"f0.pss:4:8", "generic constraint (PSS 3.1 Section 13.1.2)", "constraintc();" },
+			{ "component pss_top {\n    action root_a {\n        rand int x;\n        constraint c() -x > 0;\n    }\n}\n",
+				"f0.pss:4:8", "generic constraint (PSS 3.1 Section 13.1.2)", "constraintc()-x>0;" },
+			{ "component pss_top {\n    action root_a {\n        rand int x;\n        constraint { soft x > 1; x < 9; }\n    }\n}\n",
+				"f0.pss:4:21", "soft constraint (PSS 3.1 Section 13.1.12)", "softx>1;" },
+			{ "component pss_top {\n    action sub_a { rand int x; }\n    action root_a {\n"
+				+ "        activity { do sub_a with { soft x > 2; } }\n    }\n}\n",
+				"f0.pss:4:35", "soft constraint (PSS 3.1 Section 13.1.12)", "softx>2;" },
+			{ "component pss_top {\n    function void f() { }\n    export target function f;\n    action root_a { }\n}\n",
+				"f0.pss:3:4", "exported function (PSS 3.1 Section 20.4.2)", "exporttargetfunctionf;" },
 			{ "component pss_top {\n    action a { }\n    action root_a {\n        activity {\n            L: atomic { do a; }\n"
 				+ "        }\n    }\n}\n",
 				"f0.pss:5:15", "atomic block (PSS 3.1 Section 11.3.7)", "atomic{doa;}" },
@@ -313,6 +362,90 @@ class PSSUnsupportedScanTest {
 			+ "f0.pss:8:4: monitor declaration (PSS 3.1 Section 16.1) is not yet supported: 'monitorm{compileif(1){}}'\n",
 			run("component pss_top {\n    covergroup cg (int x) {\n        compile if (1) { }\n    }\n    override {\n"
 				+ "        compile if (1) { }\n    }\n    monitor m {\n        compile if (1) { }\n    }\n    action root_a { }\n}\n"));
+	}
+
+	/** An override action needs a base component, whose base type is reported with it. */
+	@Test
+	void overrideActionIsReportedWithItsBaseComponent() throws Exception {
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] 2 unsupported constructs:\n"
+			+ "f0.pss:2:18: PSSGenVisitor.visitComponent_super_spec(): Syntax is not yet supported: ':base_c'\n"
+			+ "f0.pss:3:4: override action declaration (PSS 3.1 Section 9.2.2) is not yet supported: 'overrideactionbase_a{}'\n",
+			run("component base_c { action base_a { } }\ncomponent pss_top : base_c {\n    override action base_a { }\n"
+				+ "    action root_a { }\n}\n"));
+	}
+
+	/** An override block keeps the message of the visitor; an override action is a component item only. */
+	@Test
+	void overrideBlockAndOverrideActionInAPackage() throws Exception {
+		String text = run("component pss_top {\n    action root_a { }\n    override { type root_a with root_a; }\n}\n");
+		assertTrue(text.matches("PSSGenVisitor\\.visitOverride_declaration\\(\\), Ln\\d+: Syntax is not yet supported: "
+			+ "'override\\{typeroot_awithroot_a;\\}'\n"), text);
+		text = run("package p {\n    override action a_t { }\n}\ncomponent pss_top {\n    action root_a { }\n}\n");
+		assertTrue(text.startsWith("[T] PSS-ERROR: [SYNTAX] f0.pss:2:4 : "), text);
+	}
+
+	/**
+	 * A constraint declared with a name and no parameter list is a fixed constraint and
+	 * always holds (PSS 3.1 Section 13.1.1); the collection types are no template type
+	 * instantiations; a struct field named uid is an ordinary field.
+	 */
+	@Test
+	void fixedConstraintsCollectionsAndAFieldNamedUid() throws Exception {
+		assertEquals("x=3 n=2 u=7\n",
+			generate("struct s_t { int uid = 7; }\ncomponent pss_top {\n    action root_a {\n        rand bit[4] x;\n"
+				+ "        constraint c { x == 3; }\n        list<int> l = {1, 2};\n        array<int, 2> a;\n"
+				+ "        map<int, int> m;\n        set<int> st;\n        s_t s;\n        int n;\n        int u;\n"
+				+ "        exec post_solve { n = l.size(); u = s.uid; }\n"
+				+ "        exec body ASM = \"\"\"x={{x}} n={{n}} u={{u}}\"\"\";\n    }\n}\n"));
+	}
+
+	/**
+	 * A field named uid of a component or an action is a user field, not the built-in
+	 * attribute of PSS 3.1 Section 9, and is read as any other field.
+	 */
+	@Test
+	void componentAndActionFieldsNamedUid() throws Exception {
+		assertEquals("k=3\nu=4\nu=4\n",
+			generate("component pss_top {\n    bit[8] uid = 3;\n    action sub_a {\n        rand bit[8] uid;\n"
+				+ "        constraint uid == 4;\n        exec body ASM = \"\"\"u={{uid}}\"\"\";\n    }\n"
+				+ "    action root_a {\n        sub_a h;\n        bit[32] k;\n"
+				+ "        activity {\n            h;\n            if (h.uid == 4) { h; }\n        }\n"
+				+ "        exec post_solve { k = comp.uid; }\n        exec body ASM = \"\"\"k={{k}}\"\"\";\n    }\n}\n"));
+	}
+
+	/**
+	 * Whether a name uid is the built-in attribute of PSS 3.1 Section 9 depends on what it
+	 * applies to, so it is reported when the path is evaluated, with the location of the
+	 * path.
+	 */
+	@Test
+	void uidIsReportedWhenEvaluated() throws Exception {
+		String[][] cases = {
+			{ "component pss_top {\n    action root_a {\n        bit[32] id;\n        exec post_solve { id = comp.uid; }\n"
+				+ "    }\n}\n",
+				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:4:31: built-in attribute uid (PSS 3.1 Section 9) is not yet supported: 'comp.uid'\n" },
+			{ "component pss_top {\n    action sub_a { }\n    action root_a {\n        sub_a h;\n"
+				+ "        activity {\n            h;\n            if (h.uid == 0) { h; }\n        }\n    }\n}\n",
+				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:7:16: built-in attribute uid (PSS 3.1 Section 9) is not yet supported: 'h.uid'\n" },
+			{ "struct s_t { int w; }\ncomponent pss_top {\n    action root_a {\n        s_t s;\n        int k;\n"
+				+ "        exec post_solve { k = s.uid; }\n    }\n}\n",
+				"[T] PSS-ERROR: [PSSMemberPathElemExpression] s.uid is not defined.\n" },
+			{ "component pss_top {\n    action root_a {\n        bit[32] id;\n        exec post_solve { id = this.uid; }\n"
+				+ "    }\n}\n",
+				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:4:31: built-in attribute uid (PSS 3.1 Section 9) is not yet supported: 'this.uid'\n" },
+			{ "component pss_top {\n    buffer buf_s { }\n    action prod_a {\n        output buf_s o;\n        bit[32] k;\n"
+				+ "        exec post_solve { k = o.uid; }\n    }\n    action cons_a {\n        input buf_s i;\n    }\n"
+				+ "    action root_a {\n        activity {\n            do prod_a;\n            do cons_a;\n        }\n    }\n}\n",
+				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:6:30: built-in attribute uid (PSS 3.1 Section 9) is not yet supported: 'o.uid'\n" },
+			// The handle holds its declared field uid only once it is traversed.
+			{ "component pss_top {\n    action sub_a {\n        rand bit[8] uid;\n    }\n    action root_a {\n"
+				+ "        sub_a h;\n        bit[32] k;\n        activity {\n            h;\n        }\n"
+				+ "        exec post_solve { k = h.uid; }\n    }\n}\n",
+				"[T] PSS-ERROR: [PSSMemberPathElemExpression] h.uid is not defined.\n" },
+		};
+		for (String[] c : cases) {
+			assertEquals(c[1], run(c[0]), c[0]);
+		}
 	}
 
 	/**

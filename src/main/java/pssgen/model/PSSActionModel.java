@@ -257,6 +257,20 @@ public class PSSActionModel extends PSSModel {
 		System.out.println(indent + "}");
 	}
 
+	/** An action instance holds its fields once it is traversed, its flow object references from the start. */
+	@Override
+	public boolean declaresField(String id) {
+		for (PSSAttrField field : m_attrfield) {
+			if (field.m_data_decl.declares(id))
+				return true;
+		}
+		for (PSSFlowRefModel ref : m_flowref) {
+			if (ref.getId().equals(id))
+				return true;
+		}
+		return false;
+	}
+
 	public final ArrayList<PSSFlowRefModel> getFlowref() {
 		return m_flowref;
 	}

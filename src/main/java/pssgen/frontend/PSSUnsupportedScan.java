@@ -81,10 +81,18 @@ public final class PSSUnsupportedScan {
 	static final String FLOAT_CAST = "cast to a floating-point type (PSS 3.1 Section 7.12.1)";
 	static final String REFERENCE_CAST = "cast to a reference type (PSS 3.1 Section 7.12.1)";
 	static final String MULTIPLE_INDEXES = "more than one index on a path element (PSS 3.1 Section 8.6.2)";
+	static final String INSTANCE_REF = "instance-qualified component reference field (PSS 3.1 Section 9.1.5.3)";
+	static final String OVERRIDE_ACTION = "override action declaration (PSS 3.1 Section 9.2.2)";
+	static final String TEMPLATE_DECL = "template type declaration (PSS 3.1 Section 10.2)";
 	static final String MONITOR_TYPE_CATEGORY = "type category monitor (PSS 3.1 Section 10.3.2)";
+	static final String NUMERIC_TYPE_CATEGORY = "type category numeric (PSS 3.1 Section 10.3.2)";
+	static final String TEMPLATE_INST = "template type instantiation (PSS 3.1 Section 10.4)";
 	static final String ATOMIC_BLOCK = "atomic block (PSS 3.1 Section 11.3.7)";
 	static final String BIND_RANGE = "range in a bind path (PSS 3.1 Section 12.3.1)";
 	static final String BIND_MULTIPLE_INDEXES = "more than one index on a bind path element (PSS 3.1 Section 12.3.1)";
+	static final String DYNAMIC_CONSTRAINT = "dynamic constraint (PSS 3.1 Section 13.1.1)";
+	static final String GENERIC_CONSTRAINT = "generic constraint (PSS 3.1 Section 13.1.2)";
+	static final String SOFT_CONSTRAINT = "soft constraint (PSS 3.1 Section 13.1.12)";
 	static final String DIST_DIRECTIVE = "dist directive (PSS 3.1 Section 13.1.13)";
 	static final String MONITOR = "monitor declaration (PSS 3.1 Section 16.1)";
 	static final String ABSTRACT_MONITOR = "abstract monitor declaration (PSS 3.1 Section 16.1)";
@@ -103,6 +111,7 @@ public final class PSSUnsupportedScan {
 	static final String QUALIFIED_FUNCTION_DECL = "platform qualifier on a function declaration (PSS 3.1 Section 20.2.1.3)";
 	static final String CONST_PARAMETER = "const parameter (PSS 3.1 Section 20.2.3)";
 	static final String NUMERIC_PARAMETER = "type category numeric (PSS 3.1 Section 20.2.5)";
+	static final String EXPORT_FUNCTION = "exported function (PSS 3.1 Section 20.4.2)";
 	static final String RANDOMIZE = "randomize statement (PSS 3.1 Section 20.7.12)";
 	static final String YIELD = "yield statement (PSS 3.1 Section 20.7.13)";
 
@@ -203,8 +212,34 @@ public final class PSSUnsupportedScan {
 		}
 		if (ctx instanceof PSSParser.Cast_expressionContext)
 			return ((PSSParser.Cast_expressionContext) ctx).casting_type().reference_type() != null ? REFERENCE_CAST : null;
-		if (ctx instanceof PSSParser.Type_categoryContext || ctx instanceof PSSParser.Ref_type_categoryContext)
+		if (ctx instanceof PSSParser.Type_categoryContext) {
+			if (ctx.getText().equals("numeric"))
+				return NUMERIC_TYPE_CATEGORY;
 			return ctx.getText().equals("monitor") ? MONITOR_TYPE_CATEGORY : null;
+		}
+		if (ctx instanceof PSSParser.Ref_type_categoryContext)
+			return ctx.getText().equals("monitor") ? MONITOR_TYPE_CATEGORY : null;
+		if (ctx instanceof PSSParser.Struct_declarationContext)
+			return templateDeclaration(((PSSParser.Struct_declarationContext) ctx).template_param_decl_list());
+		if (ctx instanceof PSSParser.Action_declarationContext)
+			return templateDeclaration(((PSSParser.Action_declarationContext) ctx).template_param_decl_list());
+		if (ctx instanceof PSSParser.Component_declarationContext)
+			return templateDeclaration(((PSSParser.Component_declarationContext) ctx).template_param_decl_list());
+		if (ctx instanceof PSSParser.Type_identifier_elemContext)
+			return ((PSSParser.Type_identifier_elemContext) ctx).template_param_value_list().isEmpty() ? null : TEMPLATE_INST;
+		if (ctx instanceof PSSParser.Component_data_declarationContext) {
+			PSSParser.Component_data_decl_qualifierContext q =
+				((PSSParser.Component_data_declarationContext) ctx).component_data_decl_qualifier();
+			return q != null && q.getText().equals("instance") ? INSTANCE_REF : null;
+		}
+		if (ctx instanceof PSSParser.Override_action_declarationContext)
+			return OVERRIDE_ACTION;
+		if (ctx instanceof PSSParser.Constraint_declarationContext)
+			return ctx.getChild(0).getText().equals("dynamic") ? DYNAMIC_CONSTRAINT : null;
+		if (ctx instanceof PSSParser.Generic_constraint_declarationContext)
+			return GENERIC_CONSTRAINT;
+		if (ctx instanceof PSSParser.Soft_constraint_itemContext)
+			return SOFT_CONSTRAINT;
 		if (ctx instanceof PSSParser.Activity_atomic_block_stmtContext)
 			return ATOMIC_BLOCK;
 		if (ctx instanceof PSSParser.Object_bind_item_pathContext)
@@ -259,7 +294,27 @@ public final class PSSUnsupportedScan {
 			return ((PSSParser.Function_parameterContext) ctx).is_const != null ? CONST_PARAMETER : null;
 		if (ctx instanceof PSSParser.Plain_type_categoryContext)
 			return ctx.getText().equals("numeric") ? NUMERIC_PARAMETER : null;
+		if (ctx instanceof PSSParser.Export_functionContext)
+			return EXPORT_FUNCTION;
 		return null;
+	}
+
+	/**
+	 * The label of a declaration with a template parameter list, or null without one.
+	 * A list with a monitor or numeric type category gives null as well: the scan then
+	 * reports that category, the finer message, and the visitor reaches it through the
+	 * list.
+	 */
+	private static String templateDeclaration(PSSParser.Template_param_decl_listContext list) {
+		if (list == null)
+			return null;
+		for (PSSParser.Template_param_declContext p : list.template_param_decl()) {
+			PSSParser.Type_param_declContext t = p.type_param_decl();
+			if (t != null && t.category_type_param_decl() != null
+					&& lrmConstruct(t.category_type_param_decl().type_category()) != null)
+				return null;
+		}
+		return TEMPLATE_DECL;
 	}
 
 	private static boolean isPreBody(PSSParser.Exec_kindContext kind) {

@@ -32,6 +32,10 @@ import_class_function_decl
 	: function_prototype ';'
 ;
 
+export_function
+	: 'export' 'target' 'function' type_identifier ';'
+;
+
 export_action
 	: 'export' platform_qualifier? action_type_identifier function_parameter_list_prototype ';'
 ;

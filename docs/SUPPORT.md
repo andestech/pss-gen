@@ -55,7 +55,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 4.4
   - Message: `[SYNTAX] '...'; '...' is a reserved keyword (PSS 3.1 Section 4.4)`
   - Test: tests/errors/lrm30-reserved-keyword, tests/errors/lrm30-this-declared, tests/errors/lrm31-reserved-keyword, tests/samples/test_init_name
-  - Notes: A keyword cannot be the name of a declaration. A parse error at one of the 17 keywords gets the suffix of the Message, also when the keyword starts a construct in a place where the grammar does not allow it, such as `yield;` in an activity. PSSGen does not parse the PSS 3.1 constructs that use `annotation`, `mutable` or `soft`, or `numeric` as the category of a template parameter, so such a construct, e.g. `soft x == 3;` in a constraint or `struct s <numeric N> { }`, also gets this suffix; a `numeric` function parameter is reported as unsupported (see the entry under Exec Blocks). `init` is no keyword of PSS 3.1 (Table 3 does not list it) and is a legal name; for `exec init` see the entry under Exec Blocks.
+  - Notes: A keyword cannot be the name of a declaration. A parse error at one of the 17 keywords gets the suffix of the Message, also when the keyword starts a construct in a place where the grammar does not allow it, such as `yield;` in an activity. PSSGen does not parse the PSS 3.1 constructs that use `annotation`, so such a construct, e.g. `annotation a_t { }` in a package, also gets this suffix. Soft constraints (see Randomization And Constraints), `mutable` component fields (see Components And Actions) and the `numeric` type category of a template type parameter (see Template Types) or of a function parameter (see Exec Blocks) parse; `soft` before anything but an expression, e.g. `soft foreach`, is a parse error at the token after it. `init` is no keyword of PSS 3.1 (Table 3 does not list it) and is a legal name; for `exec init` see the entry under Exec Blocks.
 
 - **Sized and based numbers (`8'b01101010`, `2'b10`, `'h8045`)**: 🟢 supported
   - LRM: 4.6
@@ -406,6 +406,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 ## Components And Actions
 
+- **Built-in attribute `uid` of an action, a component, or a flow or resource object, e.g. `comp.uid`, `h.uid`**: 🔴 unsupported
+  - LRM: 9
+  - Message: `[UNSUPPORTED] built-in attribute uid (PSS 3.1 Section 9) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-uid, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: Reported when the path is evaluated, with the file, line and column of the path; a path in a template reference `{{...}}` has none. Only the qualified form `x.uid`, also `this.uid`, is reported; a bare `uid` is an undefined name (`[PSSMemberPathElemExpression] uid is not defined.`). `uid` is no keyword: a field named `uid` is read as any other field, and like any field of an action handle it is an undefined name before the handle is traversed; `.uid` on a struct, which is no modeling element, is an undefined name (`[PSSMemberPathElemExpression] ... is not defined.`). A path in code that is never evaluated is not reported.
+
 - **Components, component instances, `C::name` type references**: 🟢 supported
   - LRM: 9.1.3, 9.1.4
   - Test: tests/samples/test_pss3.1_example143_name_resolution_inside_with_constraint_block
@@ -419,7 +425,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > **Assigning or modifying a component field after construction, e.g. `pss_top.<field> = ...`, `pss_top.<list>.push_back(...)`**: 🟡 partial
 > - LRM: 9.1.4.1
 > - Test: tests/samples/9_1_4_Component_instantiation/test_pss_top_field_paths
-> - Notes: PSSGen extension; the LRM forbids it unless the field is declared `mutable`, which PSSGen does not parse: "Component data fields are considered immutable once construction of the component tree is complete. Actions can read the value of these fields, but cannot modify their value. Fields declared as mutable are an exception and may be modified after the construction of the component tree" (9.1.4.1 e)). Accepted in every exec block and function; the value persists, and the actions solved later read it. See README, PSSGen extensions.
+> - Notes: PSSGen extension; the LRM forbids it unless the field is declared `mutable`, a qualifier that PSSGen accepts and ignores: "Component data fields are considered immutable once construction of the component tree is complete. Actions can read the value of these fields, but cannot modify their value. Fields declared as mutable are an exception and may be modified after the construction of the component tree" (9.1.4.1 e)). Accepted in every exec block and function; the value persists, and the actions solved later read it. See README, PSSGen extensions.
 
 > [!WARNING]
 > **`pss_top.root_a.<field>` and `pss_top.root_a.<handle>.<field>`, read and assigned**: 🟡 partial
@@ -432,6 +438,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - LRM: 9.1.5
 > - Test: tests/samples/test_this
 > - Notes: `comp` of an action declared in another component is the first instance of that component type under the traversing action's component (tests/samples/test_comp_context). When the tree has no such instance, `comp` stays the traversing action's component; the model is not rejected. `this` is a reserved keyword (LRM 4.4) and cannot name a field (tests/errors/lrm30-this-declared).
+
+- **`instance` component reference field, e.g. `instance ref sub_c r;`**: 🔴 unsupported
+  - LRM: 9.1.5.3
+  - Message: `[UNSUPPORTED] instance-qualified component reference field (PSS 3.1 Section 9.1.5.3) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-instance-ref
+  - Notes: The message starts with the file, line and column of the declaration, at its access modifier when it has one. A component reference field without `instance` is a data field (7.10.1).
 
 - **Integer field with a value domain in a component, e.g. `bit[4] in [1..2] x;`, `bit[8] in [2, 4] x;`**: 🔴 unsupported
   - LRM: 9.1
@@ -449,6 +461,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - Test: tests/samples/test_demo
 > - Notes: Accepted and not reported, although the LRM forbids it: the body's output comes before the output of the activity (`main_a` of the test). See README, Known limitations.
 
+- **`override action` in a component**: 🔴 unsupported
+  - LRM: 9.2.2
+  - Message: `[UNSUPPORTED] override action declaration (PSS 3.1 Section 9.2.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-override-action
+  - Notes: The message starts with the file, line and column of `override`. An override action needs a base component (rule a)), whose base type `: base` is reported with it (see Type Inheritance, Extension And Overrides). Outside a component `override action` is a parse error; the `override` block keeps its own message.
+
 - **`abstract action`**: 🔴 unsupported
   - LRM: 9.2.3.3
   - Message: `PSSGenVisitor.visitAbstract_action_declaration()`: `Syntax is not yet supported: '...'`
@@ -461,6 +479,20 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - Message: `[PSS 3.1 Section 4.2] '...' is declared more than once in '...'`
 > - Test: tests/issues/48, tests/errors/duplicate-flow-ref
 > - Notes: Rejected, as the LRM requires.
+
+## Template Types
+
+- **Template type declaration `struct s_t <...> { }` (also of an action, a component, or a flow or resource object), template type instantiation `s_t<...>`**: 🔴 unsupported
+  - LRM: 10.2, 10.4
+  - Message: `[UNSUPPORTED] template type declaration (PSS 3.1 Section 10.2) is not yet supported: '...'`, `[UNSUPPORTED] template type instantiation (PSS 3.1 Section 10.4) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-template-type, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: The message of a declaration starts with the file, line and column of the declaration and quotes all of it; that of an instantiation starts at the name of the type and quotes the name with its parameter values, e.g. `'s_t<8>'`, also for `<>` without values; for a qualified name such as `p::s_t<8>` it starts at the element that carries the values, `'s_t<8>'`. The collection types `array`, `list`, `map` and `set` are no template types. A template `abstract action` gets the message of `abstract action`, a template `monitor` that of `monitor`, and an instantiation in a base type `: b<...>` that of the base type.
+
+- **Template type parameter of the type category `numeric` or `monitor`, `struct s_t <numeric N> { }`**: 🔴 unsupported
+  - LRM: 10.3.2
+  - Message: `[UNSUPPORTED] type category numeric (PSS 3.1 Section 10.3.2) is not yet supported: 'numeric'`, `[UNSUPPORTED] type category monitor (PSS 3.1 Section 10.3.2) is not yet supported: 'monitor'`
+  - Test: tests/errors/lrm31-numeric-category, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: The message starts with the file, line and column of the category and replaces that of the template type declaration, as it names the construct more closely; each such parameter of the list is reported. That a `numeric` parameter takes no type restriction `: T` is not checked separately.
 
 ## Activities
 
@@ -582,6 +614,18 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Notes: Comparisons that share a random field, e.g. `a < b; b < c;`, are solved together: a draw of one field that leaves another no value is drawn again and is not reported as `[OVERCONSTRAINT]` (see README, Constraint solvers).
   - Limitations: a product of fields under `-solver propagate`, and wide fields in a chain inside `if` or `foreach`, can use up `-set_random_limit` (see README, Known limitations).
 
+- **`dynamic constraint`**: 🔴 unsupported
+  - LRM: 13.1.1
+  - Message: `[UNSUPPORTED] dynamic constraint (PSS 3.1 Section 13.1.1) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-dynamic-constraint, tests/errors/default-dynamic
+  - Notes: The message starts with the file, line and column of `dynamic`. PSS 3.1 deprecates dynamic constraints; the replacement is a generic constraint with no parameters, `constraint N() { ... }` (13.1.1 NOTE), which is unsupported too (see the next entry). A `default` or `default disable` constraint in it, which rule g) of 13.1.11 forbids under generic constraints, gets the same message.
+
+- **Generic constraint `constraint N(...) { ... }`, also `static` and of the value form `constraint numeric N(...) e;`, in a package, component, struct, action, or flow or resource object**: 🔴 unsupported
+  - LRM: 13.1.2
+  - Message: `[UNSUPPORTED] generic constraint (PSS 3.1 Section 13.1.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-generic-constraint, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: The message starts with the file, line and column of `constraint`, or of `static`. A `(` right after the name makes a declaration generic (13.1.2), so `constraint c();` and `constraint c() -x > 0;` are generic constraints, not fixed constraints that call `c`. A constraint with a name and no parameter list is a fixed constraint and always holds. The value form ends in one `;`, as in Example 139 (Syntax 58 prints two).
+
 - **Constraint whose expression, or an operand of its `&&` / `||`, is not a comparison or `in`, e.g. `x + 1;`, `!(x == 1);`**: 🔴 unsupported
   - LRM: 13.1.5
   - Message: `PSSExpression.deduceDomain()`: `PSSAddExpression.deduceDomain() is not implemented`
@@ -678,16 +722,15 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Notes: The message names the iterator of the `foreach`. This includes a default in a struct or flow object type, which was ignored before and now ends in this error.
 
 > [!WARNING]
-- **`default` or `default disable` under a `dynamic constraint`**: 🟢 supported
-  - LRM: 13.1.1, 13.1.11
-  - Message: `[PSS 3.1 Section 13.1.11] default and default disable constraints may not be used under dynamic constraints`
-  - Test: tests/errors/default-dynamic
-  - Notes: Rule g) forbids it under generic constraints, of which a dynamic constraint is the deprecated form (13.1.1); it is reported when the `dynamic constraint` is declared.
-
-> [!WARNING]
 > **Large arrays of structs with struct-type defaults**: 🟡 partial
 > - LRM: 13.1.11
 > - Notes: A default in the struct type adds one default per element and attribute, and the solver joins them one by one in every retry. A `rand array<struct,2000>` with two such defaults did not finish in 300 s with `-solver retry` (8 s with `-solver propagate`); 400 elements take about 4 s.
+
+- **Soft constraint `soft x > 10;`**: 🔴 unsupported
+  - LRM: 13.1.12
+  - Message: `[UNSUPPORTED] soft constraint (PSS 3.1 Section 13.1.12) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-soft
+  - Notes: The message starts with the file, line and column of `soft`; it quotes the soft constraint item, without the `constraint` before it. It is reported in a member constraint, an in-line `with` constraint and the bodies of `if` and `foreach` in them; under an implication or `forall` the message of that construct comes first.
 
 - **`dist` directive, `dist x in [0..3 := 1, 4 :/ 2];`**: 🔴 unsupported
   - LRM: 13.1.13
@@ -867,6 +910,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 20.4
   - Message: `PSSFunctionInst.eval()`: `Invocation of an external function is not implemented yet`
 
+- **Exported function `export target function f;` in a package or component**: 🔴 unsupported
+  - LRM: 20.4.2
+  - Message: `[UNSUPPORTED] exported function (PSS 3.1 Section 20.4.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-export-function
+  - Notes: The message starts with the file, line and column of `export`. PSS 3.1 exports to the target only; `export solve function f;` is a parse error.
+
 - **Empty statement `;` in procedural code (e.g. `x = 1;;`, `if (c) ; else x = 1;`, `repeat (2) ;`)**: 🟢 supported
   - LRM: 20.7
   - Test: tests/samples/test_procedural_empty_stmt
@@ -974,10 +1023,18 @@ decides that the input cannot be generated:
 | Enum base type | `[UNSUPPORTED] enum base type (PSS 3.1 Section 7.5.1)` |
 | Cast to a reference type | `[UNSUPPORTED] cast to a reference type (PSS 3.1 Section 7.12.1)` |
 | More than one index on a path element | `[UNSUPPORTED] more than one index on a path element (PSS 3.1 Section 8.6.2)` |
+| `instance` component reference field | `[UNSUPPORTED] instance-qualified component reference field (PSS 3.1 Section 9.1.5.3)` |
+| `override action` | `[UNSUPPORTED] override action declaration (PSS 3.1 Section 9.2.2)` |
+| Template type declaration | `[UNSUPPORTED] template type declaration (PSS 3.1 Section 10.2)` |
 | `monitor` as a type category, also of a `ref` parameter | `[UNSUPPORTED] type category monitor (PSS 3.1 Section 10.3.2)` |
+| `numeric` as the type category of a template type parameter | `[UNSUPPORTED] type category numeric (PSS 3.1 Section 10.3.2)` |
+| Template type instantiation | `[UNSUPPORTED] template type instantiation (PSS 3.1 Section 10.4)` |
 | `atomic` block | `[UNSUPPORTED] atomic block (PSS 3.1 Section 11.3.7)` |
 | Range in a bind path | `[UNSUPPORTED] range in a bind path (PSS 3.1 Section 12.3.1)` |
 | More than one index on a bind path element | `[UNSUPPORTED] more than one index on a bind path element (PSS 3.1 Section 12.3.1)` |
+| `dynamic constraint` | `[UNSUPPORTED] dynamic constraint (PSS 3.1 Section 13.1.1)` |
+| Generic constraint | `[UNSUPPORTED] generic constraint (PSS 3.1 Section 13.1.2)` |
+| Soft constraint | `[UNSUPPORTED] soft constraint (PSS 3.1 Section 13.1.12)` |
 | `dist` directive | `[UNSUPPORTED] dist directive (PSS 3.1 Section 13.1.13)` |
 | `monitor` declaration | `[UNSUPPORTED] monitor declaration (PSS 3.1 Section 16.1)` |
 | `abstract monitor` declaration | `[UNSUPPORTED] abstract monitor declaration (PSS 3.1 Section 16.1)` |
@@ -988,6 +1045,7 @@ decides that the input cannot be generated:
 | `target` or `solve` on a function declaration | `[UNSUPPORTED] platform qualifier on a function declaration (PSS 3.1 Section 20.2.1.3)` |
 | `const` parameter | `[UNSUPPORTED] const parameter (PSS 3.1 Section 20.2.3)` |
 | `numeric` parameter | `[UNSUPPORTED] type category numeric (PSS 3.1 Section 20.2.5)` |
+| Exported function | `[UNSUPPORTED] exported function (PSS 3.1 Section 20.4.2)` |
 | `randomize` statement | `[UNSUPPORTED] randomize statement (PSS 3.1 Section 20.7.12)` |
 | `yield` statement | `[UNSUPPORTED] yield statement (PSS 3.1 Section 20.7.13)` |
 

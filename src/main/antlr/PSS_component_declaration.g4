@@ -21,6 +21,8 @@ component_body_item
 	| component_pool_declaration
 	| action_declaration
 	| abstract_action_declaration
+	| override_action_declaration
+	| generic_constraint_declaration
 	| object_bind_stmt
 	| exec_block
 	| struct_declaration
@@ -30,6 +32,7 @@ component_body_item
 	| import_class_decl
 	| procedural_function
 	| import_function
+	| export_function
 	| target_template_function
 	| export_action
 	| typedef_declaration
@@ -44,7 +47,13 @@ component_body_item
 ;
 
 component_data_declaration
-	: access_modifier? ('static' 'const')? data_declaration
+	: access_modifier? component_data_decl_qualifier? data_declaration
+;
+
+component_data_decl_qualifier
+	: 'static' 'const'
+	| 'mutable'
+	| 'instance'
 ;
 	
 component_pool_declaration

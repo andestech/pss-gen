@@ -425,11 +425,11 @@ component pss_top {
 ```
 
 The LRM reads a root component field so in its own example (PSS 3.1 Section 7.9.3), but it
-lets an action write one only when the field is declared `mutable`, which PSSGen does not
-parse: "Component data fields are considered immutable once construction of the component
-tree is complete. Actions can read the value of these fields, but cannot modify their value.
-Fields declared as mutable are an exception and may be modified after the construction of the
-component tree" (PSS 3.1 Section 9.1.4.1 e)). It has no absolute path to an
+lets an action write one only when the field is declared `mutable`, a qualifier that PSSGen
+accepts and ignores: "Component data fields are considered immutable once construction of the
+component tree is complete. Actions can read the value of these fields, but cannot modify their
+value. Fields declared as mutable are an exception and may be modified after the construction of
+the component tree" (PSS 3.1 Section 9.1.4.1 e)). It has no absolute path to an
 action instance at all. In PSSGen these paths are the way to share mutable state between
 actions that do not traverse one another. A description meant for other LRM tools keeps such
 state in flow or state objects instead; PSSGen does not run pools. The paths work when the

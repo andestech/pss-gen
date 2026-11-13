@@ -32,6 +32,11 @@ public class PSSComponentModel extends PSSModel {
 		m_data_list.add(data_decl);
 	}
 
+	@Override
+	public boolean declaresField(String id) {
+		return m_data_list.declares(id);
+	}
+
 	public void addExecBlock(PSSExecBlock block) {
 		PSSExecKind kind = block.getKind();
 		if (kind.equals(PSSExecKind.init_up) || kind.equals(PSSExecKind.init_down)) {

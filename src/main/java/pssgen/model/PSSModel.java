@@ -384,6 +384,17 @@ public class PSSModel {
 		return null;
 	}
 
+	/**
+	 * Tells whether this type declares a field of this name, whether or not an instance
+	 * of it holds the field yet.
+	 *
+	 * @param id the name of the field
+	 * @return true if it does
+	 */
+	public boolean declaresField(String id) {
+		return false;
+	}
+
 	public String getId() {
 		return m_id;
 	}

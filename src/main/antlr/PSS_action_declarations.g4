@@ -15,6 +15,10 @@ abstract_action_declaration
 	: 'abstract' action_declaration
 ;
 
+override_action_declaration
+	: 'override' 'action' action_identifier '{' action_body_item* '}'
+;
+
 action_super_spec
 	: ':' type_identifier
 ;

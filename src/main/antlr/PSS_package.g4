@@ -19,6 +19,7 @@ package_body_item
 	| struct_declaration
 	| enum_declaration
 	| covergroup_declaration
+	| generic_constraint_declaration
 	| function_decl
 	| import_class_decl
 	| procedural_function
@@ -33,6 +34,7 @@ package_body_item
 	| package_declaration
 	| compile_assert_stmt
 	| package_body_compile_if
+	| export_function
 	| stmt_terminator
 ;
 

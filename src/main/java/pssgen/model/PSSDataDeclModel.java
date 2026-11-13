@@ -32,6 +32,15 @@ public class PSSDataDeclModel extends PSSModel {
 		m_inst_list.add(data_inst);
 	}
 
+	/** true if this declaration declares a field of this name */
+	boolean declares(String id) {
+		for (int i=0; i<m_inst_list.size(); i++) {
+			if (m_inst_list.get(i).getId().equals(id))
+				return true;
+		}
+		return false;
+	}
+
 	public void eval(PSSInst parent_inst, boolean rand) {
 		for (int i=0; i<m_inst_list.size(); i++) {
 			PSSDataInstModel d_inst = m_inst_list.get(i);

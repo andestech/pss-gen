@@ -8,6 +8,7 @@ import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSComponentInst;
 import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSConstWrite;
+import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
@@ -17,6 +18,7 @@ import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
 import pssgen.inst.PSSStringInst;
+import pssgen.inst.PSSStructInst;
 import pssgen.model.PSSComponentModel;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSFunctionModel;
@@ -80,6 +82,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 
     /** the array and list methods of PSS 3.1 Sections 7.9.2.2 and 7.9.3.2 that PSSGen does not implement */
     private static final Set<String> COLLECTION_METHODS = Set.of("join", "str_from_chars");
+
+    /** the built-in attribute of every modeling element (PSS 3.1 Section 9), which PSSGen does not implement */
+    public static final String UID = "uid";
 
     /**
      * Constructs this expression.
@@ -186,6 +191,27 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     public static void rejectAssignedSlice(String where, String source) {
         PSSMessage.Error("PSS 3.1 Section 7.6.2", where + "a slice '[a..b]' shall not be the target of an"
                 + " assignment: '" + source + "'");
+    }
+
+    /**
+     * Stops when this element names the built-in attribute uid of parent, a modeling
+     * element whose type declares no field of that name; returns otherwise. A field
+     * named uid of a struct or of a plain data type is no built-in attribute, and a
+     * declared field uid that an instance does not hold yet, such as that of an action
+     * handle not yet traversed, is a user field: their absence stays the error of an
+     * undefined name.
+     */
+    private void rejectUid(PSSInst parent) {
+        if (!m_id.equals(UID) || m_function_parameter_list != null)
+            return;
+        PSSInst element = parent instanceof PSSComponentRefInst ? ((PSSComponentRefInst) parent).getReference() : parent;
+        boolean modeling = element instanceof PSSActionInst || element instanceof PSSComponentInst
+                || element instanceof PSSFlowRefInst
+                || (element instanceof PSSStructInst
+                        && ((PSSStructInst) element).getTypeModel().getStructKind().isObject());
+        if (modeling && !element.getTypeModel().declaresField(UID))
+            PSSMessage.Error("UNSUPPORTED", located(PSSMessage.unsupported("built-in attribute uid (PSS 3.1 Section 9)",
+                    source())));
     }
 
     /**
@@ -408,6 +434,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 if (hidden != null)
                     PSSMessage.Error("PSS 3.1 Section 18.3", hidden);
             }
+            if (inst == null && m_parent != null)
+                rejectUid(parent);
             if (inst == null && m_parent == null && pkg == null) {
                 String field = PSSScope.componentFieldOfCaller(ctx, m_id);
                 if (field != null)

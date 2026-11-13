@@ -1,0 +1,7 @@
+// A soft constraint (PSS 3.1 Section 13.1.12, Example 160).
+component pss_top {
+    action root_a {
+        rand bit[32] y;
+        constraint soft y > 10;
+    }
+}

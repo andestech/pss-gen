@@ -88,6 +88,15 @@ public class PSSStructModel extends PSSModel implements PSSIAggregate {
 		System.out.println(indent + "}");
 	}
 
+	@Override
+	public boolean declaresField(String id) {
+		for (PSSAttrField field : m_attrfield) {
+			if (field.m_data_decl.declares(id))
+				return true;
+		}
+		return false;
+	}
+
 	public final ArrayList<PSSAttrField> getAttrfield() {
 		return m_attrfield;
 	}

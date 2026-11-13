@@ -249,6 +249,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitComponent_declaration(PSSParser.Component_declarationContext ctx) {
+		rejectTemplate(ctx, ctx.template_param_decl_list());
 		if (ctx.component_super_spec() != null)
 			visit(ctx.component_super_spec());
 		String id = ctx.component_identifier().getText();
@@ -281,14 +282,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitComponent_data_declaration(PSSParser.Component_data_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 
 		PSSDataDeclModel decl = (PSSDataDeclModel) visit(ctx.data_declaration());
 		// PSS 3.1 Section 18.3: a static const is a static member of the component type;
 		// it also stays readable through an instance.
-		for (int i = 0; i < ctx.getChildCount(); i++) {
-			if (ctx.getChild(i).getText().equals("static"))
-				decl.declStatic(root);
-		}
+		PSSParser.Component_data_decl_qualifierContext qualifier = ctx.component_data_decl_qualifier();
+		if (qualifier != null && qualifier.getChild(0).getText().equals("static"))
+			decl.declStatic(root);
 
 		PSSComponentDataDeclModel data_decl = new PSSComponentDataDeclModel(decl);
 		root.addComponentDataDecl(data_decl);
@@ -523,6 +524,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitAction_declaration(PSSParser.Action_declarationContext ctx) {
+		rejectTemplate(ctx, ctx.template_param_decl_list());
 		if (ctx.action_super_spec() != null)
 			visit(ctx.action_super_spec());
 		String id = ctx.action_identifier().getText();
@@ -562,6 +564,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitStruct_declaration(PSSParser.Struct_declarationContext ctx) {
+		rejectTemplate(ctx, ctx.template_param_decl_list());
 		if (ctx.struct_super_spec() != null)
 			visit(ctx.struct_super_spec());
 		PSSStructKind kind = (PSSStructKind) visit(ctx.struct_kind());
@@ -698,6 +701,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
 			return null;
 		} else {
+			rejectTemplateInstances(ctx.type_identifier().type_identifier_elem());
 			String text = ctx.type_identifier().getText();
 			return new TypeSpec(new PSSDataTypeModel(root, text));
 		}
@@ -1159,6 +1163,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	public Object visitConstraint_declaration(PSSParser.Constraint_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		if (ctx.generic_constraint_declaration() != null)
+			return visit(ctx.generic_constraint_declaration());
 		ConstraintSet set;
 		PSSScope.Context outer = m_context;
 		m_context = PSSScope.Context.MEMBER_CONSTRAINT;
@@ -1172,9 +1179,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			m_context = outer;
 		}
 
+		// PSS 3.1 Section 13.1.11 g) forbids default constraints under generic constraints,
+		// of which a dynamic constraint is the deprecated form (13.1.1). rejectLrm stops on
+		// every dynamic constraint above; the check holds once they are modelled.
 		if (ctx.getChild(0).getText().equals("dynamic") && !set.defaults.isEmpty()) {
 			PSSMessage.Error("PSS 3.1 Section 13.1.11",
-				"default and default disable constraints may not be used under dynamic constraints");
+				"default and default disable constraints may not be used under generic constraints");
 		}
 
 		for (PSSConstraint item : set.constraints) {
@@ -1229,6 +1239,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			set.defaults.add(new PSSDefaultDisableConstraint((PSSExpression) visit(ctx.hierarchical_id())));
 		} else if (ctx.dist_directive() != null) {
 			visit(ctx.dist_directive());
+		} else if (ctx.soft_constraint_item() != null) {
+			visit(ctx.soft_constraint_item());
 		}
 		return set;
 	}
@@ -1488,12 +1500,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 
 		PSSMemberPathElemExpression elem = new PSSMemberPathElemExpression(id, args, index, m_context);
-		// Whether a slice or a method call is implemented depends on the type of what it
-		// applies to, which is known only when the path is evaluated; its message needs
-		// the source. A slice that does not end a reference path, or that is the target
-		// of an assignment, is no legal PSS 3.1 wherever it is written, also in a
-		// statement that is never evaluated.
-		if (ctx.slice_bounds() != null || (args != null && PSSMemberPathElemExpression.isCollectionMethod(id))) {
+		// Whether a slice, a method call or the built-in attribute uid is implemented
+		// depends on what it applies to, which is known only when the path is evaluated;
+		// its message needs the source. A slice that does not end a reference path, or
+		// that is the target of an assignment, is no legal PSS 3.1 wherever it is
+		// written, also in a statement that is never evaluated.
+		if (ctx.slice_bounds() != null || (args != null && PSSMemberPathElemExpression.isCollectionMethod(id))
+				|| (args == null && id.equals(PSSMemberPathElemExpression.UID))) {
 			ParserRuleContext path = pathOf(ctx);
 			String where = PSSUnsupportedScan.located(path, "");
 			String source = sourceUpTo(path, ctx.getStop());
@@ -1637,6 +1650,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSMessage.Fatal("super in ref_path is not implemented");
 
 		String type_identifier_elem = null;
+		rejectTemplateInstances(ctx.static_ref_path().type_identifier_elem());
 		if (ctx.static_ref_path().type_identifier_elem() != null) {
 			List<String> strs = new ArrayList<String>();
 			for (int i = 0; i < ctx.static_ref_path().type_identifier_elem().size(); i++) {
@@ -1745,6 +1759,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitFunction_call(PSSParser.Function_callContext ctx) {
+		rejectTemplateInstances(ctx.type_identifier_elem());
 		PSSFunctionCallExpression call = (PSSFunctionCallExpression) visit(ctx.function_ref_path());
 		List<String> pkg = new ArrayList<String>();
 		for (PSSParser.Type_identifier_elemContext elem : ctx.type_identifier_elem())
@@ -2015,6 +2030,48 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitDist_directive(PSSParser.Dist_directiveContext ctx) {
 		PSSUnsupportedScan.rejectLrm(ctx);
 		return null;
+	}
+
+	@Override
+	public Object visitGeneric_constraint_declaration(PSSParser.Generic_constraint_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitSoft_constraint_item(PSSParser.Soft_constraint_itemContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitOverride_action_declaration(PSSParser.Override_action_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitExport_function(PSSParser.Export_functionContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	/**
+	 * Stops on a template type declaration (PSS 3.1 Section 10.2). A parameter of the
+	 * monitor or numeric category is reported on its own, as the scan does, when the
+	 * list is visited.
+	 */
+	private void rejectTemplate(ParserRuleContext decl, PSSParser.Template_param_decl_listContext list) {
+		if (list == null)
+			return;
+		PSSUnsupportedScan.rejectLrm(decl);
+		visit(list);
+	}
+
+	/** Stops on a template type instantiation (PSS 3.1 Section 10.4) among elems. */
+	private static void rejectTemplateInstances(List<PSSParser.Type_identifier_elemContext> elems) {
+		for (PSSParser.Type_identifier_elemContext elem : elems)
+			PSSUnsupportedScan.rejectLrm(elem);
 	}
 
 	@Override

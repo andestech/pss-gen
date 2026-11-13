@@ -1,0 +1,10 @@
+// A dynamic constraint, deprecated in PSS 3.1 in favour of a generic constraint with no
+// parameters (PSS 3.1 Section 13.1.1).
+component pss_top {
+    action root_a {
+        rand bit[32] addr;
+        dynamic constraint dyn_addr_c {
+            addr in [0x1000..0x1FFF];
+        }
+    }
+}
