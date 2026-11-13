@@ -87,14 +87,14 @@ public class PSSActionModel extends PSSModel {
 		m_target_code.add(node);
 		return node;
 	}
-	public void addExecBlock (PSSExecBlock block, PSSLog log) {
+	public void addExecBlock (PSSExecBlock block) {
 		PSSExecKind kind = block.getKind();
 		if (kind.equals(PSSExecKind.header) || kind.equals(PSSExecKind.declaration) || kind.equals(PSSExecKind.body)) {
 		}
 		else if (kind.equals(PSSExecKind.pre_solve) || kind.equals(PSSExecKind.post_solve)) {
 			;
 		}
-		else if (kind.equals(PSSExecKind.init_up) || kind.equals(PSSExecKind.init_down) || kind.equals(PSSExecKind.init)) {
+		else if (kind.equals(PSSExecKind.init_up) || kind.equals(PSSExecKind.init_down)) {
 			PSSMessage.Error("ACTION", kind + " is only valid in component");
 		}
 		else if (kind.equals(PSSExecKind.run_start) || kind.equals(PSSExecKind.run_end)) {

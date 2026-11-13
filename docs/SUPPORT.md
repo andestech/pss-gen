@@ -51,11 +51,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 4.1
   - Test: tests/samples/test_demo
 
-- **Keywords of PSS 3.0 Table 3, including the 12 added in PSS 2.1 and 3.0: `atomic`, `concat`, `cover`, `dist`, `eventually`, `float32`, `float64`, `monitor`, `pre_body`, `randomize`, `this`, `yield`**: 🟢 supported
+- **Keywords of PSS 3.1 Table 3, including the 17 added since PSS 2.0: `annotation`, `atomic`, `concat`, `cover`, `dist`, `eventually`, `float32`, `float64`, `monitor`, `mutable`, `numeric`, `overlap`, `pre_body`, `randomize`, `soft`, `this`, `yield`**: 🟢 supported
   - LRM: 4.4
-  - Message: `[SYNTAX] '...'; '...' is a reserved keyword (PSS 3.0 Section 4.4)`
-  - Test: tests/errors/lrm30-reserved-keyword, tests/errors/lrm30-this-declared
-  - Notes: A keyword cannot be the name of a declaration. A parse error at one of the 12 keywords gets the suffix of the Message, also when the keyword starts a construct in a place where the grammar does not allow it, such as `yield;` in an activity. `overlap` is not a keyword (Table 3 does not list it) and stays a legal name.
+  - Message: `[SYNTAX] '...'; '...' is a reserved keyword (PSS 3.1 Section 4.4)`
+  - Test: tests/errors/lrm30-reserved-keyword, tests/errors/lrm30-this-declared, tests/errors/lrm31-reserved-keyword, tests/samples/test_init_name
+  - Notes: A keyword cannot be the name of a declaration. A parse error at one of the 17 keywords gets the suffix of the Message, also when the keyword starts a construct in a place where the grammar does not allow it, such as `yield;` in an activity. PSSGen does not parse the PSS 3.1 constructs that use `annotation`, `mutable`, `numeric` or `soft`, so such a construct, e.g. `soft x == 3;` in a constraint or `struct s <numeric N> { }`, also gets this suffix. `init` is no keyword of PSS 3.1 (Table 3 does not list it) and is a legal name; for `exec init` see the entry under Exec Blocks.
 
 - **Sized and based numbers (`8'b01101010`, `2'b10`, `'h8045`)**: 🟢 supported
   - LRM: 4.6
@@ -660,7 +660,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 19.1.1, 19.3
   - Message: `[UNSUPPORTED] monitor declaration (PSS 3.0 Section 19.1.1) is not yet supported: '...'`
   - Test: tests/errors/lrm30-monitor
-  - Notes: The message starts with the file, line and column of `monitor`. An `abstract monitor` prints `abstract monitor declaration` and starts at `abstract`. Outside a component only an `abstract monitor` may be declared (Annex B.1); a `monitor` there, as in Example 47, is a syntax error, and PSSGen stops reading the file at it with the warning `[SYNTAX] ... text after the last declaration is ignored`, as for an `action` there, so the rest of the file is not read. `monitor` as the type category of a template type parameter, e.g. `struct s_t <monitor M> { }`, prints `[UNSUPPORTED] type category monitor (PSS 3.0 Section 11.3.2) is not yet supported: 'monitor'`; `extend monitor` gets the message of `extend`. Constructs inside a monitor are not reported separately. A monitor activity takes the statements of Syntax 69, `select` and `super;` included, and a traversal in it takes its in-line constraint in the form of Syntax 70 and 77, `r with {...}`, as well as `r with {...};`; `overlap` is matched there by its text, so it stays a legal name. `eventually s` is accepted with and without the `;` of Syntax 73, which Examples 194 and 198 leave out.
+  - Notes: The message starts with the file, line and column of `monitor`. An `abstract monitor` prints `abstract monitor declaration` and starts at `abstract`. Outside a component only an `abstract monitor` may be declared (Annex B.1); a `monitor` there, as in Example 47, is a syntax error, and PSSGen stops reading the file at it with the warning `[SYNTAX] ... text after the last declaration is ignored`, as for an `action` there, so the rest of the file is not read. `monitor` as the type category of a template type parameter, e.g. `struct s_t <monitor M> { }`, prints `[UNSUPPORTED] type category monitor (PSS 3.0 Section 11.3.2) is not yet supported: 'monitor'`; `extend monitor` gets the message of `extend`. Constructs inside a monitor are not reported separately. A monitor activity takes the statements of Syntax 69, `select` and `super;` included, and a traversal in it takes its in-line constraint in the form of Syntax 70 and 77, `r with {...}`, as well as `r with {...};`. `eventually s` is accepted with and without the `;` of Syntax 73, which Examples 194 and 198 leave out.
 
 - **`cover` statement, `cover m;` and `cover { ... }`, with or without a label**: 🔴 unsupported
   - LRM: 19.1.1
@@ -737,6 +737,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`exec init_down` and `exec init_up` in components**: 🟢 supported
   - LRM: 22.1.2
   - Test: tests/samples/test_comp_init
+
+- **`exec init`**: 🔴 unsupported
+  - LRM: 22.1.1
+  - Message: `[PSS 3.1 Section 20.1.1] exec init is not a PSS 3.1 exec kind; use exec init_up: '...'`
+  - Test: tests/errors/lrm31-exec-init, tests/errors/lrm31-exec-init-target
+  - Notes: PSS 3.1 has no exec kind `init`; earlier editions kept it as a deprecated alias of `init_up`. The message starts with the file, line and column of `exec`; it is the same in a component, an action and a struct, and for a target-template `exec init L = "...";`.
 
 - **`exec run_start`, `exec run_end` in an action**: 🔴 unsupported
   - LRM: 22.1.2

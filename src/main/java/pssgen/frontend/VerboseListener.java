@@ -11,12 +11,12 @@ import pssgen.util.PSSMessage;
 
 public class VerboseListener extends BaseErrorListener {
 	/**
-	 * The token types of the keywords that PSS 2.1 and 3.0 added (PSS 3.0 Section 4.4,
-	 * Table 3), which sources written for PSS 2.0 may use as names. They are read from
-	 * the grammar rule reserved_keyword_3_0, so that the rule is the only list of them.
+	 * The token types of the keywords that PSS 2.1, 3.0 and 3.1 added (PSS 3.1 Section
+	 * 4.4, Table 3), which sources written for PSS 2.0 may use as names. They are read
+	 * from the grammar rule reserved_keyword, so that the rule is the only list of them.
 	 */
-	private static final IntervalSet KEYWORDS_3_0 = PSSParser._ATN.nextTokens(
-		PSSParser._ATN.ruleToStartState[PSSParser.RULE_reserved_keyword_3_0]);
+	private static final IntervalSet KEYWORDS = PSSParser._ATN.nextTokens(
+		PSSParser._ATN.ruleToStartState[PSSParser.RULE_reserved_keyword]);
 
 	private final String filename;
 
@@ -52,9 +52,9 @@ public class VerboseListener extends BaseErrorListener {
 		//Collections.reverse(stack);
 		//System.err.println("rule stack: "+stack);
 		String where = this.filename + ':' + line + ':' + charPositionInLine + " : " + msg;
-		String keyword = keyword3_0(offendingSymbol);
+		String keyword = reservedKeyword(offendingSymbol);
 		if (keyword != null) {
-			where += "; '" + keyword + "' is a reserved keyword (PSS 3.0 Section 4.4)";
+			where += "; '" + keyword + "' is a reserved keyword (PSS 3.1 Section 4.4)";
 		}
 		if (warn) {
 			log.Warning("[SYNTAX] " + where + "; the character is ignored");
@@ -63,12 +63,12 @@ public class VerboseListener extends BaseErrorListener {
 		}
 	}
 
-	/** The keyword of KEYWORDS_3_0 that the token symbol is, or null. */
-	static String keyword3_0(Object symbol) {
+	/** The keyword of KEYWORDS that the token symbol is, or null. */
+	static String reservedKeyword(Object symbol) {
 		if (!(symbol instanceof Token))
 			return null;
 		int type = ((Token) symbol).getType();
-		if (!KEYWORDS_3_0.contains(type))
+		if (!KEYWORDS.contains(type))
 			return null;
 		String literal = PSSParser.VOCABULARY.getLiteralName(type);
 		return literal.substring(1, literal.length() - 1);

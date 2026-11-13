@@ -1,0 +1,9 @@
+// An exec init block, which PSS 3.1 removed; exec init_up takes its place.
+component pss_top {
+    int x;
+    exec init {
+        x = 1;
+    }
+    action root_a {
+    }
+}

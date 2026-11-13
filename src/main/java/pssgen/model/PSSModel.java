@@ -8,7 +8,6 @@ import pssgen.inst.PSSInst;
 import pssgen.proc.PSSExecBlock;
 import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
-import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
 
@@ -143,7 +142,7 @@ public class PSSModel {
 		return null;
 	}
 
-	public void addExecBlock(PSSExecBlock block, PSSLog log) {
+	public void addExecBlock(PSSExecBlock block) {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::addExecBlock is not implemented");
 	}
 

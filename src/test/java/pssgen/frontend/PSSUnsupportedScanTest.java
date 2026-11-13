@@ -140,13 +140,13 @@ class PSSUnsupportedScanTest {
 	}
 
 	/** The PSS-ERROR of one PSS 3.0 finding; label carries its section, text is the construct as getText() gives it. */
-	private static String lrm30(String where, String label, String text) {
+	private static String lrm(String where, String label, String text) {
 		return "[T] PSS-ERROR: [UNSUPPORTED] " + where + ": " + label + " is not yet supported: '" + text + "'\n";
 	}
 
 	/** One input per construct label of the scan: the label, the location of its first token and the text. */
 	@Test
-	void eachLrm30ConstructAloneIsReportedByTheScan() throws Exception {
+	void eachLrmConstructAloneIsReportedByTheScan() throws Exception {
 		String[][] cases = {
 			{ "component pss_top {\n    action root_a {\n        int x = 1.5;\n    }\n}\n",
 				"f0.pss:3:16", "floating-point constant (PSS 3.0 Section 4.6.2)", "1.5" },
@@ -179,7 +179,7 @@ class PSSUnsupportedScanTest {
 				"f0.pss:3:20", "yield statement (PSS 3.0 Section 22.7.14)", "yield;" },
 		};
 		for (String[] c : cases) {
-			assertEquals(lrm30(c[1], c[2], c[3]), run(c[0]), c[0]);
+			assertEquals(lrm(c[1], c[2], c[3]), run(c[0]), c[0]);
 		}
 	}
 
@@ -188,13 +188,13 @@ class PSSUnsupportedScanTest {
 	 * would first reach the chandle field, which it rejects on its own, and stop there.
 	 */
 	@Test
-	void singleLrm30FindingStopsBeforeTheVisitor() throws Exception {
-		assertEquals(lrm30("f0.pss:4:20", "yield statement (PSS 3.0 Section 22.7.14)", "yield;"),
+	void singleLrmFindingStopsBeforeTheVisitor() throws Exception {
+		assertEquals(lrm("f0.pss:4:20", "yield statement (PSS 3.0 Section 22.7.14)", "yield;"),
 			run("component pss_top {\n    action root_a {\n        chandle h;\n        exec body { yield; }\n    }\n}\n"));
 	}
 
 	@Test
-	void lrm30AndOtherConstructsReportedTogetherInFileOrder() throws Exception {
+	void lrmAndOtherConstructsReportedTogetherInFileOrder() throws Exception {
 		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] 3 unsupported constructs:\n"
 			+ "f0.pss:2:4: yield statement (PSS 3.0 Section 22.7.14) is not yet supported: 'yield;'\n"
 			+ "f0.pss:4:0: abstract monitor declaration (PSS 3.0 Section 19.1.1) is not yet supported: 'abstractmonitorm{}'\n"
@@ -219,12 +219,12 @@ class PSSUnsupportedScanTest {
 				+ "            L: schedule { }\n            select { eventually { } sequence { h2; } }\n"
 				+ "            eventually do a;;\n            M: do sub_m;\n            s;\n"
 				+ "            constraint h.n == 1;\n        }\n        constraint c { h.n > 0; }\n    }\n"
-				+ "    action root_a { int overlap = 1; }\n    c1: cover m;\n}\n"));
+				+ "    action root_a { }\n    c1: cover m;\n}\n"));
 	}
 
 	@Test
 	void constructInsideAMonitorIsNotReportedSeparately() throws Exception {
-		assertEquals(lrm30("f0.pss:3:4", "monitor declaration (PSS 3.0 Section 19.1.1)",
+		assertEquals(lrm("f0.pss:3:4", "monitor declaration (PSS 3.0 Section 19.1.1)",
 			"monitorm{staticconstintK=1.5;activity{doa;}}"),
 			run("component pss_top {\n    action a { }\n    monitor m { static const int K = 1.5; activity { do a; } }\n"
 				+ "    action root_a { }\n}\n"));
@@ -254,7 +254,7 @@ class PSSUnsupportedScanTest {
 	/** A cast to a floating-point type is no finding of the scan; it is reported when the visitor reaches it. */
 	@Test
 	void floatCastIsReportedWhenVisited() throws Exception {
-		assertEquals(lrm30("f0.pss:5:16", "cast to a floating-point type (PSS 3.0 Section 7.12.1)",
+		assertEquals(lrm("f0.pss:5:16", "cast to a floating-point type (PSS 3.0 Section 7.12.1)",
 			"(float32)2"),
 			run("component pss_top {\n    action root_a {\n        int x;\n        exec post_solve {\n"
 				+ "            x = (float32) 2;\n        }\n    }\n}\n"));

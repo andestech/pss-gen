@@ -123,7 +123,7 @@ public class PSSGenMain {
 	public static PSSModel createModel(PSSRun run, ArrayList<ParseTree> tree_list) {
 		run.log().Info("createModel");
 		PSSModel      model = new PSSModel("");
-		PSSGenVisitor eval  = new PSSGenVisitor(run.log(), model);
+		PSSGenVisitor eval  = new PSSGenVisitor(model);
 
 		run.log().Debug("tree_list.size = " + tree_list.size());
 		// With several such constructs, all of them are reported at once. A single one
@@ -136,7 +136,7 @@ public class PSSGenMain {
 				msg.append("\n").append(f);
 			}
 			PSSMessage.Error("UNSUPPORTED", msg.toString());
-		} else if (unsupported.size() == 1 && unsupported.get(0).isLrm30()) {
+		} else if (unsupported.size() == 1 && unsupported.get(0).isLrmConstruct()) {
 			PSSMessage.Error("UNSUPPORTED", unsupported.get(0).toString());
 		}
 		for (ParseTree tree_cur : tree_list) {

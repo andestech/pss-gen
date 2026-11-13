@@ -30,7 +30,7 @@ public enum PSSPlatformQualifier {
         if (this == target) {
             return !PSSExecKind.body.equals(k) && !PSSExecKind.run_start.equals(k) && !PSSExecKind.run_end.equals(k);
         } else if (this == solve) {
-            return !PSSExecKind.init.equals(k) && !PSSExecKind.init_up.equals(k) && !PSSExecKind.init_down.equals(k)
+            return !PSSExecKind.init_up.equals(k) && !PSSExecKind.init_down.equals(k)
                     && !PSSExecKind.pre_solve.equals(k) && !PSSExecKind.post_solve.equals(k);
         } else {
             throw new IllegalArgumentException("Unimplemented platform qualifier " + this);

@@ -16,6 +16,8 @@ exec_block
 	: 'exec' exec_kind '{' exec_stmt* '}'
 ;
 
+// init is no keyword (PSS 3.1 Table 3 does not list it), so it is a legal name; it is
+// matched here by its text only so that exec init gets an error that names exec init_up.
 exec_kind
 	: 'pre_solve'
 	| 'post_solve'
@@ -27,7 +29,7 @@ exec_kind
 	| 'run_end'
 	| 'init_down'
 	| 'init_up'
-	| 'init'
+	| {_input.LT(1).getText().equals("init")}? ID
 ;
 
 exec_stmt

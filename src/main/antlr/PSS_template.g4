@@ -1,5 +1,5 @@
 //
-// B.13 Template types
+// B.12 Template types
 //
 
 
@@ -31,6 +31,7 @@ type_restriction
 	: ':' type_identifier
 ;
 
+// PSS 3.1 lists type_category with the data types (Annex B.13).
 type_category
 	: 'action'
 	| 'monitor'

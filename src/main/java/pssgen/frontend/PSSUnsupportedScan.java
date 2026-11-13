@@ -20,7 +20,7 @@ import pssgen.util.PSSMessage;
  *
  * Two kinds of construct are found: those that a PSSGenVisitor method rejects
  * with "Syntax is not yet supported", and the PSS 3.0 constructs that PSSGen
- * parses but does not implement (lrm30Construct). Any finding of the second kind
+ * parses but does not implement (lrmConstruct). Any finding of the second kind
  * stops the run, even when it is the only one: the scan finds these constructs
  * wherever they appear, also in subtrees that the visitor reaches late or not at
  * all, so the run stops before any model is built. A single finding of the first
@@ -55,7 +55,7 @@ public final class PSSUnsupportedScan {
 		}
 
 		/** true for a PSS 3.0 construct that PSSGen recognizes but does not implement */
-		public boolean isLrm30() {
+		public boolean isLrmConstruct() {
 			return method == null;
 		}
 
@@ -106,9 +106,9 @@ public final class PSSUnsupportedScan {
 				m_findings.add(new Finding(ctx.getStart(), method, "Syntax is not yet supported: '" + ctx.getText() + "'"));
 				return;
 			}
-			String label = lrm30Construct(ctx);
+			String label = lrmConstruct(ctx);
 			if (label != null) {
-				m_findings.add(new Finding(ctx.getStart(), null, lrm30Text(ctx, label)));
+				m_findings.add(new Finding(ctx.getStart(), null, lrmText(ctx, label)));
 				return;
 			}
 		}
@@ -124,25 +124,33 @@ public final class PSSUnsupportedScan {
 	 * file, such as a template reference, has no location; its message starts at the
 	 * label.
 	 */
-	public static String lrm30Message(ParserRuleContext ctx, String label) {
-		Token start = ctx.getStart();
-		if (IntStream.UNKNOWN_SOURCE_NAME.equals(start.getTokenSource().getSourceName()))
-			return lrm30Text(ctx, label);
-		return new Finding(start, null, lrm30Text(ctx, label)).toString();
+	public static String lrmMessage(ParserRuleContext ctx, String label) {
+		return located(ctx, lrmText(ctx, label));
 	}
 
-	private static String lrm30Text(ParserRuleContext ctx, String label) {
+	/**
+	 * text after the location of the first token of ctx, as a finding prints it, or text
+	 * alone for a tree parsed from no file.
+	 */
+	static String located(ParserRuleContext ctx, String text) {
+		Token start = ctx.getStart();
+		if (IntStream.UNKNOWN_SOURCE_NAME.equals(start.getTokenSource().getSourceName()))
+			return text;
+		return new Finding(start, null, text).toString();
+	}
+
+	private static String lrmText(ParserRuleContext ctx, String label) {
 		return label + " is not yet supported: '" + ctx.getText() + "'";
 	}
 
 	/**
 	 * Raises the PSS-ERROR of ctx, with the line that the scan reports for it, when
-	 * lrm30Construct gives ctx a label; returns otherwise.
+	 * lrmConstruct gives ctx a label; returns otherwise.
 	 */
-	public static void rejectLrm30(ParserRuleContext ctx) {
-		String label = lrm30Construct(ctx);
+	public static void rejectLrm(ParserRuleContext ctx) {
+		String label = lrmConstruct(ctx);
 		if (label != null)
-			PSSMessage.Error("UNSUPPORTED", lrm30Message(ctx, label));
+			PSSMessage.Error("UNSUPPORTED", lrmMessage(ctx, label));
 	}
 
 	/**
@@ -152,7 +160,7 @@ public final class PSSUnsupportedScan {
 	 * names as type names before PSS 2.1 reserved them, so they are reported only
 	 * when they are used.
 	 */
-	static String lrm30Construct(ParserRuleContext ctx) {
+	static String lrmConstruct(ParserRuleContext ctx) {
 		if (ctx instanceof PSSParser.Floating_point_numberContext)
 			return FLOAT_CONSTANT;
 		if (ctx instanceof PSSParser.Cast_expressionContext)

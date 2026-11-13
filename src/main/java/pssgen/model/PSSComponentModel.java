@@ -5,7 +5,6 @@ import java.util.*;
 import pssgen.inst.PSSComponentInst;
 import pssgen.inst.PSSInst;
 import pssgen.proc.PSSExecBlock;
-import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
 
@@ -33,7 +32,7 @@ public class PSSComponentModel extends PSSModel {
 		m_data_list.add(data_decl);
 	}
 
-	public void addExecBlock(PSSExecBlock block, PSSLog log) {
+	public void addExecBlock(PSSExecBlock block) {
 		PSSExecKind kind = block.getKind();
 		if (kind.equals(PSSExecKind.init_up) || kind.equals(PSSExecKind.init_down)) {
 			m_exec_list.add(block);
@@ -45,10 +44,6 @@ public class PSSComponentModel extends PSSModel {
 			PSSMessage.Error("ACTION", kind + " is only valid in action");
 		} else if (kind.equals(PSSExecKind.run_start) || kind.equals(PSSExecKind.run_end)) {
 			PSSMessage.Error("ACTION", kind + " is only valid in action");
-		} else if (kind.equals(PSSExecKind.init)) {
-			log.Warning("The exec kind " + kind + " is deprecated. Use " + PSSExecKind.init_up + " instead.");
-			m_exec_list.add(block);
-			block.setParent(this);
 		}
 	}
 

@@ -31,9 +31,6 @@ public enum PSSExecKind {
     init_down,
 
     /** init_up */
-    init_up,
-
-    /** an alias of init_up */
-    init
+    init_up
 
 }

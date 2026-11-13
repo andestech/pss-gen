@@ -1,5 +1,5 @@
 //
-// B.12 Behavioral coverage specification
+// B.16 Behavioral coverage specification
 //
 
 
@@ -58,7 +58,6 @@ monitor_activity_stmt
 	| stmt_terminator
 ;
 
-// PSS 3.0 Section 19.3, Syntax 69: also a select and super;, which Annex B leaves out.
 labeled_monitor_activity_stmt
 	: monitor_activity_sequence_block_stmt
 	| monitor_activity_concat_stmt
@@ -91,10 +90,8 @@ monitor_activity_eventually_stmt
 	: 'eventually' monitor_activity_stmt ';'?
 ;
 
-// overlap is no keyword (PSS 3.0 Table 3 does not list it), so it is an ID here and
-// stays a legal name elsewhere.
 monitor_activity_overlap_stmt
-	: {_input.LT(1).getText().equals("overlap")}? ID '{' monitor_activity_stmt* '}'
+	: 'overlap' '{' monitor_activity_stmt* '}'
 ;
 
 monitor_activity_select_stmt
@@ -105,15 +102,23 @@ monitor_activity_schedule_stmt
 	: 'schedule' '{' monitor_activity_stmt* '}'
 ;
 
-// The in-line constraint is 'with' constraint_set without a trailing ';' (PSS 3.0
-// Section 19.3.9, Syntax 77, and Section 19.3.1, Syntax 70); PSSGen's
-// inline_constraints_or_empty requires that ';' and is kept for action activities.
 // In a monitor activity an action traversal reads the same as a monitor traversal,
 // so 'r with {...}' parses here for an action handle and a monitor handle alike,
 // and 'r with {...};' as an activity_action_traversal_stmt.
 monitor_activity_monitor_traversal_stmt
-	: monitor_identifier ('[' expression ']')? ('with' constraint_set | ';')
-	| (label_identifier ':')? 'do' monitor_type_identifier ('with' constraint_set | ';')
+	: monitor_identifier ('[' expression ']')? monitor_activity_inline_constraints_or_empty
+	| (label_identifier ':')? 'do' monitor_type_identifier monitor_activity_inline_constraints_or_empty
+;
+
+// The in-line constraint is 'with' constraint_set without a trailing ';' (PSS 3.0
+// Section 19.3.9, Syntax 77, and Section 19.3.1, Syntax 70); PSSGen's
+// inline_constraints_or_empty requires that ';' and is kept for action activities.
+// It takes a constraint_set where PSS 3.1 Annex B.16 allows only a
+// monitor_constraint_set; the difference does not show while monitors are rejected
+// as a whole.
+monitor_activity_inline_constraints_or_empty
+	: 'with' constraint_set
+	| ';'
 ;
 
 monitor_activity_constraint_stmt
