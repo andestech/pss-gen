@@ -436,7 +436,7 @@
             m_static: false
       m_exec_list: ArrayList[0]
     - #115 PSSComponentModel
-      children: #116 ArrayList[10]
+      children: #116 ArrayList[9]
         - #117 PSSImportStmtModel
           children: ArrayList[0]
           m_hierarchy_id: "pss_top::"
@@ -487,15 +487,7 @@
           m_static_insts: ArrayList[0]
           m_sign: false
           m_width: 4
-        - #123 PSSIntModel
-          children: ArrayList[0]
-          m_hierarchy_id: "pss_top::bit[4]"
-          m_id: "bit[4]"
-          m_parent: @115
-          m_static_insts: ArrayList[0]
-          m_sign: false
-          m_width: 4
-        - #124 PSSActionModel
+        - #123 PSSActionModel
           children: ArrayList[0]
           m_hierarchy_id: "pss_top::producer"
           m_id: "producer"
@@ -503,23 +495,23 @@
           m_static_insts: ArrayList[0]
           m_activity: ArrayList[0]
           m_attrfield: ArrayList[0]
-          m_constraint: #125 PSSConstraintList
+          m_constraint: #124 PSSConstraintList
             m_list: ArrayList[0]
-          m_default_constraint: #126 PSSConstraintList
+          m_default_constraint: #125 PSSConstraintList
             m_list: ArrayList[0]
           m_exec_list: ArrayList[0]
-          m_flowref: #127 ArrayList[1]
-            - #128 PSSFlowRefModel
+          m_flowref: #126 ArrayList[1]
+            - #127 PSSFlowRefModel
               children: ArrayList[0]
               m_hierarchy_id: "out_b"
               m_id: "out_b"
-              m_parent: @124
+              m_parent: @123
               m_static_insts: ArrayList[0]
               m_output: true
               m_type: "data_b"
-          m_target_code: #129 PSSTargetCodeList
+          m_target_code: #128 PSSTargetCodeList
             m_list: ArrayList[0]
-        - #130 PSSActionModel
+        - #129 PSSActionModel
           children: ArrayList[0]
           m_hierarchy_id: "pss_top::consumer"
           m_id: "consumer"
@@ -527,53 +519,53 @@
           m_static_insts: ArrayList[0]
           m_activity: ArrayList[0]
           m_attrfield: ArrayList[0]
-          m_constraint: #131 PSSConstraintList
+          m_constraint: #130 PSSConstraintList
             m_list: ArrayList[0]
-          m_default_constraint: #132 PSSConstraintList
+          m_default_constraint: #131 PSSConstraintList
             m_list: ArrayList[0]
           m_exec_list: ArrayList[0]
-          m_flowref: #133 ArrayList[1]
-            - #134 PSSFlowRefModel
+          m_flowref: #132 ArrayList[1]
+            - #133 PSSFlowRefModel
               children: ArrayList[0]
               m_hierarchy_id: "in_b"
               m_id: "in_b"
-              m_parent: @130
+              m_parent: @129
               m_static_insts: ArrayList[0]
               m_output: false
               m_type: "data_b"
-          m_target_code: #135 PSSTargetCodeList
+          m_target_code: #134 PSSTargetCodeList
             m_list: ArrayList[0]
-        - #136 PSSActionModel
-          children: #137 ArrayList[4]
+        - #135 PSSActionModel
+          children: #136 ArrayList[4]
+            - #137 PSSDataTypeModel
+              children: ArrayList[0]
+              m_hierarchy_id: "pss_top::root_a::"
+              m_id: ""
+              m_parent: @135
+              m_static_insts: ArrayList[0]
+              m_location: @135
+              m_type: "e1"
             - #138 PSSDataTypeModel
               children: ArrayList[0]
               m_hierarchy_id: "pss_top::root_a::"
               m_id: ""
-              m_parent: @136
+              m_parent: @135
               m_static_insts: ArrayList[0]
-              m_location: @136
-              m_type: "e1"
+              m_location: @135
+              m_type: "pk::ps"
             - #139 PSSDataTypeModel
               children: ArrayList[0]
               m_hierarchy_id: "pss_top::root_a::"
               m_id: ""
-              m_parent: @136
+              m_parent: @135
               m_static_insts: ArrayList[0]
-              m_location: @136
-              m_type: "pk::ps"
-            - #140 PSSDataTypeModel
-              children: ArrayList[0]
-              m_hierarchy_id: "pss_top::root_a::"
-              m_id: ""
-              m_parent: @136
-              m_static_insts: ArrayList[0]
-              m_location: @136
+              m_location: @135
               m_type: "pe"
-            - #141 PSSIntModel
+            - #140 PSSIntModel
               children: ArrayList[0]
               m_hierarchy_id: "pss_top::root_a::bit[4]"
               m_id: "bit[4]"
-              m_parent: @136
+              m_parent: @135
               m_static_insts: ArrayList[0]
               m_sign: false
               m_width: 4
@@ -581,147 +573,130 @@
           m_id: "root_a"
           m_parent: @115
           m_static_insts: ArrayList[0]
-          m_activity: #142 ArrayList[2]
-            - #143 PSSTraversalActivity
+          m_activity: #141 ArrayList[2]
+            - #142 PSSTraversalActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @136
+              m_parent: @135
               m_static_insts: ArrayList[0]
-              m_constraint: #144 PSSConstraintList
+              m_constraint: #143 PSSConstraintList
                 m_list: ArrayList[0]
-              m_default_constraint: #145 PSSConstraintList
+              m_default_constraint: #144 PSSConstraintList
                 m_list: ArrayList[0]
               m_handle_id: ""
               m_type_id: "producer"
-            - #146 PSSTraversalActivity
+            - #145 PSSTraversalActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @136
+              m_parent: @135
               m_static_insts: ArrayList[0]
-              m_constraint: #147 PSSConstraintList
+              m_constraint: #146 PSSConstraintList
                 m_list: ArrayList[0]
-              m_default_constraint: #148 PSSConstraintList
+              m_default_constraint: #147 PSSConstraintList
                 m_list: ArrayList[0]
               m_handle_id: ""
               m_type_id: "consumer"
-          m_attrfield: #149 ArrayList[3]
-            - #150 PSSAttrField
+          m_attrfield: #148 ArrayList[3]
+            - #149 PSSAttrField
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @136
+              m_parent: @135
               m_static_insts: ArrayList[0]
-              m_data_decl: #151 PSSDataDeclModel
+              m_data_decl: #150 PSSDataDeclModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_inst_list: #152 PSSDataInstListModel
+                m_inst_list: #151 PSSDataInstListModel
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
                   m_static_insts: ArrayList[0]
-                  m_list: #153 ArrayList[1]
-                    - #154 PSSDataInstModel
+                  m_list: #152 ArrayList[1]
+                    - #153 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "v"
                       m_id: "v"
                       m_static_insts: ArrayList[0]
-                m_type: @138
+                m_type: @137
               m_rand: true
-            - #155 PSSAttrField
+            - #154 PSSAttrField
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @136
+              m_parent: @135
               m_static_insts: ArrayList[0]
-              m_data_decl: #156 PSSDataDeclModel
+              m_data_decl: #155 PSSDataDeclModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_inst_list: #157 PSSDataInstListModel
+                m_inst_list: #156 PSSDataInstListModel
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
                   m_static_insts: ArrayList[0]
-                  m_list: #158 ArrayList[1]
-                    - #159 PSSDataInstModel
+                  m_list: #157 ArrayList[1]
+                    - #158 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "p"
                       m_id: "p"
                       m_static_insts: ArrayList[0]
-                m_type: @139
+                m_type: @138
               m_rand: true
-            - #160 PSSAttrField
+            - #159 PSSAttrField
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @136
+              m_parent: @135
               m_static_insts: ArrayList[0]
-              m_data_decl: #161 PSSDataDeclModel
+              m_data_decl: #160 PSSDataDeclModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_inst_list: #162 PSSDataInstListModel
+                m_inst_list: #161 PSSDataInstListModel
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
                   m_static_insts: ArrayList[0]
-                  m_list: #163 ArrayList[1]
-                    - #164 PSSDataInstModel
+                  m_list: #162 ArrayList[1]
+                    - #163 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "q"
                       m_id: "q"
                       m_static_insts: ArrayList[0]
-                m_type: @140
+                m_type: @139
               m_rand: true
-          m_constraint: #165 PSSConstraintList
-            m_list: #166 ArrayList[2]
-              - #167 PSSExpressionConstraint
+          m_constraint: #164 PSSConstraintList
+            m_list: #165 ArrayList[1]
+              - #166 PSSExpressionConstraint
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
-                m_parent: @136
+                m_parent: @135
                 m_static_insts: ArrayList[0]
-                m_expression: #168 PSSEqualExpression
-                  m_left: #169 PSSRefPathExpression
-                    m_ref_path: #170 PSSMemberPathElemExpression
+                m_expression: #167 PSSEqualExpression
+                  m_left: #168 PSSRefPathExpression
+                    m_ref_path: #169 PSSMemberPathElemExpression
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "v"
                     m_type_identifier_elems: ""
-                  m_right: #171 PSSRefPathExpression
-                    m_ref_path: #172 PSSMemberPathElemExpression
-                      m_context: Context.MEMBER_CONSTRAINT
-                      m_id: "A"
-                    m_type_identifier_elems: ""
-              - #173 PSSExpressionConstraint
-                children: ArrayList[0]
-                m_hierarchy_id: ""
-                m_id: ""
-                m_parent: @136
-                m_static_insts: ArrayList[0]
-                m_expression: #174 PSSEqualExpression
-                  m_left: #175 PSSRefPathExpression
-                    m_ref_path: #176 PSSMemberPathElemExpression
-                      m_context: Context.MEMBER_CONSTRAINT
-                      m_id: "v"
-                    m_type_identifier_elems: ""
-                  m_right: #177 PSSRefPathExpression
-                    m_ref_path: #178 PSSMemberPathElemExpression
+                  m_right: #170 PSSRefPathExpression
+                    m_ref_path: #171 PSSMemberPathElemExpression
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "C"
                     m_type_identifier_elems: ""
-          m_default_constraint: #179 PSSConstraintList
+          m_default_constraint: #172 PSSConstraintList
             m_list: ArrayList[0]
           m_exec_list: ArrayList[0]
           m_flowref: ArrayList[0]
-          m_target_code: #180 PSSTargetCodeList
-            m_list: #181 ArrayList[1]
-              - #182 PSSTargetCode
+          m_target_code: #173 PSSTargetCodeList
+            m_list: #174 ArrayList[1]
+              - #175 PSSTargetCode
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
@@ -730,30 +705,30 @@
                 m_exec_kind: PSSExecKind.body
                 m_language: "ASM"
                 m_ref_parser: PSSTemplateRefParser {}
-                m_root: @136
+                m_root: @135
       m_hierarchy_id: "pss_top"
       m_id: "pss_top"
       m_parent: @1
-      m_static_insts: #183 ArrayList[1]
-        - #184 PSSStaticConstInst
+      m_static_insts: #176 ArrayList[1]
+        - #177 PSSStaticConstInst
           m_constant: false
           m_id: "k"
           m_initialized: false
           m_insts: ArrayList[0]
-          m_native_methods: #185 HashMap[0]
+          m_native_methods: #178 HashMap[0]
           m_rand: false
           m_readonly: false
           m_traversed: false
           m_type: ""
           m_data_type: @120
-          m_decl: #186 PSSDataInstModel
+          m_decl: #179 PSSDataInstModel
             children: ArrayList[0]
             m_hierarchy_id: "k"
             m_id: "k"
             m_static_insts: ArrayList[0]
-            m_init_exp: #187 PSSPrimaryExpression
-              m_val: #188 PSSIntVal
-                m_type: #189 PSSIntModel
+            m_init_exp: #180 PSSPrimaryExpression
+              m_val: #181 PSSIntVal
+                m_type: #182 PSSIntModel
                   children: ArrayList[0]
                   m_hierarchy_id: "int[65]"
                   m_id: "int[65]"
@@ -763,112 +738,112 @@
                 m_val: 3
           m_evaluating: false
           m_scope: @115
-      m_data_list: #190 PSSComponentDataDeclListModel
+      m_data_list: #183 PSSComponentDataDeclListModel
         children: ArrayList[0]
         m_hierarchy_id: ""
         m_id: ""
         m_static_insts: ArrayList[0]
-        m_list: #191 ArrayList[5]
-          - #192 PSSComponentDataDeclModel
+        m_list: #184 ArrayList[4]
+          - #185 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #193 PSSDataDeclModel
+            m_data_decl: #186 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #194 PSSDataInstListModel
+              m_inst_list: #187 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #195 ArrayList[2]
-                  - #196 PSSDataInstModel
+                m_list: #188 ArrayList[2]
+                  - #189 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "s1"
                     m_id: "s1"
                     m_static_insts: ArrayList[0]
-                  - #197 PSSDataInstModel
+                  - #190 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "s2"
                     m_id: "s2"
                     m_static_insts: ArrayList[0]
               m_type: @119
             m_static: false
-          - #198 PSSComponentDataDeclModel
+          - #191 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #199 PSSDataDeclModel
+            m_data_decl: #192 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #200 PSSDataInstListModel
+              m_inst_list: #193 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #201 ArrayList[1]
-                  - @186
-              m_static: #202 ArrayList[1]
-                - @184
+                m_list: #194 ArrayList[1]
+                  - @179
+              m_static: #195 ArrayList[1]
+                - @177
               m_type: @120
             m_static: false
-          - #203 PSSComponentDataDeclModel
+          - #196 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #204 PSSDataDeclModel
+            m_data_decl: #197 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #205 PSSDataInstListModel
+              m_inst_list: #198 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #206 ArrayList[1]
-                  - #207 PSSDataInstModel
+                m_list: #199 ArrayList[1]
+                  - #200 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "pub"
                     m_id: "pub"
                     m_static_insts: ArrayList[0]
               m_type: @121
             m_static: false
-          - #208 PSSComponentDataDeclModel
+          - #201 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #209 PSSDataDeclModel
+            m_data_decl: #202 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #210 PSSDataInstListModel
+              m_inst_list: #203 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #211 ArrayList[1]
-                  - #212 PSSDataInstModel
+                m_list: #204 ArrayList[1]
+                  - #205 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "c1"
                     m_id: "c1"
                     m_static_insts: ArrayList[0]
-                    m_init_exp: #213 PSSPrimaryExpression
-                      m_val: #214 PSSIntVal
-                        m_type: #215 PSSIntModel
+                    m_init_exp: #206 PSSPrimaryExpression
+                      m_val: #207 PSSIntVal
+                        m_type: #208 PSSIntModel
                           children: ArrayList[0]
                           m_hierarchy_id: "int[65]"
                           m_id: "int[65]"
@@ -877,40 +852,6 @@
                           m_width: 65
                         m_val: 1
               m_type: @122
-            m_static: false
-          - #216 PSSComponentDataDeclModel
-            children: ArrayList[0]
-            m_hierarchy_id: ""
-            m_id: ""
-            m_static_insts: ArrayList[0]
-            m_const: false
-            m_data_decl: #217 PSSDataDeclModel
-              children: ArrayList[0]
-              m_hierarchy_id: ""
-              m_id: ""
-              m_static_insts: ArrayList[0]
-              m_inst_list: #218 PSSDataInstListModel
-                children: ArrayList[0]
-                m_hierarchy_id: ""
-                m_id: ""
-                m_static_insts: ArrayList[0]
-                m_list: #219 ArrayList[1]
-                  - #220 PSSDataInstModel
-                    children: ArrayList[0]
-                    m_hierarchy_id: "c2"
-                    m_id: "c2"
-                    m_static_insts: ArrayList[0]
-                    m_init_exp: #221 PSSPrimaryExpression
-                      m_val: #222 PSSIntVal
-                        m_type: #223 PSSIntModel
-                          children: ArrayList[0]
-                          m_hierarchy_id: "int[65]"
-                          m_id: "int[65]"
-                          m_static_insts: ArrayList[0]
-                          m_sign: true
-                          m_width: 65
-                        m_val: 2
-              m_type: @123
             m_static: false
       m_exec_list: ArrayList[0]
   m_hierarchy_id: ""

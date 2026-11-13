@@ -1,0 +1,31 @@
+// PSS 3.1 20.7 / B.7: procedural_stmt ::= ... | stmt_terminator. An empty statement ';'
+// in an exec body, a function body or a block does nothing; as the statement of an if,
+// else, repeat or match choice it is an empty body.
+component pss_top {
+    function int twice(int v) {
+        ;
+        return 2 * v;;
+    }
+
+    action root_a {
+        int x = 0;
+        int y = 0;
+        int n = 0;
+        int m = 0;
+        exec post_solve {
+            ;
+            x = 1;;
+            { ; }
+            if (x == 1) ; else x = 5;
+            if (x == 2) ; else y = twice(3);
+            repeat (2) ;
+            repeat (2) { n += 1; ; }
+            match (x) { [1]: ; default: m = 9; }
+            match (x) { [0]: m = 8; default: ; }
+            match (x) { [0]: ; default: m += 3; }
+        }
+        exec body ASM = """
+x={{x}} y={{y}} n={{n}} m={{m}}
+""";
+    }
+}

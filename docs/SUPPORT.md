@@ -55,7 +55,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 4.4
   - Message: `[SYNTAX] '...'; '...' is a reserved keyword (PSS 3.1 Section 4.4)`
   - Test: tests/errors/lrm30-reserved-keyword, tests/errors/lrm30-this-declared, tests/errors/lrm31-reserved-keyword, tests/samples/test_init_name
-  - Notes: A keyword cannot be the name of a declaration. A parse error at one of the 17 keywords gets the suffix of the Message, also when the keyword starts a construct in a place where the grammar does not allow it, such as `yield;` in an activity. PSSGen does not parse the PSS 3.1 constructs that use `annotation`, `mutable`, `numeric` or `soft`, so such a construct, e.g. `soft x == 3;` in a constraint or `struct s <numeric N> { }`, also gets this suffix. `init` is no keyword of PSS 3.1 (Table 3 does not list it) and is a legal name; for `exec init` see the entry under Exec Blocks.
+  - Notes: A keyword cannot be the name of a declaration. A parse error at one of the 17 keywords gets the suffix of the Message, also when the keyword starts a construct in a place where the grammar does not allow it, such as `yield;` in an activity. PSSGen does not parse the PSS 3.1 constructs that use `annotation`, `mutable` or `soft`, or `numeric` as the category of a template parameter, so such a construct, e.g. `soft x == 3;` in a constraint or `struct s <numeric N> { }`, also gets this suffix; a `numeric` function parameter is reported as unsupported (see the entry under Exec Blocks). `init` is no keyword of PSS 3.1 (Table 3 does not list it) and is a legal name; for `exec init` see the entry under Exec Blocks.
 
 - **Sized and based numbers (`8'b01101010`, `2'b10`, `'h8045`)**: 🟢 supported
   - LRM: 4.6
@@ -82,6 +82,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Message: `[PSS 3.1 Section 4.7] illegal escape sequence '...' in string literal ...`
   - Test: tests/samples/4_7_String_literals
   - Notes: Each escape of Table 4 becomes one character; an escape not in the table is the error under Message. A quoted target template is inserted without its quotes. Triple-quoted strings have no escapes.
+
+- **Embedded comment `{# ... #}` or `{#}` in a triple-quoted string**: 🔴 unsupported
+  - LRM: 4.7.1.3
+  - Message: `[UNSUPPORTED] embedded comment (PSS 3.1 Section 4.7.1.3) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-embedded-comment
+  - Notes: In every triple-quoted string, a target template or a string expression. The message starts with the file, line and column of the first `{#` of the string, and quotes the comment up to its `#}` or to the end of its line, whichever comes first. A quoted string `"..."` has no special elements, so `{#` there is text.
 
 - **Empty `{}`, value list `{1, 2}` and map `{1: 2}` literals**: 🟢 supported
   - LRM: 4.8.1-4.8.3
@@ -176,6 +182,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 7.5
   - Message: `PSSGenVisitor.visitScalar_data_type()`: `Syntax is not yet supported: '...'`
 
+- **Enum type with a base type `enum e : bit[4] { ... }`**: 🔴 unsupported
+  - LRM: 7.5.1
+  - Message: `[UNSUPPORTED] enum base type (PSS 3.1 Section 7.5.1) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-enum-base
+  - Notes: The message starts with the file, line and column of `enum`.
+
 - **`string`; rand strings constrained with `==` and `in [...]`**: 🟢 supported
   - LRM: 7.6
   - Test: tests/samples/test_with_multi_constraint
@@ -183,6 +195,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **String type with a domain `string in ["a", "b"]`**: 🔴 unsupported
   - LRM: 7.6
   - Message: `PSSGenVisitor.visitString_type()`: `Syntax is not yet supported: '...'`
+
+- **String methods `size`, `find`, `find_last`, `find_all`, `lower`, `upper`, `split`, `chars`**: 🔴 unsupported
+  - LRM: 7.6.3
+  - Message: `[UNSUPPORTED] string method '...' (PSS 3.1 Section 7.6.3) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-string-method
+  - Notes: Reported when the call is evaluated, with the file, line and column of the path the method is called on; a call in a template reference `{{...}}` has none. A call in code that is never evaluated (a branch or body that never runs, the initializer of a field of a type that is never instantiated) is not reported.
 
 - **`chandle`**: 🔴 unsupported
   - LRM: 7.7
@@ -201,6 +219,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 7.9.3
   - Test: tests/samples/7_9_Collections/lists
   - Notes: On a static constant only `size` and `to_set` may be called (see the `static const` entry).
+
+- **Array and list methods `join` and `str_from_chars`**: 🔴 unsupported
+  - LRM: 7.9.2.2, 7.9.3.2
+  - Message: `[UNSUPPORTED] array method '...' (PSS 3.1 Section 7.9.2.2) is not yet supported: '...'`, `[UNSUPPORTED] list method '...' (PSS 3.1 Section 7.9.3.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-array-method, tests/errors/lrm30-list-method
+  - Notes: Reported when the call is evaluated, as for the string methods.
 
 - **`map<K,V>`: initialization, assignment, `==`, `!=`, `[]`, `foreach`, `clear`, `delete`, `insert`, `keys`, `size`, `values`**: 🟢 supported
   - LRM: 7.9.4
@@ -341,6 +365,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/issues/20
   - Notes: A right-hand side that is neither `[...]` nor a collection, e.g. `s in "abc"` or `v in 5`, is the error under Message, as the LRM requires, in procedural code and in constraints (tests/errors/in-scalar-rhs, in-scalar-rhs-proc, in-int-rhs). The check runs when the expression is evaluated, so an `in` in a branch or body that never runs is not reported.
 
+- **Array slice `x in arr[a..b]`, `arr[a..]`, `arr[..b]`**: 🔴 unsupported
+  - LRM: 8.5.9
+  - Message: `[UNSUPPORTED] array slice (PSS 3.1 Section 8.5.9) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-array-slice
+  - Notes: On an array or a list that is the collection of `in`, also in a constraint and also where an operator of the precedence of `in` or a lower one follows, as in `x in arr[a..b] && c`. Reported when the expression is evaluated, with the file, line and column of the collection; an `in` in code that is never evaluated (a branch or body that never runs, the initializer of a field of a type that is never instantiated) is not reported. `x in arr[i]` is an index (tests/samples/7_9_Collections/arrays/test_array_operator_in). The form `unique arr[a..b];` without braces is not parsed; a slice in the braces of `unique { ... }`, which PSS 3.1 does not allow (13.1.10.1), is the error of the sub-string entry.
+
 > [!WARNING]
 > **Unqualified enum item on the left of `in`**: 🟡 partial
 > - LRM: 8.5.9
@@ -361,6 +391,18 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **Indexing arrays, lists and maps, also on call results `m.values()[0]`**: 🟢 supported
   - LRM: 8.6.2
   - Test: tests/samples/test_function_chaining
+
+- **More than one index on a path element, `ll[0][1]`**: 🔴 unsupported
+  - LRM: 8.6.2
+  - Message: `[UNSUPPORTED] more than one index on a path element (PSS 3.1 Section 8.6.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-multi-index
+  - Notes: The message starts with the file, line and column of the element. This includes an element of a collection of collections and of a multidimensional array. In `foreach (e : ll[1][i])` the last bracket group, a plain identifier, is the index identifier of the `foreach`, so the collection `ll[1]` has one index (tests/samples/test_foreach_indexed_collection).
+
+- **Sub-string `s[a..b]`, `s[a..]`, `s[..b]`**: 🔴 unsupported
+  - LRM: 7.6.2, 8.6.3
+  - Message: `[UNSUPPORTED] string slice (PSS 3.1 Section 8.6.3) is not yet supported: '...'`; `[PSS 3.1 Section 8.6.3] a slice '[a..b]' applies only to a string, or to an array or list as the collection of 'in' or the operand of 'unique': '...'`; `[PSS 3.1 Section 7.6.2] a slice '[a..b]' shall not be the target of an assignment: '...'`
+  - Test: tests/errors/lrm30-string-slice, tests/errors/slice-not-string, tests/errors/slice-assign-target
+  - Notes: The parser cannot tell a sub-string from an array slice, so the type of the sliced path decides when the expression is evaluated: a string gives the first message, an array or list as the collection of `in` the array slice entry, and anything else, such as `y = arr[1..2];` or a slice of an integer, the error. Each message starts with the file, line and column of the path; a slice in a template reference `{{...}}` has none. A slice in code that is never evaluated (a branch or body that never runs, the initializer of a field of a type that is never instantiated) is not reported. A slice that does not end a reference path is the error wherever it is written, without regard to the type: before a `.` (`s[0..1].x`), on the object of a method call, and in the path of a `bind`, of `unique { ... }`, of a `default` constraint or of a `parallel` or `sequence` constraint (PSS 3.1 B.19). So is a slice on the left-hand side of an assignment, `s[a..b] = ...`, with the third message. `s[i]` with one expression is an index (see `{{s[0]}}` on a string field).
 
 ## Components And Actions
 
@@ -418,7 +460,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - LRM: 4.2, 18.3
 > - Message: `[PSS 3.1 Section 4.2] '...' is declared more than once in '...'`
 > - Test: tests/issues/48, tests/errors/duplicate-flow-ref
-> - Notes: Rejected, as the LRM requires. Both branches of a `compile if` are read, so a field declared in a `compile if` branch of its type is not reported.
+> - Notes: Rejected, as the LRM requires.
 
 ## Activities
 
@@ -427,6 +469,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - LRM: 11.3.1
 > - Test: tests/samples/test_demo
 > - Notes: Each traversal of a handle selects new values (tests/samples/test_handle_retraverse). A handle traversed more than once in one sequential, parallel or schedule scope (11.3.1.1 c)) is not reported.
+
+- **In-line constraint without a `;` after it: `do A with {...}`, `do A with x == 1;`**: 🟢 supported
+  - LRM: 11.3.1
+  - Test: tests/samples/test_inline_with_terminator
+  - Notes: The in-line constraint ends with its constraint set, a block or a single constraint with its own `;`. A further `;` is accepted as part of the traversal (`do A with {...};`, `do A with { };`, `do A with x == 1;;`), also between an `if` body and its `else` (`if (c) do A with {...}; else ...`, `if (c) h with {...}; else ...`). The same holds before the next choice of a `match` (`match (e) { [1]: do A with {...}; default: ... }`). Both forms are an extension: PSS 3.1 reads the `;` as an empty statement, which ends the `if` or stands between two choices, so it rejects them as it rejects `if (c) {...}; else` (tests/errors/activity-empty-stmt-before-else) and a `;` between two `match` choices (tests/errors/activity-empty-stmt-between-match-choices).
 
 > [!WARNING]
 > **A field of a traversed action handle read by a later activity expression, e.g. `h; repeat (h.n) ...`**: 🟡 partial
@@ -520,6 +567,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`pool` declaration**: 🔴 unsupported
   - LRM: 12
   - Message: `PSSGenVisitor.visitComponent_pool_declaration()`: `Syntax is not yet supported: '...'`
+
+- **Range or several indexes in a pool binding path, `bind p mem[0..2].*;`, `bind p mem[0][1].*;`**: 🔴 unsupported
+  - LRM: 12.3.1
+  - Message: `[UNSUPPORTED] range in a bind path (PSS 3.1 Section 12.3.1) is not yet supported: '...'`, `[UNSUPPORTED] more than one index on a bind path element (PSS 3.1 Section 12.3.1) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-bind-range
+  - Notes: The message starts with the file, line and column of the bind path. A list of values `[1, 2]` counts as a range. Pools are unsupported, so the `pool` declaration is reported with it.
 
 ## Randomization And Constraints
 
@@ -728,6 +781,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Message: `PSSModel.declInst()`: `PSSPackageModel::declInst is not implemented`
   - Notes: Not legal PSS.
 
+- **`compile if`, with or without `else`, in every scope**: 🔴 unsupported
+  - LRM: 19.2
+  - Message: `[UNSUPPORTED] compile if in a package (PSS 3.1 Section 19.2) is not yet supported: '...'`; for the other scopes `in an action`, `in a component`, `in a struct`, `in a procedural block`, `in a constraint`, `in a covergroup` in place of `in a package`
+  - Test: tests/errors/lrm30-compile-if-package, tests/errors/lrm30-compile-if-action, tests/errors/lrm30-compile-if-component, tests/errors/lrm30-compile-if-struct, tests/errors/lrm30-compile-if-procedural, tests/errors/lrm30-compile-if-constraint, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: PSSGen does not evaluate the condition, and only the branch it selects may be read (19.1.2), so every `compile if` stops the run, also one whose condition is constant. The message starts with the file, line and column of `compile`. A `compile if` at the top level of a file is one in the unnamed global package. One in a covergroup declaration, an override block or a monitor is reported with that construct only, as these are rejected as a whole; one in an in-line covergroup of an action or struct is reported `in a covergroup`. The single-item branch of PSS 2.0, without braces, parses and is reported the same way in packages, actions, components and structs.
+
 - **`compile has`**: 🔴 unsupported
   - LRM: 19.3
   - Message: `PSSGenVisitor.visitPrimary()`: `Syntax is not yet supported: '...'`
@@ -769,6 +828,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/samples/test_native_functions
   - Notes: An unqualified call in an action names a function of the action's own component and runs on its `comp`, then a function of the enclosing scopes and imported packages; an action or other member of the same name is passed over (18.3 b), 20.2.1.1 d); tests/samples/test_comp_unqualified_call).
 
+- **`static` function; `target` or `solve` on a function declaration without a body; `const` parameter**: 🔴 unsupported
+  - LRM: 20.2, 20.2.1.3, 20.2.3
+  - Message: `[UNSUPPORTED] static function (PSS 3.1 Section 20.2) is not yet supported: '...'`, `[UNSUPPORTED] platform qualifier on a function declaration (PSS 3.1 Section 20.2.1.3) is not yet supported: '...'`, `[UNSUPPORTED] const parameter (PSS 3.1 Section 20.2.3) is not yet supported: '...'`
+  - Test: tests/errors/lrm30-function-qualifiers
+  - Notes: `static` on a function definition, a declaration, an imported function and a target-template function. The message starts with the file, line and column of the function, or of `const` for a parameter. A function definition with `target` or `solve` is supported (20.2.1.3).
+
 - **A name in a function of a package or of the unnamed global package**: 🟢 supported
   - LRM: 18.3
   - Message: `[PSSMemberPathElemExpression] ... is not defined; the component field is 'pss_top.<path>', which a package function names by that path (PSS 3.1 Section 18.3 c))`, for a static constant of the component `... is not defined; the static const is 'pss_top::<name>', which a package function names by that path (PSS 3.1 Section 18.3 c))`
@@ -786,9 +851,26 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/samples/test_ref_function_parameters, tests/samples/20_3_2_Parameter_passing_semantics/test_aggregate_parameter_temporary
   - Notes: Also tests/samples/test_aggregate_function_parameters. An aggregate argument that is a literal or a function result is passed as a handle to a temporary, which the function may assign and change; so may a mutating method called on a function result, e.g. `f().push_back(4)`, which changes a copy.
 
+- **`ref struct` parameter**: 🟢 supported
+  - LRM: 20.2.5
+  - Message: `[PSS 3.1 Section 20.2.5] In the case of the struct category, the ref modifier shall not be used.`
+  - Test: tests/errors/ref-struct-parameter
+  - Notes: Rejected, as the LRM requires: PSS 3.1 has no `struct` in `ref_type_category`. A variadic `ref struct ... s` parameter is reported only when the function is called, with the varargs message of 20.2.5.
+
+- **Function parameter of the category `numeric`, `function void f(numeric n)`**: 🔴 unsupported
+  - LRM: 20.2.5
+  - Message: `[UNSUPPORTED] type category numeric (PSS 3.1 Section 20.2.5) is not yet supported: 'numeric'`
+  - Test: tests/errors/lrm31-numeric-parameter
+  - Notes: The message starts with the file, line and column of `numeric`. A `ref monitor` parameter prints `[UNSUPPORTED] type category monitor (PSS 3.1 Section 10.3.2)`.
+
 - **Calling a function that has a prototype only (implemented outside PSS)**: 🔴 unsupported
   - LRM: 20.4
   - Message: `PSSFunctionInst.eval()`: `Invocation of an external function is not implemented yet`
+
+- **Empty statement `;` in procedural code (e.g. `x = 1;;`, `if (c) ; else x = 1;`, `repeat (2) ;`)**: 🟢 supported
+  - LRM: 20.7
+  - Test: tests/samples/test_procedural_empty_stmt
+  - Notes: It does nothing: in an exec block, a function body or a block it is ignored, and as the statement of an `if`, `else`, loop or `match` choice it is an empty body.
 
 - **Scoped blocks and local variables**: 🟢 supported
   - LRM: 20.7.1, 20.7.2
@@ -800,7 +882,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`foreach`**: 🟢 supported
   - LRM: 20.7.8
-  - Test: tests/samples/test_continue
+  - Test: tests/samples/test_continue, tests/samples/test_foreach_indexed_collection
 
 > [!WARNING]
 > **Names in a `foreach` body that never runs**: 🟡 partial
@@ -888,14 +970,24 @@ decides that the input cannot be generated:
 | `replicate` | `PSSGenVisitor.visitActivity_replicate_stmt()` |
 | `super;` in an activity | `PSSGenVisitor.visitActivity_super_stmt()` |
 | Floating-point constant | `[UNSUPPORTED] floating-point constant (PSS 3.1 Section 4.6.2)` |
+| Embedded comment in a triple-quoted string | `[UNSUPPORTED] embedded comment (PSS 3.1 Section 4.7.1.3)` |
+| Enum base type | `[UNSUPPORTED] enum base type (PSS 3.1 Section 7.5.1)` |
 | Cast to a reference type | `[UNSUPPORTED] cast to a reference type (PSS 3.1 Section 7.12.1)` |
-| `monitor` as a type category | `[UNSUPPORTED] type category monitor (PSS 3.1 Section 10.3.2)` |
+| More than one index on a path element | `[UNSUPPORTED] more than one index on a path element (PSS 3.1 Section 8.6.2)` |
+| `monitor` as a type category, also of a `ref` parameter | `[UNSUPPORTED] type category monitor (PSS 3.1 Section 10.3.2)` |
 | `atomic` block | `[UNSUPPORTED] atomic block (PSS 3.1 Section 11.3.7)` |
+| Range in a bind path | `[UNSUPPORTED] range in a bind path (PSS 3.1 Section 12.3.1)` |
+| More than one index on a bind path element | `[UNSUPPORTED] more than one index on a bind path element (PSS 3.1 Section 12.3.1)` |
 | `dist` directive | `[UNSUPPORTED] dist directive (PSS 3.1 Section 13.1.13)` |
 | `monitor` declaration | `[UNSUPPORTED] monitor declaration (PSS 3.1 Section 16.1)` |
 | `abstract monitor` declaration | `[UNSUPPORTED] abstract monitor declaration (PSS 3.1 Section 16.1)` |
 | `cover` statement | `[UNSUPPORTED] cover statement (PSS 3.1 Section 16.1)` |
+| `compile if` | `[UNSUPPORTED] compile if in a package (PSS 3.1 Section 19.2)`, and the other scopes |
 | `exec pre_body` | `[UNSUPPORTED] exec pre_body (PSS 3.1 Section 20.1.2)` |
+| `static` function | `[UNSUPPORTED] static function (PSS 3.1 Section 20.2)` |
+| `target` or `solve` on a function declaration | `[UNSUPPORTED] platform qualifier on a function declaration (PSS 3.1 Section 20.2.1.3)` |
+| `const` parameter | `[UNSUPPORTED] const parameter (PSS 3.1 Section 20.2.3)` |
+| `numeric` parameter | `[UNSUPPORTED] type category numeric (PSS 3.1 Section 20.2.5)` |
 | `randomize` statement | `[UNSUPPORTED] randomize statement (PSS 3.1 Section 20.7.12)` |
 | `yield` statement | `[UNSUPPORTED] yield statement (PSS 3.1 Section 20.7.13)` |
 

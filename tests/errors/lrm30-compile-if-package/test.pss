@@ -1,0 +1,10 @@
+// A compile if in a package, without an else branch.
+package config_pkg {
+    const int N = 2;
+    compile if (N > 1) {
+        const int M = 4;
+    }
+}
+component pss_top {
+    action root_a { }
+}

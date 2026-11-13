@@ -146,6 +146,13 @@ bit_slice
 	: '[' constant_expression ':' constant_expression ']'
 ;
 
+// string_slice (PSS 3.1 Section 8.6.3) and array_slice (Section 8.5.9) without the
+// one-expression form, which member_path_elem reads as an index.
+slice_bounds
+	: expression RANGE expression?
+	| RANGE expression
+;
+
 function_call
 	: 'super' '.' function_ref_path
 	| '::'? (type_identifier_elem '::')* function_ref_path

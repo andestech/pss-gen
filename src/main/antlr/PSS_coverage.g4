@@ -18,6 +18,7 @@ covergroup_body_item
 	: covergroup_option
 	| covergroup_coverpoint
 	| covergroup_cross
+	| covergroup_body_compile_if
 	| stmt_terminator
 ;
 

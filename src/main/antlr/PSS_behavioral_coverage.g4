@@ -102,17 +102,17 @@ monitor_activity_schedule_stmt
 	: 'schedule' '{' monitor_activity_stmt* '}'
 ;
 
-// In a monitor activity an action traversal reads the same as a monitor traversal,
-// so 'r with {...}' parses here for an action handle and a monitor handle alike,
-// and 'r with {...};' as an activity_action_traversal_stmt.
+// In a monitor activity an action traversal reads the same as a monitor traversal:
+// 'r with {...}' and 'r with {...};' parse as the activity_action_traversal_stmt
+// that monitor_activity_stmt lists first, for an action handle and a monitor handle
+// alike; a labeled 'L: do T ...' parses here.
 monitor_activity_monitor_traversal_stmt
 	: monitor_identifier ('[' expression ']')? monitor_activity_inline_constraints_or_empty
 	| (label_identifier ':')? 'do' monitor_type_identifier monitor_activity_inline_constraints_or_empty
 ;
 
 // The in-line constraint is 'with' monitor_constraint_set without a trailing ';'
-// (PSS 3.1 Section 16.3.9, Syntax 83, and Section 16.3.1, Syntax 76); PSSGen's
-// inline_constraints_or_empty requires that ';' and is kept for action activities.
+// (PSS 3.1 Section 16.3.9, Syntax 83, and Section 16.3.1, Syntax 76).
 // It takes a constraint_set where PSS 3.1 Annex B.16 allows only a
 // monitor_constraint_set; the difference does not show while monitors are rejected
 // as a whole.
@@ -146,5 +146,6 @@ monitor_constraint_body_item
 	| if_constraint_item
 	| implication_constraint_item
 	| unique_constraint_item
+	| constraint_body_compile_if
 	| stmt_terminator
 ;

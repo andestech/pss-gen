@@ -21,7 +21,9 @@ procedural_stmt
 	| procedural_break_stmt
 	| procedural_continue_stmt
 	| procedural_randomization_stmt
+	| procedural_compile_if
 	| procedural_yield_stmt
+	| stmt_terminator
 ;
 
 procedural_sequence_block_stmt

@@ -29,6 +29,7 @@ constraint_body_item
 	| 'default' hierarchical_id '==' constant_expression ';'
 	| 'default' 'disable' hierarchical_id ';'
 	| dist_directive
+	| constraint_body_compile_if
 	| stmt_terminator
 ;
 

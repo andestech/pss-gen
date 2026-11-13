@@ -36,8 +36,13 @@ activity_action_traversal_stmt
 	| 'do' type_identifier inline_constraints_or_empty
 ;
 
+// PSS 3.1 Annex B.9 ends the in-line constraint with its constraint_set, a block or a
+// single constraint_body_item. The optional ';' keeps the traversal one statement where
+// an empty statement may not follow, as in 'if (c) a with {...}; else b;'. The block
+// comes first: '{ };' also reads as an aggregate literal with its ';', an expression
+// constraint, and the first alternative wins.
 inline_constraints_or_empty
-	: 'with' constraint_set ';'
+	: 'with' (constraint_block | constraint_body_item) ';'?
 	| ';'
 ;
 

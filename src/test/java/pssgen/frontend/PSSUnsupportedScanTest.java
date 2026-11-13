@@ -177,6 +177,59 @@ class PSSUnsupportedScanTest {
 				"f0.pss:4:26", "randomize statement (PSS 3.1 Section 20.7.12)", "randomizex;" },
 			{ "component pss_top {\n    action root_a {\n        exec body { yield; }\n    }\n}\n",
 				"f0.pss:3:20", "yield statement (PSS 3.1 Section 20.7.13)", "yield;" },
+			{ "package p {\n    enum e : int { A }\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "enum base type (PSS 3.1 Section 7.5.1)", "enume:int{A}" },
+			{ "component pss_top {\n    action root_a {\n        exec post_solve {\n            list<list<int>> ll = {{1}};\n"
+				+ "            ll[0][0] = 2;\n        }\n    }\n}\n",
+				"f0.pss:5:12", "more than one index on a path element (PSS 3.1 Section 8.6.2)", "ll[0][0]" },
+			{ "component pss_top {\n    action root_a {\n        exec post_solve {\n            list<list<list<int>>> l3 = {{{1}}};\n"
+				+ "            foreach (e : l3[0][0][i]) { }\n        }\n    }\n}\n",
+				"f0.pss:5:25", "more than one index on a path element (PSS 3.1 Section 8.6.2)", "l3[0][0][i]" },
+			{ "buffer b_t { }\ncomponent c_t {\n    action a { input b_t i; }\n}\ncomponent pss_top {\n    c_t cs[2];\n"
+				+ "    bind p cs[0].a.i[1, 2];\n    action root_a { }\n}\n",
+				"f0.pss:7:11", "range in a bind path (PSS 3.1 Section 12.3.1)", "cs[0].a.i[1,2]" },
+			{ "component c_t { }\ncomponent pss_top {\n    c_t cs[2];\n    bind p { cs[0][1].*, cs[0].* };\n"
+				+ "    action root_a { }\n}\n",
+				"f0.pss:4:13", "more than one index on a bind path element (PSS 3.1 Section 12.3.1)", "cs[0][1].*" },
+			{ "compile if (1) { }\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:1:0", "compile if in a package (PSS 3.1 Section 19.2)", "compileif(1){}" },
+			{ "component pss_top {\n    action root_a {\n        compile if (1) { } else { }\n    }\n}\n",
+				"f0.pss:3:8", "compile if in an action (PSS 3.1 Section 19.2)", "compileif(1){}else{}" },
+			{ "component pss_top {\n    compile if (1) { }\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "compile if in a component (PSS 3.1 Section 19.2)", "compileif(1){}" },
+			{ "component pss_top {\n    struct s { compile if (1) { } }\n    action root_a { }\n}\n",
+				"f0.pss:2:15", "compile if in a struct (PSS 3.1 Section 19.2)", "compileif(1){}" },
+			{ "function void f() {\n    compile if (1) { } else { ; }\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "compile if in a procedural block (PSS 3.1 Section 19.2)", "compileif(1){}else{;}" },
+			{ "component pss_top {\n    action root_a {\n        rand int x;\n        constraint c { compile if (1) { x > 0; } }\n"
+				+ "    }\n}\n",
+				"f0.pss:4:23", "compile if in a constraint (PSS 3.1 Section 19.2)", "compileif(1){x>0;}" },
+			{ "component pss_top {\n    action root_a {\n        rand bit[4] x;\n"
+				+ "        covergroup { compile if (1) { cx : coverpoint x; } } cg;\n    }\n}\n",
+				"f0.pss:4:21", "compile if in a covergroup (PSS 3.1 Section 19.2)", "compileif(1){cx:coverpointx;}" },
+			{ "package p {\n    pure static function int f() { return 1; }\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "static function (PSS 3.1 Section 20.2)", "purestaticfunctionintf(){return1;}" },
+			{ "component pss_top {\n    solve static function int f();\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "static function (PSS 3.1 Section 20.2)", "solvestaticfunctionintf();" },
+			{ "component pss_top {\n    import target C static function int f();\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "static function (PSS 3.1 Section 20.2)", "importtargetCstaticfunctionintf();" },
+			{ "component pss_top {\n    target ASM static function void f() = \"nop\";\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "static function (PSS 3.1 Section 20.2)", "targetASMstaticfunctionvoidf()=\"nop\";" },
+			{ "package p {\n    solve function int f();\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "platform qualifier on a function declaration (PSS 3.1 Section 20.2.1.3)", "solvefunctionintf();" },
+			{ "function void f(const type t) { }\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:1:16", "const parameter (PSS 3.1 Section 20.2.3)", "consttypet" },
+			{ "function void f(numeric ... n) { }\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:1:16", "type category numeric (PSS 3.1 Section 20.2.5)", "numeric" },
+			{ "function void f(ref monitor m) { }\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:1:20", "type category monitor (PSS 3.1 Section 10.3.2)", "monitor" },
+			{ "component pss_top {\n    action root_a {\n        exec body ASM = \"\"\"nop\n  li x1, 1 {#} {{x}} note\n\"\"\";\n"
+				+ "    }\n}\n",
+				"f0.pss:4:11", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{#} {{x}} note" },
+			{ "component pss_top {\n    action root_a {\n        exec header C = \"\"\"{# first\n second #}\"\"\";\n    }\n}\n",
+				"f0.pss:3:27", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{# first" },
+			{ "component pss_top {\n    action root_a {\n        string s = \"\"\"a{#b#}c\"\"\";\n    }\n}\n",
+				"f0.pss:3:23", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{#b#}" },
 		};
 		for (String[] c : cases) {
 			assertEquals(lrm(c[1], c[2], c[3]), run(c[0]), c[0]);
@@ -233,7 +286,7 @@ class PSSUnsupportedScanTest {
 	/**
 	 * A traversal in a monitor activity takes the in-line constraint of PSS 3.1 Sections
 	 * 16.3.1 and 16.3.9, 'with' monitor_constraint_set without a trailing ';', and also
-	 * the form with the ';' that an action activity requires.
+	 * with a ';' after it.
 	 */
 	@Test
 	void monitorTraversalInlineConstraintsParse() throws Exception {
@@ -249,6 +302,107 @@ class PSSUnsupportedScanTest {
 				+ "    monitor m2 { activity { do rd with { lock_mode == 1; } } }\n"
 				+ "    monitor m3 { m1 s; activity { s with { r.lock_mode == 1; }; L: do m2 with { } s; } }\n"
 				+ "    action root_a { }\n}\n"));
+	}
+
+	/** A compile if in a construct that is rejected as a whole is reported with that construct only. */
+	@Test
+	void compileIfInARejectedConstructIsNotReportedSeparately() throws Exception {
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] 3 unsupported constructs:\n"
+			+ "f0.pss:2:4: PSSGenVisitor.visitCovergroup_declaration(): Syntax is not yet supported: 'covergroupcg(intx){compileif(1){}}'\n"
+			+ "f0.pss:5:4: PSSGenVisitor.visitOverride_declaration(): Syntax is not yet supported: 'override{compileif(1){}}'\n"
+			+ "f0.pss:8:4: monitor declaration (PSS 3.1 Section 16.1) is not yet supported: 'monitorm{compileif(1){}}'\n",
+			run("component pss_top {\n    covergroup cg (int x) {\n        compile if (1) { }\n    }\n    override {\n"
+				+ "        compile if (1) { }\n    }\n    monitor m {\n        compile if (1) { }\n    }\n    action root_a { }\n}\n"));
+	}
+
+	/**
+	 * Whether a slice '[a..b]' or a method call is a construct of PSS 3.1 that PSSGen does
+	 * not implement depends on the type it applies to, so these are reported when the path
+	 * is evaluated, with the location of the path.
+	 */
+	@Test
+	void slicesAndCollectionMethodsAreReportedWhenEvaluated() throws Exception {
+		String[][] cases = {
+			{ "component pss_top {\n    action root_a {\n        list<int> l = {1, 2, 3};\n        rand int x;\n"
+				+ "        constraint x in l[..1];\n    }\n}\n",
+				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:5:24: array slice (PSS 3.1 Section 8.5.9) is not yet supported: 'l[..1]'\n" },
+			{ "component pss_top {\n    action root_a {\n        int arr[3] = {1, 2, 3};\n        bool b;\n"
+				+ "        exec post_solve { b = 3 in arr[1..2] && true; }\n    }\n}\n",
+				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:5:35: array slice (PSS 3.1 Section 8.5.9) is not yet supported: 'arr[1..2]'\n" },
+			{ "component pss_top {\n    action root_a {\n        int arr[3] = {1, 2, 3};\n        bool b;\n"
+				+ "        exec post_solve { b = 3 in arr[1..2] + 1; }\n    }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 8.6.3] f0.pss:5:35: a slice '[a..b]' applies only to a string, or to an array"
+				+ " or list as the collection of 'in' or the operand of 'unique': 'arr[1..2]'\n" },
+			{ "component pss_top {\n    action root_a {\n        rand bit[4] arr[4];\n        constraint unique { arr[0..1] };\n"
+				+ "    }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 8.6.3] f0.pss:4:28: a slice '[a..b]' applies only to a string, or to an array"
+				+ " or list as the collection of 'in' or the operand of 'unique': 'arr[0..1]'\n" },
+			{ "component pss_top {\n    action root_a {\n        list<string> l = {\"abc\"};\n        string t;\n"
+				+ "        exec post_solve { t = l[0][..1]; }\n    }\n}\n",
+				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:5:30: string slice (PSS 3.1 Section 8.6.3) is not yet supported: 'l[0][..1]'\n" },
+			{ "component pss_top {\n    action root_a {\n        int arr[3] = {1, 2, 3};\n        bool b;\n"
+				+ "        exec post_solve { b = 1 in (arr[0..1]); }\n    }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 8.6.3] f0.pss:5:36: a slice '[a..b]' applies only to a string, or to an array"
+				+ " or list as the collection of 'in' or the operand of 'unique': 'arr[0..1]'\n" },
+			{ "component pss_top {\n    action root_a {\n        int v = 5;\n        int w;\n"
+				+ "        exec post_solve { w = v[1..]; }\n    }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 8.6.3] f0.pss:5:30: a slice '[a..b]' applies only to a string, or to an array"
+				+ " or list as the collection of 'in' or the operand of 'unique': 'v[1..]'\n" },
+			{ "component pss_top {\n    action root_a {\n        string s = \"ab\";\n        exec post_solve {\n"
+				+ "            s.size();\n        }\n    }\n}\n",
+				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:5:12: string method 'size' (PSS 3.1 Section 7.6.3) is not yet supported: 's.size()'\n" },
+			{ "component pss_top {\n    action root_a {\n        list<string> l = {\"a\", \"b\"};\n        string s;\n"
+				+ "        exec post_solve { s = l.join(\",\"); }\n    }\n}\n",
+				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:5:30: list method 'join' (PSS 3.1 Section 7.9.3.2) is not yet supported: 'l.join(\",\")'\n" },
+			{ "component pss_top {\n    action root_a {\n        array<bit[8], 2> a = {65, 66};\n        string s;\n"
+				+ "        exec post_solve { s = a.str_from_chars(); }\n    }\n}\n",
+				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:5:30: array method 'str_from_chars' (PSS 3.1 Section 7.9.2.2) is not yet supported: "
+				+ "'a.str_from_chars()'\n" },
+		};
+		for (String[] c : cases) {
+			assertEquals(c[1], run(c[0]), c[0]);
+		}
+	}
+
+	/**
+	 * A slice that does not end a reference path (B.18, B.19), or that is the target of
+	 * an assignment (7.6.2), is no legal PSS 3.1 whatever the type, so it is an error
+	 * also in a statement that is never evaluated.
+	 */
+	@Test
+	void sliceThatDoesNotEndAReferencePathIsAnError() throws Exception {
+		String[][] cases = {
+			{ "component pss_top {\n    int ps[2];\n    bind ps[0..1] *;\n    action root_a { }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 8.6.3] f0.pss:3:9: a slice '[a..b]' applies only to a string, or to an array"
+				+ " or list as the collection of 'in' or the operand of 'unique': 'ps[0..1]'\n" },
+			{ "component pss_top {\n    action a1 { }\n    action root_a {\n        a1 b;\n        a1 c;\n"
+				+ "        activity { b; c; }\n        constraint parallel { b[0..1], c }\n    }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 8.6.3] f0.pss:7:30: a slice '[a..b]' applies only to a string, or to an array"
+				+ " or list as the collection of 'in' or the operand of 'unique': 'b[0..1]'\n" },
+			{ "component pss_top {\n    action root_a {\n        string s = \"abc\";\n        int n;\n"
+				+ "        exec post_solve { if (n == 1) { n = s[0..1].size(); } }\n    }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 8.6.3] f0.pss:5:44: a slice '[a..b]' applies only to a string, or to an array"
+				+ " or list as the collection of 'in' or the operand of 'unique': 's[0..1]'\n" },
+			{ "component pss_top {\n    action root_a {\n        string s = \"abcd\";\n        int n;\n"
+				+ "        exec post_solve { if (n == 1) { s[1..2] = \"xy\"; } }\n    }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 7.6.2] f0.pss:5:40: a slice '[a..b]' shall not be the target of an"
+				+ " assignment: 's[1..2]'\n" },
+			{ "component pss_top {\n    action root_a {\n        int arr[3];\n"
+				+ "        exec post_solve { arr[..1] += 1; }\n    }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 7.6.2] f0.pss:4:26: a slice '[a..b]' shall not be the target of an"
+				+ " assignment: 'arr[..1]'\n" },
+		};
+		for (String[] c : cases) {
+			assertEquals(c[1], run(c[0]), c[0]);
+		}
+	}
+
+	/** A slice in a template reference is parsed from no file, so its message has no location. */
+	@Test
+	void sliceInATemplateReferenceHasNoLocation() throws Exception {
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] string slice (PSS 3.1 Section 8.6.3) is not yet supported: 's[0..1]'\n",
+			run(false, "component pss_top {\n    action root_a {\n        string s = \"abc\";\n"
+				+ "        exec body C = \"\"\"{{s[0..1]}}\"\"\";\n    }\n}\n"));
 	}
 
 	/** A cast to a floating-point type is no finding of the scan; it is reported when the visitor reaches it. */

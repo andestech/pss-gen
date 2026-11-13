@@ -87,6 +87,7 @@ import pssgen.proc.PSSBreakProcStmt;
 import pssgen.proc.PSSContinueProcStmt;
 import pssgen.proc.PSSDataDeclProcStmt;
 import pssgen.proc.PSSDataInstProcStmt;
+import pssgen.proc.PSSEmptyProcStmt;
 import pssgen.proc.PSSExecBlock;
 import pssgen.proc.PSSForeachProcStmt;
 import pssgen.proc.PSSIfElseProcStmt;
@@ -297,6 +298,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitEnum_declaration(PSSParser.Enum_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		String enum_id = ctx.enum_identifier().getText();
 		PSSEnumModel node = new PSSEnumModel(enum_id);
 		root.addChild(node);
@@ -352,15 +354,34 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	@Override
+	public Object visitRef_type_category(PSSParser.Ref_type_categoryContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return PSSTypeCategory.valueOf(ctx.getText());
+	}
+
+	/** Returns the struct category; numeric is reported. */
+	@Override
+	public Object visitPlain_type_category(PSSParser.Plain_type_categoryContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return PSSTypeCategory.STRUCT;
+	}
+
+	/** The category of a 'ref' parameter: ref_type_category, or struct for 'ref' 'struct'. */
+	private PSSTypeCategory refCategory(PSSParser.Ref_type_categoryContext category) {
+		return category == null ? PSSTypeCategory.STRUCT : (PSSTypeCategory) visit(category);
+	}
+
+	@Override
 	public Object visitFunction_parameter(PSSParser.Function_parameterContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		PSSFunctionParameter param = null;
 		String id = ctx.identifier().getText();
 		if (ctx.type != null) {
 			param = PSSFunctionParameter.newTypeParameter(id);
 		} else if (ctx.ref != null) {
-			PSSTypeCategory category = (PSSTypeCategory) visit(ctx.type_category());
-			param = PSSFunctionParameter.newRefParameter(category, id);
-		} else if (ctx.struct != null) {
+			param = PSSFunctionParameter.newRefParameter(refCategory(ctx.ref_type_category()), id);
+		} else if (ctx.plain_type_category() != null) {
+			visit(ctx.plain_type_category());
 			param = PSSFunctionParameter.newStructParameter(id);
 		} else {
 			PSSFunctionParameterDir dir = null;
@@ -383,9 +404,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		if (ctx.type != null) {
 			param = PSSFunctionParameter.newVariadicTypeParameter(id);
 		} else if (ctx.ref != null) {
-			PSSTypeCategory category = (PSSTypeCategory) visit(ctx.type_category());
-			param = PSSFunctionParameter.newVariadicRefParameter(category, id);
-		} else if (ctx.struct != null) {
+			param = PSSFunctionParameter.newVariadicRefParameter(refCategory(ctx.ref_type_category()), id);
+		} else if (ctx.plain_type_category() != null) {
+			visit(ctx.plain_type_category());
 			param = PSSFunctionParameter.newVariadicStructParameter(id);
 		} else {
 			PSSModel data_type = ((TypeSpec) visit(ctx.data_type())).model;
@@ -419,6 +440,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitFunction_decl(PSSParser.Function_declContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		boolean pure = ctx.pure != null;
 		PSSFunctionPrototype prototype = (PSSFunctionPrototype) visit(ctx.function_prototype());
 		PSSFunctionModel f = new PSSFunctionModel(pure, prototype);
@@ -440,6 +462,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitProcedural_function(PSSParser.Procedural_functionContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		PSSPlatformQualifier qualifier = null;
 		if (ctx.platform_qualifier() != null)
 			qualifier = PSSPlatformQualifier.valueOf(ctx.platform_qualifier().getText());
@@ -522,7 +545,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		String direction = ctx.input_or_output().getText();
 		String type = ctx.flow_object_type().getText();
 		for (int i = 0; i < ctx.object_ref_field().size(); i++) {
-			declareFieldId(ctx, ctx.object_ref_field(i).identifier().getText());
+			declareFieldId(ctx.object_ref_field(i).identifier().getText());
 			String id = ctx.object_ref_field(i).getText();
 			PSSFlowRefModel node = new PSSFlowRefModel(id, direction.equals("output"), type);
 			root.addFlowRef(node);
@@ -533,7 +556,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitResource_ref_field_declaration(PSSParser.Resource_ref_field_declarationContext ctx) {
 		for (int i = 0; i < ctx.object_ref_field().size(); i++)
-			declareFieldId(ctx, ctx.object_ref_field(i).identifier().getText());
+			declareFieldId(ctx.object_ref_field(i).identifier().getText());
 		return visitChildren(ctx);
 	}
 
@@ -633,6 +656,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitExec_super_stmt(PSSParser.Exec_super_stmtContext ctx) {
 		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
 		return null;
+	}
+
+	@Override
+	public Object visitProcedural_stmt(PSSParser.Procedural_stmtContext ctx) {
+		if (ctx.stmt_terminator() != null)
+			return new PSSEmptyProcStmt();
+		return visitChildren(ctx);
 	}
 
 	@Override
@@ -945,6 +975,20 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return new PSSWhileProcStmt(cond, stmt);
 	}
 
+	/**
+	 * The index identifier that the last path element of collection took as its last
+	 * bracket group (PSSUnsupportedScan.foreachIndex), or null. The visitor of that
+	 * element keeps only the first bracket group as its index.
+	 */
+	private static String foreachIndex(PSSParser.ExpressionContext collection) {
+		for (ParseTree t : Trees.findAllRuleNodes(collection, PSSParser.RULE_member_path_elem)) {
+			PSSParser.ExpressionContext index = PSSUnsupportedScan.foreachIndex((PSSParser.Member_path_elemContext) t);
+			if (index != null)
+				return index.getText();
+		}
+		return null;
+	}
+
 	private String separate_index(PSSExpression exp) {
 		if (!(exp instanceof PSSRefPathExpression))
 			return null;
@@ -987,6 +1031,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			index_id = ctx.index_identifier().getText();
 		stmt = (PSSProcStmt) visit(ctx.procedural_stmt());
 
+		if (index_id == null)
+			index_id = foreachIndex(ctx.expression());
 		/* try to separate index_identifier due to grammar ambiguity */
 		if (index_id == null)
 			index_id = separate_index(exp);
@@ -1083,12 +1129,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 
 		PSSTraversalActivity node = new PSSTraversalActivity(handle_id, type_id);
-		if (ctx.inline_constraints_or_empty().constraint_set() != null) {
+		PSSParser.Inline_constraints_or_emptyContext inline = ctx.inline_constraints_or_empty();
+		if (inline.constraint_block() != null || inline.constraint_body_item() != null) {
 			ConstraintSet set;
 			PSSScope.Context outer = m_context;
 			m_context = PSSScope.Context.INLINE_CONSTRAINT;
 			try {
-				set = constraintSet(ctx.inline_constraints_or_empty().constraint_set());
+				set = inline.constraint_block() != null ? constraintBlock(inline.constraint_block())
+						: (ConstraintSet) visit(inline.constraint_body_item());
 			} finally {
 				m_context = outer;
 			}
@@ -1203,6 +1251,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		exp = (PSSExpression) visit(ctx.expression());
 		if (ctx.index_identifier() != null)
 			index_id = ctx.index_identifier().getText();
+		if (index_id == null)
+			index_id = foreachIndex(ctx.expression());
 		/* try to separate index_identifier due to grammar ambiguity */
 		if (index_id == null)
 			index_id = separate_index(exp);
@@ -1423,6 +1473,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitMember_path_elem(PSSParser.Member_path_elemContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		String id = ctx.path_identifier().getText();
 		List<PSSExpression> args = null;
 		PSSExpression index = null;
@@ -1432,11 +1483,137 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				args.add((PSSExpression) visit(ctx.function_parameter_list().expression(i)));
 			}
 		}
-		if (ctx.expression() != null) {
-			index = (PSSExpression) visit(ctx.expression());
+		if (!ctx.expression().isEmpty()) {
+			index = (PSSExpression) visit(ctx.expression(0));
 		}
 
-		return new PSSMemberPathElemExpression(id, args, index, m_context);
+		PSSMemberPathElemExpression elem = new PSSMemberPathElemExpression(id, args, index, m_context);
+		// Whether a slice or a method call is implemented depends on the type of what it
+		// applies to, which is known only when the path is evaluated; its message needs
+		// the source. A slice that does not end a reference path, or that is the target
+		// of an assignment, is no legal PSS 3.1 wherever it is written, also in a
+		// statement that is never evaluated.
+		if (ctx.slice_bounds() != null || (args != null && PSSMemberPathElemExpression.isCollectionMethod(id))) {
+			ParserRuleContext path = pathOf(ctx);
+			String where = PSSUnsupportedScan.located(path, "");
+			String source = sourceUpTo(path, ctx.getStop());
+			if (ctx.slice_bounds() != null) {
+				PSSParser.Ref_pathContext sliced = slicedRefPath(ctx);
+				if (sliced == null)
+					PSSMemberPathElemExpression.rejectMisplacedSlice(where, source);
+				if (sliced.getParent() instanceof PSSParser.Procedural_assignment_stmtContext)
+					PSSMemberPathElemExpression.rejectAssignedSlice(where, source);
+				elem.setSlice(sliceUse(sliced));
+			}
+			elem.setSource(where, source);
+		}
+		return elem;
+	}
+
+	/** The reference path, call or hierarchical id that elem is an element of. */
+	private static ParserRuleContext pathOf(PSSParser.Member_path_elemContext elem) {
+		ParserRuleContext p = elem;
+		while (p.getParent() instanceof PSSParser.Hierarchical_idContext
+				|| p.getParent() instanceof PSSParser.Static_ref_pathContext
+				|| p.getParent() instanceof PSSParser.Ref_pathContext
+				|| p.getParent() instanceof PSSParser.Function_ref_pathContext
+				|| p.getParent() instanceof PSSParser.Function_callContext)
+			p = p.getParent();
+		return p;
+	}
+
+	/** The text of the tokens of path up to stop, without white space, as getText() gives it. */
+	private static String sourceUpTo(ParseTree path, Token stop) {
+		StringBuilder sb = new StringBuilder();
+		appendUpTo(path, stop.getTokenIndex(), sb);
+		return sb.toString();
+	}
+
+	private static void appendUpTo(ParseTree t, int stop, StringBuilder sb) {
+		if (t instanceof TerminalNode) {
+			Token token = ((TerminalNode) t).getSymbol();
+			if (token.getTokenIndex() <= stop && token.getType() != Token.EOF)
+				sb.append(token.getText());
+			return;
+		}
+		for (int i = 0; i < t.getChildCount(); i++)
+			appendUpTo(t.getChild(i), stop, sb);
+	}
+
+	/**
+	 * The reference path that elem, which carries a slice, ends, or null. PSS 3.1 B.18
+	 * has a slice only at the end of a ref_path, with no bit slice after it; the
+	 * hierarchical ids of other statements (a bind, 'unique { ... }', a default
+	 * constraint, ...), the elements before a '.' and those of a function call take
+	 * none (B.19).
+	 */
+	private static PSSParser.Ref_pathContext slicedRefPath(PSSParser.Member_path_elemContext elem) {
+		ParserRuleContext p = elem.getParent();
+		if (p instanceof PSSParser.Hierarchical_idContext) {
+			List<PSSParser.Member_path_elemContext> elems = ((PSSParser.Hierarchical_idContext) p).member_path_elem();
+			if (elems.get(elems.size() - 1) != elem)
+				return null;
+			p = p.getParent();
+		} else if (p instanceof PSSParser.Static_ref_pathContext) {
+			p = p.getParent();
+			if (p instanceof PSSParser.Ref_pathContext && ((PSSParser.Ref_pathContext) p).hierarchical_id() != null)
+				return null;
+		}
+		if (!(p instanceof PSSParser.Ref_pathContext) || ((PSSParser.Ref_pathContext) p).bit_slice() != null)
+			return null;
+		return (PSSParser.Ref_pathContext) p;
+	}
+
+	/**
+	 * Stops on a slice in a path under ctx, whose paths are read as text and are
+	 * hierarchical ids, which take no slice (PSS 3.1 B.19).
+	 */
+	private static void rejectSlices(ParserRuleContext ctx) {
+		for (ParseTree t : Trees.findAllRuleNodes(ctx, PSSParser.RULE_member_path_elem)) {
+			PSSParser.Member_path_elemContext elem = (PSSParser.Member_path_elemContext) t;
+			if (elem.slice_bounds() != null) {
+				ParserRuleContext path = pathOf(elem);
+				PSSMemberPathElemExpression.rejectMisplacedSlice(PSSUnsupportedScan.located(path, ""),
+						sourceUpTo(path, elem.getStop()));
+			}
+		}
+	}
+
+	/**
+	 * Where path, which ends in a slice, is used: PSS 3.1 has array slices only on the
+	 * collection of 'in' (Section 8.5.9) and on the operand of 'unique' without braces
+	 * (Section 13.1.10.1), which PSSGen does not parse.
+	 */
+	private static PSSMemberPathElemExpression.SliceUse sliceUse(PSSParser.Ref_pathContext path) {
+		if (!(path.getParent() instanceof PSSParser.PrimaryContext))
+			return PSSMemberPathElemExpression.SliceUse.OTHER;
+		ParserRuleContext e = path.getParent().getParent();
+		if (!(e instanceof PSSParser.ExpressionContext) || ((PSSParser.ExpressionContext) e).unary_operator() != null)
+			return PSSMemberPathElemExpression.SliceUse.OTHER;
+		while (e.getParent() instanceof PSSParser.ExpressionContext && e.getParent().getChild(0) == e
+				&& bindsAfterIn((PSSParser.ExpressionContext) e.getParent()))
+			e = e.getParent();
+		if (e.getParent() instanceof PSSParser.Collection_expressionContext)
+			return PSSMemberPathElemExpression.SliceUse.IN_COLLECTION;
+		return PSSMemberPathElemExpression.SliceUse.OTHER;
+	}
+
+	/**
+	 * True when the operator of ex has the precedence of 'in' or a lower one (PSS 3.1
+	 * Section 8.4.1). The collection_expression of 'in' takes the rest of the expression,
+	 * so in 'x in arr[1..3] && b' the slice parses as the left operand of '&&'; with such
+	 * an operator the left operand is the collection, as in '(x in arr[1..3]) && b'.
+	 */
+	private static boolean bindsAfterIn(PSSParser.ExpressionContext ex) {
+		if (ex.binary_operator_precedence7() != null || ex.binary_operator_precedence8() != null
+				|| ex.binary_operator_precedence9() != null || ex.binary_operator_precedence10() != null
+				|| ex.binary_operator_precedence11() != null || ex.binary_operator_precedence12() != null
+				|| ex.binary_operator_precedence13() != null)
+			return true;
+		if (ex.getChildCount() < 2 || !(ex.getChild(1) instanceof TerminalNode))
+			return false;
+		String op = ex.getChild(1).getText();
+		return op.equals("in") || op.equals("?");
 	}
 
 	@Override
@@ -1599,11 +1776,18 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			args.add((PSSExpression) visitExpression(args_ctx.get(i)));
 		}
 
-		return new PSSFunctionCallExpression(path, id, args, m_context);
+		PSSFunctionCallExpression call = new PSSFunctionCallExpression(path, id, args, m_context);
+		if (PSSMemberPathElemExpression.isCollectionMethod(id)) {
+			ParserRuleContext where = ctx.getParent() instanceof PSSParser.Function_callContext
+					? (ParserRuleContext) ctx.getParent() : ctx;
+			call.setSource(PSSUnsupportedScan.located(where, ""), where.getText());
+		}
+		return call;
 	}
 
 	@Override
 	public Object visitActivity_bind_stmt(PSSParser.Activity_bind_stmtContext ctx) {
+		rejectSlices(ctx);
 		String id = ctx.hierarchical_id().getText();
 
 		PSSBindActivity node = new PSSBindActivity(id);
@@ -1695,6 +1879,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			index_id = ctx.index_identifier().getText();
 		stmt = (PSSActivity) visit(ctx.activity_stmt());
 
+		if (index_id == null)
+			index_id = foreachIndex(ctx.expression());
 		/* try to separate index_identifier due to grammar ambiguity */
 		if (index_id == null)
 			index_id = separate_index(exp);
@@ -1861,6 +2047,63 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return null;
 	}
 
+	// Only the branch that the condition of a compile if selects may be read (PSS 3.1
+	// Section 19.1.2). PSSGen does not evaluate the condition, so every compile if is
+	// reported.
+	@Override
+	public Object visitPackage_body_compile_if(PSSParser.Package_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitAction_body_compile_if(PSSParser.Action_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitComponent_body_compile_if(PSSParser.Component_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitStruct_body_compile_if(PSSParser.Struct_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitMonitor_body_compile_if(PSSParser.Monitor_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitProcedural_compile_if(PSSParser.Procedural_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitConstraint_body_compile_if(PSSParser.Constraint_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitCovergroup_body_compile_if(PSSParser.Covergroup_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitOverride_compile_if(PSSParser.Override_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
 	@Override
 	public Object visitAttr_field(PSSParser.Attr_fieldContext ctx) {
 		boolean rand = ctx.rand_or_static_const() != null && ctx.rand_or_static_const().getText().equals("rand");
@@ -1897,7 +2140,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSParser.Data_instantiationContext data_inst = ctx.data_instantiation(i);
 
 			String id = data_inst.identifier().getText();
-			declareFieldId(ctx, id);
+			declareFieldId(id);
 			PSSExpression array_dim = null;
 			if (data_inst.array_dim() != null) {
 				array_dim = (PSSExpression) visit(data_inst.array_dim().constant_expression());
@@ -1964,28 +2207,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	/**
 	 * PSS 3.1 Section 4.2: in a given namespace, identifiers shall be unique; data fields,
-	 * flow-object and resource-object references of a type share its namespace. Both
-	 * branches of a compile if are visited, so a field declared in each is not a second
-	 * declaration.
+	 * flow-object and resource-object references of a type share its namespace.
 	 */
-	private void declareFieldId(ParserRuleContext ctx, String id) {
-		if (!inCompileIf(ctx) && !m_field_ids.computeIfAbsent(root, r -> new HashSet<String>()).add(id))
+	private void declareFieldId(String id) {
+		if (!m_field_ids.computeIfAbsent(root, r -> new HashSet<String>()).add(id))
 			PSSMessage.Error("PSS 3.1 Section 4.2", "'" + id + "' is declared more than once in '" + root.getId() + "'");
-	}
-
-	/** True when ctx is inside a branch of a compile if of the type that declares it. */
-	private static boolean inCompileIf(ParserRuleContext ctx) {
-		for (ParserRuleContext p = ctx.getParent(); p != null; p = p.getParent()) {
-			if (p instanceof PSSParser.Action_declarationContext || p instanceof PSSParser.Struct_declarationContext
-					|| p instanceof PSSParser.Component_declarationContext || p instanceof PSSParser.Package_declarationContext)
-				return false;
-			if (p instanceof PSSParser.Package_body_compile_if_itemContext
-					|| p instanceof PSSParser.Action_body_compile_if_itemContext
-					|| p instanceof PSSParser.Component_body_compile_if_itemContext
-					|| p instanceof PSSParser.Struct_body_compile_if_itemContext)
-				return true;
-		}
-		return false;
 	}
 
 	/** The identifier when ctx is a name, in parentheses or not, without qualifier, path, index or call; else null. */

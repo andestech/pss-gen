@@ -48,18 +48,32 @@ class FieldUniquenessTest {
 		assertTrue(r[1].endsWith("PSS-ERROR: [PSS 3.1 Section 4.2] 'a' is declared more than once in 's_t'\n"), r[1]);
 	}
 
+	/** Each type is its own namespace. */
 	@Test
-	void sameNameTwiceInATypeDeclaredUnderACompileIfIsAnError() throws Exception {
-		String[] r = run("duplicate_in_type_under_compile_if");
-		assertEquals("1", r[0], r[1]);
-		assertTrue(r[1].endsWith("PSS-ERROR: [PSS 3.1 Section 4.2] 'val' is declared more than once in 'root_a'\n"), r[1]);
-	}
-
-	/** Both branches of a compile if are visited; their fields are not duplicates. */
-	@Test
-	void sameNameInCompileIfBranchesAndInOtherTypesIsAccepted() throws Exception {
-		String[] r = run("fields_in_compile_if");
+	void sameNameInTwoTypesIsAccepted() throws Exception {
+		String[] r = run("fields_in_two_types");
 		assertEquals("0", r[0], r[1]);
 		assertEquals("v=4 c=1\n", r[2], r[1]);
+	}
+
+	/** PSS 3.1 Section 19.2: PSSGen reports every compile if before it reads the types in it. */
+	@Test
+	void compileIfIsReportedBeforeTheDuplicateInIt() throws Exception {
+		String[] r = run("duplicate_in_type_under_compile_if");
+		assertEquals("1", r[0], r[1]);
+		assertTrue(r[1].matches("(?s).*PSS-ERROR: \\[UNSUPPORTED\\] \\S*test\\.pss:2:0: compile if in a package "
+			+ "\\(PSS 3\\.1 Section 19\\.2\\) is not yet supported: 'compileif\\(true\\)\\{componentpss_top.*'\n"), r[1]);
+		assertFalse(r[1].contains("declared more than once"), r[1]);
+		assertNull(r[2]);
+	}
+
+	/** A compile if whose branches declare the same field is reported, not read. */
+	@Test
+	void compileIfWithTheSameFieldInBothBranchesIsReported() throws Exception {
+		String[] r = run("fields_in_compile_if");
+		assertEquals("1", r[0], r[1]);
+		assertTrue(r[1].matches("(?s).*PSS-ERROR: \\[UNSUPPORTED\\] \\S*test\\.pss:4:4: compile if in a component "
+			+ "\\(PSS 3\\.1 Section 19\\.2\\) is not yet supported: 'compileif\\(1\\)\\{bit\\[4\\]c=1;\\}else\\{bit\\[4\\]c=2;\\}'\n"), r[1]);
+		assertNull(r[2]);
 	}
 }

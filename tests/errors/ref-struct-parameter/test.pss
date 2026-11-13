@@ -1,0 +1,5 @@
+// A ref struct parameter: the struct category takes no ref modifier.
+component pss_top {
+    function void f(ref struct s) { }
+    action root_a { }
+}

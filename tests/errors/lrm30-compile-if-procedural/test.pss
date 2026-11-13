@@ -1,0 +1,14 @@
+// A compile if in an exec block.
+component pss_top {
+    static const int N = 2;
+    action root_a {
+        int x;
+        exec post_solve {
+            compile if (N > 1) {
+                x = 1;
+            } else {
+                x = 2;
+            }
+        }
+    }
+}

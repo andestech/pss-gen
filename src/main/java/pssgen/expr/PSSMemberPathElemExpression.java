@@ -4,16 +4,19 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import pssgen.inst.PSSActionInst;
+import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSComponentInst;
 import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSConstWrite;
 import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSListInst;
 import pssgen.inst.PSSMapInst;
 import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
+import pssgen.inst.PSSStringInst;
 import pssgen.model.PSSComponentModel;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSFunctionModel;
@@ -51,6 +54,33 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     /** where the path is written, which decides how its first element is resolved */
     private final PSSScope.Context m_context;
 
+    /** Where a path that ends in a slice {@code [a..b]} is used. */
+    public enum SliceUse {
+        /** the collection of 'in', which may be an array slice (PSS 3.1 Section 8.5.9) */
+        IN_COLLECTION,
+        /** any other end of a reference path, where only a string may be sliced (PSS 3.1 Section 8.6.3) */
+        OTHER
+    }
+
+    /** where the slice {@code [a..b]} that ends this element is used; null without one */
+    private SliceUse m_slice;
+
+    /**
+     * The location of the path in the source, as the prefix "file:line:col: " of a
+     * message, empty for a path parsed from no file, and its text up to this element,
+     * for the message of a slice or of a method that PSSGen does not implement; null
+     * when none was recorded. They are not part of the model.
+     */
+    private transient String m_where;
+    private transient String m_source;
+
+    /** the string methods of PSS 3.1 Section 7.6.3 that PSSGen does not implement */
+    private static final Set<String> STRING_METHODS = Set.of("size", "find", "find_last", "find_all", "lower",
+            "upper", "split", "chars");
+
+    /** the array and list methods of PSS 3.1 Sections 7.9.2.2 and 7.9.3.2 that PSSGen does not implement */
+    private static final Set<String> COLLECTION_METHODS = Set.of("join", "str_from_chars");
+
     /**
      * Constructs this expression.
      *
@@ -75,6 +105,103 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      */
     public PSSMemberPathElemExpression(String id, PSSScope.Context context) {
         this(id, null, null, context);
+    }
+
+    /**
+     * Tells whether a call of a method of this name may be one of a string, array or
+     * list method that PSSGen does not implement, whose message needs the source of the
+     * call.
+     *
+     * @param name the name of the method
+     * @return true if it may be
+     */
+    public static boolean isCollectionMethod(String name) {
+        return STRING_METHODS.contains(name) || COLLECTION_METHODS.contains(name);
+    }
+
+    /**
+     * Marks this element as ending in a slice {@code [a..b]}, which is reported when
+     * the path is evaluated.
+     *
+     * @param use where the path is used
+     */
+    public void setSlice(SliceUse use) {
+        m_slice = use;
+    }
+
+    /**
+     * Records the source of the path up to this element, for its messages.
+     *
+     * @param where the location of the path, as "file:line:col: ", or empty
+     * @param text  the text of the path up to this element, without white space
+     */
+    public void setSource(String where, String text) {
+        m_where = where;
+        m_source = text;
+    }
+
+    /** text after the location of the path, when one was recorded */
+    private String located(String text) {
+        return (m_where == null ? "" : m_where) + text;
+    }
+
+    /** the source of the path up to this element, or its text when none was recorded */
+    private String source() {
+        return m_source != null ? m_source : textUpToHere();
+    }
+
+    /**
+     * Stops on a slice of inst, the instance this element names without its slice:
+     * PSSGen implements none. A string slice and an array or list slice where PSS 3.1
+     * has one are reported as unsupported; a slice of anything else is an error.
+     */
+    private void rejectSlice(PSSInst inst) {
+        if (inst instanceof PSSStringInst)
+            PSSMessage.Error("UNSUPPORTED", located(PSSMessage.unsupported("string slice (PSS 3.1 Section 8.6.3)",
+                    source())));
+        if ((inst instanceof PSSArrayInst || inst instanceof PSSListInst) && m_slice == SliceUse.IN_COLLECTION)
+            PSSMessage.Error("UNSUPPORTED", located(PSSMessage.unsupported("array slice (PSS 3.1 Section 8.5.9)",
+                    source())));
+        rejectMisplacedSlice(located(""), source());
+    }
+
+    /**
+     * Stops on a slice {@code [a..b]} that PSS 3.1 does not allow where it is written.
+     *
+     * @param where  the location of the path, as "file:line:col: ", or empty
+     * @param source the text of the path up to the slice, without white space
+     */
+    public static void rejectMisplacedSlice(String where, String source) {
+        PSSMessage.Error("PSS 3.1 Section 8.6.3", where + "a slice '[a..b]' applies only to a string, or to an array"
+                + " or list as the collection of 'in' or the operand of 'unique': '" + source + "'");
+    }
+
+    /**
+     * Stops on a slice {@code [a..b]} that is the target of an assignment: PSS 3.1 has
+     * no sub-string there (Section 7.6.2) and no array slice outside 'in' and 'unique'.
+     *
+     * @param where  the location of the path, as "file:line:col: ", or empty
+     * @param source the text of the path up to the slice, without white space
+     */
+    public static void rejectAssignedSlice(String where, String source) {
+        PSSMessage.Error("PSS 3.1 Section 7.6.2", where + "a slice '[a..b]' shall not be the target of an"
+                + " assignment: '" + source + "'");
+    }
+
+    /**
+     * Stops when this element calls a method of PSS 3.1 that PSSGen does not implement
+     * on var; returns otherwise.
+     */
+    private void rejectMethod(PSSInst var) {
+        String label = null;
+        if (var instanceof PSSStringInst && STRING_METHODS.contains(m_id))
+            label = "string method '" + m_id + "' (PSS 3.1 Section 7.6.3)";
+        else if (var instanceof PSSArrayInst && COLLECTION_METHODS.contains(m_id))
+            label = "array method '" + m_id + "' (PSS 3.1 Section 7.9.2.2)";
+        else if (var instanceof PSSListInst && COLLECTION_METHODS.contains(m_id))
+            label = "list method '" + m_id + "' (PSS 3.1 Section 7.9.3.2)";
+        if (label != null)
+            PSSMessage.Error("UNSUPPORTED", located(PSSMessage.unsupported(label, source())));
     }
 
 	@Override
@@ -408,6 +535,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             try {
                 inst = evalMethod(ctx, parent, m_id, m_function_parameter_list);
             } catch (NoSuchMethodException e) {
+                rejectMethod(parent);
                 PSSMessage.Error("", "Function " + getUpperHierarchicalID() + " is not defined.");
             }
         }
@@ -424,6 +552,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         if (inst instanceof PSSRefInst && !(inst instanceof PSSComponentRefInst)) {
             inst = ((PSSRefInst) inst).toVal().getInst();
         }
+
+        if (m_slice != null && inst != null)
+            rejectSlice(inst);
 
         return inst;
     }

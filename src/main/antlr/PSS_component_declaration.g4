@@ -65,10 +65,10 @@ object_bind_item_path
 ;
 
 component_path_elem
-	: component_identifier ('[' constant_expression ']')?
+	: component_identifier ('[' domain_open_range_list ']')*
 ;
 
 object_bind_item
-	: action_type_identifier '.' identifier ('[' constant_expression ']')?
+	: action_type_identifier '.' identifier ('[' domain_open_range_list ']')*
 	| '*'
 ;

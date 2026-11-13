@@ -39,6 +39,20 @@ public class PSSFunctionCallExpression extends PSSExpression {
 
 
 	/**
+	 * Records the source of the call, for the message of a method that PSSGen does not
+	 * implement.
+	 *
+	 * @param where the location of the call, as "file:line:col: ", or empty
+	 * @param text  the text of the call, without white space
+	 */
+	public void setSource(String where, String text) {
+		PSSMemberPathElemExpression leaf = m_path;
+		while (leaf.getChild() != null)
+			leaf = leaf.getChild();
+		leaf.setSource(where, text);
+	}
+
+	/**
 	 * Sets the package that qualifies the call, as in {@code p::f()}.
 	 *
 	 * @param pkg the qualifying type identifiers joined by {@code ::}

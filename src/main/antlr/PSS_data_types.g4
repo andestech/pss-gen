@@ -66,7 +66,7 @@ bool_type
 ;
 
 enum_declaration
-	: 'enum' enum_identifier '{' (enum_item (',' enum_item)*)? '}'
+	: 'enum' enum_identifier (':' data_type)? '{' (enum_item (',' enum_item)*)? '}'
 ;
 
 enum_item
