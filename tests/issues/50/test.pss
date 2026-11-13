@@ -1,4 +1,4 @@
-// #50, PSS 3.0 16.1.10 b) and d) 1): a traversal replaces the default of a
+// #50, PSS 3.1 13.1.11 b) and d) 1): a traversal replaces the default of a
 // sub-action field with its own default, or disables it and constrains the field.
 component pss_top {
     action root_a {

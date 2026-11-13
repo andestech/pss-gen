@@ -1,4 +1,4 @@
-// PSS 3.0 16.1.10: a default or default disable constraint in the body of a
+// PSS 3.1 13.1.11: a default or default disable constraint in the body of a
 // foreach constraint is unsupported; the iterator is not known to it.
 component pss_top {
     action root_a {

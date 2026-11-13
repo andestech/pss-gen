@@ -1,4 +1,4 @@
-// PSS 3.0 7.2.1 e): the value domain of a type constrains every field of the declaration.
+// PSS 3.1 7.2.1 d): the value domain of a type constrains every field of the declaration.
 component pss_top {
     action root_a {
         rand bit[8] in [1..3] a, b, c;

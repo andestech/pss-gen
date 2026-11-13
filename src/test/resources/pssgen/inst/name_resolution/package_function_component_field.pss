@@ -1,4 +1,4 @@
-// PSS 3.0 21.3 c): a package function does not see the fields of the component of the action
+// PSS 3.1 18.3 c): a package function does not see the fields of the component of the action
 // that calls it, here a sub-component instance.
 function int rd() {
     return k;

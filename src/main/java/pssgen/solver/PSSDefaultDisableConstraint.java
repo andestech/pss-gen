@@ -4,7 +4,7 @@ import pssgen.expr.PSSExpression;
 import pssgen.inst.PSSInst;
 
 /**
- * PSS 3.0 Section 16.1.10 b): a default disable constraint, the directive that
+ * PSS 3.1 Section 13.1.11 b): a default disable constraint, the directive that
  * removes the default constraints on an attribute. It constrains no value itself,
  * so it narrows no domain and always holds; PSSSolver applies it when it selects
  * the default constraints in effect.

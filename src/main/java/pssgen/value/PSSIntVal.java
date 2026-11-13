@@ -44,7 +44,7 @@ public class PSSIntVal extends PSSVal {
 		if (!(type instanceof PSSIntModel)) {
 			PSSMessage.Fatal("Casting integer to " + type.getClass().getSimpleName() + " is not yet support");
 		}
-		// LRM v3.0 Section 7.12 Data type conversion
+		// LRM v3.1 Section 7.12 Data type conversion
 		PSSModel ori_model = super.getTypeModel();
 		int ori_width = ((PSSIntModel)ori_model).getSize();
 		int new_width = ((PSSIntModel)type).getSize();
@@ -270,9 +270,9 @@ public class PSSIntVal extends PSSVal {
 		return Div(rhs_int);
 	}
 	protected PSSVal Div (BigInteger rhs) {
-		// PSS 3.0 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
+		// PSS 3.1 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
 		if (rhs.signum() == 0)
-			PSSMessage.Error("PSS 3.0 Section 8.5.1", "division by zero: " + getText() + " / 0");
+			PSSMessage.Error("PSS 3.1 Section 8.5.1", "division by zero: " + getText() + " / 0");
 		BigInteger result = m_val.divide(rhs);
 		return new PSSIntVal(result);
 	}
@@ -288,10 +288,10 @@ public class PSSIntVal extends PSSVal {
 		return Mod(rhs_int);
 	}
 	protected PSSVal Mod (BigInteger rhs) {
-		// PSS 3.0 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
+		// PSS 3.1 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
 		if (rhs.signum() == 0)
-			PSSMessage.Error("PSS 3.0 Section 8.5.1", "modulus by zero: " + getText() + " % 0");
-		// PSS 3.0 Section 8.5.1: the result of a modulus operation takes the sign of the first operand.
+			PSSMessage.Error("PSS 3.1 Section 8.5.1", "modulus by zero: " + getText() + " % 0");
+		// PSS 3.1 Section 8.5.1: the result of a modulus operation takes the sign of the first operand.
 		BigInteger result = m_val.remainder(rhs);
 		return new PSSIntVal(result);
 	}
@@ -302,13 +302,14 @@ public class PSSIntVal extends PSSVal {
 		return LeftShift(rhs_int);
 	}
 	/**
-	 * PSS 3.0 Section 8.7.1, Table 20: the shifted operand is context-determined, so
+	 * PSS 3.1 Section 8.7.1, Table 22: the shifted operand is context-determined, so
 	 * the result keeps the bits shifted past this value's own width, as the result of
-	 * every other operator does; an assignment then truncates it to the target width.
+	 * every other operator does; an assignment then truncates it to the target width
+	 * (Section 8.7.2).
 	 */
 	@Override
 	public PSSVal LeftShift (int rhs) {
-		if (rhs < 0) PSSMessage.Error("PSS 3.0 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + rhs);
+		if (rhs < 0) PSSMessage.Error("PSS 3.1 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + rhs);
 
 		BigInteger result = m_val.shiftLeft(rhs);
 		return new PSSIntVal(result);
@@ -321,7 +322,7 @@ public class PSSIntVal extends PSSVal {
 	}
 	@Override
 	public PSSVal RightShift (int rhs) {
-		if (rhs < 0) PSSMessage.Error("PSS 3.0 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + rhs);
+		if (rhs < 0) PSSMessage.Error("PSS 3.1 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + rhs);
 
 		PSSIntModel model = (PSSIntModel)super.getTypeModel();
 		BigInteger result = m_val.shiftRight(rhs);

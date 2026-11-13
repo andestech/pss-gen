@@ -1,4 +1,4 @@
-// PSS 3.0 B.9: inside a block a label belongs to a labeled_activity_stmt
+// PSS 3.1 B.9: inside a block a label belongs to a labeled_activity_stmt
 // (activity_stmt ::= [ label_identifier : ] labeled_activity_stmt | ... | stmt_terminator),
 // which an empty statement is not.
 component pss_top {

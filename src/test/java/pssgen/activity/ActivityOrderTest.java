@@ -21,7 +21,7 @@ import pssgen.cli.PSSGenMain;
 
 /**
  * When the sub-actions of an activity are solved relative to the expressions of its
- * control statements (PSS 3.0 Section 12.3.1.1 a), 16.4.8), and that their exec body
+ * control statements (PSS 3.1 Section 11.3.1.1 a), 13.4.8), and that their exec body
  * blocks are emitted in the order they were solved in.
  */
 class ActivityOrderTest {

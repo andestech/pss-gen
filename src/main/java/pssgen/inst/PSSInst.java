@@ -456,7 +456,7 @@ public class PSSInst {
 
 	/**
 	 * Makes this instance the value of a static constant, which is never written
-	 * (PSS 3.0 Sections 21.1.1.1 b), 22.7.3).
+	 * (PSS 3.1 Sections 18.1.1.1 b), 20.7.3).
 	 *
 	 * @param name the constant's name as messages give it, e.g. "pkg::K"
 	 */

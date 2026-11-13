@@ -107,7 +107,7 @@ public class PSSExpression {
 	}
 
 	/**
-	 * PSS 3.0 Section 21.3 a): in an expression whose expected type is an enum type, a
+	 * PSS 3.1 Section 18.3 a): in an expression whose expected type is an enum type, a
 	 * name is first searched among the items of that type. Returns the item's value as
 	 * an expression when e is a bare name and expected is an enum field with an item of
 	 * that name; else e.

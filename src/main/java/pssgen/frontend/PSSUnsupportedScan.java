@@ -19,7 +19,7 @@ import pssgen.util.PSSMessage;
  * The scan does not descend into a finding, as the visitor stops there.
  *
  * Two kinds of construct are found: those that a PSSGenVisitor method rejects
- * with "Syntax is not yet supported", and the PSS 3.0 constructs that PSSGen
+ * with "Syntax is not yet supported", and the PSS 3.1 constructs that PSSGen
  * parses but does not implement (lrmConstruct). Any finding of the second kind
  * stops the run, even when it is the only one: the scan finds these constructs
  * wherever they appear, also in subtrees that the visitor reaches late or not at
@@ -39,7 +39,7 @@ public final class PSSUnsupportedScan {
 		public final int col;
 		/**
 		 * the method of PSSGenVisitor that rejects it, as its Fatal message names it,
-		 * or null for a PSS 3.0 construct that PSSGen recognizes but does not implement
+		 * or null for a PSS 3.1 construct that PSSGen recognizes but does not implement
 		 */
 		public final String method;
 		/** the message, without the location prefix */
@@ -54,7 +54,7 @@ public final class PSSUnsupportedScan {
 			this.text = text;
 		}
 
-		/** true for a PSS 3.0 construct that PSSGen recognizes but does not implement */
+		/** true for a PSS 3.1 construct that PSSGen recognizes but does not implement */
 		public boolean isLrmConstruct() {
 			return method == null;
 		}
@@ -66,20 +66,20 @@ public final class PSSUnsupportedScan {
 		}
 	}
 
-	// The construct labels of the PSS 3.0 constructs, each with its section.
-	static final String FLOAT_CONSTANT = "floating-point constant (PSS 3.0 Section 4.6.2)";
-	public static final String FLOAT_TYPE = "floating-point type (PSS 3.0 Section 7.3)";
-	static final String FLOAT_CAST = "cast to a floating-point type (PSS 3.0 Section 7.12.1)";
-	static final String REFERENCE_CAST = "cast to a reference type (PSS 3.0 Section 7.12.1)";
-	static final String MONITOR_TYPE_CATEGORY = "type category monitor (PSS 3.0 Section 11.3.2)";
-	static final String ATOMIC_BLOCK = "atomic block (PSS 3.0 Section 12.3.7)";
-	static final String DIST_DIRECTIVE = "dist directive (PSS 3.0 Section 16.1.11)";
-	static final String MONITOR = "monitor declaration (PSS 3.0 Section 19.1.1)";
-	static final String ABSTRACT_MONITOR = "abstract monitor declaration (PSS 3.0 Section 19.1.1)";
-	static final String COVER = "cover statement (PSS 3.0 Section 19.1.1)";
-	static final String PRE_BODY = "exec pre_body (PSS 3.0 Section 22.1.2)";
-	static final String RANDOMIZE = "randomize statement (PSS 3.0 Section 22.7.12)";
-	static final String YIELD = "yield statement (PSS 3.0 Section 22.7.14)";
+	// The construct labels of the PSS 3.1 constructs, each with its section.
+	static final String FLOAT_CONSTANT = "floating-point constant (PSS 3.1 Section 4.6.2)";
+	public static final String FLOAT_TYPE = "floating-point type (PSS 3.1 Section 7.3)";
+	static final String FLOAT_CAST = "cast to a floating-point type (PSS 3.1 Section 7.12.1)";
+	static final String REFERENCE_CAST = "cast to a reference type (PSS 3.1 Section 7.12.1)";
+	static final String MONITOR_TYPE_CATEGORY = "type category monitor (PSS 3.1 Section 10.3.2)";
+	static final String ATOMIC_BLOCK = "atomic block (PSS 3.1 Section 11.3.7)";
+	static final String DIST_DIRECTIVE = "dist directive (PSS 3.1 Section 13.1.13)";
+	static final String MONITOR = "monitor declaration (PSS 3.1 Section 16.1)";
+	static final String ABSTRACT_MONITOR = "abstract monitor declaration (PSS 3.1 Section 16.1)";
+	static final String COVER = "cover statement (PSS 3.1 Section 16.1)";
+	static final String PRE_BODY = "exec pre_body (PSS 3.1 Section 20.1.2)";
+	static final String RANDOMIZE = "randomize statement (PSS 3.1 Section 20.7.12)";
+	static final String YIELD = "yield statement (PSS 3.1 Section 20.7.13)";
 
 	private final List<Finding> m_findings = new ArrayList<Finding>();
 
@@ -118,7 +118,7 @@ public final class PSSUnsupportedScan {
 	}
 
 	/**
-	 * The message of a PSS 3.0 construct that PSSGen recognizes but does not implement:
+	 * The message of a PSS 3.1 construct that PSSGen recognizes but does not implement:
 	 * the line of a finding without a method, made of the location of its first token,
 	 * the construct label with its section, and the text of ctx. A tree parsed from no
 	 * file, such as a template reference, has no location; its message starts at the
@@ -154,7 +154,7 @@ public final class PSSUnsupportedScan {
 	}
 
 	/**
-	 * The construct label, with its PSS 3.0 section, of ctx when it is a PSS 3.0
+	 * The construct label, with its PSS 3.1 section, of ctx when it is a PSS 3.1
 	 * construct that PSSGen parses but rejects wherever it appears, or null.
 	 * Floating-point types and casts to them are left out: PSSGen accepted their
 	 * names as type names before PSS 2.1 reserved them, so they are reported only

@@ -13,7 +13,7 @@ import pssgen.inst.PSSScope.Step;
 class PSSScopeTest {
 
 	/**
-	 * PSS 3.0 Section 21.3 b): a name in the definition of a type does not reach the
+	 * PSS 3.1 Section 18.3 b): a name in the definition of a type does not reach the
 	 * action that traverses it (#49); only an in-line constraint and the tool's own
 	 * lookups of iterators and flow objects go on to the traversing action.
 	 */
@@ -40,7 +40,7 @@ class PSSScopeTest {
 		return a;
 	}
 
-	/** PSS 3.0 Section 16.1.3: an in-line constraint sees the containing action, and no action above it. */
+	/** PSS 3.1 Section 13.1.4: an in-line constraint sees the containing action, and no action above it. */
 	@Test
 	void inlineConstraintGoesUpOneTraversal() {
 		PSSActionInst root = action(null, "root_a", "r");
@@ -66,7 +66,7 @@ class PSSScopeTest {
 		assertNull(PSSScope.hiddenByTraversal(root, "r", Context.EXEC_BLOCK));
 	}
 
-	/** PSS 3.0 Section 16.1.3: only an in-line constraint reaches the containing action with this. */
+	/** PSS 3.1 Section 13.1.4: only an in-line constraint reaches the containing action with this. */
 	@Test
 	void onlyAnInlineConstraintTakesThisToTheTraversingAction() {
 		assertEquals(EnumSet.complementOf(EnumSet.of(Step.STOP_AT_LOCAL_SCOPE)), PSSScope.policy(Context.INLINE_CONSTRAINT));
@@ -111,7 +111,7 @@ class PSSScopeTest {
 	}
 
 	/**
-	 * A package function invocation has no parent (PSS 3.0 Section 21.3 c)); pss_top is
+	 * A package function invocation has no parent (PSS 3.1 Section 18.3 c)); pss_top is
 	 * found through its owner, the instance that calls it.
 	 */
 	@Test

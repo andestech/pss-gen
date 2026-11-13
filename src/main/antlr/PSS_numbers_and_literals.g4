@@ -23,7 +23,7 @@ floating_point_number
 
 BIN_NUMBER: '0' [bB] [01] [01_]* ;
 
-// PSS 3.0 Section 4.6.2: a digit on each side of the point, so that 1..5 stays a range.
+// PSS 3.1 Section 4.6.2: a digit on each side of the point, so that 1..5 stays a range.
 FLOAT_NUMBER
 	: [0-9] [0-9_]* '.' [0-9] [0-9_]* ( [eE] [+-]? [0-9] [0-9_]* )?
 	| [0-9] [0-9_]* [eE] [+-]? [0-9] [0-9_]*

@@ -179,7 +179,7 @@ public class PSSTraversalList {
 	}
 
 	/**
-	 * PSS 3.0 Section 12.3.1.1 a) and 16.4.8: an activity expression is evaluated at its
+	 * PSS 3.1 Section 11.3.1.1 a) and 13.4.8: an activity expression is evaluated at its
 	 * point in the flow, after the traversals in front of it. Traverses, in their order,
 	 * the sub-actions recorded so far, so that the expression reads the values they were
 	 * solved and assigned. Stops in front of a sub-action that still has an unbound flow
@@ -190,7 +190,7 @@ public class PSSTraversalList {
 	}
 
 	/**
-	 * PSS 3.0 Section 16.4.8: an activity expression may read the fields of a
+	 * PSS 3.1 Section 13.4.8: an activity expression may read the fields of a
 	 * sub-action handle that the activity has already traversed. Traverses, in their
 	 * order, the sub-actions recorded so far up to and including handle, so that its
 	 * fields exist and hold their solved values. A sub-action that is traversed here

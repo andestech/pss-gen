@@ -1,4 +1,4 @@
-// PSS 3.0 4.8.2, 4.8.5: a value list literal inside a map literal is a set value for a map of
+// PSS 3.1 4.8.2, 4.8.5: a value list literal inside a map literal is a set value for a map of
 // sets; each value is counted once.
 component pss_top {
     action root_a {

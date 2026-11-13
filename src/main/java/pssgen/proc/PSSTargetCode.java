@@ -38,7 +38,7 @@ public class PSSTargetCode extends PSSModel {
 
 	private void execute(PSSInst inst) {
 		// A reference may be qualified with '::', e.g. {{e_t::A}}, and may call a method
-		// with no arguments, e.g. {{s.size()}} (PSS 3.0 Section 22.5.3).
+		// with no arguments, e.g. {{s.size()}} (PSS 3.1 Sections 20.5.3 and 4.7.1.1).
 		Pattern pattern = Pattern.compile("\\{\\{((?:[\\w\\.\\[\\]]|::|\\(\\))+)\\}\\}");
 
 		int begin = 0;
@@ -89,9 +89,9 @@ public class PSSTargetCode extends PSSModel {
 	}
 
 	/**
-	 * The text of a {@code {{...}}} reference. PSS 3.0 Section 22.5.3, Example 268,
-	 * prints an enum field as the name of its item; ASM templates print the item's
-	 * value, which the generated assembly uses.
+	 * The text of a {@code {{...}}} reference. PSS 3.1 Section 4.7.1.1 and Example 306
+	 * (Section 20.5.3) print an enum field as the name of its item; ASM templates print
+	 * the item's value, which the generated assembly uses.
 	 */
 	private String toTargetCode(PSSInst var) {
 		boolean item = var instanceof PSSEnumInst && !((PSSEnumInst) var).isAccessBitSelect();

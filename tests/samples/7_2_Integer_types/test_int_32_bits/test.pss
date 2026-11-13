@@ -6,7 +6,7 @@
 @data           2026/11/10
 @brief          Test that int is 32 bits wide and that a signed field wraps to its width.
 @version
-Portable Test and Stimulus Standard Version 3.0 <br>
+Portable Test and Stimulus Standard Version 3.1 <br>
 > Section 7.2 : Integer types <br>
 
 The default width of int is 32 bits and its default domain is -2**31 .. 2**31-1, so a value that

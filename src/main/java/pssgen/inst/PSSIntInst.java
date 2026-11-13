@@ -23,7 +23,9 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 
 	public PSSIntInst(String id, boolean rand, int width, boolean sign) {
 		super(id, "int", rand);
-		m_val = new PSSIntVal(0, width, sign); // PSS v3.0 7.2.1: the default value of the bit and int types is 0
+		// PSS 3.1 Section 7.2.1 b): the default value of the integer types is 0. The
+		// exception of 7.2.1 d), the smallest value of a domain without 0, is not applied.
+		m_val = new PSSIntVal(0, width, sign);
 		m_width = width;
 		m_sign = sign;
 		m_domain = new PSSIntDomain(width, sign);

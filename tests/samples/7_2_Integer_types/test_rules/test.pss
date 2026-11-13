@@ -6,7 +6,7 @@
 @data           2026/11/10
 @brief          Test signedness, default value, width and value domain of bit and int.
 @version
-Portable Test and Stimulus Standard Version 3.0 <br>
+Portable Test and Stimulus Standard Version 3.1 <br>
 > Section 7.2 : Integer types <br>
 
 The random fields are checked in post_solve and only the check results are printed, so the output
@@ -36,7 +36,7 @@ component pss_top {
 		int        i_min = -2147483648;
 		int        i_max = 2147483647;
 
-		// The default width of bit is 1 bit; [N] is equivalent to [N-1:0].
+		// The default width of bit is 1 bit; PSSGen reads [N-1:0], which the LRM does not have, as [N].
 		bit        b1  = 3;
 		bit [4]    b4  = 31;
 		bit [3:0]  b30 = 31;

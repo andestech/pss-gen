@@ -1,0 +1,64 @@
+// PSS 3.1 20.3.2: an aggregate parameter is a handle to the caller's instance. When the
+// argument is a literal or a function result, the handle refers to a temporary, which the
+// callee may assign and change; none of this is a write to a static constant (20.7.3).
+struct S {
+    int x;
+    int y;
+}
+
+static const list<int> L = {1, 2, 3};
+
+function list<int> keep_first(list<int> l) {
+    l = {3, 4};
+    return l;
+}
+function int set_first(list<int> l) {
+    l[0] = 5;
+    return l[0];
+}
+function int grow(list<int> l) {
+    l.push_back(5);
+    return l.size();
+}
+function int set_x(S s) {
+    s.x = 9;
+    return s.x;
+}
+function list<int> fresh() {
+    list<int> r = {1, 2, 3};
+    return r;
+}
+function list<int> copy_of_L() {
+    return L;
+}
+
+pure function int count_grown(list<int> l);
+function int count_grown(list<int> l) {
+    l.push_back(5);
+    return l.size();
+}
+static const int K = count_grown({1, 2});
+
+component pss_top {
+    action root_a {
+        list<int> res;
+        int e = 0;
+        int g = 0;
+        int x = 0;
+        int f = 0;
+        int c = 0;
+        exec post_solve {
+            S s0;
+            s0.x = 1;
+            res = keep_first({1, 2, 3});
+            e = set_first({1, 2});
+            g = grow({1, 2, 3});
+            x = set_x(s0);
+            fresh().push_back(4);
+            f = fresh().size();
+            copy_of_L().push_back(4);
+            c = L.size();
+        }
+        exec body ASM = """res={{res[0]}},{{res[1]}} e={{e}} g={{g}} x={{x}} f={{f}} c={{c}} K={{K}}""";
+    }
+}

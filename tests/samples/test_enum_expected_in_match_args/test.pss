@@ -1,4 +1,4 @@
-// PSS 3.0 21.3 a): where the expected type is an enum type, an unqualified name is first an
+// PSS 3.1 18.3 a): where the expected type is an enum type, an unqualified name is first an
 // item of that type, before a field or local of the same name: in the values of 'in' and of a
 // match choice, whose expected type is that of the expression, and in a function argument,
 // whose expected type is that of the parameter.

@@ -1,4 +1,4 @@
-// PSS 3.0 8.2: constants whose initializers call pure functions, in a chain: A names B,
+// PSS 3.1 8.2: constants whose initializers call pure functions, in a chain: A names B,
 // which is declared after it; a constant is a function argument; a component and an action
 // declare a static const that calls a package function; a sub-component's field initializer
 // reads a constant. A function may copy its aggregate argument into a local and change the

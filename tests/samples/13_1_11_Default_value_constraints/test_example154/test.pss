@@ -1,0 +1,29 @@
+// PSS 3.1 13.1.11 Example 154: s1.attr1 is 0 by (1); s2.attr1 is 2 because (3)
+// overrides (1), which leaves 3 for s2.attr2; in s3 (4) disables (1), so
+// s3.attr1 is in 1..2 and less than s3.attr2.
+component pss_top {
+    struct my_struct {
+        rand int in [0..3] attr1;
+        constraint default attr1 == 0; // (1)
+        rand int in [0..3] attr2;
+        constraint attr1 < attr2; // (2)
+    }
+
+    action my_action {
+        rand my_struct s1;
+        rand my_struct s2;
+        constraint default s2.attr1 == 2; // (3)
+        rand my_struct s3;
+        constraint default disable s3.attr1; // (4)
+        constraint s3.attr1 > 0; // (5)
+        exec body ASM = """s1 = {{s1.attr1}} {{s1.attr2}} s2 = {{s2.attr1}} {{s2.attr2}} s3 = {{s3.attr1}} {{s3.attr2}}""";
+    }
+
+    action root_a {
+        activity {
+            repeat (4) {
+                do my_action;
+            }
+        }
+    }
+}

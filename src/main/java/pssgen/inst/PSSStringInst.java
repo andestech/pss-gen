@@ -7,7 +7,7 @@ import pssgen.value.PSSStringVal;
 import pssgen.value.PSSVal;
 
 public class PSSStringInst extends PSSInst implements PSSIScalarInst {
-	/** PSS 3.0 Section 7.6: a string that is not initialized is the empty string. */
+	/** PSS 3.1 Section 7.6: a string that is not initialized is the empty string. */
 	private String m_str = "";
 
 	PSSStringDomain m_domain;

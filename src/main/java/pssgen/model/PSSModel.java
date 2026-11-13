@@ -80,7 +80,7 @@ public class PSSModel {
 		if (own != null)
 			return own;
 		// the static constants and enum items of the packages this model imports, after
-		// its own (PSS 3.0 Sections 21.3 b) 4) and c) 2); 21.1.3: a local declaration
+		// its own (PSS 3.1 Sections 18.3 b) 4) and c) 2); 18.1.3: a local declaration
 		// takes precedence over a wildcard import; a name declared in two
 		// wildcard-imported packages is imported from neither)
 		PSSInst imported = null;
@@ -274,7 +274,7 @@ public class PSSModel {
 				}
 			}
 		}
-		// PSS 3.0 Section 21.3 b): the members of the scope come before the members of
+		// PSS 3.1 Section 18.3 b): the members of the scope come before the members of
 		// the packages it imports.
 		for (int i = 0; i < children.size(); i++) {
 			PSSModel child = children.get(i);
@@ -290,8 +290,8 @@ public class PSSModel {
 	}
 
 	/**
-	 * Finds the function an unqualified call names, from this scope outward. PSS 3.0
-	 * Section 21.3 b), c): the members of each scope, then the packages it imports;
+	 * Finds the function an unqualified call names, from this scope outward. PSS 3.1
+	 * Section 18.3 b), c): the members of each scope, then the packages it imports;
 	 * a member of another kind with the same name (e.g. an action) is passed over.
 	 *
 	 * @param id the function name

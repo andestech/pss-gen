@@ -84,7 +84,7 @@ monitor_activity_concat_stmt
 	: 'concat' '{' monitor_activity_stmt* '}'
 ;
 
-// Syntax 73 ends the statement with ';', Examples 194 and 198 (eventually r;,
+// Syntax 79 ends the statement with ';', Examples 222 and 226 (eventually r;,
 // eventually {}) do not; both forms are accepted.
 monitor_activity_eventually_stmt
 	: 'eventually' monitor_activity_stmt ';'?
@@ -110,8 +110,8 @@ monitor_activity_monitor_traversal_stmt
 	| (label_identifier ':')? 'do' monitor_type_identifier monitor_activity_inline_constraints_or_empty
 ;
 
-// The in-line constraint is 'with' constraint_set without a trailing ';' (PSS 3.0
-// Section 19.3.9, Syntax 77, and Section 19.3.1, Syntax 70); PSSGen's
+// The in-line constraint is 'with' monitor_constraint_set without a trailing ';'
+// (PSS 3.1 Section 16.3.9, Syntax 83, and Section 16.3.1, Syntax 76); PSSGen's
 // inline_constraints_or_empty requires that ';' and is kept for action activities.
 // It takes a constraint_set where PSS 3.1 Annex B.16 allows only a
 // monitor_constraint_set; the difference does not show while monitors are rejected

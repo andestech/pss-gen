@@ -199,7 +199,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitPackage_declaration(PSSParser.Package_declarationContext ctx) {
-		// PSS 3.0 Section 21.1.1.1 a): several package statements of one name declare the
+		// PSS 3.1 Section 18.1.1.1 a): several package statements of one name declare the
 		// members of one package; 'package outer::inner' declares inner inside outer.
 		PSSModel outer = root;
 		PSSPackageModel node = null;
@@ -232,7 +232,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		String type_id = ctx.package_import_pattern().type_identifier().getText();
 
 		PSSParser.Package_import_qualifierContext q = ctx.package_import_pattern().package_import_qualifier();
-		// PSS 3.0 Section 21.1.4: 'import p as pp' names package p pp in this scope.
+		// PSS 3.1 Section 18.1.4: 'import p as pp' names package p pp in this scope.
 		String alias = q != null && q.package_import_alias() != null ? q.package_import_alias().package_identifier().getText() : "";
 		PSSImportStmtModel node = new PSSImportStmtModel(type_id, q != null && q.package_import_wildcard() != null, alias);
 		root.addChild(node);
@@ -282,7 +282,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitComponent_data_declaration(PSSParser.Component_data_declarationContext ctx) {
 
 		PSSDataDeclModel decl = (PSSDataDeclModel) visit(ctx.data_declaration());
-		// PSS 3.0 Section 21.3: a static const is a static member of the component type;
+		// PSS 3.1 Section 18.3: a static const is a static member of the component type;
 		// it also stays readable through an instance.
 		for (int i = 0; i < ctx.getChildCount(); i++) {
 			if (ctx.getChild(i).getText().equals("static"))
@@ -423,7 +423,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSFunctionPrototype prototype = (PSSFunctionPrototype) visit(ctx.function_prototype());
 		PSSFunctionModel f = new PSSFunctionModel(pure, prototype);
 
-		// Check 22.2 (shadowed function declaration) and 22.2.4 (c)
+		// Check 20.2 (shadowed function declaration) and 20.2.4 (c)
 		PSSModel m = root.findDeclaration(prototype.getID());
 		if (m instanceof PSSFunctionModel) {
 			PSSFunctionModel fm = (PSSFunctionModel) m;
@@ -602,7 +602,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 	}
 
-	// Type inheritance (LRM 3.0 20.1) is not modeled: a derived type would silently miss
+	// Type inheritance (LRM 3.1 17.1) is not modeled: a derived type would silently miss
 	// the fields, constraints, exec blocks and activity of its base type.
 	@Override
 	public Object visitComponent_super_spec(PSSParser.Component_super_specContext ctx) {
@@ -800,7 +800,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * PSS 3.0 Section 7.2.1 d): a domain is the union of its items. For a domain that
+	 * PSS 3.1 Section 7.2.1 d): a domain is the union of its items. For a domain that
 	 * mixes an open-ended item with other items, each open-ended item becomes the closed
 	 * range up to the bound of the type, so that a single 'in' holds the whole union.
 	 */
@@ -825,7 +825,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * PSS 3.0 Section 7.2.1 Syntax 9: an item of a domain is a single value, a range, or
+	 * PSS 3.1 Section 7.2.1 Syntax 9: an item of a domain is a single value, a range, or
 	 * a range that is open at one end. A single value and a range are returned as a
 	 * {@link PSSOpenRangeValueExpression}, an open-ended item as a comparison without a
 	 * left operand.
@@ -1125,7 +1125,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 
 		if (ctx.getChild(0).getText().equals("dynamic") && !set.defaults.isEmpty()) {
-			PSSMessage.Error("PSS 3.0 Section 16.1.10",
+			PSSMessage.Error("PSS 3.1 Section 13.1.11",
 				"default and default disable constraints may not be used under dynamic constraints");
 		}
 
@@ -1466,7 +1466,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				strs.add(ctx.static_ref_path().type_identifier_elem(i).getText() + "::");
 			}
 			type_identifier_elem = String.join("", strs);
-			// A leading '::' starts the qualifier at the outermost namespace (PSS 3.0 Section 21.3).
+			// A leading '::' starts the qualifier at the outermost namespace (PSS 3.1 Section 18.3).
 			if (ctx.static_ref_path().getChild(0).getText().equals("::"))
 				type_identifier_elem = "::" + type_identifier_elem;
 		}
@@ -1572,7 +1572,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		List<String> pkg = new ArrayList<String>();
 		for (PSSParser.Type_identifier_elemContext elem : ctx.type_identifier_elem())
 			pkg.add(elem.getText());
-		// A leading '::' starts the qualifier at the outermost namespace (PSS 3.0 Section 21.3).
+		// A leading '::' starts the qualifier at the outermost namespace (PSS 3.1 Section 18.3).
 		String root_prefix = ctx.getChild(0).getText().equals("::") ? "::" : "";
 		if (!pkg.isEmpty())
 			call.setPackage(root_prefix + String.join("::", pkg));
@@ -1715,9 +1715,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			branches++;
 		}
 
-		// PSS 3.0 Section 12.4.4: a select has at least two branches.
+		// PSS 3.1 Section 11.4.4: a select has at least two branches.
 		if (branches < 2) {
-			PSSMessage.Error("PSS 3.0 Section 12.4.4", "the select at line " + ctx.getStart().getLine() + " has " + branches
+			PSSMessage.Error("PSS 3.1 Section 11.4.4", "the select at line " + ctx.getStart().getLine() + " has " + branches
 					+ " branch" + (branches == 1 ? "" : "es") + " once its redundant ';' are ignored; a select shall have at least two branches");
 		}
 
@@ -1770,7 +1770,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	// Every activity statement builds exactly one activity node: the empty statement
-	// ';' (PSS 3.0 B.9) builds an empty sequence, so that it can be the body of an if,
+	// ';' (PSS 3.1 B.9) builds an empty sequence, so that it can be the body of an if,
 	// a repeat, a foreach, a guarded or weighted select branch or a match choice; the
 	// other alternatives that would build none are rejected here.
 	@Override
@@ -1809,7 +1809,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return null;
 	}
 
-	// The PSS 3.0 constructs that PSSUnsupportedScan reports wherever they appear.
+	// The PSS 3.1 constructs that PSSUnsupportedScan reports wherever they appear.
 	// The scan walks every source tree before it is visited, so these stubs report
 	// such a construct in a tree parsed elsewhere, as a floating-point constant in a
 	// template reference, and keep the visitor from modelling any of them.
@@ -1866,7 +1866,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		boolean rand = ctx.rand_or_static_const() != null && ctx.rand_or_static_const().getText().equals("rand");
 
 		PSSDataDeclModel decl = (PSSDataDeclModel) visit(ctx.data_declaration());
-		// PSS 3.0 Section 21.3: a static const is a static member of the type; it also
+		// PSS 3.1 Section 18.3: a static const is a static member of the type; it also
 		// stays readable through an instance, as a field that is not random.
 		if (ctx.rand_or_static_const() != null && !rand)
 			decl.declStatic(root);
@@ -1876,7 +1876,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return attrfield;
 	}
 
-	/** PSS 3.0 Section 21.1.1.1 b): a const field of a package is a static constant. */
+	/** PSS 3.1 Section 18.1.1.1 b): a const field of a package is a static constant. */
 	@Override
 	public Object visitConst_field_declaration(PSSParser.Const_field_declarationContext ctx) {
 		PSSDataDeclModel decl = (PSSDataDeclModel) visit(ctx.data_declaration());
@@ -1909,7 +1909,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			}
 
 			if (domain && array_dim == null) {
-				// PSS 3.0 Section 7.2.1 e): the domain belongs to the type, so it constrains
+				// PSS 3.1 Section 7.2.1 d): the domain belongs to the type, so it constrains
 				// every field declared with it. Each field gets its own domain items, as an
 				// open-ended item holds the field it constrains.
 				TypeSpec field_type = i == 0 ? type : (TypeSpec) visit(ctx.data_type());
@@ -1963,14 +1963,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * PSS 3.0 Section 4.2: in a given namespace, identifiers shall be unique; data fields,
+	 * PSS 3.1 Section 4.2: in a given namespace, identifiers shall be unique; data fields,
 	 * flow-object and resource-object references of a type share its namespace. Both
 	 * branches of a compile if are visited, so a field declared in each is not a second
 	 * declaration.
 	 */
 	private void declareFieldId(ParserRuleContext ctx, String id) {
 		if (!inCompileIf(ctx) && !m_field_ids.computeIfAbsent(root, r -> new HashSet<String>()).add(id))
-			PSSMessage.Error("PSS 3.0 Section 4.2", "'" + id + "' is declared more than once in '" + root.getId() + "'");
+			PSSMessage.Error("PSS 3.1 Section 4.2", "'" + id + "' is declared more than once in '" + root.getId() + "'");
 	}
 
 	/** True when ctx is inside a branch of a compile if of the type that declares it. */
@@ -2000,7 +2000,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * PSS 3.0 Section 4.7: the characters of a quoted string literal, each escape
+	 * PSS 3.1 Section 4.7: the characters of a quoted string literal, each escape
 	 * sequence of Table 4 converted to the one character it stands for.
 	 *
 	 * @param text the literal with its quotes
@@ -2031,7 +2031,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 					sb.append((char) Integer.parseInt(body.substring(i, i + 3), 8));
 					i += 2;
 				} else {
-					PSSMessage.Error("PSS 3.0 Section 4.7", "illegal escape sequence '\\" + e + "' in string literal " + text);
+					PSSMessage.Error("PSS 3.1 Section 4.7", "illegal escape sequence '\\" + e + "' in string literal " + text);
 				}
 			}
 		}

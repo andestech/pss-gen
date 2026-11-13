@@ -1,7 +1,7 @@
 package pssgen.model;
 
 /**
- * This is an enumeration of exec_kind. See PSS 3.0 Section 22.1.2 for more
+ * This is an enumeration of exec_kind. See PSS 3.1 Section 20.1.2 for more
  * details.
  */
 public enum PSSExecKind {

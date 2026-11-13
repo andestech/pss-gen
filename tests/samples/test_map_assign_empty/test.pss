@@ -1,4 +1,4 @@
-// PSS 3.0 4.8.1, 7.9.4: assigning {} empties a map; assigning a map literal replaces the entries.
+// PSS 3.1 4.8.1, 7.9.4: assigning {} empties a map; assigning a map literal replaces the entries.
 component pss_top {
     action root_a {
         map<int, int> m = { 5 : 6, 7 : 8 };

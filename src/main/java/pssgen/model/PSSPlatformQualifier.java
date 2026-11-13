@@ -6,11 +6,12 @@ import pssgen.proc.PSSExecBlock;
 
 /**
  * A {@code PSSPlatformQualifier} can be either {@code target} or {@code solve}.
- * According to PSS 2.0 Section 22.4.1.3, "Functions restricted to the solve
+ * According to PSS 3.1 Section 20.2.1.3, "Functions restricted to the solve
  * platform shall not be called directly or indirectly from target execs, namely
  * body, run_start, and run_end. Similarly, functions restricted to the target
  * platform shall not be called from solve execs, namely init_down, init_up,
- * pre_solve, and post_solve."
+ * pre_solve, post_solve, and pre_body." PSSExecKind has no pre_body: an exec
+ * pre_body is reported as not supported.
  */
 public enum PSSPlatformQualifier {
 

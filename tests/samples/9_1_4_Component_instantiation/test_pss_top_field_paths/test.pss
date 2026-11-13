@@ -1,0 +1,95 @@
+// pss_top.<field> and pss_top.<sub>.<field>: fields of the root component and of a component
+// instantiated in it, read and written by their absolute path. PSS 3.1 7.9.3 itself reads a root
+// component field so (foo_list3 = pss_top.foo_list1). Writing a component field after construction
+// is a PSSGen extension: 9.1.4.1 e) makes component data fields immutable once the component tree
+// is constructed. Every member kind uses the paths: a field initializer, a member constraint, an
+// in-line constraint, an activity condition, exec init_down, pre_solve and post_solve, a template,
+// a package function and a component function. The actions are in pss_top, in the instantiated
+// sub_c and in lib_c, which is never instantiated; the values persist from one traversal to the
+// next.
+function int rd_cnt() {
+    return pss_top.cnt + pss_top.sub.k;
+}
+function void wr_all(int d) {
+    pss_top.cnt = pss_top.cnt + d;
+    pss_top.l.push_back(d);
+    pss_top.m.insert("w", d);
+    pss_top.s.insert(d);
+}
+
+component sub_c {
+    int k = 3;
+    function int twice_cnt() {
+        return 2 * pss_top.cnt;
+    }
+    action sa {
+        int t = 0;
+        exec post_solve {
+            t = twice_cnt();
+            pss_top.sub.k = pss_top.sub.k + 1;
+        }
+        exec body ASM = """ # sa t={{t}} k={{pss_top.sub.k}} """;
+    }
+}
+
+component lib_c {
+    action la {
+        rand int v;
+        int y = pss_top.cnt;
+        constraint c { v == pss_top.cnt + pss_top.l.size(); }
+        exec pre_solve {
+            pss_top.cnt = pss_top.cnt + 1;
+            pss_top.l.push_back(y);
+            pss_top.m["k"] = y;
+            pss_top.s.insert(y);
+        }
+        exec post_solve {
+            wr_all(10);
+        }
+        exec body ASM = """ # la v={{v}} y={{y}} cnt={{pss_top.cnt}} rd={{rd_cnt()}} """;
+    }
+    action lw {
+        rand int w;
+        exec body ASM = """ # lw w={{w}} """;
+    }
+    action lb {
+        activity {
+            if (pss_top.m.size() == 0) {
+                do la;
+            }
+            do lw with { w == pss_top.cnt + pss_top.sub.k; };
+        }
+    }
+}
+
+component pss_top {
+    sub_c            sub;
+    int              cnt = 1;
+    list<int>        l;
+    map<string, int> m;
+    set<int>         s;
+    exec init_down {
+        pss_top.cnt = pss_top.cnt + 1;
+    }
+    action done_a {
+        int n_l = 0;
+        int n_m = 0;
+        int n_s = 0;
+        int m_w = 0;
+        exec post_solve {
+            n_l = pss_top.l.size();
+            n_m = pss_top.m.size();
+            n_s = pss_top.s.size();
+            m_w = pss_top.m["w"];
+        }
+        exec body ASM = """ # done cnt={{pss_top.cnt}} k={{pss_top.sub.k}} l={{n_l}} m={{n_m}} s={{n_s}} m_w={{m_w}} """;
+    }
+    action root_a {
+        activity {
+            do lib_c::lb;
+            do sub_c::sa;
+            do lib_c::lb;
+            do done_a;
+        }
+    }
+}

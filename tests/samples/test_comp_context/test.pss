@@ -1,4 +1,4 @@
-// PSS 3.0 9.5, 16.4.5: comp of an action is an instance of the component the action is
+// PSS 3.1 9.1.5, 13.4.5: comp of an action is an instance of the component the action is
 // declared in, also when an action of another component traverses it.
 component sub_c {
     int tag = 5;

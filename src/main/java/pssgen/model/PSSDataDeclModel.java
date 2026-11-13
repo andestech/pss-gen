@@ -53,7 +53,7 @@ public class PSSDataDeclModel extends PSSModel {
 
 	/**
 	 * Declares the fields of this declaration as static constants of a type or package
-	 * (PSS 3.0 Sections 7.1.1, 21.1.1.1 b)), found by name through the static members of
+	 * (PSS 3.1 Sections 7.1.1, 18.1.1.1 b)), found by name through the static members of
 	 * scope.
 	 *
 	 * @param scope the type or package that declares the constants

@@ -28,13 +28,13 @@ public class PSSEqualExpression extends PSSExpression {
 	}
 
 	/**
-	 * PSS 3.0 Section 8.5.3 defines '==' and '!=' on two strings or on two operands
+	 * PSS 3.1 Section 8.5.3 defines '==' and '!=' on two strings or on two operands
 	 * of other types, never on a string and a number.
 	 */
 	static void checkOperands(String op, boolean left_string, boolean right_string,
 			PSSExpression left, PSSExpression right) {
 		if (left_string != right_string)
-			PSSMessage.Error("PSS 3.0 Section 8.5.3", "'" + op + "' compares a string only with a string: '"
+			PSSMessage.Error("PSS 3.1 Section 8.5.3", "'" + op + "' compares a string only with a string: '"
 				+ operandText(left) + " " + op + " " + operandText(right) + "'");
 	}
 

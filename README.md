@@ -424,10 +424,12 @@ component pss_top {
 }
 ```
 
-The LRM reads a root component field so in its own example (PSS 3.0 Section 7.9.3), but it
-does not let an action write one: "Component data fields are considered immutable once
-construction of the component tree is complete. Actions can read the value of these fields,
-but cannot modify their value." (PSS 3.0 Section 9.4.1 e)). It has no absolute path to an
+The LRM reads a root component field so in its own example (PSS 3.1 Section 7.9.3), but it
+lets an action write one only when the field is declared `mutable`, which PSSGen does not
+parse: "Component data fields are considered immutable once construction of the component
+tree is complete. Actions can read the value of these fields, but cannot modify their value.
+Fields declared as mutable are an exception and may be modified after the construction of the
+component tree" (PSS 3.1 Section 9.1.4.1 e)). It has no absolute path to an
 action instance at all. In PSSGen these paths are the way to share mutable state between
 actions that do not traverse one another. A description meant for other LRM tools keeps such
 state in flow or state objects instead; PSSGen does not run pools. The paths work when the
@@ -440,7 +442,7 @@ accepts with a deviation, and the message it stops with for the others.
 
 ### `int` is 65 bits
 
-The LRM makes `int` 32 bits signed (PSS 3.0 Section 7.2, Table 5). PSSGen makes it 65 bits
+The LRM makes `int` 32 bits signed (PSS 3.1 Section 7.2, Table 6). PSSGen makes it 65 bits
 signed, so a plain `int` holds any 64-bit value, signed or unsigned, and a signed field keeps a
 value stored into it even when the value does not fit its width:
 
@@ -457,7 +459,7 @@ explicitly where the wrap matters.
 ### A compound action may have an `exec body`
 
 The LRM forbids a compound action, one with an `activity`, to specify a `body` exec block
-(PSS 3.0 Section 10.1). PSSGen accepts it and does not report it: the body's output comes
+(PSS 3.1 Section 9.2.1). PSSGen accepts it and does not report it: the body's output comes
 before the output of the actions its activity traverses.
 
 ```pss
@@ -474,7 +476,7 @@ activity traverses first.
 
 ### An activity expression behind a traversal that waits for a flow object
 
-PSS 3.0 Sections 12.3.1 and 16.4.8 evaluate an activity expression at its point in the flow,
+PSS 3.1 Sections 11.3.1 and 13.4.8 evaluate an activity expression at its point in the flow,
 after the traversals in front of it. PSSGen solves those traversals when it reaches a
 `foreach`, `repeat`, `if`, `match` or `select` whose expression is not a literal, but only up
 to the first one with a flow object input or output that is still unbound, which a `bind`

@@ -35,7 +35,7 @@ public class PSSImportStmtModel extends PSSModel {
 	}
 	/**
 	 * Returns a static constant or an enum item declared in the package that this
-	 * wildcard import imports. Imports are not transitive (PSS 3.0 Section 21.1.3), so
+	 * wildcard import imports. Imports are not transitive (PSS 3.1 Section 18.1.3), so
 	 * the package's own imports are not searched.
 	 *
 	 * @param id  the name

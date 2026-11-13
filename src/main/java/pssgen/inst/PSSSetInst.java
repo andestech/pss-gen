@@ -106,7 +106,7 @@ public class PSSSetInst extends PSSInst implements PSSIAggregate {
     public void assign(PSSVal val) {
         m_set.clear();
 
-        // PSS 3.0 Section 22.3.2
+        // PSS 3.1 Section 20.3.2
         // Parameters of aggregate data types are passed as a handle.
         // Assigning a reference to an aggregate variable is possible in a function.
         val = PSSRefVal.deref(val);
@@ -126,7 +126,7 @@ public class PSSSetInst extends PSSInst implements PSSIAggregate {
 
     @Override
     public PSSInst indexOf(PSSVal idx) {
-        PSSMessage.Fatal("According to PSS Standard V3.0 - " +
+        PSSMessage.Fatal("According to PSS Standard V3.1 - " +
                 "section 7.9.5.1, Set has no index operator.");
         return null;
     }
@@ -216,7 +216,7 @@ public class PSSSetInst extends PSSInst implements PSSIAggregate {
 
     @Override
     public void randomize() {
-        // PSS Standard V3.0 - 7.1 Data types General
+        // PSS Standard V3.1 - 7.1 Data types General
         // The set collection type is not randomizable.
     }
 

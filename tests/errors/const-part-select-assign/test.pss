@@ -1,4 +1,4 @@
-// PSS 3.0 21.1.1.1 b), 22.7.3: a part-select of a static constant is never assigned; the
+// PSS 3.1 18.1.1.1 b), 20.7.3: a part-select of a static constant is never assigned; the
 // message quotes the part-select as written, msb first.
 static const bit[8] B = 5;
 component pss_top {

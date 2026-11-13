@@ -22,7 +22,7 @@ member_path_elem
 	: path_identifier function_parameter_list? ('[' expression ']')?
 ;
 
-// The keyword this (PSS 3.0 Section 16.1.3) is accepted in any element of a path and resolved by name; declarations use identifier, which excludes it.
+// The keyword this (PSS 3.1 Section 13.1.4) is accepted in any element of a path and resolved by name; declarations use identifier, which excludes it.
 path_identifier
 	: identifier
 	| 'this'

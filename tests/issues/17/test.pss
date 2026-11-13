@@ -8,8 +8,8 @@
                 iterates over the appended list.
 
 The list is a field of the buffer object that appendList outputs: a sub-action cannot name a field
-of its traversing action (PSS 3.0 Section 21.3), so the activity reads the list through the handle
-of its consumer (Section 16.4.8).
+of its traversing action (PSS 3.1 Section 18.3), so the activity reads the list through the handle
+of its consumer (Section 13.4.8).
 
 ---------------------------------------------------------------------------------------------------
 

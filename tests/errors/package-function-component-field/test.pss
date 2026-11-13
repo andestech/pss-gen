@@ -1,4 +1,4 @@
-// PSS 3.0 21.3 c): a bare name in a function of a package resolves in the package. The field
+// PSS 3.1 18.3 c): a bare name in a function of a package resolves in the package. The field
 // cnt of the calling action's component is not visible there; the function names it by its path
 // from pss_top.
 function int rd_cnt() {

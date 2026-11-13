@@ -13,7 +13,7 @@ import java.util.List;
  * domains get the PSSRandom or PSSLog they need as an argument. Nothing of a run is
  * kept in a static field, so runs in one JVM do not see each other.
  * <p>
- * A run also knows which static constants it is evaluating (PSS 3.0 Section 8.2): the
+ * A run also knows which static constants it is evaluating (PSS 3.1 Section 8.2): the
  * initializer of a constant may call a function that reads another constant, so the
  * evaluations nest. The stack of these evaluations and of the functions they call
  * finds a constant that depends on itself and names the constant in messages.
@@ -55,8 +55,8 @@ public final class PSSRun {
 	}
 
 	/**
-	 * Returns the random source. A constant expression has no random values (PSS 3.0
-	 * Sections 8.2, 23.1.2): a draw while a constant is evaluated would make the
+	 * Returns the random source. A constant expression has no random values (PSS 3.1
+	 * Sections 8.2, 19.1.2): a draw while a constant is evaluated would make the
 	 * constant, and the rest of the run, depend on which statement reads it first.
 	 */
 	public PSSRandom random() {
@@ -71,7 +71,7 @@ public final class PSSRun {
 	public PSSRandom random(String what) {
 		if (inConstEvaluation()) {
 			String fn = constFunction();
-			PSSMessage.ErrorInConst("PSS 3.0 Section 8.2", "A constant expression has no random values: '" + constText()
+			PSSMessage.ErrorInConst("PSS 3.1 Section 8.2", "A constant expression has no random values: '" + constText()
 				+ "'" + (what != null ? " calls '" + what + "'" : " draws a random value")
 				+ (fn != null ? " in '" + fn + "'" : ""));
 		}

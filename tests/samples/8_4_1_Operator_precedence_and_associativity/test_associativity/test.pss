@@ -6,7 +6,7 @@
 @data           2026/11/10
 @brief          Test that operators of one precedence associate left to right, and casts right to left.
 @version
-Portable Test and Stimulus Standard Version 3.0 <br>
+Portable Test and Stimulus Standard Version 3.1 <br>
 > Section 8.4.1 : Operator precedence and associativity <br>
 
 Every expression has another value when it is grouped from the right; the comment after each one

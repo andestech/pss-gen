@@ -5,7 +5,7 @@
 @author         Luther Lee
 @data           2026/11/10
 @brief          Test issue 51: an empty statement ';' in an activity is accepted and does nothing
-                (PSS 3.0 B.9, activity_stmt ::= ... | stmt_terminator).
+                (PSS 3.1 B.9, activity_stmt ::= ... | stmt_terminator).
 
 
 ---------------------------------------------------------------------------------------------------

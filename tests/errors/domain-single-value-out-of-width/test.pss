@@ -1,4 +1,4 @@
-// PSS 3.0 7.2.1 e): a field holds the values of the intersection of the width and the value
+// PSS 3.1 7.2.1 e): a field holds the values of the intersection of the width and the value
 // domain; 300 is outside bit[8], so the intersection is empty.
 component pss_top {
     action root_a {

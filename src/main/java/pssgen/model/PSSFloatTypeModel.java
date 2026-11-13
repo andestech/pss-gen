@@ -5,7 +5,7 @@ import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
 
 /**
- * A {@code PSSFloatTypeModel} is a floating-point type (PSS 3.0 Section 7.3), which
+ * A {@code PSSFloatTypeModel} is a floating-point type (PSS 3.1 Section 7.3), which
  * PSSGen does not implement. A field of this type may be declared; resolving the type
  * or creating an instance of it raises the PSS-ERROR, so that sources which declare
  * such a field in a type that is never instantiated, or a collection of it that never

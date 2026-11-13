@@ -1,4 +1,4 @@
-// PSS 3.0 16.1.3, 16.1.10: a default constraint of an in-line with block applies to that traversal only.
+// PSS 3.1 13.1.4, 13.1.11: a default constraint of an in-line with block applies to that traversal only.
 component pss_top {
     action sub_a {
         rand bit[4] w;

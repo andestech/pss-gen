@@ -23,8 +23,8 @@ public class PSSStructInst extends PSSInst implements PSSIAggregate {
 
 	/**
 	 * Records that an action has overridden or disabled the default constraints that
-	 * the type of this flow object, or of a struct in it, puts on an attribute (PSS 3.0
-	 * Section 16.1.10 d) 1). Each action that refers to the object is solved on its own,
+	 * the type of this flow object, or of a struct in it, puts on an attribute (PSS 3.1
+	 * Section 13.1.11 d) 1). Each action that refers to the object is solved on its own,
 	 * so the record keeps the other actions from applying those defaults again.
 	 *
 	 * @param attribute a scalar attribute under this flow object

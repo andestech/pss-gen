@@ -1,4 +1,4 @@
-// PSS 3.0 B.9: activity_if_else_stmt ::= if ( expression ) activity_stmt [ else activity_stmt ].
+// PSS 3.1 B.9: activity_if_else_stmt ::= if ( expression ) activity_stmt [ else activity_stmt ].
 // The ';' after the block is an empty statement that follows the if, so the else has no if.
 component pss_top {
     action a1 { exec body ASM = """a1"""; }

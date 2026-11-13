@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import pssgen.cli.PSSGenMain;
 
-/** #48, PSS 3.0 4.2: the fields of one type have unique names. */
+/** #48, PSS 3.1 4.2: the fields of one type have unique names. */
 class FieldUniquenessTest {
 
 	@TempDir
@@ -45,14 +45,14 @@ class FieldUniquenessTest {
 	void sameNameTwiceInOneDeclarationIsAnError() throws Exception {
 		String[] r = run("fields_in_one_declaration");
 		assertEquals("1", r[0], r[1]);
-		assertTrue(r[1].endsWith("PSS-ERROR: [PSS 3.0 Section 4.2] 'a' is declared more than once in 's_t'\n"), r[1]);
+		assertTrue(r[1].endsWith("PSS-ERROR: [PSS 3.1 Section 4.2] 'a' is declared more than once in 's_t'\n"), r[1]);
 	}
 
 	@Test
 	void sameNameTwiceInATypeDeclaredUnderACompileIfIsAnError() throws Exception {
 		String[] r = run("duplicate_in_type_under_compile_if");
 		assertEquals("1", r[0], r[1]);
-		assertTrue(r[1].endsWith("PSS-ERROR: [PSS 3.0 Section 4.2] 'val' is declared more than once in 'root_a'\n"), r[1]);
+		assertTrue(r[1].endsWith("PSS-ERROR: [PSS 3.1 Section 4.2] 'val' is declared more than once in 'root_a'\n"), r[1]);
 	}
 
 	/** Both branches of a compile if are visited; their fields are not duplicates. */

@@ -1,4 +1,4 @@
-// PSS 3.0 8.2, 22.7.3: a function that a static const initializer calls does not change
+// PSS 3.1 8.2, 20.7.3: a function that a static const initializer calls does not change
 // another constant.
 static const set<string> BASE = {"a"};
 function set<string> grow() {
