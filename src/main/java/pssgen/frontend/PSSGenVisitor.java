@@ -1126,12 +1126,47 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSMessage.Fatal("Target-template exec " + exec_kind + " is not implemented outside an action: '"
 					+ ctx.getText() + "'");
 		}
-		String code = ctx.string_literal().QUOTED_STRING() != null ? quotedString(ctx.string_literal().getText())
-				: ctx.string_literal().getText();
+		String code;
+		if (ctx.string_literal().QUOTED_STRING() != null) {
+			code = quotedString(ctx.string_literal().getText());
+			rejectQuotedTemplateMustache(ctx.string_literal().QUOTED_STRING().getSymbol(), code);
+		} else {
+			String text = ctx.string_literal().getText();
+			code = text.substring(3, text.length() - 3);
+		}
 		PSSTargetCode node = new PSSTargetCode(root, exec_kind, language, code, PSSTemplateRefParser.INSTANCE);
 
 		((PSSActionModel) root).addTargetCode(node);
 		return node;
+	}
+
+	/**
+	 * Stops when code, the value of the quoted-string target template token, holds '{{'.
+	 * PSS 3.1 Section 20.5 inserts a quoted template verbatim, as only a triple-quoted
+	 * string has special elements (Section 4.7.1), while Example 308 of Section 20.5.4
+	 * expands a mustache in one; such a template is reported rather than copied with its
+	 * braces. As in a triple-quoted string (PSSUnsupportedScan), the mustache ends at the
+	 * first '}}' after the first '{{' and opens at the last '{{' before that '}}'; with no
+	 * such '}}' the text starts at the last '{{' of the first run of braces. The location is
+	 * that of the characters, as written, that give that '{{', and the text runs from
+	 * there to the '}}' that ends the mustache or to the end of the string.
+	 */
+	private static void rejectQuotedTemplateMustache(Token token, String code) {
+		int at = code.indexOf("{{");
+		if (at < 0)
+			return;
+		int close = code.indexOf("}}", at + 2);
+		if (close >= 0)
+			at = code.lastIndexOf("{{", close - 2);
+		else
+			while (at + 2 < code.length() && code.charAt(at + 2) == '{')
+				at++;
+		String body = token.getText().substring(1, token.getText().length() - 1);
+		int from = rawIndex(body, at);
+		int to = close < 0 ? body.length() : rawIndex(body, close + 2);
+		PSSMessage.Error("UNSUPPORTED", new PSSUnsupportedScan.Finding(token.getTokenSource().getSourceName(),
+				token.getLine(), token.getCharPositionInLine() + 1 + from, null,
+				PSSMessage.unsupported(PSSUnsupportedScan.QUOTED_TEMPLATE_MUSTACHE, body.substring(from, to))).toString());
 	}
 
 	@Override
@@ -1478,9 +1513,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitPrimary(PSSParser.PrimaryContext ctx) {
 
 		if (ctx.string_literal() != null) {
-			String text = ctx.string_literal().QUOTED_STRING() != null ? quotedString(ctx.getText())
-					: ctx.getText().replace("\"", "");
-			return new PSSPrimaryExpression(new PSSStringVal(text));
+			if (ctx.string_literal().QUOTED_STRING() != null)
+				return new PSSPrimaryExpression(new PSSStringVal(quotedString(ctx.getText())));
+			// The characters of a triple-quoted string are its value as written, double
+			// quotes included (PSS 3.1 Section 4.7). A string expression that holds a
+			// special element never gets here: the scan reports it (PSSUnsupportedScan).
+			String text = ctx.getText();
+			return new PSSPrimaryExpression(new PSSStringVal(text.substring(3, text.length() - 3)));
 		} else if (ctx.number() != null) {
 			String text = ctx.getText();
 			if (ctx.number().BIN_NUMBER() != null) {
@@ -2543,6 +2582,18 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			}
 		}
 		return sb.toString();
+	}
+
+	/**
+	 * The index in body, the text of a valid quoted string literal without its quotes, of
+	 * the character or escape sequence that gives character k of the string (quotedString);
+	 * the length of body when k is the length of the string.
+	 */
+	private static int rawIndex(String body, int k) {
+		int i = 0;
+		for (int n = 0; n < k; n++)
+			i += body.charAt(i) != '\\' ? 1 : "'\"?\\abfnrtv".indexOf(body.charAt(i + 1)) >= 0 ? 2 : 4;
+		return i;
 	}
 
 	private static boolean isOctal(char c) {

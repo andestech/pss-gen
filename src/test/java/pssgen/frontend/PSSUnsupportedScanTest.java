@@ -283,6 +283,41 @@ class PSSUnsupportedScanTest {
 				"f0.pss:3:27", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{# first" },
 			{ "component pss_top {\n    action root_a {\n        string s = \"\"\"a{#b#}c\"\"\";\n    }\n}\n",
 				"f0.pss:3:23", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{#b#}" },
+			{ "component pss_top {\n    action root_a {\n        exec body ASM = \"\"\"nop\n{% if (1 > 0) %}  nop\n{%%}\"\"\";\n"
+				+ "    }\n}\n",
+				"f0.pss:4:0", "control-flow directive (PSS 3.1 Section 4.7.1.2)", "{% if (1 > 0) %}" },
+			{ "component pss_top {\n    action root_a {\n        string s = \"\"\"{{{%%}\"\"\";\n    }\n}\n",
+				"f0.pss:3:24", "control-flow directive (PSS 3.1 Section 4.7.1.2)", "{%%}" },
+			{ "component pss_top {\n    action root_a {\n        exec body C = \"\"\"{% repeat (2)\"\"\";\n    }\n}\n",
+				"f0.pss:3:25", "control-flow directive (PSS 3.1 Section 4.7.1.2)", "{% repeat (2)" },
+			{ "component pss_top {\n    static const int C1 = 2;\n    static const string C2 = \"\"\"C1={{ C1 }}\"\"\";\n"
+				+ "    action root_a { }\n}\n",
+				"f0.pss:3:35", "special element in a triple-quoted string expression (PSS 3.1 Section 4.7.1)", "{{ C1 }}" },
+			{ "component pss_top {\n    action root_a {\n        int a;\n        string v;\n"
+				+ "        exec post_solve { v = \"\"\"\n  {{{a}}}\"\"\"; }\n    }\n}\n",
+				"f0.pss:6:3", "special element in a triple-quoted string expression (PSS 3.1 Section 4.7.1)", "{{a}}" },
+			{ "component pss_top {\n    action root_a {\n        int a;\n        exec body ASM = \"\"\"li a0, {{a}}\n  li a1, {{a + 1}}\"\"\";\n"
+				+ "    }\n}\n",
+				"f0.pss:5:9", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{a + 1}}" },
+			{ "component pss_top {\n    action root_a {\n        exec body ASM = \"\"\"x={{}} {#}\"\"\";\n    }\n}\n",
+				"f0.pss:3:29", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{}}" },
+			{ "component pss_top {\n    action root_a {\n        bit[8] x;\n        exec body ASM = \"\"\"li a1, {{x[3:0]}}\"\"\";\n    }\n}\n",
+				"f0.pss:4:34", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{x[3:0]}}" },
+			{ "component pss_top {\n    action root_a {\n        int a;\n        exec body ASM = \"\"\"{{\"%x\" % a\n}}\"\"\";\n    }\n}\n",
+				"f0.pss:4:27", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{\"%x\" % a" },
+			{ "component pss_top {\n    action root_a {\n        exec body ASM = \"\"\"{{#x}}\"\"\";\n    }\n}\n",
+				"f0.pss:3:28", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{#x}}" },
+			{ "component pss_top {\n    action root_a {\n        int a;\n        exec body ASM = \"\"\"# {{ open\n  li a0, {{a + 1}}\"\"\";\n"
+				+ "    }\n}\n",
+				"f0.pss:5:9", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{a + 1}}" },
+			{ "component pss_top {\n    action root_a {\n        exec body C = \"\"\"int m[2][2] = {{1, 2}, {3, 4}};\"\"\";\n    }\n}\n",
+				"f0.pss:3:39", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{1, 2}, {3, 4}}" },
+			{ "component pss_top {\n    action root_a {\n        exec body C = \"\"\"int m[1][1] = {{ 0 }};\"\"\";\n    }\n}\n",
+				"f0.pss:3:39", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{ 0 }}" },
+			{ "component pss_top {\n    action root_a {\n        exec body C = \"\"\"int m[1][1] = {{0}};\"\"\";\n    }\n}\n",
+				"f0.pss:3:39", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{0}}" },
+			{ "component pss_top {\n    compile assert(1 > 0, \"\"\"msg {{ {#c#} {% if (1) %} }}\"\"\");\n    action root_a { }\n}\n",
+				"f0.pss:2:36", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{#c#}" },
 			{ "struct s_t {\n    rand bit[4] a[2][3];\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
 				"f0.pss:2:16", "multidimensional array (PSS 3.1 Section 7.9.2)", "a[2][3]" },
 			{ "function void f() {\n    int v = 1, m[2][2][2];\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
@@ -717,6 +752,48 @@ class PSSUnsupportedScanTest {
 	void floatConstantInATemplateReferenceHasNoLocation() throws Exception {
 		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] floating-point constant (PSS 3.1 Section 4.6.2) is not yet supported: '1.0'\n",
 			run(false, "component pss_top {\n    action root_a {\n        list<int> l = {1, 2};\n"
-				+ "        exec body C = \"li x1, {{l[1.0]}}\";\n    }\n}\n"));
+				+ "        exec body C = \"\"\"li x1, {{l[1.0]}}\"\"\";\n    }\n}\n"));
+	}
+
+	/**
+	 * A quoted-string target template is inserted verbatim (PSS 3.1 Section 20.5); one that
+	 * holds '{{', also through escape sequences, is reported by the visitor at the
+	 * characters that give the '{{' that opens the mustache as in a triple-quoted string,
+	 * quoting them as written.
+	 */
+	@Test
+	void mustacheInAQuotedTemplateIsReported() throws Exception {
+		String[][] cases = {
+			{ "exec body ASM = \"x={{x}}\";", "f0.pss:4:27", "{{x}}" },
+			{ "exec body C = \"\\t{{{x}}} {{y}}\";", "f0.pss:4:26", "{{x}}" },
+			{ "exec body C = \"# {{ x={{x}}\";", "f0.pss:4:30", "{{x}}" },
+			{ "exec header C = \"\\173\\173 x\";", "f0.pss:4:25", "\\173\\173 x" },
+		};
+		for (String[] c : cases) {
+			assertEquals(lrm(c[1], "mustache in a quoted-string target template (PSS 3.1 Section 20.5)", c[2]),
+				run("component pss_top {\n    action root_a {\n        rand bit[4] x;\n        " + c[0] + "\n    }\n}\n"),
+				c[0]);
+		}
+		assertEquals("x={x} \"\"\"\nA\n",
+			generate("component pss_top {\n    action root_a {\n        exec body ASM = \"x=\\173x} \\\"\\\"\\\"\";\n"
+				+ "        exec body C = \"A\";\n    }\n}\n"));
+	}
+
+	/**
+	 * A mustache in a target template opens at the last '{{' before its '}}', and its
+	 * reference may have white space around it; a '{{' without '}}' is text, and so is
+	 * one that another '{{' follows before the next '}}'. A directly named enum item prints
+	 * its name, except in ASM, which prints its value. A triple-quoted string expression
+	 * keeps its double quotes.
+	 */
+	@Test
+	void mustacheReferencesInTripleQuotedTemplates() throws Exception {
+		assertEquals("{5} 5 5 5 {{ x\nA B Y 5 say \"hi\" now\n5 7\n# {{ open\nli 5\n",
+			generate("package p {\n    enum q_e { X = 11, Y = 12 };\n}\ncomponent pss_top {\n    enum e_t { A = 5, B = 7 };\n"
+				+ "    action root_a {\n        int x = 5;\n        string s = \"\"\"say \"hi\" now\"\"\";\n"
+				+ "        exec body ASM = \"\"\"{{{x}}} {{ x }} {{x\t}} {{\n x\n}} {{ x\"\"\";\n"
+				+ "        exec body C = \"\"\"{{A}} {{e_t::B}} {{p::q_e::Y}} {{x}} {{s}}\"\"\";\n"
+				+ "        exec body ASM = \"\"\"{{A}} {{e_t::B}}\"\"\";\n"
+				+ "        exec body ASM = \"\"\"# {{ open\nli {{x}}\"\"\";\n    }\n}\n"));
 	}
 }

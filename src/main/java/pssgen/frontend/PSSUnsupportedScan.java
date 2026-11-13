@@ -11,6 +11,7 @@ import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 
 import pssgen.parser.PSSParser;
+import pssgen.proc.PSSTargetCode;
 import pssgen.util.PSSMessage;
 
 /**
@@ -27,9 +28,10 @@ import pssgen.util.PSSMessage;
  * stops the run, even when it is the only one: the scan finds these constructs
  * wherever they appear, also in subtrees that the visitor reaches late or not at
  * all, so the run stops before any model is built. A single finding of the first
- * kind is left to the visitor, so that its Fatal message keeps its form. An embedded
- * comment of PSS 3.1 Section 4.7.1.3 is found in the text of a triple-quoted string,
- * which no visitor method looks into; it is reported by the scan only.
+ * kind is left to the visitor, so that its Fatal message keeps its form. The special
+ * elements of PSS 3.1 Section 4.7.1 that PSSGen does not implement are found in the
+ * text of a triple-quoted string, which the visitor takes as a whole; they are
+ * reported by the scan only (specialElement).
  *
  * Constructs whose rejection depends on the model or on evaluation (types and
  * expressions in subtrees the visitor does not visit, a traversal of an action handle
@@ -80,6 +82,9 @@ public final class PSSUnsupportedScan {
 
 	// The construct labels of the PSS 3.1 constructs, each with its section.
 	static final String FLOAT_CONSTANT = "floating-point constant (PSS 3.1 Section 4.6.2)";
+	static final String STRING_SPECIAL_ELEMENT = "special element in a triple-quoted string expression (PSS 3.1 Section 4.7.1)";
+	static final String MUSTACHE_EXPRESSION = "mustache expression (PSS 3.1 Section 4.7.1.1)";
+	static final String DIRECTIVE = "control-flow directive (PSS 3.1 Section 4.7.1.2)";
 	static final String EMBEDDED_COMMENT = "embedded comment (PSS 3.1 Section 4.7.1.3)";
 	static final String ENUM_BASE_TYPE = "enum base type (PSS 3.1 Section 7.5.1)";
 	static final String MULTIDIM_ARRAY = "multidimensional array (PSS 3.1 Section 7.9.2)";
@@ -129,6 +134,7 @@ public final class PSSUnsupportedScan {
 	static final String CONST_PARAMETER = "const parameter (PSS 3.1 Section 20.2.3)";
 	static final String NUMERIC_PARAMETER = "type category numeric (PSS 3.1 Section 20.2.5)";
 	static final String EXPORT_FUNCTION = "exported function (PSS 3.1 Section 20.4.2)";
+	static final String QUOTED_TEMPLATE_MUSTACHE = "mustache in a quoted-string target template (PSS 3.1 Section 20.5)";
 	static final String EXEC_FILE = "exec file (PSS 3.1 Section 20.5.2)";
 	static final String EXEC_BLOCK_TAG = "exec block tag (PSS 3.1 Section 20.5.4)";
 	static final String TARGET_TEMPLATE_FUNCTION = "target-template function (PSS 3.1 Section 20.6)";
@@ -174,9 +180,9 @@ public final class PSSUnsupportedScan {
 				return;
 			}
 			if (ctx instanceof PSSParser.String_literalContext) {
-				Finding comment = embeddedComment((PSSParser.String_literalContext) ctx);
-				if (comment != null)
-					m_findings.add(comment);
+				Finding element = specialElement((PSSParser.String_literalContext) ctx);
+				if (element != null)
+					m_findings.add(element);
 				return;
 			}
 		}
@@ -523,18 +529,69 @@ public final class PSSUnsupportedScan {
 	}
 
 	/**
-	 * The finding of the first embedded comment, {# ... #} or {#}, in a triple-quoted
-	 * string (PSS 3.1 Section 4.7.1.3), or null. Its location is that of the '{#' and its
-	 * text runs to the end of the comment or of its line, whichever comes first.
+	 * The finding of the first special element of ctx, a triple-quoted string, that PSSGen
+	 * does not implement (PSS 3.1 Section 4.7.1), or null. An embedded comment, {# ... #}
+	 * or {#} (Section 4.7.1.3), and a control-flow directive {% ... %} (Section 4.7.1.2)
+	 * are reported in every triple-quoted string. A mustache {{...}} is reported in a
+	 * string expression, which PSSGen does not expand, and in a target template when its
+	 * text is not a reference that PSSGen expands (PSSTargetCode.REFERENCE); in any other
+	 * triple-quoted string it is text, and the elements inside it are found.
+	 * <p>
+	 * The string is read from left to right. A mustache runs from a '{{' to the first '}}'
+	 * after it, and it opens at the last '{{' before that '}}', as PSSTargetCode matches
+	 * it: '{{{x}}}' is '{', the mustache '{{x}}' and '}' (the LRM defines no escape for a
+	 * brace), and in '{{ a {{x}}' the first '{{' is text. A '{{' that no '}}' follows is
+	 * text. A comment or a directive opens at the last brace of a run, so '{{#' is '{'
+	 * and a comment. The location is that of the element's opening braces, and the text
+	 * runs to the end of the element or of its line, whichever comes first.
 	 */
-	private static Finding embeddedComment(PSSParser.String_literalContext ctx) {
+	private static Finding specialElement(PSSParser.String_literalContext ctx) {
 		if (ctx.TRIPLE_QUOTED_STRING() == null)
 			return null;
+		boolean expression = ctx.getParent() instanceof PSSParser.PrimaryContext;
+		boolean template = ctx.getParent() instanceof PSSParser.Target_code_exec_blockContext;
 		Token token = ctx.TRIPLE_QUOTED_STRING().getSymbol();
 		String text = token.getText();
-		int at = text.indexOf("{#");
-		if (at < 0)
-			return null;
+		int end = text.length() - 3;
+		int i = 3;
+		while (i < end) {
+			if (text.charAt(i) != '{') {
+				i++;
+				continue;
+			}
+			int run = i;
+			while (run < end && text.charAt(run) == '{')
+				run++;
+			char next = run < end ? text.charAt(run) : 0;
+			if (next == '#') {
+				int close = text.startsWith("{#}", run - 1) ? -1 : text.indexOf("#}", run + 1);
+				return stringFinding(token, run - 1, close < 0 ? -1 : close + 2, EMBEDDED_COMMENT);
+			}
+			if (next == '%') {
+				int close = text.indexOf("%}", run + 1);
+				return stringFinding(token, run - 1, close < 0 ? -1 : close + 2, DIRECTIVE);
+			}
+			int open = run - 2;
+			int close = open >= i ? text.indexOf("}}", run) : -1;
+			int later = close < 0 ? -1 : text.indexOf("{{", run);
+			if (close >= 0 && (later < 0 || later > close)) {
+				if (expression)
+					return stringFinding(token, open, close + 2, STRING_SPECIAL_ELEMENT);
+				if (template && !PSSTargetCode.REFERENCE.matcher(text.substring(open + 2, close)).matches())
+					return stringFinding(token, open, close + 2, MUSTACHE_EXPRESSION);
+			}
+			i = run;
+		}
+		return null;
+	}
+
+	/**
+	 * The finding of label for the special element that starts at index at of the text of
+	 * token, a triple-quoted string, and ends before index stop, or at the end of its line
+	 * when stop is -1 or past that line.
+	 */
+	private static Finding stringFinding(Token token, int at, int stop, String label) {
+		String text = token.getText();
 		int line = token.getLine();
 		int col = token.getCharPositionInLine();
 		for (int i = 0; i < at; i++) {
@@ -548,11 +605,9 @@ public final class PSSUnsupportedScan {
 		int eol = text.indexOf('\n', at);
 		if (eol < 0)
 			eol = text.length() - 3;
-		int close = text.startsWith("{#}", at) ? -1 : text.indexOf("#}", at + 2);
-		int stop = close >= 0 && close + 2 <= eol ? close + 2 : eol;
-		String comment = text.substring(at, stop).stripTrailing();
+		String element = text.substring(at, stop >= 0 && stop <= eol ? stop : eol).stripTrailing();
 		return new Finding(token.getTokenSource().getSourceName(), line, col, null,
-				PSSMessage.unsupported(EMBEDDED_COMMENT, comment));
+				PSSMessage.unsupported(label, element));
 	}
 
 	/**

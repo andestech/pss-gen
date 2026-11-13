@@ -76,6 +76,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **Quoted `"..."` and triple-quoted `"""..."""` strings**: 🟢 supported
   - LRM: 4.7
   - Test: tests/samples/test_multi_constraint
+  - Notes: The characters between the delimiters of a triple-quoted string are its value as written, double quotes included: `"""say "hi" now"""` is `say "hi" now`.
 
 - **Escape sequences in quoted strings, in expressions and in target templates**: 🟢 supported
   - LRM: 4.7
@@ -83,11 +84,29 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/samples/4_7_String_literals
   - Notes: Each escape of Table 4 becomes one character; an escape not in the table is the error under Message. A quoted target template is inserted without its quotes. Triple-quoted strings have no escapes.
 
+- **Mustache `{{...}}` in a triple-quoted string expression, e.g. `static const string C2 = """C1={{C1}}""";` or `f("""a={{a}}""")`**: 🔴 unsupported
+  - LRM: 4.7.1
+  - Message: `[UNSUPPORTED] special element in a triple-quoted string expression (PSS 3.1 Section 4.7.1) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-string-mustache, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: The message starts with the file, line and column of the `{{` and quotes the mustache up to its `}}` or to the end of its line, whichever comes first. A mustache opens and ends as in a target template (see the next entry); a `{{` that starts no mustache is text, and so is the whole of a string without special elements; a triple-quoted string expression keeps its double quotes, `"""say "hi" now"""`. A string is read from left to right, and only the first special element in it that is reported gets a message. For the other special elements in a string expression see the control-flow directive and embedded comment entries.
+
+- **Mustache `{{...}}` whose text is not a reference path that PSSGen expands, e.g. `{{a + b}}`, `{{l[i + 1]}}` or `{{}}`, in a target template**: 🔴 unsupported
+  - LRM: 4.7.1.1
+  - Message: `[UNSUPPORTED] mustache expression (PSS 3.1 Section 4.7.1.1) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-mustache-expression, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: A target template expands a reference path whose indexes are identifiers or numbers, with white space around it or not (see `{{field}}` under Target Templates); any other mustache text is reported, including an index expression such as `{{l[i + 1]}}`, a bit slice, `{{x[3:0]}}`, white space inside the path, `{{a . b}}`, and text that does not start with an identifier or `::`, `{{ 0 }}`. A mustache runs from a `{{` to the first `}}` after it, on the same line or a later one, and opens at the last `{{` before that `}}`: `{{{x}}}` is `{`, the mustache `{{x}}` and `}`, and in `{{ note {{x}}` the first `{{` is text, as is a `{{` that no `}}` follows. So a C initializer such as `{{1, 2}, {3, 4}}` is reported. The message starts with the file, line and column of the `{{` and quotes the mustache up to its `}}` or to the end of its line, whichever comes first.
+
+- **Control-flow directive `{% if (...) %}`, `{% repeat (...) %}`, `{%%}` and the others of Table 5**: 🔴 unsupported
+  - LRM: 4.7.1.2
+  - Message: `[UNSUPPORTED] control-flow directive (PSS 3.1 Section 4.7.1.2) is not yet supported: '...'`
+  - Test: tests/errors/lrm31-directive, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: In every triple-quoted string: a target template, a string expression or another string, such as the message of a `compile assert`. The message starts with the file, line and column of the `{%` and quotes the directive up to its `%}` or to the end of its line, whichever comes first; in a run of braces the directive opens at the last brace, so `{{%` is `{` and a directive. A quoted string `"..."` has no special elements, so `{%` there is text.
+
 - **Embedded comment `{# ... #}` or `{#}` in a triple-quoted string**: 🔴 unsupported
   - LRM: 4.7.1.3
   - Message: `[UNSUPPORTED] embedded comment (PSS 3.1 Section 4.7.1.3) is not yet supported: '...'`
   - Test: tests/errors/lrm30-embedded-comment
-  - Notes: In every triple-quoted string, a target template or a string expression. The message starts with the file, line and column of the first `{#` of the string, and quotes the comment up to its `#}` or to the end of its line, whichever comes first. A quoted string `"..."` has no special elements, so `{#` there is text.
+  - Notes: In every triple-quoted string: a target template, a string expression or another string, such as the message of a `compile assert`. The message starts with the file, line and column of the `{#`, and quotes the comment up to its `#}` or to the end of its line, whichever comes first; in a run of braces the comment opens at the last brace, so `{{#` is `{` and a comment. A quoted string `"..."` has no special elements, so `{#` there is text.
 
 - **Empty `{}`, value list `{1, 2}` and map `{1: 2}` literals**: 🟢 supported
   - LRM: 4.8.1-4.8.3
@@ -1023,6 +1042,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 20.5
   - Test: tests/samples/test_target_code
 
+- **Mustache in a quoted-string target template, `exec body C = "f({{x}});";`**: 🔴 unsupported
+  - LRM: 20.5
+  - Message: `[UNSUPPORTED] mustache in a quoted-string target template (PSS 3.1 Section 20.5) is not yet supported: '...'`
+  - Test: tests/errors/quoted-template-mustache, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: A quoted-string template is inserted verbatim, as the LRM says (20.5): only a triple-quoted string has special elements (4.7.1). One whose text holds `{{`, also through escape sequences such as `\173`, is reported, as Example 308 of 20.5.4 expects such a mustache to be expanded; write the template as a triple-quoted string, `exec body C = """f({{x}});""";`. The message starts with the file, line and column of the characters that give the `{{` that opens the mustache, found as in a triple-quoted string (see Lexical Conventions), or, when no `}}` follows, the last `{{` of the first run of braces, and quotes them as written, up to the `}}` that ends the mustache or to the end of the string. The quoted templates of tests/samples/4_7_String_literals pin the verbatim copy.
+
 - **`exec file`, with a quoted or a triple-quoted file name**: 🔴 unsupported
   - LRM: 20.5.2
   - Message: `[UNSUPPORTED] exec file (PSS 3.1 Section 20.5.2) is not yet supported: '...'`
@@ -1031,14 +1056,14 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`{{field}}`, `{{a.b.c}}`, `{{comp.x}}`, `{{a[0]}}` for int, bit, bool and string fields, and a call with no arguments, `{{l.size()}}`, `{{f()}}`**: 🟢 supported
   - LRM: 4.7.1.1, 20.5.3
-  - Test: tests/samples/test_template_language, test_template_method
-  - Notes: In every target language: `int` signed decimal, `bit` unsigned decimal at any width, `bool` `true` / `false`, `string` as is (4.7.1.1).
+  - Test: tests/samples/test_template_language, test_template_method, tests/samples/4_7_1_Special_elements/test_mustache_white_space, test_triple_brace
+  - Notes: In every target language: `int` signed decimal, `bit` unsigned decimal at any width, `bool` `true` / `false`, `string` as is (4.7.1.1). The reference may have white space around it, a line break included: `{{ x }}`, but not inside it, and its indexes are identifiers or numbers. A mustache opens at the last `{{` before its `}}`, so `{{{x}}}` prints `{5}`; a `{{` is text when no `}}` follows it or another `{{` comes first, so in `# {{ note {{x}}` only `{{x}}` is expanded. Other mustache text is reported (see Lexical Conventions).
 
 > [!WARNING]
 > **`{{e}}` for an enum field**: 🟡 partial
 > - LRM: 4.7.1.1, 20.5.3
-> - Test: tests/samples/test_template_language
-> - Notes: The LRM prints the name of the item (4.7.1.1), and a target language other than `ASM` does so. `ASM` prints the item's integer value, which the generated assembly uses; the language is matched exactly, so `asm` prints names. An enum item named directly, `{{A}}` or `{{e_t::A}}`, and an enum field whose value is no item print the integer value.
+> - Test: tests/samples/test_template_language, test_template_qualified
+> - Notes: The LRM prints the name of the item (4.7.1.1), and a target language other than `ASM` does so. `ASM` prints the item's integer value, which the generated assembly uses; the language is matched exactly, so `asm` prints names. An enum item named directly, `{{A}}` or `{{e_t::A}}`, prints its name in the same way; an enum field whose value is no item prints the integer value.
 
 - **`{{x}}` for a collection or struct field**: 🔴 unsupported
   - LRM: 4.7.1.1, 20.5.3
@@ -1094,6 +1119,9 @@ decides that the input cannot be generated:
 | `replicate` | `PSSGenVisitor.visitActivity_replicate_stmt()` |
 | `super;` in an activity | `PSSGenVisitor.visitActivity_super_stmt()` |
 | Floating-point constant | `[UNSUPPORTED] floating-point constant (PSS 3.1 Section 4.6.2)` |
+| Mustache in a triple-quoted string expression | `[UNSUPPORTED] special element in a triple-quoted string expression (PSS 3.1 Section 4.7.1)` |
+| Mustache whose text is not a reference path that PSSGen expands, in a target template | `[UNSUPPORTED] mustache expression (PSS 3.1 Section 4.7.1.1)` |
+| Control-flow directive in a triple-quoted string | `[UNSUPPORTED] control-flow directive (PSS 3.1 Section 4.7.1.2)` |
 | Embedded comment in a triple-quoted string | `[UNSUPPORTED] embedded comment (PSS 3.1 Section 4.7.1.3)` |
 | Enum base type | `[UNSUPPORTED] enum base type (PSS 3.1 Section 7.5.1)` |
 | Multidimensional array | `[UNSUPPORTED] multidimensional array (PSS 3.1 Section 7.9.2)` |

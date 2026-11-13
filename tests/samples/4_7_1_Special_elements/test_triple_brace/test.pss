@@ -1,0 +1,9 @@
+// PSS 3.1 4.7.1.1: in a run of braces a mustache opens at the last '{{', so '{{{x}}}' is '{',
+// the mustache '{{x}}' and '}'; the LRM defines no escape for a brace.
+component pss_top {
+    action root_a {
+        rand bit[4] x;
+        constraint x == 5;
+        exec body ASM = """{{{x}}}""";
+    }
+}

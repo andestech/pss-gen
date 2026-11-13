@@ -4,6 +4,7 @@ import java.math.BigInteger;
 import java.util.*;
 
 import pssgen.inst.PSSEnumInst;
+import pssgen.inst.PSSEnumItemInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.value.PSSIntVal;
@@ -93,7 +94,7 @@ public class PSSEnumModel extends PSSModel {
 			return;
 		m_items_declared = true;
 		m_items.forEach((key, v) -> {
-			PSSIntInst item = new PSSIntInst(key, false, PSSIntModel.DEFAULT_INT_SIZE, true);
+			PSSIntInst item = new PSSEnumItemInst(key, PSSIntModel.DEFAULT_INT_SIZE);
 			PSSIntVal val = new PSSIntVal(v);
 			item.assign(val);
 

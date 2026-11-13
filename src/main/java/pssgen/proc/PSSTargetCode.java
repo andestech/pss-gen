@@ -7,12 +7,34 @@ import java.util.regex.Matcher;
 import pssgen.expr.PSSRefPathExpression;
 import pssgen.expr.PSSRefPathParser;
 import pssgen.inst.PSSEnumInst;
+import pssgen.inst.PSSEnumItemInst;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSIntInst;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSMessage;
 
 public class PSSTargetCode extends PSSModel {
+
+	/**
+	 * The text of a mustache that PSSGen expands, group 1 without the white space around
+	 * it: the reference text, which starts as a reference path does, with an identifier
+	 * or '::', and goes on with word characters, '.', '::', '[', ']' and '()' with no
+	 * white space between them; the template's reference parser resolves it. It covers a
+	 * path qualified with '::', e.g. {{e_t::A}}, one that indexes an element with an
+	 * identifier or a number, e.g. {{a[1]}}, and a call with no arguments, e.g.
+	 * {{s.size()}} (PSS 3.1 Sections 4.7.1.1 and 20.5.3). A template with any other
+	 * mustache text, such as the C initializer {{ 0 }}, is reported before it is built
+	 * (PSSUnsupportedScan).
+	 */
+	public static final Pattern REFERENCE = Pattern.compile(
+			"\\s*((?:::)?[A-Za-z_](?:[\\w\\.\\[\\]]|::|\\(\\))*)\\s*");
+
+	/**
+	 * A mustache whose text is a reference. A reference holds no brace, so in a run of
+	 * braces the match starts at the last '{{': {{{x}}} is '{', {{x}} and '}'.
+	 */
+	private static final Pattern MUSTACHE = Pattern.compile("\\{\\{" + REFERENCE.pattern() + "\\}\\}");
 
 	PSSModel m_root;
 	PSSExecKind m_exec_kind;
@@ -27,7 +49,7 @@ public class PSSTargetCode extends PSSModel {
 		m_ref_parser = ref_parser;
 		m_exec_kind = exec_kind;
 		m_language = language;
-		m_code = code.replace("\"\"\"", "");
+		m_code = code;
 	}
 
 	public void execute_kind (PSSInst inst, PSSExecKind exec_kind) {
@@ -37,17 +59,13 @@ public class PSSTargetCode extends PSSModel {
 	}
 
 	private void execute(PSSInst inst) {
-		// A reference may be qualified with '::', e.g. {{e_t::A}}, and may call a method
-		// with no arguments, e.g. {{s.size()}} (PSS 3.1 Sections 20.5.3 and 4.7.1.1).
-		Pattern pattern = Pattern.compile("\\{\\{((?:[\\w\\.\\[\\]]|::|\\(\\))+)\\}\\}");
-
 		int begin = 0;
 		String residual = m_code;
 
 		String result = "";
 
 		while (residual.length() != 0) {
-			Matcher m = pattern.matcher(residual);
+			Matcher m = MUSTACHE.matcher(residual);
 			if (m.find()) {
 				int start = m.start();
 				int end = m.end();
@@ -90,14 +108,16 @@ public class PSSTargetCode extends PSSModel {
 
 	/**
 	 * The text of a {@code {{...}}} reference. PSS 3.1 Section 4.7.1.1 and Example 306
-	 * (Section 20.5.3) print an enum field as the name of its item; ASM templates print
-	 * the item's value, which the generated assembly uses.
+	 * (Section 20.5.3) print an enum value as the name of its item, for an enum field and
+	 * for an item named directly; ASM templates print the item's value, which the
+	 * generated assembly uses.
 	 */
 	private String toTargetCode(PSSInst var) {
-		boolean item = var instanceof PSSEnumInst && !((PSSEnumInst) var).isAccessBitSelect();
+		boolean whole = var instanceof PSSIntInst && !((PSSIntInst) var).isAccessBitSelect();
 		String text = var.toTargetCode();
-		if (item && !"ASM".equals(m_language)) {
-			String name = ((PSSEnumInst) var).getItemName();
+		if (whole && !"ASM".equals(m_language)) {
+			String name = var instanceof PSSEnumInst ? ((PSSEnumInst) var).getItemName()
+					: var instanceof PSSEnumItemInst ? var.getId() : null;
 			if (name != null)
 				return name;
 		}
