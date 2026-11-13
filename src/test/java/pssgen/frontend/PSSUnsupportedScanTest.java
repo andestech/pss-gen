@@ -173,6 +173,8 @@ class PSSUnsupportedScanTest {
 				"f0.pss:2:4", "template type declaration (PSS 3.1 Section 10.2)", "actiona_t<bit[4]N>{}" },
 			{ "pure component c_t <struct T = s_t> { }\nstruct s_t { }\ncomponent pss_top {\n    action root_a { }\n}\n",
 				"f0.pss:1:0", "template type declaration (PSS 3.1 Section 10.2)", "purecomponentc_t<structT=s_t>{}" },
+			{ "package p {\n    annotation a_s <type T> { }\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "template type declaration (PSS 3.1 Section 10.2)", "annotationa_s<typeT>{}" },
 			{ "package p {\n    struct s_t { }\n}\ncomponent pss_top {\n    action root_a {\n        p::s_t<> s;\n    }\n}\n",
 				"f0.pss:6:11", "template type instantiation (PSS 3.1 Section 10.4)", "s_t<>" },
 			{ "component pss_top {\n    action t_a { }\n    action root_a {\n        activity {\n            do t_a<1>;\n"
@@ -256,6 +258,8 @@ class PSSUnsupportedScanTest {
 			{ "component pss_top {\n    action root_a {\n        rand bit[4] x;\n"
 				+ "        covergroup { compile if (1) { cx : coverpoint x; } } cg;\n    }\n}\n",
 				"f0.pss:4:21", "compile if in a covergroup (PSS 3.1 Section 19.2)", "compileif(1){cx:coverpointx;}" },
+			{ "annotation a_s {\n    @a_s\n    compile if (1) { int x; } else { }\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:3:4", "compile if in an annotation (PSS 3.1 Section 19.2)", "compileif(1){intx;}else{}" },
 			{ "package p {\n    pure static function int f() { return 1; }\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
 				"f0.pss:2:4", "static function (PSS 3.1 Section 20.2)", "purestaticfunctionintf(){return1;}" },
 			{ "component pss_top {\n    solve static function int f();\n    action root_a { }\n}\n",
@@ -362,6 +366,25 @@ class PSSUnsupportedScanTest {
 			+ "f0.pss:8:4: monitor declaration (PSS 3.1 Section 16.1) is not yet supported: 'monitorm{compileif(1){}}'\n",
 			run("component pss_top {\n    covergroup cg (int x) {\n        compile if (1) { }\n    }\n    override {\n"
 				+ "        compile if (1) { }\n    }\n    monitor m {\n        compile if (1) { }\n    }\n    action root_a { }\n}\n"));
+	}
+
+	/**
+	 * An annotation in a construct that is rejected as a whole is reported with that
+	 * construct only; an annotated statement is reported as the statement.
+	 */
+	@Test
+	void annotationInARejectedConstructIsNotReportedSeparately() throws Exception {
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] 4 unsupported constructs:\n"
+			+ "f0.pss:4:4: PSSGenVisitor.visitCovergroup_declaration(): Syntax is not yet supported: 'covergroupcg(intx){@a_s;@a_scx:coverpointx;}'\n"
+			+ "f0.pss:5:4: PSSGenVisitor.visitOverride_declaration(): Syntax is not yet supported: 'override{@a_s{.n=1}typesub_awithsub_a;}'\n"
+			+ "f0.pss:6:4: monitor declaration (PSS 3.1 Section 16.1) is not yet supported: "
+			+ "'monitorm{@a_ssub_ah;activity{@a_sh;}constraint{@a_sh.n>0;}}'\n"
+			+ "f0.pss:9:17: PSSGenVisitor.visitActivity_stmt(): Syntax is not yet supported: 'sub_ah;'\n",
+			run("annotation a_s { int n; }\ncomponent pss_top {\n    action sub_a { rand int n; }\n"
+				+ "    covergroup cg (int x) { @a_s; @a_s cx : coverpoint x; }\n"
+				+ "    override { @a_s {.n = 1} type sub_a with sub_a; }\n"
+				+ "    monitor m { @a_s sub_a h; activity { @a_s h; } constraint { @a_s h.n > 0; } }\n"
+				+ "    action root_a {\n        activity {\n            @a_s sub_a h;\n        }\n    }\n}\n"));
 	}
 
 	/** An override action needs a base component, whose base type is reported with it. */

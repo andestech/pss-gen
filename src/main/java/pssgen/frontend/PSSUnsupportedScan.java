@@ -106,6 +106,7 @@ public final class PSSUnsupportedScan {
 	static final String COMPILE_IF_CONSTRAINT = "compile if in a constraint (PSS 3.1 Section 19.2)";
 	static final String COMPILE_IF_COVERGROUP = "compile if in a covergroup (PSS 3.1 Section 19.2)";
 	static final String COMPILE_IF_OVERRIDE = "compile if in an override block (PSS 3.1 Section 19.2)";
+	static final String COMPILE_IF_ANNOTATION = "compile if in an annotation (PSS 3.1 Section 19.2)";
 	static final String PRE_BODY = "exec pre_body (PSS 3.1 Section 20.1.2)";
 	static final String STATIC_FUNCTION = "static function (PSS 3.1 Section 20.2)";
 	static final String QUALIFIED_FUNCTION_DECL = "platform qualifier on a function declaration (PSS 3.1 Section 20.2.1.3)";
@@ -133,6 +134,9 @@ public final class PSSUnsupportedScan {
 	}
 
 	private void walk(ParseTree t) {
+		// An annotation usage is disregarded with its parameters (PSS 3.1 Section 7.13).
+		if (t instanceof PSSParser.Annotation_usageContext)
+			return;
 		if (t instanceof ParserRuleContext) {
 			ParserRuleContext ctx = (ParserRuleContext) t;
 			String method = rejectingMethod(ctx);
@@ -225,6 +229,8 @@ public final class PSSUnsupportedScan {
 			return templateDeclaration(((PSSParser.Action_declarationContext) ctx).template_param_decl_list());
 		if (ctx instanceof PSSParser.Component_declarationContext)
 			return templateDeclaration(((PSSParser.Component_declarationContext) ctx).template_param_decl_list());
+		if (ctx instanceof PSSParser.Annotation_declarationContext)
+			return templateDeclaration(((PSSParser.Annotation_declarationContext) ctx).template_param_decl_list());
 		if (ctx instanceof PSSParser.Type_identifier_elemContext)
 			return ((PSSParser.Type_identifier_elemContext) ctx).template_param_value_list().isEmpty() ? null : TEMPLATE_INST;
 		if (ctx instanceof PSSParser.Component_data_declarationContext) {
@@ -270,6 +276,8 @@ public final class PSSUnsupportedScan {
 			return COMPILE_IF_COVERGROUP;
 		if (ctx instanceof PSSParser.Override_compile_ifContext)
 			return COMPILE_IF_OVERRIDE;
+		if (ctx instanceof PSSParser.Annotation_body_compile_ifContext)
+			return COMPILE_IF_ANNOTATION;
 		if (ctx instanceof PSSParser.Exec_blockContext)
 			return isPreBody(((PSSParser.Exec_blockContext) ctx).exec_kind()) ? PRE_BODY : null;
 		if (ctx instanceof PSSParser.Target_code_exec_blockContext)
@@ -449,7 +457,8 @@ public final class PSSUnsupportedScan {
 			return "visitActivity_parallel_stmt";
 		if (ctx instanceof PSSParser.Activity_stmtContext) {
 			PSSParser.Activity_stmtContext a = (PSSParser.Activity_stmtContext) ctx;
-			if (a.labeled_activity_stmt() == null && a.activity_bind_stmt() == null && a.stmt_terminator() == null)
+			if (a.labeled_activity_stmt() == null && a.activity_bind_stmt() == null && a.stmt_terminator() == null
+					&& a.activity_stmt() == null)
 				return "visitActivity_stmt";
 			return null;
 		}

@@ -12,6 +12,7 @@ activity_stmt
 	| action_handle_declaration
 	| activity_constraint_stmt
 	| activity_scheduling_constraint
+	| annotation_usage activity_stmt
 	| stmt_terminator
 ;
 

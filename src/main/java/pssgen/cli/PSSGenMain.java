@@ -142,6 +142,7 @@ public class PSSGenMain {
 		for (ParseTree tree_cur : tree_list) {
 			eval.visit(tree_cur);
 		}
+		eval.checkAnnotations();
 
 		return model;
 	}

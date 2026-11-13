@@ -33,6 +33,7 @@ monitor_body_item
 	| compile_assert_stmt
 	| covergroup_instantiation
 	| monitor_body_compile_if
+	| annotation_usage monitor_body_item
 	| stmt_terminator
 ;
 
@@ -55,6 +56,7 @@ monitor_activity_stmt
 	| action_handle_declaration
 	| monitor_handle_declaration
 	| monitor_activity_constraint_stmt
+	| annotation_usage monitor_activity_stmt
 	| stmt_terminator
 ;
 
@@ -147,5 +149,6 @@ monitor_constraint_body_item
 	| implication_constraint_item
 	| unique_constraint_item
 	| constraint_body_compile_if
+	| annotation_usage monitor_constraint_body_item
 	| stmt_terminator
 ;

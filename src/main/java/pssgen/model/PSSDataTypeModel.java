@@ -33,7 +33,12 @@ public class PSSDataTypeModel extends PSSModel {
 	 * @return the data type denoted by this one
 	 */
 	public PSSModel resolve() {
-		return m_location.findDeclaration(m_type);
+		PSSModel type = m_location.findDeclaration(m_type);
+		// The visitor reports an annotation type with the location of its name once all
+		// input files are read; this stops a resolution on a path without that check.
+		if (type instanceof PSSAnnotationModel)
+			PSSMessage.Error("PSS 3.1 Section 7.13", PSSAnnotationModel.notADataType(m_type));
+		return type;
 	}
 
 	@Override

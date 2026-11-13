@@ -50,6 +50,7 @@ import pssgen.expr.PSSSubExpression;
 import pssgen.expr.PSSUnaryMinusExpression;
 import pssgen.inst.PSSScope;
 import pssgen.model.PSSActionModel;
+import pssgen.model.PSSAnnotationModel;
 import pssgen.model.PSSArrayModel;
 import pssgen.model.PSSAttrField;
 import pssgen.model.PSSBoolModel;
@@ -176,6 +177,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	private PSSScope.Context m_context;
 	/** The field names declared so far in each type, for the uniqueness check. */
 	private final Map<PSSModel, Set<String>> m_field_ids = new IdentityHashMap<PSSModel, Set<String>>();
+	/**
+	 * The checks of the annotation rules that resolve type names, in source order;
+	 * checkAnnotations runs them once every declaration is known.
+	 */
+	private final List<Runnable> m_annotation_checks = new ArrayList<Runnable>();
+	/** The names of the annotation types declared so far, without their package path. */
+	private final Set<String> m_annotation_ids = new HashSet<String>();
 
 	/**
 	 * Constructs a visitor that adds declarations to root.
@@ -661,8 +669,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return null;
 	}
 
+	// An annotation (PSS 3.1 Section 7.13) is disregarded: the statement it precedes
+	// stands for both.
 	@Override
 	public Object visitProcedural_stmt(PSSParser.Procedural_stmtContext ctx) {
+		if (ctx.procedural_stmt() != null)
+			return visit(ctx.procedural_stmt());
 		if (ctx.stmt_terminator() != null)
 			return new PSSEmptyProcStmt();
 		return visitChildren(ctx);
@@ -702,6 +714,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			return null;
 		} else {
 			rejectTemplateInstances(ctx.type_identifier().type_identifier_elem());
+			annotationAsDataType(ctx.type_identifier());
 			String text = ctx.type_identifier().getText();
 			return new TypeSpec(new PSSDataTypeModel(root, text));
 		}
@@ -725,6 +738,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			if (ctx.enum_type().domain_open_range_list() != null) {
 				PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.enum_type().getText() + "'");
 			}
+			annotationAsDataType(ctx.enum_type().enum_type_identifier().type_identifier());
 			String text = ctx.enum_type().getText();
 			return new TypeSpec(new PSSDataTypeModel(root, text));
 		}
@@ -1212,8 +1226,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return set;
 	}
 
+	// An annotation (PSS 3.1 Section 7.13) is disregarded: the item it precedes stands
+	// for both.
 	@Override
 	public Object visitConstraint_body_item(PSSParser.Constraint_body_itemContext ctx) {
+		if (ctx.constraint_body_item() != null)
+			return visit(ctx.constraint_body_item());
 		ConstraintSet set = new ConstraintSet();
 		if        (ctx.expression_constraint_item() != null) {
 			set.constraints.add((PSSConstraint) visit(ctx.expression_constraint_item()));
@@ -1973,9 +1991,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	// Every activity statement builds exactly one activity node: the empty statement
 	// ';' (PSS 3.1 B.9) builds an empty sequence, so that it can be the body of an if,
 	// a repeat, a foreach, a guarded or weighted select branch or a match choice; the
-	// other alternatives that would build none are rejected here.
+	// other alternatives that would build none are rejected here. An annotation (PSS 3.1
+	// Section 7.13) is disregarded: the statement it precedes stands for both.
 	@Override
 	public Object visitActivity_stmt(PSSParser.Activity_stmtContext ctx) {
+		if (ctx.activity_stmt() != null) {
+			return visit(ctx.activity_stmt());
+		}
 		if (isEmptyStmt(ctx)) {
 			return new PSSSequenceActivity();
 		}
@@ -1987,8 +2009,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	// A block leaves its empty statements out instead of adding their node: the number
 	// of elements of a schedule decides how many random numbers its order draws, and a
-	// ';' shall not change the scenario of a seed.
+	// ';' shall not change the scenario of a seed. A standalone annotation '@a;' is an
+	// empty statement too.
 	private static boolean isEmptyStmt(PSSParser.Activity_stmtContext ctx) {
+		while (ctx.activity_stmt() != null)
+			ctx = ctx.activity_stmt();
 		return ctx.stmt_terminator() != null;
 	}
 
@@ -2053,6 +2078,148 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitExport_function(PSSParser.Export_functionContext ctx) {
 		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	/**
+	 * Declares an annotation type (PSS 3.1 Section 7.13). PSSGen recognizes no annotation
+	 * type and disregards every annotation, so only the rules of the declaration are
+	 * checked: its super type is an annotation type and its attributes are of plain-data
+	 * type. Both name types that may be declared later, so checkAnnotations checks them.
+	 */
+	@Override
+	public Object visitAnnotation_declaration(PSSParser.Annotation_declarationContext ctx) {
+		rejectTemplate(ctx, ctx.template_param_decl_list());
+		String id = ctx.identifier().getText();
+		PSSAnnotationModel node = new PSSAnnotationModel(id);
+		root.addChild(node);
+		m_annotation_ids.add(id);
+
+		PSSModel scope = root;
+		if (ctx.annotation_super_spec() != null) {
+			PSSParser.Type_identifierContext type = ctx.annotation_super_spec().type_identifier();
+			m_annotation_checks.add(() -> {
+				if (!(scope.findDeclaration(type.getText()) instanceof PSSAnnotationModel))
+					PSSMessage.Error("PSS 3.1 Section 7.13", PSSUnsupportedScan.located(type,
+						"the super type '" + type.getText() + "' of annotation '" + id + "' shall be an annotation type"));
+			});
+		}
+		annotationBody(id, ctx.annotation_body_item());
+		return node;
+	}
+
+	/**
+	 * Checks the attributes among the items of annotation type id. A compile assert is
+	 * visited as in the other scopes, so that what the visitor rejects in its expression
+	 * is rejected here too.
+	 */
+	private void annotationBody(String id, List<PSSParser.Annotation_body_itemContext> items) {
+		for (PSSParser.Annotation_body_itemContext item : items) {
+			PSSParser.Annotation_body_itemContext annotated = item;
+			while (annotated.annotation_body_item() != null)
+				annotated = annotated.annotation_body_item();
+			if (annotated.annotation_attr_field() != null)
+				annotationAttribute(id, annotated.annotation_attr_field());
+			else if (annotated.compile_assert_stmt() != null)
+				visit(annotated.compile_assert_stmt());
+			else if (annotated.annotation_body_compile_if() != null)
+				visit(annotated.annotation_body_compile_if());
+		}
+	}
+
+	/**
+	 * Checks that an attribute of annotation type id is of plain-data type or a
+	 * collection thereof (PSS 3.1 Section 7.13, a) of the list after Syntax 19).
+	 */
+	private void annotationAttribute(String id, PSSParser.Annotation_attr_fieldContext field) {
+		PSSParser.Data_declarationContext decl = field.data_declaration();
+		List<String> names = new ArrayList<String>();
+		boolean reference = !plainDataNames(decl.data_type(), names);
+		PSSModel scope = root;
+		m_annotation_checks.add(() -> {
+			boolean plain = !reference;
+			for (String name : names)
+				plain &= namesPlainData(scope.findDeclaration(name));
+			if (!plain)
+				PSSMessage.Error("PSS 3.1 Section 7.13", PSSUnsupportedScan.located(field,
+					"annotation attribute '" + decl.data_instantiation(0).identifier().getText() + "' of '" + id
+					+ "' shall be of plain-data type"));
+		});
+	}
+
+	/**
+	 * Adds to names the names of the types that type is made of, the element, key and
+	 * value types of a collection included, and returns false when one of them is a
+	 * reference type, which is no plain-data type whatever it refers to.
+	 */
+	private static boolean plainDataNames(PSSParser.Data_typeContext type, List<String> names) {
+		if (type.reference_type() != null)
+			return false;
+		if (type.type_identifier() != null) {
+			names.add(type.type_identifier().getText());
+		} else if (type.scalar_data_type() != null) {
+			if (type.scalar_data_type().enum_type() != null)
+				names.add(type.scalar_data_type().enum_type().enum_type_identifier().getText());
+		} else {
+			ParserRuleContext collection = (ParserRuleContext) type.collection_type().getChild(0);
+			for (PSSParser.Data_typeContext element : collection.getRuleContexts(PSSParser.Data_typeContext.class)) {
+				if (!plainDataNames(element, names))
+					return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * True when a type name resolves to a plain-data type (PSS 3.1 Section 7.1), a struct
+	 * or an enum type. A name that resolves to nothing is left to the uses of the type,
+	 * as for any field.
+	 */
+	private static boolean namesPlainData(PSSModel type) {
+		if (type instanceof PSSStructModel)
+			return ((PSSStructModel) type).getStructKind().isStruct();
+		return type == null || type instanceof PSSEnumModel;
+	}
+
+	/**
+	 * Stops when type, written where a data type stands, names an annotation type, which
+	 * is no data type (PSS 3.1 Section 7.13). The name is resolved in checkAnnotations:
+	 * a nearer data type of that name may be declared after the use (PSS 3.1 Section
+	 * 18.2), and a type that is never used is reported too.
+	 */
+	private void annotationAsDataType(PSSParser.Type_identifierContext type) {
+		PSSModel scope = root;
+		m_annotation_checks.add(() -> {
+			if (namesAnnotation(scope, type))
+				PSSMessage.Error("PSS 3.1 Section 7.13",
+					PSSUnsupportedScan.located(type, PSSAnnotationModel.notADataType(type.getText())));
+		});
+	}
+
+	/**
+	 * True when type, resolved in scope, is an annotation type. Only a name that ends in
+	 * the name of a declared annotation type is resolved, so that a model without
+	 * annotations resolves no type name before its uses do.
+	 */
+	private boolean namesAnnotation(PSSModel scope, PSSParser.Type_identifierContext type) {
+		List<PSSParser.Type_identifier_elemContext> elems = type.type_identifier_elem();
+		if (!m_annotation_ids.contains(elems.get(elems.size() - 1).identifier().getText()))
+			return false;
+		return scope.findDeclaration(type.getText()) instanceof PSSAnnotationModel;
+	}
+
+	/**
+	 * Runs the checks of the annotation declarations of the model, once every
+	 * declaration of it is known, and stops at the first that fails.
+	 */
+	public void checkAnnotations() {
+		for (Runnable check : m_annotation_checks)
+			check.run();
+	}
+
+	/** Annotation usages are disregarded (PSS 3.1 Section 7.13). */
+	@Override
+	public Object visitAnnotation_usage(PSSParser.Annotation_usageContext ctx) {
 		return null;
 	}
 
@@ -2157,6 +2324,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitOverride_compile_if(PSSParser.Override_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitAnnotation_body_compile_if(PSSParser.Annotation_body_compile_ifContext ctx) {
 		PSSUnsupportedScan.rejectLrm(ctx);
 		return null;
 	}

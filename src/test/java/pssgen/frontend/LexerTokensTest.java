@@ -60,6 +60,16 @@ class LexerTokensTest {
 		return names;
 	}
 
+	/**
+	 * '@' starts an annotation usage (PSS 3.1 Section 7.13); in a string or a target
+	 * template it stays text.
+	 */
+	@Test
+	void atSignIsATokenOutsideStrings() {
+		assertEquals(List.of("'@'", "ID", "'{'", "'.'", "ID", "'='", "QUOTED_STRING", "'}'"), tokens("@desc_s {.desc = \"a@b\"}"));
+		assertEquals(List.of("TRIPLE_QUOTED_STRING"), tokens("\"\"\"sw x1, @{{x}}\"\"\""));
+	}
+
 	@Test
 	void rangeOfIntegersIsNoFloat() {
 		assertEquals(List.of("DEC_NUMBER", "RANGE", "DEC_NUMBER"), tokens("1..5"));

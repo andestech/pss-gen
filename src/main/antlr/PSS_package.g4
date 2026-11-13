@@ -34,6 +34,8 @@ package_body_item
 	| package_declaration
 	| compile_assert_stmt
 	| package_body_compile_if
+	| annotation_declaration
+	| annotation_usage package_body_item
 	| export_function
 	| stmt_terminator
 ;
@@ -64,6 +66,7 @@ extend_stmt
 	| 'extend' 'component' type_identifier '{' component_body_item* '}'
 	| 'extend' struct_kind type_identifier '{' struct_body_item* '}'
 	| 'extend' 'enum' type_identifier '{' (enum_item (',' enum_item)*)? '}'
+	| 'extend' 'annotation' type_identifier '{' annotation_body_item* '}'
 	| 'extend' 'monitor' type_identifier '{' monitor_body_item* '}'
 ;
 

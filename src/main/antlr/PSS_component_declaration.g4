@@ -43,6 +43,7 @@ component_body_item
 	| component_body_compile_if
 	| monitor_declaration
 	| cover_stmt
+	| annotation_usage component_body_item
 	| stmt_terminator
 ;
 

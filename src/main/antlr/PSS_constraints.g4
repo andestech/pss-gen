@@ -37,6 +37,7 @@ constraint_body_item
 	| dist_directive
 	| constraint_body_compile_if
 	| soft_constraint_item
+	| annotation_usage constraint_body_item
 	| stmt_terminator
 ;
 

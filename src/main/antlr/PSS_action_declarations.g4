@@ -36,6 +36,7 @@ action_body_item
 	| compile_assert_stmt
 	| covergroup_instantiation
 	| action_body_compile_if
+	| annotation_usage action_body_item
 	| stmt_terminator
 ;
 

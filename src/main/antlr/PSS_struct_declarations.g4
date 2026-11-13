@@ -36,6 +36,7 @@ struct_body_item
 	| covergroup_declaration
 	| covergroup_instantiation
 	| struct_body_compile_if
+	| annotation_usage struct_body_item
 	| stmt_terminator
 ;
 
