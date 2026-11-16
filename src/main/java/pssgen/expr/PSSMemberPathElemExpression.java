@@ -366,7 +366,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         if (Boolean.TRUE.equals(var.methodMutates(name)) && PSSConstWrite.reports(var, ctx))
             PSSConstWrite.checkModify(var, textUpToHere(), ctx, root().firstInstance(ctx));
 
-        /* Invoke method */
+        /* Invoke method: it reads its receiver */
+        PSSPathReads.seen(var);
         PSSInst res = var.evalMethod(name, vals);
 
         return res;
@@ -477,6 +478,39 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     }
 
     /**
+     * Stops when this element reads comp of an action handle, parent, that is not
+     * traversed yet: PSS 3.1 Section 11.3.1.1 f) chooses the component context of an
+     * action when it is traversed, so before that comp has no value. An activity
+     * expression reads the handle after the activity has traversed it, and the handle
+     * is solved on that read (Section 13.4.8), as for its other fields. An in-line
+     * constraint is evaluated at its traversal, where a sub-action it names "shall
+     * have already been traversed in the activity" (Section 13.1.4, Example 142). A
+     * member constraint of the traversing action on the handle's comp (Section 13.4.5,
+     * Example 241) needs the choice made in the traversing action's solve, which
+     * PSSGen does not do; any other read comes before the traversal, where Section
+     * 11.3.1.1 a) leaves the handle uninitialized.
+     */
+    private void rejectUntraversedComp(PSSInst parent) {
+        if (!(parent instanceof PSSActionInst) || parent.isTraversed())
+            return;
+        if (m_context == PSSScope.Context.ACTIVITY && parent.getParent() instanceof PSSActionInst
+                && ((PSSActionInst) parent.getParent()).traverseRecorded((PSSActionInst) parent))
+            return;
+        String handle = root().writtenText(m_parent);
+        if (m_context == PSSScope.Context.INLINE_CONSTRAINT)
+            PSSMessage.Error("PSS 3.1 Section 13.1.4", pathLocated("A sub-action named in an in-line constraint, other"
+                    + " than the one traversed, shall have already been traversed in the activity: '"
+                    + textUpToHere() + "' is read before '" + handle + "' is traversed"));
+        if (m_context == PSSScope.Context.MEMBER_CONSTRAINT)
+            PSSMessage.Error("UNSUPPORTED", pathLocated(PSSMessage.unsupported("constraint on the comp of action handle '"
+                    + handle + "' before '" + handle + "' is traversed, where its component context is chosen"
+                    + " (PSS 3.1 Sections 11.3.1.1 f), 13.4.5)", textUpToHere())));
+        PSSMessage.Error("PSS 3.1 Section 11.3.1.1 (a)", pathLocated("An action handle is uninitialized until it is"
+                + " first traversed, where its component context is chosen (PSS 3.1 Section 11.3.1.1 f)): '"
+                + textUpToHere() + "' is read before '" + handle + "' is traversed"));
+    }
+
+    /**
      * Resolve m_id.
      *
      * @param pkg    an optional package containing m_id (m_parent != null implies
@@ -537,6 +571,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             }
             if (inst == null)
                 PSSMessage.Error("PSSMemberPathElemExpression", getUpperHierarchicalID() + " is not defined.");
+            if (inst instanceof PSSComponentRefInst && m_parent != null)
+                rejectUntraversedComp(parent);
         } else if (m_parent == null || parent instanceof PSSComponentInst || parent instanceof PSSComponentRefInst) {
             // PSS 3.1 Section 9.1.5: comp is the component instance of the action, so
             // comp.f() calls a function of that component.
@@ -762,6 +798,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     private PSSInst getInst(PSSModel pkg, PSSInst ctx, PSSInst parent) {
         // resolve m_id
         PSSInst inst = getInstOne(pkg, ctx, parent);
+        PSSPathReads.seen(inst);
 
         // resolve descendants
         if (m_child != null)
@@ -821,6 +858,16 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         return eval(null, var);
     }
 
+    /** The index of this element, or null. */
+    PSSExpression index() {
+        return m_index;
+    }
+
+    /** True when this element is a slice '[a..b]'. */
+    boolean sliced() {
+        return m_slice != null;
+    }
+
     @Override
     public String bareName() {
         return m_parent == null && m_child == null && m_index == null && m_function_parameter_list == null ? m_id : null;
@@ -833,6 +880,39 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 return false;
         }
         return true;
+    }
+
+    /** whether the path from this element down ends in comp, without an index or a call */
+    private transient Boolean m_ends_in_comp;
+
+    /**
+     * True when the path from this element down ends in the name comp and has no index
+     * or call: the form of a read of the built-in field comp of an action. The test is
+     * on the text only and is computed once.
+     */
+    boolean endsInComp() {
+        if (m_ends_in_comp == null) {
+            PSSMemberPathElemExpression last = this;
+            while (last.m_child != null)
+                last = last.m_child;
+            m_ends_in_comp = isPlainPath() && last.m_id.equals("comp");
+        }
+        return m_ends_in_comp;
+    }
+
+    @Override
+    public PSSComponentRefInst compOperand(PSSInst var) {
+        if (m_parent != null || !endsInComp())
+            return null;
+        PSSInst inst = getInst(var);
+        return inst instanceof PSSComponentRefInst && inst.getParent() instanceof PSSActionInst
+                ? (PSSComponentRefInst) inst : null;
+    }
+
+    @Override
+    public String where() {
+        String w = root().m_where;
+        return w == null ? "" : w;
     }
 
     /** True when no element of the path from this one down has an index or a call. */

@@ -1,0 +1,68 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5, 9.1.5: a traversal with one candidate for its component
+// context, or none, draws no random value for comp. sub_a has one candidate, s. u_c has
+// no instance anywhere: util_a and z run on the root, a PSSGen extension (9.1.5 makes the
+// traversal illegal). b_c has an instance, b, outside the subtree of a, the context of x:
+// y runs on b, the same extension. The golden pins the values of the rand fields for the
+// default seed, which hold only when no comp takes a value from the random sequence.
+component u_c {
+    int tag = 0;
+    action util_a {
+        rand bit[8] w;
+        exec body ASM = """util_a w={{w}} tag={{comp.tag}}""";
+    }
+    action z {
+        exec body ASM = """z tag={{comp.tag}}""";
+    }
+}
+
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        rand bit[8] v;
+        exec body ASM = """sub_a v={{v}} tag={{comp.tag}}""";
+    }
+}
+
+component b_c {
+    int tag = 0;
+    action y {
+        rand bit[8] q;
+        exec body ASM = """y q={{q}} tag={{comp.tag}}""";
+    }
+}
+
+component a_c {
+    int tag = 0;
+    action x {
+        rand bit[8] p;
+        activity {
+            do b_c::y;
+            do u_c::z;
+        }
+        exec body ASM = """x p={{p}} tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    int tag = 9;
+    sub_c s;
+    a_c a;
+    b_c b;
+    exec init_down {
+        s.tag = 1;
+        a.tag = 2;
+        b.tag = 3;
+    }
+    action root_a {
+        rand bit[8] r;
+        activity {
+            repeat (3) {
+                do sub_c::sub_a;
+                do u_c::util_a;
+            }
+            do a_c::x;
+            do sub_c::sub_a;
+        }
+        exec body ASM = """root r={{r}}""";
+    }
+}

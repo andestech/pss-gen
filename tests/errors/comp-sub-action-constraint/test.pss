@@ -1,0 +1,20 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: the context of h is chosen when h is traversed, after the
+// solve of root_a; PSSGen does not carry a constraint of root_a on h.comp (the form of
+// Example 241) into that choice and reports it as unsupported.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """sub_a tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    action root_a {
+        sub_c::sub_a h;
+        constraint { h.comp == this.comp.s2; }
+        activity {
+            h;
+        }
+    }
+}

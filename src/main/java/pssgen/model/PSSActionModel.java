@@ -12,6 +12,7 @@ import pssgen.proc.PSSTargetCodeList;
 import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
 import pssgen.solver.PSSSolver;
+import pssgen.util.PSSException;
 import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
 
@@ -189,6 +190,38 @@ public class PSSActionModel extends PSSModel {
 	}
 
 
+	/**
+	 * Solves the fields of inst with its component context fixed (PSS 3.1 Section
+	 * 13.4.5): with comp fixed, a reference to it is a constant in the solve. When no
+	 * solution exists with the context, the next candidate becomes the context (see
+	 * PSSComponentRefInst.abandon) and the solve starts again from the state before the
+	 * first one, with a new solver; pre_solve is not evaluated again.
+	 *
+	 * @return the number of draws of the solve that succeeded
+	 */
+	private int solve(PSSActionInst inst, PSSSolver solver) {
+		boolean propagate = inst.run().options().solver().equals("propagate");
+		inst.comp().beginSolve();
+		for (;;) {
+			// rand lists take part with the size pre_solve left them (PSS 3.1 Section 7.9.3.4)
+			solver.expandRandomLists();
+			try {
+				inst.comp().keepFeasible(solver);
+				try {
+					return propagate ? solver.solvePropagate() : solver.solveRetryThenPropagate();
+				} catch (PSSException e) {
+					if (!PSSSolver.givesUp(e) || !inst.comp().abandon(e))
+						throw e;
+					solver.restoreSavedDomains();
+				}
+			} finally {
+				solver.releaseRandomLists();
+			}
+			solver = createSolver(inst);
+			inst.collectConstraint(solver);
+		}
+	}
+
 	public Integer traverse(PSSActionInst inst) {
 		if (inst.isTraversed()) {
 			return 0;
@@ -197,6 +230,11 @@ public class PSSActionModel extends PSSModel {
 
 		PSSLog log = inst.run().log();
 		log.Info("traverse action '" + inst.getType()+ "'");
+
+		// PSS 3.1 Section 11.3.1.1 f): the component context is chosen when the action is
+		// traversed. It is chosen first, so the field initializers and pre_solve read the
+		// context that the solve keeps when a solution exists with it (see solve()).
+		inst.chooseContext();
 
 		// Create solver
 		PSSSolver solver = createSolver(inst);
@@ -209,17 +247,9 @@ public class PSSActionModel extends PSSModel {
 		// pre_solve
 		evalPreSolve(inst);
 
-		// rand lists take part with the size pre_solve left them (PSS 3.1 Section 7.9.3.4)
-		solver.expandRandomLists();
-
 		// solve
 		log.Info("solve action '" + inst.getType()+ "'");
-		int interation;
-		try {
-			interation = inst.run().options().solver().equals("propagate") ? solver.solvePropagate() : solver.solveRetryThenPropagate();
-		} finally {
-			solver.releaseRandomLists();
-		}
+		int interation = solve(inst, solver);
 		log.Debug("solve iteration: " + String.valueOf(interation));
 
 		// post_solve

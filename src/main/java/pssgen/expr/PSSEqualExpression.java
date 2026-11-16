@@ -3,9 +3,14 @@ package pssgen.expr;
 import java.util.ArrayList;
 import java.util.List;
 
+import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSArrayInst;
+import pssgen.inst.PSSComponentInst;
+import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSStringInst;
+import pssgen.model.PSSComponentModel;
 import pssgen.solver.PSSDomain;
 import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSMessage;
@@ -111,6 +116,128 @@ public class PSSEqualExpression extends PSSExpression {
 				+ operandText(right) + "'");
 	}
 
+	/**
+	 * PSS 3.1 Section 8.5.3: references are compared when they are "Two expressions of
+	 * the same reference type, or one expression of a reference to a derived type of the
+	 * other", or "One expression of a component reference type, and the other an
+	 * instance path to a component of the same type, or a derived type of it". The
+	 * static type of comp is the component type of its action (Section 9.1.5); component
+	 * inheritance is not supported, so the types match exactly. Only a path that ends in
+	 * comp is resolved here (see compOperand), and the other operand is checked by the
+	 * value it has already given, or by the field it names when it is not evaluated.
+	 *
+	 * @param var      the instance the comparison is evaluated in
+	 * @param leftVal  the value of left, or null when it is not evaluated
+	 * @param rightVal the value of right, or null when it is not evaluated
+	 * @param leftInst the field left names when leftVal is null, or null
+	 */
+	static void checkCompOperands(String op, PSSExpression left, PSSExpression right, PSSInst var,
+			PSSVal leftVal, PSSVal rightVal, PSSInst leftInst) {
+		PSSComponentRefInst lc = left.compOperand(var);
+		PSSComponentRefInst rc = right.compOperand(var);
+		if (lc == null && rc == null)
+			return;
+		String text = operandText(left) + " " + op + " " + operandText(right);
+		if (lc != null && rc != null) {
+			PSSComponentModel lt = compType(lc);
+			PSSComponentModel rt = compType(rc);
+			if (lt != rt)
+				PSSMessage.Error("PSS 3.1 Section 8.5.3", left.where() + "'" + op + "' compares the comp of '"
+					+ actionName(lc) + "' with the comp of '" + actionName(rc)
+					+ "', references to different component types: '" + text + "'");
+			return;
+		}
+		if (lc != null)
+			checkCompValue("PSS 3.1 Section 8.5.3", op, left, lc, "'" + operandText(right) + "'", rightVal, null, EQ_RULE, text);
+		else
+			checkCompValue("PSS 3.1 Section 8.5.3", op, right, rc, "'" + operandText(left) + "'", leftVal, leftInst, EQ_RULE, text);
+	}
+
+	/** The rule of Section 8.5.3 on comparing a component reference. */
+	static final String EQ_RULE = "a component reference is compared only with an instance or a reference of its type";
+
+	/**
+	 * Stops when a value compared with comp is no component reference of the type of
+	 * comp (PSS 3.1 Section 8.5.3); a reference to an instance is checked by the type of
+	 * the instance, any other value is of no component reference type.
+	 *
+	 * @param section  the section of the message
+	 * @param op       the operator, as written
+	 * @param compSide the operand that reads comp, whose location the message has
+	 * @param comp     the comp field
+	 * @param other    the value compared, as the message names it: its text in quotes
+	 * @param val      the value compared, or null when it is not evaluated
+	 * @param inst     the field the value is read from when val is null, or null
+	 * @param rule     the rule the message states
+	 * @param text     the text of the comparison
+	 */
+	static void checkCompValue(String section, String op, PSSExpression compSide, PSSComponentRefInst comp,
+			String other, PSSVal val, PSSInst inst, String rule, String text) {
+		PSSComponentModel t = compType(comp);
+		if (t == null)
+			return;
+		PSSInst o;
+		if (val != null)
+			o = val instanceof PSSRefVal ? ((PSSRefVal) val).getInst() : null;
+		else if (inst != null)
+			o = inst instanceof PSSRefInst ? ((PSSRefInst) inst).referenceOrNull() : inst;
+		else
+			return;
+		String head = compSide.where() + "'" + op + "' compares the comp of '" + actionName(comp)
+			+ "', a reference to component type '" + t.getId() + "', with " + other + ", ";
+		if (!(o instanceof PSSComponentInst))
+			PSSMessage.Error(section, head + "which is neither a component instance nor a component reference; "
+				+ rule + ": '" + text + "'");
+		if (o.getTypeModel() != t)
+			PSSMessage.Error(section, head + "an instance of '" + o.getTypeModel().getId() + "'; " + rule + ": '"
+				+ text + "'");
+	}
+
+	/**
+	 * True when inst is the comp of an action other than var, the action whose solve
+	 * the comparison is part of: that solve draws only the comp of var, so a comp of
+	 * another action is a value there, as an instance path is.
+	 */
+	static boolean otherComp(PSSInst inst, PSSInst var) {
+		return inst instanceof PSSComponentRefInst && inst.getParent() instanceof PSSActionInst
+			&& inst.getParent() != var;
+	}
+
+	/**
+	 * The domains of a comparison whose left operand is no field of the solve of var: an
+	 * instance path to a component, or the comp of another action (see otherComp). With
+	 * the comp of var on the right, the comparison constrains that comp as it does
+	 * written on the left; otherwise it gives no domain and the solve checks it.
+	 *
+	 * @param op    "==" or "!="
+	 * @param left  the instance path
+	 * @param right the other operand
+	 * @param var   the instance the comparison is evaluated in
+	 * @return the domains
+	 */
+	static PSSDomainMap rightCompDomain(String op, PSSExpression left, PSSExpression right, PSSInst var) {
+		PSSDomainMap map = new PSSDomainMap();
+		PSSComponentRefInst rc = right.compOperand(var);
+		if (rc == null || rc.getParent() != var)
+			return map;
+		PSSVal leftVal = left.eval(var);
+		checkCompOperands(op, left, right, var, leftVal, null, null);
+		PSSDomain domain = rc.getInitDomain();
+		map.add(rc, op.equals("==") ? domain.reduceDomainEqual(leftVal) : domain.reduceDomainNotEqual(leftVal));
+		return map;
+	}
+
+	/** The component type of the action that comp belongs to. */
+	private static PSSComponentModel compType(PSSComponentRefInst comp) {
+		return PSSComponentRefInst.contextType((PSSActionInst) comp.getParent());
+	}
+
+	/** The action that comp belongs to, as "component::action". */
+	private static String actionName(PSSComponentRefInst comp) {
+		PSSComponentModel t = compType(comp);
+		return (t == null ? "" : t.getId() + "::") + comp.getParent().getType();
+	}
+
 	/** The text of operand e for a message: a string literal keeps its quotes. */
 	static String operandText(PSSExpression e) {
 		if (e instanceof PSSPrimaryExpression && ((PSSPrimaryExpression) e).m_val instanceof PSSStringVal)
@@ -123,6 +250,7 @@ public class PSSEqualExpression extends PSSExpression {
 		PSSVal rightVal = expecting(m_right, m_left, var).eval(var);
 		checkOperands("==", leftVal instanceof PSSStringVal, rightVal instanceof PSSStringVal, m_left, m_right);
 		checkArrayLiteralSize("==", m_left, m_right, leftVal, rightVal);
+		checkCompOperands("==", m_left, m_right, var, leftVal, rightVal, null);
 
 		return leftVal.Equal(rightVal);
 	}
@@ -132,9 +260,12 @@ public class PSSEqualExpression extends PSSExpression {
 		checkArrayLiteralSize("==", m_left, m_right, var);
 
 		PSSInst leftInst = m_left.getInst(var);
+		if (leftInst instanceof PSSComponentInst || otherComp(leftInst, var))
+			return rightCompDomain("==", m_left, m_right, var);
 		if (leftInst != null) {
 			PSSVal rightVal = expecting(m_right, leftInst).eval(var);
 			checkOperands("==", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal, m_left, m_right);
+			checkCompOperands("==", m_left, m_right, var, null, rightVal, leftInst);
 			PSSDomain left_domain = leftInst.getInitDomain();
 			left_domain = left_domain.reduceDomainEqual(rightVal);
 			map.add(leftInst, left_domain);

@@ -1,0 +1,39 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: the search for the context of a traversed action starts at
+// the context of the action whose activity traverses it. The first mid_a is constrained to
+// m2, so its leaf_a runs on m2.l; for the other mid_a, the leaf tag is always 11 times the
+// mid tag.
+component leaf_c {
+    int tag = 0;
+    action leaf_a {
+        exec body ASM = """leaf_a tag={{comp.tag}}""";
+    }
+}
+
+component mid_c {
+    int tag = 0;
+    leaf_c l;
+    action mid_a {
+        activity {
+            do leaf_c::leaf_a;
+        }
+        exec body ASM = """mid_a tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    mid_c m1, m2;
+    exec init_down {
+        m1.tag = 1;
+        m1.l.tag = 11;
+        m2.tag = 2;
+        m2.l.tag = 22;
+    }
+    action root_a {
+        activity {
+            do mid_c::mid_a with { comp == this.comp.m2; };
+            repeat (4) {
+                do mid_c::mid_a;
+            }
+        }
+    }
+}

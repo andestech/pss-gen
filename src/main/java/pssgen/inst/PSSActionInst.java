@@ -24,6 +24,15 @@ public class PSSActionInst extends PSSInst {
 	// inline constraints
 	PSSConstraintList m_c_list;
 
+	/** the built-in field comp, the component context of this action */
+	private final PSSComponentRefInst m_comp;
+
+	/**
+	 * for an inferred action: the action in whose activity the inference completes the
+	 * scenario, whose context the context of this one is searched from
+	 */
+	private PSSActionInst m_inferring;
+
 	public PSSActionInst(String id, String type, PSSModel type_decl) {
 		super(id, type, type_decl, false);
 		m_sub_list = new PSSTraversalList(this);
@@ -31,10 +40,47 @@ public class PSSActionInst extends PSSInst {
 
 		// Declare the built-in field "comp" associated with an action. The field comp
 		// cannot be assigned by the user. The target of comp shall be decided when this
-		// action is randomized.
-		PSSComponentRefInst comp = new PSSComponentRefInst("comp");
-		comp.setReadOnly(true);
-		addInst(comp);
+		// action is traversed (see PSSComponentRefInst).
+		m_comp = new PSSComponentRefInst("comp");
+		m_comp.setReadOnly(true);
+		addInst(m_comp);
+	}
+
+	/**
+	 * Returns the built-in field comp of this action.
+	 *
+	 * @return the component context of this action
+	 */
+	public PSSComponentRefInst comp() {
+		return m_comp;
+	}
+
+	/**
+	 * Chooses the component context of this action, when it is traversed (PSS 3.1
+	 * Section 11.3.1.1 f)).
+	 */
+	public void chooseContext() {
+		m_comp.chooseContext();
+	}
+
+	/**
+	 * Records the action in whose activity the inference of this action completes the
+	 * scenario.
+	 *
+	 * @param inferring the action
+	 */
+	public void setInferringAction(PSSActionInst inferring) {
+		m_inferring = inferring;
+	}
+
+	/**
+	 * Returns the action in whose activity the inference of this action completes the
+	 * scenario.
+	 *
+	 * @return the action, or null for an action that is not inferred
+	 */
+	public PSSActionInst getInferringAction() {
+		return m_inferring;
 	}
 
 	public void addTraversal(PSSTraversal t) {

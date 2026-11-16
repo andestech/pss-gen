@@ -470,7 +470,8 @@ public class PSSSolver {
 		}
 	}
 
-	private void restoreSavedDomains() {
+	/** Gives every field whose domain a solve narrowed the domain it had before. */
+	public void restoreSavedDomains() {
 		for (Map.Entry<PSSInst, PSSDomain> d : m_saved_domains.entrySet()) {
 			d.getKey().restoreDomain(d.getValue());
 		}
@@ -533,7 +534,7 @@ public class PSSSolver {
 	}
 
 	/** True for the failures that end a solver without a fault in the model: no value found. */
-	private static boolean givesUp(PSSException e) {
+	public static boolean givesUp(PSSException e) {
 		return isEmptyDomain(e) || (e.getID() == null && "randomize fail".equals(e.getMessage()));
 	}
 

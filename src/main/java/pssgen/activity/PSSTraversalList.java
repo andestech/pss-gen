@@ -143,6 +143,7 @@ public class PSSTraversalList {
 		PSSActionInst inferred_inst = action_model.declInst(true);
 		// An inferred action is traversed without being a child of parent_inst.
 		inferred_inst.setRun(parent_inst.run());
+		inferred_inst.setInferringAction(parent_inst);
 		PSSTraversal inferred_t = new PSSTraversal(inferred_inst);
 		m_list.add(inferred_t);
 

@@ -1,0 +1,55 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5, 7.9: a constraint that reads comp and a method of a rand array or
+// list reads the elements the solve draws, so it is solved with the context, not decided on
+// comp alone before the draw. Every line of sum_a has the sum of ra equal to the tag, and
+// every line of the other actions has the tag among the elements.
+component sub_c {
+    int tag;
+    action sum_a {
+        rand array<bit[8], 3> ra;
+        constraint foreach (ra[j]) { ra[j] in [0..3]; }
+        constraint ra.sum() == comp.tag;
+        exec body ASM = """sum_a tag={{comp.tag}} ra={{ra[0]}},{{ra[1]}},{{ra[2]}}""";
+    }
+    action set_a {
+        rand array<bit[8], 3> ra;
+        constraint foreach (ra[j]) { ra[j] in [0..3]; }
+        constraint comp.tag in ra.to_set();
+        exec body ASM = """set_a tag={{comp.tag}} ra={{ra[0]}},{{ra[1]}},{{ra[2]}}""";
+    }
+    action list_a {
+        rand array<bit[8], 3> ra;
+        constraint foreach (ra[j]) { ra[j] in [0..3]; }
+        constraint comp.tag in ra.to_list();
+        exec body ASM = """list_a tag={{comp.tag}} ra={{ra[0]}},{{ra[1]}},{{ra[2]}}""";
+    }
+    action lset_a {
+        rand list<bit[8]> rl;
+        exec pre_solve {
+            rl.push_back(0);
+            rl.push_back(0);
+            rl.push_back(0);
+        }
+        constraint foreach (rl[j]) { rl[j] in [0..3]; }
+        constraint comp.tag in rl.to_set();
+        exec body ASM = """lset_a tag={{comp.tag}} rl={{rl[0]}},{{rl[1]}},{{rl[2]}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2, s3;
+    exec init_down {
+        s1.tag = 0;
+        s2.tag = 3;
+        s3.tag = 2;
+    }
+    action root_a {
+        activity {
+            repeat (3) {
+                do sub_c::sum_a;
+                do sub_c::set_a;
+                do sub_c::list_a;
+                do sub_c::lset_a;
+            }
+        }
+    }
+}

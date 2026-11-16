@@ -440,6 +440,33 @@ description meant for other LRM tools keeps such state in flow or state objects 
 does not run pools. The paths work when the root component is named `pss_top`, and a field or
 local named `pss_top` comes first.
 
+### Actions of components that are not instantiated
+
+An action may be traversed although the subtree its component context is chosen from has no
+instance of its component type. Components then serve as namespaces of actions:
+
+```pss
+component util {
+    action step_a { exec body ASM = """ # step"""; }
+}
+
+component pss_top {
+    action root_a { activity { do util::step_a; } }
+}
+```
+
+The LRM makes such a traversal illegal: "Only actions defined in the scope of instantiated
+components can legally participate in a scenario" (PSS 3.1 Section 9.1.5). The component
+context of a traversed action is chosen among the instances of its type in the subtree of the
+context of the action that traverses it (PSS 3.1 Section 11.3.1.1 f)). When that subtree has
+none, PSSGen runs the action on the first instance of the type that a walk of the component
+fields from the root finds, in declaration order, a walk that does not enter component arrays;
+when it finds none, on the first array element of the type in the tree, in declaration and
+index order; and when the tree has no instance of the type, on the root component instance, as
+`step_a` above does. No random value is drawn and no message is written. Its `comp` is that instance,
+and an unqualified call of a component function in the action runs on it. A constraint on its
+`comp` sees only that instance.
+
 ## Known limitations
 
 [docs/SUPPORT.md](docs/SUPPORT.md) lists, per section of the LRM, which constructs PSSGen supports, which it

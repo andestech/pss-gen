@@ -2,6 +2,7 @@ package pssgen.expr;
 
 import java.util.*;
 
+import pssgen.inst.PSSComponentInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSStringInst;
 import pssgen.solver.PSSDomain;
@@ -33,6 +34,7 @@ public class PSSNotEqualExpression extends PSSExpression {
 		PSSEqualExpression.checkOperands("!=", leftVal instanceof PSSStringVal, rightVal instanceof PSSStringVal,
 			m_left, m_right);
 		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, leftVal, rightVal);
+		PSSEqualExpression.checkCompOperands("!=", m_left, m_right, var, leftVal, rightVal, null);
 
 		return leftVal.NotEqual(rightVal);
 	}
@@ -42,10 +44,13 @@ public class PSSNotEqualExpression extends PSSExpression {
 		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, var);
 
 		PSSInst leftInst = m_left.getInst(var);
+		if (leftInst instanceof PSSComponentInst || PSSEqualExpression.otherComp(leftInst, var))
+			return PSSEqualExpression.rightCompDomain("!=", m_left, m_right, var);
 		if (leftInst != null) {
 			PSSVal rightVal = expecting(m_right, leftInst).eval(var);
 			PSSEqualExpression.checkOperands("!=", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal,
 				m_left, m_right);
+			PSSEqualExpression.checkCompOperands("!=", m_left, m_right, var, null, rightVal, leftInst);
 			PSSDomain left_domain = leftInst.getInitDomain();
 			left_domain = left_domain.reduceDomainNotEqual(rightVal);
 			map.add(leftInst, left_domain);

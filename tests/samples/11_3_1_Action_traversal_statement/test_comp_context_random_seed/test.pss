@@ -1,0 +1,29 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: the component context of a traversed action is randomly
+// chosen from the instances of its component type in the subtree of the context of the
+// traversing action. sub_c has two instances, s1 and s2, so each traversal of sub_a draws
+// one of them; both appear. A traversal of a handle draws in the same way.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """sub_a tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+    }
+    action root_a {
+        sub_c::sub_a h;
+        activity {
+            repeat (8) {
+                do sub_c::sub_a;
+            }
+            repeat (4) {
+                h;
+            }
+        }
+    }
+}

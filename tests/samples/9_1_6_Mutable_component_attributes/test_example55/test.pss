@@ -3,8 +3,9 @@
 // list used_comps once; id, set in exec init_down, is not mutable and keeps its value. PSSGen
 // has no component reference fields, no std_pkg and no exec pre_body, so A_a reaches pss_top
 // by the path of 9.1.4.1 h), used_comps holds the ids of the components, and report_a prints
-// the result; comp of A_a is the first my_comp_c instance of the tree, c0. The test action is
-// root_a, and add_to_sum has no solve qualifier.
+// the result; comp of A_a is drawn from c0, c1 and c2 at each traversal (11.3.1.1 f)), and an
+// id that comes again is not recorded again. The test action is root_a, and add_to_sum has no
+// solve qualifier.
 component my_comp_c {
     int id;
     action A_a {

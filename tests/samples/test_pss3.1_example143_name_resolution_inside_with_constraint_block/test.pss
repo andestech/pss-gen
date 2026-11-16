@@ -48,6 +48,7 @@ component pss_top {
 
   exec init_up {
     x = 33;
+    sub2.x = 44;
   }
 
   action root_a {
@@ -67,7 +68,7 @@ component pss_top {
       b with {
         f == this.comp.x;           // f = 33
         g == pss_top.root_a.h;      // g = 20
-        comp == this.comp.sub3;     // comp.x = 11
+        comp == this.comp.sub2;     // comp.x = 44
       };
     }
   }

@@ -2,6 +2,8 @@ package pssgen.expr;
 
 import java.util.ArrayList;
 
+import pssgen.inst.PSSActionInst;
+import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSMessage;
@@ -91,6 +93,21 @@ public class PSSRefPathExpression extends PSSExpression {
 		if (m_bit_slice_from != null || !m_ref_path.isCallFree())
 			return null;
 		return getInst(var);
+	}
+
+	@Override
+	public PSSComponentRefInst compOperand(PSSInst var) {
+		if ((m_type_identifier_elems != null && !m_type_identifier_elems.isEmpty()) || m_bit_slice_from != null
+				|| !m_ref_path.endsInComp())
+			return null;
+		PSSInst inst = getInst(var);
+		return inst instanceof PSSComponentRefInst && inst.getParent() instanceof PSSActionInst
+				? (PSSComponentRefInst) inst : null;
+	}
+
+	@Override
+	public String where() {
+		return m_ref_path.where();
 	}
 
 	@Override

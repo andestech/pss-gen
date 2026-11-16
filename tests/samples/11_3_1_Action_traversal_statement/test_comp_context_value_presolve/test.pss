@@ -1,0 +1,26 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: comp holds the context from the start of the traversal, so
+// pre_solve can compare it as a reference value (8.5.3) with an instance of its type.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        int t = 0;
+        exec pre_solve {
+            if (comp == pss_top.s1) {
+                t = 1;
+            }
+        }
+        exec body ASM = """sub_a t={{t}} tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1;
+    exec init_down {
+        s1.tag = 1;
+    }
+    action root_a {
+        activity {
+            do sub_c::sub_a;
+        }
+    }
+}

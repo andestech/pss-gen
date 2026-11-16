@@ -1,0 +1,18 @@
+// PSS 3.1 8.5.3: a component reference is compared only with an instance or a reference
+// of its component type; x is an integer.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """sub_a tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    action root_a {
+        rand int x;
+        activity {
+            do sub_c::sub_a with { comp == x; };
+        }
+    }
+}

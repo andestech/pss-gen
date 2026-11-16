@@ -2,6 +2,7 @@ package pssgen.expr;
 
 import java.util.ArrayList;
 
+import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSInst;
 import pssgen.model.PSSDataTypeModel;
@@ -117,6 +118,30 @@ public class PSSExpression {
 	 */
 	public PSSInst fieldInst(PSSInst var) {
 		return null;
+	}
+
+	/**
+	 * Returns the built-in field comp of an action that this expression reads, when it
+	 * is a path that ends in comp, such as {@code comp}, {@code this.comp} or
+	 * {@code h.comp}, without an index, a call or a bit slice: its static type is the
+	 * component type of that action (PSS 3.1 Section 9.1.5). Any other expression is
+	 * not resolved, so it calls no function a second time.
+	 *
+	 * @param var the instance the expression is evaluated in
+	 * @return the comp field, or null
+	 */
+	public PSSComponentRefInst compOperand(PSSInst var) {
+		return null;
+	}
+
+	/**
+	 * The location of this expression in the source, as the prefix "file:line:col: " of
+	 * a message, or empty when none is recorded.
+	 *
+	 * @return the location
+	 */
+	public String where() {
+		return "";
 	}
 
 	/**
