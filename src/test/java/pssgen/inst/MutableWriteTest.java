@@ -25,7 +25,8 @@ import pssgen.cli.PSSGenMain;
  * target exec block, directly or indirectly (PSS 3.1 Section 9.1.6): each write form on a
  * mutable field of the root component, and on an element or a field of one (Section 9.1.6
  * a)), is an error in a function that a body template calls and legal in every solve exec
- * kind. A write to a field without the qualifier is not checked.
+ * kind. A field without the qualifier is written only while the component tree is
+ * constructed (Section 9.1.4.1 e)): in init_down, in init_up and in the functions they call.
  */
 class MutableWriteTest {
 
@@ -56,6 +57,9 @@ class MutableWriteTest {
 	private static final String MESSAGE = "PSS-ERROR: [PSS 3.1 Section 9.1.6] A mutable component field is not modified "
 		+ "from a target exec block: ";
 
+	private static final String NOT_MUTABLE = "PSS-ERROR: [PSS 3.1 Section 9.1.4.1 (e)] The component field 'pss_top.M' is "
+		+ "not declared mutable and shall not be modified after the component tree is constructed (PSS 3.1 Section 9.1.6): ";
+
 	static final List<Form> FORMS = new ArrayList<Form>();
 	static {
 		FORMS.add(new Form("assign", "bit[8]", "", "3", "$ = 5;", null));
@@ -84,9 +88,17 @@ class MutableWriteTest {
 		TEMPLATE_COMPONENT_FUNCTION,
 		/** a package function that the body template calls; it writes the field by its path */
 		TEMPLATE_PACKAGE_FUNCTION,
-		INIT_DOWN, INIT_UP, PRE_SOLVE, POST_SOLVE,
+		INIT_DOWN, INIT_UP,
+		/** a component function that exec init_up calls */
+		INIT_UP_FUNCTION,
+		PRE_SOLVE, POST_SOLVE,
 		/** a component function that exec post_solve calls */
 		POST_SOLVE_FUNCTION
+	}
+
+	/** True for a write evaluated while the component tree is constructed. */
+	private static boolean inConstruction(Where w) {
+		return w == Where.INIT_DOWN || w == Where.INIT_UP || w == Where.INIT_UP_FUNCTION;
 	}
 
 	/** True for a write evaluated in a target exec block. */
@@ -108,11 +120,14 @@ class MutableWriteTest {
 			pss.append("function int w() {\n    ").append(stmt).append("\n    return 0;\n}\n");
 		pss.append("component pss_top {\n    mutable ").append(f.type).append(" M").append(f.dim)
 			.append(f.init != null ? " = " + f.init : "").append(";\n");
-		if (where == Where.TEMPLATE_COMPONENT_FUNCTION || where == Where.POST_SOLVE_FUNCTION)
+		if (where == Where.TEMPLATE_COMPONENT_FUNCTION || where == Where.POST_SOLVE_FUNCTION
+				|| where == Where.INIT_UP_FUNCTION)
 			pss.append("    function int w() {\n        ").append(stmt).append("\n        return 0;\n    }\n");
 		if (where == Where.INIT_DOWN || where == Where.INIT_UP)
 			pss.append("    exec ").append(where == Where.INIT_DOWN ? "init_down" : "init_up").append(" {\n        ")
 				.append(stmt).append("\n    }\n");
+		if (where == Where.INIT_UP_FUNCTION)
+			pss.append("    int w0;\n    exec init_up {\n        w0 = w();\n    }\n");
 		pss.append("    action root_a {\n        int r = 0;\n");
 		if (where == Where.PRE_SOLVE || where == Where.POST_SOLVE)
 			pss.append("        exec ").append(where == Where.PRE_SOLVE ? "pre_solve" : "post_solve").append(" {\n            ")
@@ -165,16 +180,24 @@ class MutableWriteTest {
 		assertEquals(MESSAGE + "'" + in[1] + "'", lines[lines.length - 1], in[0]);
 	}
 
-	/** The same writes from a template on a field without the qualifier are not checked. */
-	@Test
-	void sameWritesOnAFieldThatIsNotMutableAreNotChecked() throws Exception {
-		for (Form f : FORMS) {
-			for (Where w : List.of(Where.TEMPLATE_COMPONENT_FUNCTION, Where.TEMPLATE_PACKAGE_FUNCTION)) {
-				String pss = input(f, w)[0].replace("mutable ", "");
-				String[] r = run(pss);
-				assertEquals("0", r[0], pss + "\n" + r[1]);
-			}
+	/**
+	 * The same writes on a field without the qualifier are legal while the component tree
+	 * is constructed and an error after it, in solve and target exec blocks alike.
+	 */
+	@ParameterizedTest(name = "{0} {1}")
+	@MethodSource("cases")
+	void writeToAFieldThatIsNotMutableAfterConstructionIsAnError(String form, Where where) throws Exception {
+		Form f = FORMS.stream().filter(x -> x.name.equals(form)).findFirst().get();
+		String[] in = input(f, where);
+		String pss = in[0].replace("mutable ", "");
+		String[] r = run(pss);
+		if (inConstruction(where)) {
+			assertEquals("0", r[0], pss + "\n" + r[1]);
+			return;
 		}
+		assertEquals("1", r[0], pss + "\n" + r[1]);
+		String[] lines = r[1].split("\n");
+		assertEquals(NOT_MUTABLE + "'" + in[1] + "'", lines[lines.length - 1], pss);
 	}
 
 	/**

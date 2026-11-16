@@ -70,7 +70,13 @@ public class PSSInst {
 	/** for the value of a static constant: the constant's name (see {@link #constOf()}) */
 	private String m_const_of;
 
-	/** true for a component data field declared mutable (see {@link #isMutable()}) */
+	/**
+	 * true for a field that a component data declaration declares (see
+	 * {@link #componentField()}); run-time state that the component's instantiation sets
+	 */
+	private transient boolean m_component_field;
+
+	/** true for a component data field declared mutable (see {@link #isMutableField()}) */
 	private boolean m_mutable;
 
 	/**
@@ -501,36 +507,73 @@ public class PSSInst {
 	}
 
 	/**
-	 * Makes this instance a component data field declared mutable (PSS 3.1 Section 9.1.6).
+	 * Makes this instance a field that a component data declaration declares (PSS 3.1
+	 * Section 9.1.4.1 e)).
+	 *
+	 * @param mutable true for a field declared mutable (Section 9.1.6)
 	 */
-	public void setMutable() {
-		m_mutable = true;
+	public void setComponentField(boolean mutable) {
+		m_component_field = true;
+		m_mutable = mutable;
 	}
 
 	/**
-	 * Tells whether this instance is mutable component data: a field declared mutable,
-	 * or an element or a field of one at any depth, as the qualifier propagates to the
-	 * elements of an aggregate (PSS 3.1 Section 9.1.6 a)); also through a reference such
-	 * as an aggregate function parameter. The walk ends at a component: the fields of a
-	 * component are mutable only by their own qualifier (Section 9.1.6 b), c)).
+	 * Returns the component data field that this instance is, or holds this instance as
+	 * an element or a field at any depth; also through a reference such as an aggregate
+	 * function parameter. The walk ends at a component, so the fields of an action, a
+	 * flow or resource object, a local or a return value are no component data, also
+	 * when the action is a child of a component.
 	 *
-	 * @return true if this instance is mutable component data
+	 * @return the component data field, or null when this instance is no component data
 	 */
-	public boolean isMutable() {
+	public PSSInst componentField() {
 		Set<PSSInst> seen = null;
 		for (PSSInst i = this; i != null && !(i instanceof PSSComponentInst);) {
-			if (i.m_mutable)
-				return true;
+			if (i.m_component_field)
+				return i;
 			if (i instanceof PSSRefInst) {
 				if (seen == null)
 					seen = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
 				if (!seen.add(i))
-					return false;
+					return null;
 				i = ((PSSRefInst) i).referenceOrNull();
 			} else
 				i = i.getContainer();
 		}
-		return false;
+		return null;
+	}
+
+	/**
+	 * Tells whether this instance is a component data field declared mutable. The
+	 * qualifier propagates to the elements and fields of an aggregate at any depth (PSS
+	 * 3.1 Section 9.1.6 a)), so a part of this instance is mutable when
+	 * {@link #componentField()} returns a mutable field; the fields of a component are
+	 * mutable only by their own qualifier (Section 9.1.6 b), c)).
+	 *
+	 * @return true for a field declared mutable
+	 */
+	public boolean isMutableField() {
+		return m_mutable;
+	}
+
+	/**
+	 * Returns the path of this instance from the root component, e.g. "pss_top.sub.k";
+	 * an element of an array of components is named with its index, "pss_top.t[1].k".
+	 *
+	 * @return the path
+	 */
+	public String componentPath() {
+		StringBuilder path = new StringBuilder(m_id);
+		for (PSSInst i = this;;) {
+			PSSInst p = i.m_parent;
+			// The id of an array element holds the array's name and the index.
+			if (p == null && i.m_owner instanceof PSSArrayInst)
+				p = i.m_owner.m_parent;
+			if (p == null)
+				return path.toString();
+			path.insert(0, p.m_id + ".");
+			i = p;
+		}
 	}
 
 	/**

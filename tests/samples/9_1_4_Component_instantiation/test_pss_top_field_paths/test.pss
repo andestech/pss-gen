@@ -1,12 +1,12 @@
 // pss_top.<field> and pss_top.<sub>.<field>: fields of the root component and of a component
 // instantiated in it, read and written by their absolute path. PSS 3.1 7.9.3 itself reads a root
-// component field so (foo_list3 = pss_top.foo_list1). Writing a component field after construction
-// is a PSSGen extension: 9.1.4.1 e) makes component data fields immutable once the component tree
-// is constructed. Every member kind uses the paths: a field initializer, a member constraint, an
-// in-line constraint, an activity condition, exec init_down, pre_solve and post_solve, a template,
-// a package function and a component function. The actions are in pss_top, in the instantiated
-// sub_c and in lib_c, which is never instantiated; the values persist from one traversal to the
-// next.
+// component field so (foo_list3 = pss_top.foo_list1). The fields written after construction are
+// declared mutable, as 9.1.4.1 e) makes the other component data fields immutable once the
+// component tree is constructed. Every member kind uses the paths: a field initializer, a member
+// constraint, an in-line constraint, an activity condition, exec init_down, pre_solve and
+// post_solve, a template, a package function and a component function. The actions are in
+// pss_top, in the instantiated sub_c and in lib_c, which is never instantiated; the values
+// persist from one traversal to the next.
 function int rd_cnt() {
     return pss_top.cnt + pss_top.sub.k;
 }
@@ -18,7 +18,7 @@ function void wr_all(int d) {
 }
 
 component sub_c {
-    int k = 3;
+    mutable int k = 3;
     function int twice_cnt() {
         return 2 * pss_top.cnt;
     }
@@ -63,11 +63,11 @@ component lib_c {
 }
 
 component pss_top {
-    sub_c            sub;
-    int              cnt = 1;
-    list<int>        l;
-    map<string, int> m;
-    set<int>         s;
+    sub_c                    sub;
+    mutable int              cnt = 1;
+    mutable list<int>        l;
+    mutable map<string, int> m;
+    mutable set<int>         s;
     exec init_down {
         pss_top.cnt = pss_top.cnt + 1;
     }

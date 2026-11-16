@@ -3,7 +3,7 @@
 // field pss_top.G share a name: the functions read the constant when they are called from an
 // action of pss_top, from an action of lib_c, which is never instantiated, from a component
 // function, from a template and from another package function. The field is reached by its path
-// from pss_top, also from a package function.
+// from pss_top, also from a package function; it is mutable, as wr_field writes it in post_solve.
 static const map<string, int> G = {"t0" : 5, "t1" : 6};
 
 function int rd_t1() {
@@ -38,7 +38,7 @@ component lib_c {
 }
 
 component pss_top {
-    map<string, int> G;
+    mutable map<string, int> G;
     exec init_down {
         G.insert("ONLY_FIELD", 1);
         G.insert("SECOND", 2);

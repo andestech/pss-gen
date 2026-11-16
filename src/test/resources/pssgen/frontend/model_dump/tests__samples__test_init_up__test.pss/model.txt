@@ -416,7 +416,7 @@
                     m_id: "region1"
                     m_static_insts: ArrayList[0]
               m_type: @37
-            m_mutable: false
+            m_mutable: true
             m_static: false
       m_exec_list: #95 ArrayList[1]
         - #96 PSSExecBlock

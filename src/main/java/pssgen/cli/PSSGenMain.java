@@ -161,6 +161,9 @@ public class PSSGenMain {
 		PSSComponentInst  solution   = comp_model.declInst(comp_model.getId(), true, run);
 		solution.init_down();
 		solution.init_up();
+		// The init_up block of one component may write a field of another (PSS 3.1
+		// Section 20.1.3), so the tree is constructed only after the last of them.
+		run.endConstruction();
 
 		PSSActionInst inst = action_model.declInst(true);
 		solution.addInst(inst);

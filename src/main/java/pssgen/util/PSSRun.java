@@ -45,6 +45,9 @@ public final class PSSRun {
 	/** the number of target-template exec blocks whose mustaches are under evaluation */
 	private int m_target_template;
 
+	/** true once the init_down and init_up exec blocks of the whole component tree have run */
+	private boolean m_constructed;
+
 	/** A run whose messages and reports go to out. */
 	public PSSRun(PrintStream out) {
 		m_options = new PSSOptions();
@@ -155,6 +158,22 @@ public final class PSSRun {
 	 */
 	public boolean inTargetTemplate() {
 		return m_target_template > 0;
+	}
+
+	/**
+	 * Ends the construction of the component tree: the init_down and init_up exec blocks
+	 * of all its components have run (PSS 3.1 Section 9.1.4.1 d), Section 20.1.3).
+	 */
+	public void endConstruction() {
+		m_constructed = true;
+	}
+
+	/**
+	 * True once the component tree is constructed, after which a component data field
+	 * that is not declared mutable is not modified (PSS 3.1 Sections 9.1.4.1 e), 9.1.6).
+	 */
+	public boolean isConstructed() {
+		return m_constructed;
 	}
 
 	/** True while the initializer of a static constant is evaluated. */

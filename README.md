@@ -398,9 +398,10 @@ the regression tests pin them, and a change to them is a change of PSSGen's beha
 
 `pss_top.<field>` and `pss_top.<sub>.<field>` name a field of the root component and of a
 component instantiated in it; `pss_top.root_a.<field>` and `pss_top.root_a.<handle>.<field>`
-name a field of the root action and of a sub-action handle of it. They can be read and
-assigned in every exec block and function, and read in constraints, activities, templates and
-field initializers, from any action, also one of a component that is never instantiated:
+name a field of the root action and of a sub-action handle of it. They can be read in every
+exec block and function, in constraints, activities, templates and field initializers, and
+assigned in the exec blocks and functions where the field may be written (see below), from any
+action, also one of a component that is never instantiated:
 
 ```pss
 function int seen() { return pss_top.count; }
@@ -417,25 +418,27 @@ component lib_c {
 }
 
 component pss_top {
-    int count = 0;
+    mutable int count = 0;
     action root_a {
         activity { do lib_c::step_a; do lib_c::step_a; }
     }
 }
 ```
 
-The LRM reads a root component field so in its own example (PSS 3.1 Section 7.9.3), but it lets
-an action write one only when the field is declared `mutable`, a qualifier that PSSGen records
-and checks (PSS 3.1 Section 9.1.6: a mutable field is not modified from a target exec block),
-while it does not check a write to a field without it: "Component data fields are considered
-immutable once construction of the component tree is complete. Actions can read the value of
-these fields, but cannot modify their value. Fields declared as mutable are an exception and
-may be modified after the construction of the component tree" (PSS 3.1 Section 9.1.4.1 e)). It
-has no absolute path to an action instance at all. In PSSGen these paths are the way to share
-mutable state between actions that do not traverse one another. A description meant for other
-LRM tools keeps such state in flow or state objects instead; PSSGen does not run pools. The
-paths work when the root component is named `pss_top`, and a field or local named `pss_top`
-comes first.
+The LRM reads a root component field so in its own example (PSS 3.1 Section 7.9.3), and it lets
+an action write one only when the field is declared `mutable`: "Component data fields are
+considered immutable once construction of the component tree is complete. Actions can read the
+value of these fields, but cannot modify their value. Fields declared as mutable are an
+exception and may be modified after the construction of the component tree" (PSS 3.1 Section
+9.1.4.1 e)). PSSGen checks both rules, whatever path the write takes: a write to a field without
+`mutable` after the `init_down` and `init_up` blocks of the whole tree have run is an error, and
+so is a write to a `mutable` field from a target exec block (PSS 3.1 Section 9.1.6). The fields
+of the root action, written as `pss_top.root_a.<field>`, are action fields, which `mutable`
+does not apply to. The LRM has no absolute path to an action instance at all. In PSSGen these
+paths are the way to share mutable state between actions that do not traverse one another. A
+description meant for other LRM tools keeps such state in flow or state objects instead; PSSGen
+does not run pools. The paths work when the root component is named `pss_top`, and a field or
+local named `pss_top` comes first.
 
 ## Known limitations
 

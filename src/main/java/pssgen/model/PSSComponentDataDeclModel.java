@@ -29,7 +29,7 @@ public class PSSComponentDataDeclModel extends PSSModel {
 	}
 
 	public void declInst(PSSInst parent_inst) {
-		m_data_decl.eval(parent_inst, false, m_mutable);
+		m_data_decl.evalComponentData(parent_inst, m_mutable);
 	}
 	public void dump(String indent) {
 		m_data_decl.dump(indent);
