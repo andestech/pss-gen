@@ -1,12 +1,10 @@
-inferred: send = 8 2
-type defaults: send = 7 5
 type defaults: send = 7 5
   disp = 7 5
+same values: send = 7 5
   disp = 7 5
-override: send = 9 4
-  disp = 9 4
-disable: send = 9 6
-  disp = 9 6
-inferred: send = 8 2
-  disp = 8 2
-  disp = 8 2
+consumer default: send = 1 0
+  disp = 1 0
+different attributes: send = 1 2
+  disp = 1 2
+post_solve: send k = 1 a = 1
+  disp = 1 0

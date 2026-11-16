@@ -1,0 +1,34 @@
+// PSS 3.1 13.1.11 h), 14.1: the producer of the input of display_a is inferred. The
+// default constraints of both action types that output the buffer contradict those
+// of the input, so no action can be inferred for it.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+        rand bit[8] w;
+        constraint default v == 7;
+    }
+
+    action send_v_a {
+        output msg_buf msg;
+        constraint default msg.v == 9;
+        exec body ASM = """send_v = {{msg.v}} {{msg.w}}""";
+    }
+
+    action send_w_a {
+        output msg_buf msg;
+        constraint default msg.w == 1;
+        exec body ASM = """send_w = {{msg.v}} {{msg.w}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        constraint default msg.w == 2;
+        exec body ASM = """disp = {{msg.v}} {{msg.w}}""";
+    }
+
+    action root_a {
+        activity {
+            do display_a;
+        }
+    }
+}

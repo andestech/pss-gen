@@ -8,7 +8,7 @@ import pssgen.inst.PSSInst;
 import pssgen.inst.PSSScope;
 import pssgen.model.PSSActionModel;
 import pssgen.model.PSSExecKind;
-import pssgen.model.PSSModel;
+import pssgen.solver.PSSFlowDefaults;
 import pssgen.util.PSSMessage;
 
 public class PSSTraversalList {
@@ -32,10 +32,12 @@ public class PSSTraversalList {
 	}
 
 	public void add(PSSTraversal t) {
+		t.getInst().setScheduled();
 		m_list.add(t);
 	}
 
 	public void addSequence(PSSActionInst inst) {
+		inst.setScheduled();
 		PSSTraversal t = new PSSTraversal(inst);
 		if (m_list.size() != 0) {
 			PSSTraversal last = m_list.get(m_list.size() - 1);
@@ -127,24 +129,18 @@ public class PSSTraversalList {
 		PSSActionInst parent_inst,
 		PSSTraversal t,
 		PSSUnboundRef uref,
-		PSSInferredAction item
+		PSSInferredAction item,
+		PSSInst flowobj
 	) {
 		PSSActionModel action_model = item.getAction();
 		parent_inst.run().log().Info("Infer action: " + action_model.getId());
-
-		PSSModel type_model = uref.getTypeModel();
-
-		PSSInst flowobj = type_model.declInst("", true);
-
-		parent_inst.addInst(flowobj);
-
-		uref.bind(flowobj);
 
 		PSSActionInst inferred_inst = action_model.declInst(true);
 		// An inferred action is traversed without being a child of parent_inst.
 		inferred_inst.setRun(parent_inst.run());
 		inferred_inst.setInferringAction(parent_inst);
 		PSSTraversal inferred_t = new PSSTraversal(inferred_inst);
+		inferred_inst.setScheduled();
 		m_list.add(inferred_t);
 
 		PSSFlowRefInst uref2 = (PSSFlowRefInst) inferred_inst.findInstance(item.getRefId(), PSSScope.Context.FLOW_REF);
@@ -161,15 +157,70 @@ public class PSSTraversalList {
 	public void inferAction(PSSActionInst parent_inst, PSSTraversal t, PSSUnboundRef uref) {
 		PSSInferredActionList list = parent_inst.getInferredAction(!uref.isOutput(), uref.getTypeId());
 		if (list.size() > 0) {
+			PSSInst flowobj = uref.getTypeModel().declInst("", true);
+			parent_inst.addInst(flowobj);
+			uref.bind(flowobj);
+
+			list = candidates(uref.getRef(), list);
 			int idx = parent_inst.run().random().nextInt(0, list.size()-1);
 			PSSInferredAction item = list.get(idx);
-			declInferredAction(parent_inst, t, uref, item);
+			declInferredAction(parent_inst, t, uref, item, flowobj);
 		}
 		else {
 			PSSMessage.Error("INFER", "cannot infer action for " + uref.getTypeId());
 		}
 	}
 
+	/**
+	 * PSS 3.1 Section 13.1.11 h): the candidate types whose reference can refer to the
+	 * object of ref, which are those whose defaults in effect through that reference do
+	 * not contradict the defaults in effect through ref. A candidate whose defaults cannot
+	 * be compared with those of ref is left out too: it is not known to be able to refer
+	 * to the object. Each candidate left out is logged with the reason; the inference
+	 * stops when none is left.
+	 *
+	 * @param ref  a reference bound to the object the inferred action is to refer to
+	 * @param list the candidate types, in the order of the draw
+	 * @return the candidates left, in the same order
+	 */
+	private static PSSInferredActionList candidates(PSSFlowRefInst ref, PSSInferredActionList list) {
+		PSSFlowDefaults.Resolved own = PSSFlowDefaults.of(ref, ref.getHierarchyId());
+		if (own.isEmpty())
+			return list;
+		PSSInferredActionList left = new PSSInferredActionList();
+		List<String> contradict = new ArrayList<String>();
+		List<String> reasons = new ArrayList<String>();
+		boolean undecided = false;
+		for (int i = 0; i < list.size(); i++) {
+			PSSInferredAction item = list.get(i);
+			PSSFlowDefaults.Conflict c = PSSFlowDefaults.compare(own,
+				PSSFlowDefaults.of(item.getAction(), item.getRefId(), ref));
+			if (c == null) {
+				left.add(item);
+				continue;
+			}
+			String type = "'" + item.getAction().getId() + "'";
+			ref.run().log().Info("Infer action: " + type + " is left out for '" + ref.getHierarchyId() + "': "
+				+ c.text());
+			undecided |= c.undecided;
+			contradict.add(type + " on '" + c.attribute + "'");
+			reasons.add(type + (c.undecided ? " cannot be compared" : " contradicts") + " on '" + c.attribute + "'");
+		}
+		if (left.size() == 0) {
+			String why = undecided
+				? "contradict those of the reference or cannot be compared with them: " + String.join(", ", reasons)
+				: "contradict those of the reference: " + String.join(", ", contradict);
+			PSSMessage.Error("PSS 3.1 Section 13.1.11", ref.getDeclWhere() + "cannot infer an action for '"
+				+ ref.getHierarchyId() + "' of type '" + ref.getTypeModel().getId() + "': the default constraints"
+				+ " of every candidate " + why + declText(ref));
+		}
+		return left;
+	}
+
+	/** ": '<declaration>'" of ref for the end of a message, or "" when it has none. */
+	private static String declText(PSSFlowRefInst ref) {
+		return ref.getDeclText() == null ? "" : ": '" + ref.getDeclText() + "'";
+	}
 
 	public void execute_kind(PSSExecKind kind) {
 		for (int i=0; i<m_list.size(); i++) {

@@ -5,6 +5,7 @@ import java.util.*;
 import pssgen.model.PSSRefModel;
 import pssgen.model.PSSStructModel;
 import pssgen.model.PSSTypeCategory;
+import pssgen.solver.PSSFlowDefaults;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSRefVal;
 import pssgen.value.PSSVal;
@@ -12,35 +13,95 @@ import pssgen.value.PSSVal;
 public class PSSStructInst extends PSSInst implements PSSIAggregate {
 
 	/**
-	 * for a flow object: the attributes under it whose type default constraints an
-	 * action has overridden or disabled; null when none
+	 * for a flow object: the input and output references bound to it, in the order they
+	 * were bound; null when none
 	 */
-	private Set<PSSInst> m_released_defaults;
+	private List<PSSFlowRefInst> m_references;
+
+	/**
+	 * for a flow object: the references that take part in the scenario and have been
+	 * compared with each other (see PSSFlowDefaults.checkReferences), each with its
+	 * defaults, or null when none is in effect through it; null when none
+	 */
+	private PSSFlowDefaults.Compared m_compared;
+
+	/** for a flow object that a bind statement made: "file:line:col: " of the statement */
+	private String m_bind_where;
+	/** for a flow object that a bind statement made: the statement as written */
+	private String m_bind_text;
 
 	public PSSStructInst(String id, String type, PSSStructModel type_decl, boolean rand) {
 		super(id, type, type_decl, rand);
 	}
 
 	/**
-	 * Records that an action has overridden or disabled the default constraints that
-	 * the type of this flow object, or of a struct in it, puts on an attribute (PSS 3.1
-	 * Section 13.1.11 d) 1). Each action that refers to the object is solved on its own,
-	 * so the record keeps the other actions from applying those defaults again.
+	 * Records that ref refers to this flow object; PSSFlowRefInst.bind keeps the record.
 	 *
-	 * @param attribute a scalar attribute under this flow object
+	 * @param ref a reference bound to this object
 	 */
-	public void releaseDefault(PSSInst attribute) {
-		if (m_released_defaults == null)
-			m_released_defaults = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
-		m_released_defaults.add(attribute);
+	void addReference(PSSFlowRefInst ref) {
+		if (m_references == null)
+			m_references = new ArrayList<PSSFlowRefInst>();
+		m_references.add(ref);
 	}
 
 	/**
-	 * @param attribute a scalar attribute under this flow object
-	 * @return {@code true} if {@link #releaseDefault} has recorded the attribute
+	 * Removes the record of addReference when ref is bound to another object or unbound.
+	 *
+	 * @param ref a reference that does not refer to this object
 	 */
-	public boolean isDefaultReleased(PSSInst attribute) {
-		return m_released_defaults != null && m_released_defaults.contains(attribute);
+	void removeReference(PSSFlowRefInst ref) {
+		if (m_references != null)
+			m_references.remove(ref);
+		if (m_compared != null)
+			m_compared.remove(ref);
+	}
+
+	/**
+	 * The references to this flow object that take part in the scenario and have been
+	 * compared with each other, in the order they were compared, each with the defaults
+	 * in effect through it, or null when none is. A reference leaves the record when it
+	 * is bound to another object.
+	 *
+	 * @return the record, which the caller extends
+	 */
+	public PSSFlowDefaults.Compared getCompared() {
+		if (m_compared == null)
+			m_compared = new PSSFlowDefaults.Compared();
+		return m_compared;
+	}
+
+	/**
+	 * The input and output references bound to this flow object, of all actions,
+	 * whether traversed or not.
+	 *
+	 * @return the references, in the order they were bound
+	 */
+	public List<PSSFlowRefInst> getReferences() {
+		return m_references == null ? Collections.<PSSFlowRefInst>emptyList()
+			: Collections.unmodifiableList(m_references);
+	}
+
+	/**
+	 * Records the bind statement that made this flow object, which a message about its
+	 * references quotes.
+	 *
+	 * @param where "file:line:col: " of the statement, or ""
+	 * @param text  the statement as written
+	 */
+	public void setBindSource(String where, String text) {
+		m_bind_where = where;
+		m_bind_text = text;
+	}
+
+	/** @return "file:line:col: " of the bind statement that made this object, or null */
+	public String getBindWhere() {
+		return m_bind_where;
+	}
+
+	/** @return the bind statement that made this object, or null */
+	public String getBindText() {
+		return m_bind_text;
 	}
 
 	@Override

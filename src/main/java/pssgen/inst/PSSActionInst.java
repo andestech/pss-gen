@@ -87,6 +87,52 @@ public class PSSActionInst extends PSSInst {
 		m_sub_list.add(t);
 	}
 
+	/** whether a traversal list holds this instance, to be traversed */
+	private boolean m_scheduled;
+
+	/** the flow objects the bind statements of this action's activity made, in the order made */
+	private List<PSSStructInst> m_bound_objects;
+
+	/**
+	 * Records a flow object that a bind statement of this action's activity made, whose
+	 * references are compared when the evaluation of the activity is complete.
+	 *
+	 * @param object the flow object
+	 */
+	public void addBoundObject(PSSStructInst object) {
+		if (m_bound_objects == null)
+			m_bound_objects = new ArrayList<PSSStructInst>();
+		m_bound_objects.add(object);
+	}
+
+	/**
+	 * Returns the flow objects recorded by addBoundObject, in order, and empties the record.
+	 *
+	 * @return the flow objects
+	 */
+	public List<PSSStructInst> takeBoundObjects() {
+		List<PSSStructInst> objects = m_bound_objects == null ? Collections.<PSSStructInst>emptyList()
+			: m_bound_objects;
+		m_bound_objects = null;
+		return objects;
+	}
+
+	/** Records that a traversal list holds this instance, to be traversed. */
+	public void setScheduled() {
+		m_scheduled = true;
+	}
+
+	/**
+	 * Tells whether this instance takes part in the scenario: it is traversed, or a
+	 * traversal list holds it, to be traversed. An action handle that no traversal
+	 * statement has reached does not.
+	 *
+	 * @return {@code true} if this instance is traversed or to be traversed
+	 */
+	public boolean isInScenario() {
+		return m_scheduled || isTraversed();
+	}
+
 	@Override
 	public void addSequentialTraversal(PSSActionInst inst) {
 		m_sub_list.addSequence(inst);

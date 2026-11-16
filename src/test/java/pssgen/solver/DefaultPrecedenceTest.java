@@ -59,8 +59,9 @@ class DefaultPrecedenceTest {
 				assertTrue(line[3].matches("a=2 b=[56]"), at);
 				// Example 154, e) for the disable on s3, and the elements of an array of structs
 				assertTrue(line[4].matches("s1=0 s2=2,3 s3=(1,[23]|2,3) arr=0,1"), at);
-				// the default of the producer replaces the one of the flow object type for
-				// the consumer too; the other type default stays
+				// h): the default of the producer replaces the one of the flow object type,
+				// and the consumer disables that one, so the defaults through the two
+				// references are aligned; the other type default holds through both
 				assertEquals("send=9,5", line[5], at);
 				assertEquals("disp=9,5", line[6], at);
 			}

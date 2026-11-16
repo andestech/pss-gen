@@ -9,6 +9,10 @@ public class PSSFlowRefModel extends PSSModel {
 
 	private boolean m_output;	// input, output
 	private String m_type;
+	/** "file:line:col: " of the declaration, or "" */
+	private transient String m_where = "";
+	/** the declaration as written */
+	private transient String m_text;
 
 	public PSSFlowRefModel(String id, boolean output, String type) {
 		super(id);
@@ -16,8 +20,21 @@ public class PSSFlowRefModel extends PSSModel {
 		m_type = type;
 	}
 
+	/**
+	 * Records the declaration of this reference, which a message about the reference
+	 * quotes.
+	 *
+	 * @param where "file:line:col: " of the declaration, or ""
+	 * @param text  the declaration as written
+	 */
+	public void setSource(String where, String text) {
+		m_where = where;
+		m_text = text;
+	}
+
 	public PSSFlowRefInst declInst(PSSInst parent_inst, PSSModel type_model) {
 		PSSFlowRefInst flowref = new PSSFlowRefInst(getId(), m_type, type_model, m_output);
+		flowref.setSource(m_where, m_text);
 		parent_inst.addInst(flowref);
 		return flowref;
 	}

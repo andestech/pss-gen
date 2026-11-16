@@ -1,0 +1,32 @@
+// PSS 3.1 13.1.11 h): the producer disables the default constraint of the buffer type
+// on v and constrains v to 9, while the default of the type (v == 7) applies through
+// the reference of the consumer. Both hold for the object, so the solve of the
+// producer fails, and the error names the default and the reference it applies through.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+        constraint default v == 7;
+    }
+
+    action send_a {
+        output msg_buf msg;
+        constraint default disable msg.v;
+        constraint msg.v == 9;
+        exec body ASM = """send = {{msg.v}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        exec body ASM = """disp = {{msg.v}}""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        activity {
+            send;
+            disp;
+            bind send.msg disp.msg;
+        }
+    }
+}

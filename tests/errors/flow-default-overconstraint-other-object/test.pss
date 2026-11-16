@@ -1,0 +1,45 @@
+// PSS 3.1 13.1.11 h): the regular constraints of disp leave the attribute v of the
+// object of b_data no value. The default constraint on the attribute v of the other
+// object, a_data, does not apply to it: the message lists it as a default constraint
+// in this solve, not as one on the attribute.
+component pss_top {
+    buffer a_buf {
+        rand bit[8] v;
+    }
+
+    buffer b_buf {
+        rand bit[8] v;
+    }
+
+    action send_a_a {
+        output a_buf data;
+        exec body ASM = """send_a = {{data.v}}""";
+    }
+
+    action send_b_a {
+        output b_buf data;
+        exec body ASM = """send_b = {{data.v}}""";
+    }
+
+    action display_a {
+        input a_buf a_data;
+        input b_buf b_data;
+        constraint default a_data.v == 7;
+        constraint b_data.v == 1;
+        constraint b_data.v == 2;
+        exec body ASM = """disp = {{a_data.v}} {{b_data.v}}""";
+    }
+
+    action root_a {
+        send_a_a send_a;
+        send_b_a send_b;
+        display_a disp;
+        activity {
+            send_a;
+            send_b;
+            disp;
+            bind send_a.data disp.a_data;
+            bind send_b.data disp.b_data;
+        }
+    }
+}

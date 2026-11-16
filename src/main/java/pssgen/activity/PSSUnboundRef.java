@@ -21,6 +21,10 @@ public class PSSUnboundRef {
 		m_ref.bind(inst);
 	}
 
+	public PSSFlowRefInst getRef() {
+		return m_ref;
+	}
+
 	public boolean isOutput() {
 		return m_ref.isOutput();
 	}

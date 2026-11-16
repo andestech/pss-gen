@@ -1,0 +1,30 @@
+// PSS 3.1 13.1.11 h): the producer overrides the default constraint of the buffer type
+// on v with another value, and the consumer has the default of the type: the default
+// constraints of the two references contradict, so the bind is an error.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+        constraint default v == 7;
+    }
+
+    action send_a {
+        output msg_buf msg;
+        constraint default msg.v == 9;
+        exec body ASM = """send = {{msg.v}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        exec body ASM = """disp = {{msg.v}}""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        activity {
+            send;
+            disp;
+            bind send.msg disp.msg;
+        }
+    }
+}

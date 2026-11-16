@@ -1,0 +1,37 @@
+// PSS 3.1 13.1.11 Example 158, without the pool and the parallel block: the default
+// constraints of rd.b_in (x == 2) and wr1.b_out (x == 3) contradict, and the bind
+// statement requires the two references to refer to the same object. The bind is an
+// error although neither handle is traversed.
+component pss_top {
+    buffer my_buff {
+        rand int x;
+        constraint default x == 2;
+    }
+
+    action my_read {
+        input my_buff b_in;
+        exec body ASM = """read = {{b_in.x}}""";
+    }
+
+    action my_write1 {
+        output my_buff b_out;
+        constraint default b_out.x == 3;
+        exec body ASM = """write1 = {{b_out.x}}""";
+    }
+
+    action my_write2 {
+        output my_buff b_out;
+        exec body ASM = """write2 = {{b_out.x}}""";
+    }
+
+    action root_a {
+        my_write1 wr1;
+        my_write2 wr2;
+        my_read rd;
+
+        activity {
+            wr2;
+            bind rd.b_in wr1.b_out;
+        }
+    }
+}

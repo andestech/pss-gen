@@ -773,7 +773,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      *
      * @param ctx the instance where the path is used
      */
-    PSSInst firstInstance(PSSInst ctx) {
+    public PSSInst firstInstance(PSSInst ctx) {
         PSSMemberPathElemExpression r = root();
         return r.m_function_parameter_list != null ? null : ctx.findInstance(r.m_id, r.m_context);
     }

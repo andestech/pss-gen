@@ -30,6 +30,16 @@ public class PSSEqualExpression extends PSSExpression {
 		m_right = right;
 	}
 
+	/** @return the left operand */
+	public PSSExpression getLeft() {
+		return m_left;
+	}
+
+	/** @return the right operand */
+	public PSSExpression getRight() {
+		return m_right;
+	}
+
 	@Override
 	public boolean isRandomable (PSSInst var) {
 		boolean left_isRandomable = m_left.isRandomable(var);

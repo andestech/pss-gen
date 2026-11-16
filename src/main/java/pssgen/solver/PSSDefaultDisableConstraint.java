@@ -18,6 +18,12 @@ public class PSSDefaultDisableConstraint extends PSSExpressionConstraint {
 		super(attribute);
 	}
 
+	/** @return the attribute whose defaults are removed */
+	@Override
+	public PSSExpression attribute() {
+		return getExpression();
+	}
+
 	@Override
 	boolean refersTo(PSSInst parent_inst, PSSInst search_inst) {
 		return false;

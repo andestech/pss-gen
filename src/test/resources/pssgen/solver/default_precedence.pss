@@ -54,6 +54,7 @@ component pss_top {
 
     action display_a {
         input msg_buf msg;
+        constraint default disable msg.v;
         constraint msg.v == 9;
         exec body ASM = """disp={{msg.v}},{{msg.w}}""";
     }

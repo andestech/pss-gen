@@ -699,6 +699,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			declareFieldId(ctx.object_ref_field(i).identifier().getText());
 			String id = ctx.object_ref_field(i).getText();
 			PSSFlowRefModel node = new PSSFlowRefModel(id, direction.equals("output"), type);
+			node.setSource(PSSUnsupportedScan.located(ctx, ""), ctx.getText());
 			root.addFlowRef(node);
 		}
 		return null;
@@ -1548,10 +1549,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSExpression id = (PSSExpression) visit(ctx.hierarchical_id());
 			PSSEqualExpression equal_exp = new PSSEqualExpression(id, const_exp);
 			PSSExpressionConstraint item = new PSSExpressionConstraint(equal_exp);
+			item.setWhere(PSSUnsupportedScan.located(ctx, ""));
 			set.defaults.add(item);
 		} else if (ctx.hierarchical_id() != null) {
 			// Syntax: 'default' 'disable' hierarchical_id ';'
-			set.defaults.add(new PSSDefaultDisableConstraint((PSSExpression) visit(ctx.hierarchical_id())));
+			PSSDefaultDisableConstraint item = new PSSDefaultDisableConstraint((PSSExpression) visit(ctx.hierarchical_id()));
+			item.setWhere(PSSUnsupportedScan.located(ctx, ""));
+			set.defaults.add(item);
 		} else if (ctx.dist_directive() != null) {
 			visit(ctx.dist_directive());
 		} else if (ctx.soft_constraint_item() != null) {

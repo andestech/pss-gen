@@ -6,6 +6,7 @@ import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSScope;
+import pssgen.inst.PSSStructInst;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSStructKind;
 import pssgen.model.PSSStructModel;
@@ -68,6 +69,31 @@ public class PSSBindActivity extends PSSActivity {
 			bound.add(dst_inst);
 			bindTraversals(dst_inst, flowobj);
 		}
+
+		// PSS 3.1 Section 13.1.11 h): references whose defaults contradict cannot refer
+		// to one object, which the bind makes them, whether or not they are traversed. The
+		// defaults of a reference include the with block of its traversal, which a traversal
+		// statement behind the bind attaches, so they are compared when the evaluation of
+		// the activity is complete (PSSFlowDefaults.checkBinds).
+		if (flowobj instanceof PSSStructInst) {
+			PSSStructInst object = (PSSStructInst) flowobj;
+			object.setBindSource(m_where, m_text);
+			PSSActionInst action = enclosingAction(action_inst);
+			// every evaluation of an activity starts at the traversal of an action
+			// (PSSActionModel.traverse), which is above the statement
+			if (action == null)
+				PSSMessage.Fatal("bind statement evaluated outside an action: " + m_text);
+			action.addBoundObject(object);
+		}
+	}
+
+	/** The action whose activity holds a statement evaluated in scope: scope or an instance above it. */
+	private static PSSActionInst enclosingAction(PSSInst scope) {
+		for (PSSInst x = scope; x != null; x = x.getParent()) {
+			if (x instanceof PSSActionInst)
+				return (PSSActionInst) x;
+		}
+		return null;
 	}
 
 	/**

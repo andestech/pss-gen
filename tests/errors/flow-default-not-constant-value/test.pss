@@ -1,0 +1,34 @@
+// PSS 3.1 13.1.11 a) and h): the value of a default constraint is a constant expression.
+// The default of the producer gives x the value of the attribute g, which is not a
+// constant expression (8.2) and cannot be evaluated when the bind is checked, before the
+// producer is traversed, so the defaults through the two references cannot be compared
+// when the bind makes them refer to one object; the bind is reported, not taken as
+// agreeing.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] x;
+    }
+
+    action send_a {
+        output msg_buf msg;
+        bit[8] g = 3;
+        constraint default msg.x == g;
+        exec body ASM = """send = {{msg.x}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        constraint default msg.x == 3;
+        exec body ASM = """disp = {{msg.x}}""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        activity {
+            bind send.msg disp.msg;
+            send;
+            disp;
+        }
+    }
+}

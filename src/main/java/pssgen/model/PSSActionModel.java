@@ -11,6 +11,7 @@ import pssgen.proc.PSSTargetCode;
 import pssgen.proc.PSSTargetCodeList;
 import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
+import pssgen.solver.PSSFlowDefaults;
 import pssgen.solver.PSSSolver;
 import pssgen.util.PSSException;
 import pssgen.util.PSSLog;
@@ -210,8 +211,11 @@ public class PSSActionModel extends PSSModel {
 				try {
 					return propagate ? solver.solvePropagate() : solver.solveRetryThenPropagate();
 				} catch (PSSException e) {
-					if (!PSSSolver.givesUp(e) || !inst.comp().abandon(e))
+					if (!PSSSolver.givesUp(e))
 						throw e;
+					PSSException failure = solver.withFlowDefaults(e);
+					if (!inst.comp().abandon(failure))
+						throw failure;
 					solver.restoreSavedDomains();
 				}
 			} finally {
@@ -247,6 +251,10 @@ public class PSSActionModel extends PSSModel {
 		// pre_solve
 		evalPreSolve(inst);
 
+		// PSS 3.1 Section 13.1.11 h): the solve applies the defaults of every reference
+		// to the flow objects of inst, which hold together only when they agree
+		PSSFlowDefaults.checkReferences(inst);
+
 		// solve
 		log.Info("solve action '" + inst.getType()+ "'");
 		int interation = solve(inst, solver);
@@ -257,6 +265,10 @@ public class PSSActionModel extends PSSModel {
 
 		// activity
 		evalActivity(inst);
+		// PSS 3.1 Section 13.1.11 h): every traversal statement of the activity has
+		// attached its with block, so the defaults of the references that the bind
+		// statements of the activity make refer to one object are final
+		PSSFlowDefaults.checkBinds(inst);
 
 		// infer action that use flow object
 		inst.inferSubAction();

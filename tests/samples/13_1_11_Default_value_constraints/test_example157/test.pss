@@ -1,0 +1,41 @@
+// PSS 3.1 13.1.11 Example 157, without the pool, the parallel block and the action
+// inheritance: the default constraints of the reference of my_read imply x == 2 and
+// y == 5. They contradict those of my_write1 on x (x == 3) and those of my_write2
+// on y (y == 10), so the inferred producer is my_write3, with x == 2 and y == 5.
+component pss_top {
+    buffer my_buff {
+        rand int x, y;
+        constraint default x == 2;
+    }
+
+    action my_read {
+        input my_buff b_in;
+        constraint default b_in.y == 5;
+        exec body ASM = """read = {{b_in.x}} {{b_in.y}}""";
+    }
+
+    action my_write1 {
+        output my_buff b_out;
+        constraint default b_out.x == 3;
+        exec body ASM = """write1 = {{b_out.x}} {{b_out.y}}""";
+    }
+
+    action my_write2 {
+        output my_buff b_out;
+        constraint default b_out.y == 10;
+        exec body ASM = """write2 = {{b_out.x}} {{b_out.y}}""";
+    }
+
+    action my_write3 {
+        output my_buff b_out;
+        constraint default b_out.x == 3;
+        constraint default disable b_out.x;
+        exec body ASM = """write3 = {{b_out.x}} {{b_out.y}}""";
+    }
+
+    action root_a {
+        activity {
+            do my_read;
+        }
+    }
+}

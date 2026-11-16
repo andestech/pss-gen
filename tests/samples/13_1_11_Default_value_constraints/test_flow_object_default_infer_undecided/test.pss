@@ -1,0 +1,44 @@
+// PSS 3.1 13.1.11 h), 14.1: the producer of the input of display_a is inferred. The
+// default constraint of send_arr_a is on the array arr as a whole, which cannot be
+// compared with the consumer's default constraint on arr[0], so send_arr_a is left
+// out; send_w_a is inferred every time, in the activity that traverses display_a.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+        rand bit[8] w;
+        rand array<bit[8], 2> arr;
+        constraint default v == 7;
+    }
+
+    action send_arr_a {
+        output msg_buf msg;
+        constraint default msg.arr == {1, 2};
+        exec body ASM = """send_arr = {{msg.v}} {{msg.w}}""";
+    }
+
+    action send_w_a {
+        output msg_buf msg;
+        constraint default msg.w == 1;
+        exec body ASM = """send_w = {{msg.v}} {{msg.w}} {{msg.arr[0]}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        constraint default msg.arr[0] == 1;
+        exec body ASM = """disp = {{msg.v}} {{msg.w}} {{msg.arr[0]}}""";
+    }
+
+    action display_nested_a {
+        activity {
+            do display_a;
+        }
+    }
+
+    action root_a {
+        activity {
+            repeat (3) {
+                do display_nested_a;
+            }
+        }
+    }
+}

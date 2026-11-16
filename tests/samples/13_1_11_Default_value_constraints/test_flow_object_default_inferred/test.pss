@@ -1,0 +1,81 @@
+// PSS 3.1 13.1.11 h): the producer of a flow object is inferred in the activity that
+// traverses the consumer, which gives it one place, in front of the consumer. The
+// consumer disables the default constraint of the type on v, so no default constraint
+// on v is in effect through its reference and the default constraint of the producer
+// on v does not contradict it; the default constraint of the type on w applies
+// through both references.
+// The producer of the input of data_display_a is inferred among three action types:
+// the default constraint of data_send_x_a contradicts that of the consumer on x, and
+// the one of data_send_y_a contradicts that of the type on y, which applies through
+// the consumer's reference; only data_send_a can refer to the object.
+component pss_top {
+    buffer note_buf {
+        rand bit[8] v;
+        constraint default v == 3;
+        rand bit[8] w;
+        constraint default w == 2;
+    }
+
+    action note_send_a {
+        output note_buf note;
+        constraint default note.v == 8;
+        exec body ASM = """inferred: send = {{note.v}} {{note.w}}""";
+    }
+
+    action note_display_a {
+        input note_buf note;
+        constraint default disable note.v;
+        constraint note.v == 8;
+        exec body ASM = """  disp = {{note.v}} {{note.w}}""";
+    }
+
+    action note_nested_a {
+        activity {
+            do note_display_a;
+        }
+    }
+
+    action data_nested_a {
+        activity {
+            do data_display_a;
+        }
+    }
+
+    buffer data_buf {
+        rand bit[8] x;
+        rand bit[8] y;
+        constraint default y == 2;
+    }
+
+    action data_send_x_a {
+        output data_buf data;
+        constraint default data.x == 3;
+        exec body ASM = """data_send_x = {{data.x}} {{data.y}}""";
+    }
+
+    action data_send_y_a {
+        output data_buf data;
+        constraint default data.y == 4;
+        exec body ASM = """data_send_y = {{data.x}} {{data.y}}""";
+    }
+
+    action data_send_a {
+        output data_buf data;
+        exec body ASM = """data_send = {{data.x}} {{data.y}}""";
+    }
+
+    action data_display_a {
+        input data_buf data;
+        constraint default data.x == 5;
+        exec body ASM = """  data_disp = {{data.x}} {{data.y}}""";
+    }
+
+    action root_a {
+        activity {
+            do note_nested_a;
+            repeat (3) {
+                do data_nested_a;
+            }
+        }
+    }
+}

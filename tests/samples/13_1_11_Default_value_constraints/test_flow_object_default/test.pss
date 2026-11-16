@@ -1,6 +1,9 @@
-// PSS 3.1 13.1.11 a), b) and d) 1): a default constraint of a flow object type
-// holds for the object, the action that outputs it overrides or disables it,
-// and an action that inputs the object reads the value the producer left.
+// PSS 3.1 13.1.11 a), b), d) 1) and h): a default constraint of a flow object type
+// holds for the object; the default constraints that apply through each reference
+// to an object hold for it together, so an action that outputs the object and one
+// that inputs it see the same values when their default constraints are aligned.
+// The producer is solved with the default constraints of its consumer: its post_solve
+// reads the values they give.
 component pss_top {
     struct inner_s {
         rand bit[8] x;
@@ -13,12 +16,10 @@ component pss_top {
         rand inner_s in_s;
     }
 
-    // a buffer with one producer, for the inferred action
-    buffer note_buf {
-        rand bit[8] v;
-        constraint default v == 3;
-        rand bit[8] w;
-        constraint default w == 2;
+    // no default constraint of its own
+    buffer data_buf {
+        rand bit[8] a;
+        rand bit[8] b;
     }
 
     action display_a {
@@ -31,39 +32,41 @@ component pss_top {
         exec body ASM = """type defaults: send = {{msg.v}} {{msg.in_s.x}}""";
     }
 
-    action send_override_a {
+    // overrides the defaults of the type with the same values
+    action send_same_a {
         output msg_buf msg;
-        constraint default msg.v == 9;
-        constraint default msg.in_s.x == 4;
-        exec body ASM = """override: send = {{msg.v}} {{msg.in_s.x}}""";
+        constraint default msg.v == 7;
+        constraint default msg.in_s.x == 5;
+        exec body ASM = """same values: send = {{msg.v}} {{msg.in_s.x}}""";
     }
 
-    action send_disable_a {
-        output msg_buf msg;
-        constraint default disable msg.v;
-        constraint msg.v == 9;
-        constraint default disable msg.in_s;
-        constraint msg.in_s.x == 6;
-        exec body ASM = """disable: send = {{msg.v}} {{msg.in_s.x}}""";
+    action data_send_a {
+        output data_buf data;
+        constraint data.b == 0;
+        exec body ASM = """consumer default: send = {{data.a}} {{data.b}}""";
     }
 
-    action note_send_a {
-        output note_buf note;
-        constraint default note.v == 8;
-        exec body ASM = """inferred: send = {{note.v}} {{note.w}}""";
+    action data_send_b_a {
+        output data_buf data;
+        constraint default data.b == 2;
+        exec body ASM = """different attributes: send = {{data.a}} {{data.b}}""";
     }
 
-    // its constraint agrees with the default of the producer, not with the type's
-    action note_display_a {
-        input note_buf note;
-        constraint note.v == 8;
-        exec body ASM = """  disp = {{note.v}} {{note.w}}""";
-    }
-
-    action note_nested_a {
-        activity {
-            do note_display_a;
+    // copies a in post_solve, when its own solve has selected the value
+    action data_copy_send_a {
+        output data_buf data;
+        constraint data.b == 0;
+        bit[8] k;
+        exec post_solve {
+            k = data.a;
         }
+        exec body ASM = """post_solve: send k = {{k}} a = {{data.a}}""";
+    }
+
+    action data_display_a {
+        input data_buf data;
+        constraint default data.a == 1;
+        exec body ASM = """  disp = {{data.a}} {{data.b}}""";
     }
 
     action pair_a {
@@ -76,8 +79,8 @@ component pss_top {
         }
     }
 
-    action pair_override_a {
-        send_override_a send;
+    action pair_same_a {
+        send_same_a send;
         display_a disp;
         activity {
             send;
@@ -86,25 +89,46 @@ component pss_top {
         }
     }
 
-    action pair_disable_a {
-        send_disable_a send;
-        display_a disp;
+    // only the consumer has a default constraint on a: the producer outputs its value
+    action pair_consumer_a {
+        data_send_a send;
+        data_display_a disp;
         activity {
             send;
             disp;
-            bind send.msg disp.msg;
+            bind send.data disp.data;
+        }
+    }
+
+    // the producer has a default constraint on b and the consumer one on a
+    action pair_different_a {
+        data_send_b_a send;
+        data_display_a disp;
+        activity {
+            send;
+            disp;
+            bind send.data disp.data;
+        }
+    }
+
+    // the consumer's default constraint on a holds in the solve of the producer
+    action pair_post_solve_a {
+        data_copy_send_a send;
+        data_display_a disp;
+        activity {
+            send;
+            disp;
+            bind send.data disp.data;
         }
     }
 
     action root_a {
         activity {
-            do send_a;
             do pair_a;
-            do pair_override_a;
-            do pair_disable_a;
-            // the producer is inferred, two activity levels above the consumer or one
-            do note_nested_a;
-            do note_display_a;
+            do pair_same_a;
+            do pair_consumer_a;
+            do pair_different_a;
+            do pair_post_solve_a;
         }
     }
 }

@@ -29,6 +29,9 @@ public class PSSException extends RuntimeException {
     /** for a PSS-ERROR: true when it rejects the values that the solver has drawn only (see failedDraw) */
     private final boolean m_failed_draw;
 
+    /** what the failure is about, e.g. the variable whose domain became empty; null when not known */
+    private Object m_subject;
+
     private PSSException(String id, String msg, String report, long time, int status) {
         this(id, msg, report, time, status, false, false);
     }
@@ -102,8 +105,48 @@ public class PSSException extends RuntimeException {
             return this;
         PSSException e = new PSSException(m_id, getMessage() + " (while evaluating static const '" + decl + "')", null,
             m_time, m_status, true, m_failed_draw);
+        e.m_subject = m_subject;
         e.setStackTrace(getStackTrace());
         return e;
+    }
+
+    /**
+     * Returns this failure with detail appended to its text, the ID and the time
+     * staying the same: for a PSS-ERROR to its message, for a Fatal to its report too.
+     *
+     * @param detail the text to append
+     * @return the failure
+     */
+    public PSSException withDetail(String detail) {
+        String report = m_report;
+        if (report != null) {
+            String eol = System.lineSeparator();
+            report = (report.endsWith(eol) ? report.substring(0, report.length() - eol.length()) : report)
+                + detail + eol;
+        }
+        PSSException e = new PSSException(m_id, getMessage() + detail, report, m_time, m_status, m_names_const,
+            m_failed_draw);
+        e.m_subject = m_subject;
+        e.setStackTrace(getStackTrace());
+        return e;
+    }
+
+    /**
+     * Records what this failure is about, which its text names by a path that may not
+     * tell it apart, e.g. the variable whose domain became empty.
+     *
+     * @param subject the object; null leaves the record as it is
+     * @return this failure
+     */
+    public PSSException withSubject(Object subject) {
+        if (subject != null)
+            m_subject = subject;
+        return this;
+    }
+
+    /** @return what this failure is about (see withSubject), or null when not known */
+    public Object getSubject() {
+        return m_subject;
     }
 
     /** The exception that ends a run that was asked to stop (-help) after printing report. */
