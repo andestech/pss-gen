@@ -1,0 +1,38 @@
+// PSS 3.1 13.1.8 c): over a rand list named by a path with an index, the iterator of a
+// foreach constraint is an alias of the element, also when the index is random; the index
+// is read with its current value, as in any other path of the constraint. The elements of
+// ps[0].sl exclude 13, so only x == 1 satisfies the foreach over ps[x].sl.
+component pss_top {
+    struct s_t {
+        rand list<bit[4]> sl = {0, 0, 0, 0};
+    }
+    action root_a {
+        rand list<s_t> ps;
+        rand bit[1] x;
+        exec pre_solve {
+            s_t t;
+            ps.push_back(t);
+            ps.push_back(t);
+        }
+        constraint foreach (e : ps[x].sl) e == 13;
+        constraint foreach (e : ps[0].sl) e != 13;
+        bit ok = 0;
+        exec post_solve {
+            ok = 1;
+            if (x != 1) {
+                ok = 0;
+            }
+            foreach (ps[1].sl[i]) {
+                if (ps[1].sl[i] != 13) {
+                    ok = 0;
+                }
+            }
+            foreach (ps[0].sl[i]) {
+                if (ps[0].sl[i] == 13) {
+                    ok = 0;
+                }
+            }
+        }
+        exec body ASM = """ok={{ok}} x={{x}} ps1={{ps[1].sl[0]}} {{ps[1].sl[1]}} {{ps[1].sl[2]}} {{ps[1].sl[3]}}""";
+    }
+}

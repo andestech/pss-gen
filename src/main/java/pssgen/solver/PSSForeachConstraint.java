@@ -5,9 +5,14 @@ import java.util.List;
 import java.util.Map;
 
 import pssgen.expr.PSSExpression;
+import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSListInst;
 import pssgen.inst.PSSNamespaceInst;
+import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
+import pssgen.model.PSSModel;
+import pssgen.model.PSSRefModel;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSICollection;
 import pssgen.value.PSSIIterator;
@@ -43,41 +48,23 @@ public class PSSForeachConstraint extends PSSConstraint {
             PSSMessage.Error("", m_expression.getText() + " is not a collection type");
 
         PSSICollection c = (PSSICollection) e;
+        PSSInst coll = m_expression.fieldInst(var);
+        List<PSSInst> elements = randElements(coll);
         PSSIIterator it = c.iterator();
-        while (it.hasNext()) {
-            Map.Entry<PSSVal, PSSVal> entry = it.next();
-            PSSVal key = entry.getKey();
-            PSSVal val = entry.getValue();
+        for (int n = 0; it.hasNext(); n++) {
+            PSSNamespaceInst foreach_inst = enter(var, c, e, it.next(), coll, elements, n);
 
-            /* Create a new namespace to shadow the key and value variables */
-            PSSNamespaceInst foreach_inst = new PSSNamespaceInst("");
-            var.addInst(foreach_inst);
-
-            if (m_index_identifier != null) {
-                if (!c.isIndexable())
-                    PSSMessage.Error("", e.getText() + " is not indexable.");
-                if (key == null)
-                    PSSMessage.Error("", "Expression " + m_expression.getText() + " does not have index variables");
-
-                key.getTypeModel().declInst(foreach_inst, m_index_identifier, false);
-                PSSInst key_inst = foreach_inst.findInstance(m_index_identifier, PSSScope.Context.ITERATOR);
-                key_inst.setReadOnly(true);
-                key_inst.assign(key);
+            // The solver draws again after a PSSException.failedDraw, so the iterator
+            // scope is left on any exit.
+            try {
+                for (var constraint : m_constraints) {
+                    PSSDomainMap m = constraint.deduceDomain(foreach_inst);
+                    if (m != null)
+                        res = res.join(m);
+                }
+            } finally {
+                var.getInsts().remove(foreach_inst);
             }
-            if (m_iterator_identifier != null) {
-                val.getTypeModel().declInst(foreach_inst, m_iterator_identifier, false);
-                PSSInst val_inst = foreach_inst.findInstance(m_iterator_identifier, PSSScope.Context.ITERATOR);
-                val_inst.setReadOnly(true);
-                val_inst.assign(val);
-            }
-
-            for (var constraint : m_constraints) {
-                PSSDomainMap m = constraint.deduceDomain(foreach_inst);
-                if (m != null)
-                    res = res.join(m);
-            }
-
-            var.getInsts().remove(foreach_inst);
         }
 
         return res;
@@ -93,45 +80,88 @@ public class PSSForeachConstraint extends PSSConstraint {
 
         boolean res = true;
         PSSICollection c = (PSSICollection) e;
+        PSSInst coll = m_expression.fieldInst(var);
+        List<PSSInst> elements = randElements(coll);
         PSSIIterator it = c.iterator();
-        while (it.hasNext()) {
-            Map.Entry<PSSVal, PSSVal> entry = it.next();
-            PSSVal key = entry.getKey();
-            PSSVal val = entry.getValue();
+        for (int n = 0; it.hasNext(); n++) {
+            PSSNamespaceInst foreach_inst = enter(var, c, e, it.next(), coll, elements, n);
 
-            /* Create a new namespace to shadow the key and value variables */
-            PSSNamespaceInst foreach_inst = new PSSNamespaceInst("");
-            var.addInst(foreach_inst);
-
-            if (m_index_identifier != null) {
-                if (!c.isIndexable())
-                    PSSMessage.Error("", e.getText() + " is not indexable.");
-                if (key == null)
-                    PSSMessage.Error("", "Expression " + m_expression.getText() + " does not have index variables");
-
-                key.getTypeModel().declInst(foreach_inst, m_index_identifier, false);
-                PSSInst key_inst = foreach_inst.findInstance(m_index_identifier, PSSScope.Context.ITERATOR);
-                key_inst.setReadOnly(true);
-                key_inst.assign(key);
+            try {
+                for (PSSConstraint constraint : m_constraints) {
+                    if (!constraint.validate(foreach_inst)) {
+                        res = false;
+                        break;
+                    }
+                }
+            } finally {
+                var.getInsts().remove(foreach_inst);
             }
-            if (m_iterator_identifier != null) {
+
+        }
+        return res;
+    }
+
+    /**
+     * PSS 3.1 Section 13.1.8 c): the iterator of a foreach constraint is an alias of the
+     * collection's element. The elements of a rand array or list are the fields the solver
+     * draws, so over such a collection, named by a path without a call (indexes allowed),
+     * the iterator refers to the element itself and a constraint on it narrows and redraws
+     * that element. The elements of a collection without rand are not drawn, and the value
+     * of a path with a call is a temporary; there the iterator holds a copy of the value.
+     *
+     * @return the elements, in index order, or null when the iterator is a copy
+     */
+    private static List<PSSInst> randElements(PSSInst coll) {
+        if (coll instanceof PSSArrayInst && coll.isRand())
+            return ((PSSArrayInst) coll).elements();
+        if (coll instanceof PSSListInst && coll.isRand())
+            return ((PSSListInst) coll).elements();
+        return null;
+    }
+
+    /**
+     * Creates the namespace of one iteration in var, which shadows the names of the
+     * enclosing scopes with the index and iterator of the entry.
+     *
+     * @param coll     the collection instance, or null when the expression names no field
+     * @param elements the elements the iterator refers to, or null for a copy
+     * @param n        the position of the entry
+     */
+    private PSSNamespaceInst enter(PSSInst var, PSSICollection c, PSSVal e, Map.Entry<PSSVal, PSSVal> entry,
+            PSSInst coll, List<PSSInst> elements, int n) {
+        PSSVal key = entry.getKey();
+        PSSVal val = entry.getValue();
+
+        PSSNamespaceInst foreach_inst = new PSSNamespaceInst("");
+        foreach_inst.setIterated(coll);
+        var.addInst(foreach_inst);
+
+        if (m_index_identifier != null) {
+            if (!c.isIndexable())
+                PSSMessage.Error("", e.getText() + " is not indexable.");
+            if (key == null)
+                PSSMessage.Error("", "Expression " + m_expression.getText() + " does not have index variables");
+
+            key.getTypeModel().declInst(foreach_inst, m_index_identifier, false);
+            PSSInst key_inst = foreach_inst.findInstance(m_index_identifier, PSSScope.Context.ITERATOR);
+            key_inst.setReadOnly(true);
+            key_inst.assign(key);
+        }
+        if (m_iterator_identifier != null) {
+            if (elements != null) {
+                PSSModel elem_type = coll instanceof PSSArrayInst ? ((PSSArrayInst) coll).getElementTypeModel()
+                        : ((PSSListInst) coll).getElementTypeModel();
+                PSSRefInst alias = new PSSRefModel(elem_type).declInst(m_iterator_identifier, false);
+                alias.setReference(elements.get(n));
+                foreach_inst.addInst(alias);
+            } else {
                 val.getTypeModel().declInst(foreach_inst, m_iterator_identifier, false);
                 PSSInst val_inst = foreach_inst.findInstance(m_iterator_identifier, PSSScope.Context.ITERATOR);
                 val_inst.setReadOnly(true);
                 val_inst.assign(val);
             }
-
-            for (PSSConstraint constraint : m_constraints) {
-                if (!constraint.validate(foreach_inst)) {
-                    res = false;
-                    break;
-                }
-            }
-
-            var.getInsts().remove(foreach_inst);
-
         }
-        return res;
+        return foreach_inst;
     }
 
     @Override

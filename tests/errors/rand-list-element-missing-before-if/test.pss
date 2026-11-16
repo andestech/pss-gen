@@ -1,0 +1,12 @@
+// PSS 3.1 13.4.2: a rand list keeps the size it has when it is randomized, so a constraint
+// on an element past its end refers to an element that does not exist. The if constraint
+// declared after it rejects some draws on its own, which does not hide the error.
+component pss_top {
+    action root_a {
+        rand list<bit[4]> l = {1, 2};
+        rand bit[4] y;
+        rand bit[4] z;
+        constraint l[5] == 3;
+        constraint if (y > 3) { z == 1; }
+    }
+}

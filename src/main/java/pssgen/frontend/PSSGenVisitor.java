@@ -2855,6 +2855,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitAttr_field(PSSParser.Attr_fieldContext ctx) {
 		boolean rand = ctx.rand_or_static_const() != null && ctx.rand_or_static_const().getText().equals("rand");
+		if (rand && !randomizable(ctx.data_declaration().data_type()))
+			PSSMessage.Error("PSS 3.1 Section 7.1", PSSUnsupportedScan.located(ctx,
+					"A field of a non-randomizable type shall not be declared rand; maps and sets, and arrays and lists"
+							+ " of them, are not randomizable (PSS 3.1 Section 7.9.1): '" + ctx.getText() + "'"));
 
 		PSSDataDeclModel decl = (PSSDataDeclModel) visit(ctx.data_declaration());
 		// PSS 3.1 Section 18.3: a static const is a static member of the type; it also
@@ -2865,6 +2869,19 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		root.addAttrField(attrfield);
 
 		return attrfield;
+	}
+
+	/**
+	 * PSS 3.1 Section 7.9.1: maps and sets are non-randomizable, and so is an array or list
+	 * of them. A type named by a type identifier, such as a typedef, is taken as written.
+	 */
+	private static boolean randomizable(PSSParser.Data_typeContext t) {
+		PSSParser.Collection_typeContext c = t.collection_type();
+		if (c == null)
+			return true;
+		if (c.map_type() != null || c.set_type() != null)
+			return false;
+		return randomizable(c.array_type() != null ? c.array_type().data_type() : c.list_type().data_type());
 	}
 
 	/** PSS 3.1 Section 18.1.1.1 b): a const field of a package is a static constant. */

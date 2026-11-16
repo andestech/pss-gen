@@ -248,4 +248,11 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
         return java.util.Collections.unmodifiableList(m_array);
     }
 
+    @Override
+    void rename(String id) {
+        super.rename(id);
+        for (int i = 0; i < m_array.size(); i++)
+            m_array.get(i).rename(id + "[" + i + "]");
+    }
+
 };

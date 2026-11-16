@@ -26,8 +26,10 @@ import pssgen.model.PSSFunctionParameter;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSPlatformQualifier;
 import pssgen.model.PSSRefModel;
+import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
+import pssgen.value.PSSIntVal;
 import pssgen.value.PSSRefVal;
 import pssgen.value.PSSVal;
 
@@ -156,6 +158,33 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     /** text after the location of the path, when one was recorded */
     private String located(String text) {
         return (m_where == null ? "" : m_where) + text;
+    }
+
+    /**
+     * text after the location of this element, or else of the path it is in, when one
+     * was recorded
+     */
+    private String pathLocated(String text) {
+        return m_where != null ? m_where + text : root().located(text);
+    }
+
+    /** Whether this path is written in a member, default or in-line constraint. */
+    private boolean inConstraint() {
+        return m_context == PSSScope.Context.MEMBER_CONSTRAINT || m_context == PSSScope.Context.INLINE_CONSTRAINT;
+    }
+
+    /**
+     * PSS 3.1 Section 7.9.3.4: the size of a rand list may be read in a constraint only
+     * within an iterative constraint on the list. Each iteration of a foreach constraint
+     * evaluates its body in a scope of its own inside the scope of the constraint, so the
+     * scopes from ctx outward hold every foreach the path is in.
+     */
+    private static boolean iteratedAt(PSSInst ctx, PSSInst coll) {
+        for (PSSInst s = ctx; s != null; s = s.getParent()) {
+            if (s instanceof PSSNamespaceInst && ((PSSNamespaceInst) s).iterated() == coll)
+                return true;
+        }
+        return false;
     }
 
     /** the source of the path up to this element, or its text when none was recorded */
@@ -321,6 +350,18 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             throws NoSuchMethodException {
         /* Evaluate arguments */
         List<PSSVal> vals = args.stream().map(a -> a.eval(ctx)).collect(Collectors.toList());
+
+        // PSS 3.1 Section 7.9.1: a constraint reads collections, it does not change them
+        if (inConstraint() && Boolean.TRUE.equals(var.methodMutates(name)))
+            PSSMessage.Error("PSS 3.1 Section 7.9.1", pathLocated(
+                    "A method that modifies a collection shall not be used in a constraint: '" + textUpToHere() + "'"));
+        if (inConstraint() && name.equals("size") && var instanceof PSSListInst && ((PSSListInst) var).isRandomized()
+                && !iteratedAt(ctx, var)) {
+            String list = root().writtenText(m_parent);
+            PSSMessage.Error("PSS 3.1 Section 7.9.3.4", pathLocated("The size of rand list '" + list
+                    + "' is not random; size() may be used in a constraint only inside a foreach constraint on '"
+                    + list + "': '" + textUpToHere() + "'"));
+        }
 
         if (Boolean.TRUE.equals(var.methodMutates(name)) && PSSConstWrite.reports(var, ctx))
             PSSConstWrite.checkModify(var, textUpToHere(), ctx, root().firstInstance(ctx));
@@ -625,6 +666,23 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             PSSInst map = inst instanceof PSSRefInst ? ((PSSRefInst) inst).referenceOrNull() : inst;
             if (map instanceof PSSMapInst && map.constOf() != null && !((PSSMapInst) map).holds(key))
                 PSSConstWrite.missingKey(map, textUpToHere(), ctx);
+            // PSS 3.1 Section 13.4.2: a rand list keeps its size while it is randomized,
+            // so a constraint on an element past its end can never hold. Whether the
+            // index is past the end may follow from the values the solver has drawn, so
+            // the draw fails and the solver draws again; when no draw puts the element
+            // in range, the solver reports this error (PSSSolver.drawPropagated).
+            if (map instanceof PSSListInst && ((PSSListInst) map).isRandomized() && inConstraint()
+                    && key instanceof PSSIntVal) {
+                int n = ((PSSListInst) map).elements().size();
+                int k = key.toInt();
+                if (k < 0 || k >= n) {
+                    String msg = pathLocated("Rand list '"
+                            + (m_parent == null ? "" : root().writtenText(m_parent) + ".") + m_id + "' has " + n
+                            + " elements when it is randomized, so the constrained element does not exist: '"
+                            + textUpToHere() + "'");
+                    throw PSSException.failedDraw("PSS 3.1 Section 13.4.2", msg, System.currentTimeMillis());
+                }
+            }
             inst = inst.indexOf(key);
         }
 
@@ -766,6 +824,15 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     @Override
     public String bareName() {
         return m_parent == null && m_child == null && m_index == null && m_function_parameter_list == null ? m_id : null;
+    }
+
+    /** True when no element of the path from this one down calls a method or function. */
+    boolean isCallFree() {
+        for (PSSMemberPathElemExpression e = this; e != null; e = e.m_child) {
+            if (e.m_function_parameter_list != null)
+                return false;
+        }
+        return true;
     }
 
     /** True when no element of the path from this one down has an index or a call. */

@@ -1,0 +1,37 @@
+// PSS 3.1 7.9.3.4: rand lists of enum, bool and string elements are randomized and meet the
+// constraints on their elements.
+component pss_top {
+    enum e_t { A, B, C, D };
+    action root_a {
+        rand list<e_t> el = {A, A, A};
+        rand list<bool> bl = {false, false};
+        rand list<string> sl = {"", ""};
+        constraint {
+            foreach (el[i]) {
+                el[i] in [B, C];
+            }
+            foreach (sl[i]) {
+                sl[i] in ["x", "y"];
+            }
+            bl[0] == true;
+        }
+        bit ok = 0;
+        exec post_solve {
+            ok = 1;
+            foreach (el[i]) {
+                if (el[i] != B && el[i] != C) {
+                    ok = 0;
+                }
+            }
+            foreach (sl[i]) {
+                if (sl[i] != "x" && sl[i] != "y") {
+                    ok = 0;
+                }
+            }
+            if (!bl[0]) {
+                ok = 0;
+            }
+        }
+        exec body ASM = """ok={{ok}}""";
+    }
+}

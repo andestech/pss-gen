@@ -87,6 +87,13 @@ public class PSSRefPathExpression extends PSSExpression {
 	}
 
 	@Override
+	public PSSInst fieldInst(PSSInst var) {
+		if (m_bit_slice_from != null || !m_ref_path.isCallFree())
+			return null;
+		return getInst(var);
+	}
+
+	@Override
 	public PSSInst getInst(PSSInst var) {
 		PSSInst inst = null;
 		if (m_type_identifier_elems != null && !m_type_identifier_elems.equals("")) {

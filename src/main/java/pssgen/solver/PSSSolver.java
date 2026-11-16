@@ -10,8 +10,10 @@ import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSIScalarInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
+import pssgen.inst.PSSListInst;
 import pssgen.inst.PSSStructInst;
 import pssgen.util.PSSException;
+import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
 
@@ -29,10 +31,31 @@ public class PSSSolver {
 	// solveRetryThenPropagate to start each further attempt from the state before
 	// solve(), and for solve() to start again after a draw that emptied a domain.
 	private final LinkedHashMap<PSSInst, PSSDomain> m_saved_domains = new LinkedHashMap<PSSInst, PSSDomain>();
+	// The rand lists met while the constraints were collected, with the flow object each
+	// is part of. Their elements are registered only after pre_solve, which may still
+	// change the size (expandRandomLists).
+	private final List<PendingList> m_pending_lists = new ArrayList<PendingList>();
+	// The rand lists whose elements this solve draws, in the order they were registered;
+	// each is marked randomized until the solve ends (releaseRandomLists).
+	private final LinkedHashSet<PSSListInst> m_randomized_lists = new LinkedHashSet<PSSListInst>();
+	// The number of PSSException.failedDraw caught so far, and the last of them.
+	private int m_failed_draws = 0;
+	private PSSException m_failed_draw = null;
 
 	public PSSSolver(PSSInst inst) {
 		m_inst_list = new LinkedHashMap<PSSInst, PSSConstraintList>();
 		m_inst = inst;
+	}
+
+	/** A rand list whose elements wait for registration, with the flow object it is part of. */
+	private static final class PendingList {
+		final PSSListInst list;
+		final PSSStructInst flow_object;
+
+		PendingList(PSSListInst list, PSSStructInst flow_object) {
+			this.list = list;
+			this.flow_object = flow_object;
+		}
 	}
 
 	/** A default or default disable constraint with the context it is declared in. */
@@ -154,12 +177,41 @@ public class PSSSolver {
 		} else if (inst instanceof PSSArrayInst) {
 			if (inst.isRand())
 				addRandomized(((PSSArrayInst) inst).elements(), flow_object);
+		} else if (inst instanceof PSSListInst) {
+			if (inst.isRand())
+				m_pending_lists.add(new PendingList((PSSListInst) inst, flow_object));
 		}
 	}
 
 	/**
+	 * PSS 3.1 Section 7.9.3.4: a rand list is randomized with the size it has when the solve
+	 * starts, so its elements are registered after pre_solve, which may set that size
+	 * (Example 20). Each list is marked randomized, which fixes its size until
+	 * {@link #releaseRandomLists()}. Registering an element may meet further rand lists (in
+	 * a struct element, or the elements of a list of lists); they are expanded in the same
+	 * loop. A list reached twice, through two references to one flow object, is expanded once.
+	 */
+	public void expandRandomLists() {
+		for (int i = 0; i < m_pending_lists.size(); i++) {
+			PendingList p = m_pending_lists.get(i);
+			if (!m_randomized_lists.add(p.list))
+				continue;
+			p.list.markRandomized(true);
+			addRandomized(p.list.elements(), p.flow_object);
+		}
+		m_pending_lists.clear();
+	}
+
+	/** Ends the fixed size of the lists {@link #expandRandomLists()} marked. */
+	public void releaseRandomLists() {
+		for (PSSListInst l : m_randomized_lists)
+			l.markRandomized(false);
+		m_randomized_lists.clear();
+	}
+
+	/**
 	 * PSS 3.1 Sections 13.4.1.1 a) and 7.9.1: the rand struct fields of a rand struct
-	 * or a flow object and the elements of a rand array are randomized with their
+	 * or a flow object and the elements of a rand array or list are randomized with their
 	 * container, so the constraints of their struct types hold for them too.
 	 */
 	private void addRandomized(List<PSSInst> parts, PSSStructInst flow_object) {
@@ -179,16 +231,29 @@ public class PSSSolver {
 	 *
 	 * The selection is made anew for each use, because a constraint counts only while
 	 * the conditions of the if constraints around it hold.
+	 *
+	 * A condition or an attribute that names an element past the end of a rand list
+	 * (PSSException.failedDraw) leaves it open whether the default applies, and to what.
+	 * The values drawn cannot satisfy it then: with failDraw the exception is passed on
+	 * and the draw fails; without, the default is left out and narrows no domain.
 	 */
-	private List<Default> effectiveDefaults() {
+	private List<Default> effectiveDefaults(boolean failDraw) {
 		if (m_defaults.isEmpty())
 			return m_defaults;
 		List<Default> active = new ArrayList<Default>();
 		IdentityHashMap<Default, PSSInst> targets = new IdentityHashMap<Default, PSSInst>();
 		for (Default d : m_defaults) {
-			if (!d.constraint.isActive(d.ctx))
+			PSSInst target;
+			try {
+				if (!d.constraint.isActive(d.ctx))
+					continue;
+				target = d.target();
+			} catch (RuntimeException e) {
+				if (failDraw)
+					throw e;
+				failedDraw(e);
 				continue;
-			PSSInst target = d.target();
+			}
 			if (!target.isRand()) {
 				PSSMessage.Error("PSS 3.1 Section 13.1.11", (d.isDisable() ? "default disable" : "default")
 					+ " constraint on a non-rand attribute: '" + target.getHierarchyId() + "'");
@@ -243,12 +308,18 @@ public class PSSSolver {
 	}
 
 	void reduceDefaultDomain () {
-		for (Default d : effectiveDefaults()) {
+		for (Default d : effectiveDefaults(false)) {
 			// Get random variable from syntax: (default hierarchical_id '==' constant_expression ';')
 			PSSInst def_inst = d.target();
 
 			// Assign domain of the random variable as default constraint
-			PSSDomainMap def_map = d.constraint.deduceDomain(d.ctx);
+			PSSDomainMap def_map;
+			try {
+				def_map = d.constraint.deduceDomain(d.ctx);
+			} catch (RuntimeException e) {
+				failedDraw(e);
+				continue;
+			}
 			PSSDomain def_domain = def_map.getMap().get(def_inst);
 			saveDomain(def_inst);
 			def_inst.assignDomain(def_domain);
@@ -269,7 +340,7 @@ public class PSSSolver {
 				c_list.add(e.getValue().get(i));
 			res.put(e.getKey(), c_list);
 		}
-		for (Default d : effectiveDefaults())
+		for (Default d : effectiveDefaults(false))
 			res.computeIfAbsent(d.ctx, k -> new PSSConstraintList()).add(d.constraint);
 		return res;
 	}
@@ -284,7 +355,7 @@ public class PSSSolver {
 
 			for (int i = 0; i < c_list.size(); i++) {
 				PSSConstraint c = c_list.get(i);
-				PSSDomainMap d_map = c.deduceDomain(inst);
+				PSSDomainMap d_map = deduce(c, inst);
 				if (d_map != null) {
 					result = result.join(d_map);
 				}
@@ -303,16 +374,59 @@ public class PSSSolver {
 
 	public boolean validate () {
 		// Validate default constraint (PSS 3.1 Section 13.1.11 a): "The equality shall hold")
-		for (Default d : effectiveDefaults()) {
-			if (d.constraint.validate(d.ctx) == false) return false;
+		List<Default> defaults;
+		try {
+			defaults = effectiveDefaults(true);
+		} catch (RuntimeException e) {
+			failedDraw(e);
+			return false;
+		}
+		for (Default d : defaults) {
+			if (holds(d.constraint, d.ctx) == false) return false;
 		}
 
 		// Validate constraint
 		for (PSSInst item : m_inst_list.keySet()) {
 			PSSConstraintList c_list = m_inst_list.get(item);
-			if (c_list.validate(item) == false) return false;
+			for (int i = 0; i < c_list.size(); i++) {
+				if (holds(c_list.get(i), item) == false) return false;
+			}
 		}
 		return true;
+	}
+
+	/**
+	 * c.deduceDomain(inst), or null when c rejects the values drawn so far (see
+	 * PSSException.failedDraw): such a constraint narrows no domain in this draw.
+	 */
+	private PSSDomainMap deduce(PSSConstraint c, PSSInst inst) {
+		try {
+			return c.deduceDomain(inst);
+		} catch (RuntimeException e) {
+			failedDraw(e);
+			return null;
+		}
+	}
+
+	/** c.validate(inst); false when c rejects the values drawn (see PSSException.failedDraw). */
+	private boolean holds(PSSConstraint c, PSSInst inst) {
+		try {
+			return c.validate(inst);
+		} catch (RuntimeException e) {
+			failedDraw(e);
+			return false;
+		}
+	}
+
+	/**
+	 * Takes e as the rejection of the values drawn when it is a PSSException.failedDraw,
+	 * and records it; throws e otherwise.
+	 */
+	private void failedDraw(RuntimeException e) {
+		if (!PSSException.isFailedDraw(e))
+			throw e;
+		m_failed_draws++;
+		m_failed_draw = (PSSException) e;
 	}
 
 	/**
@@ -369,7 +483,9 @@ public class PSSSolver {
 	 * run out after solve() ended at an empty domain, solve() again with an empty
 	 * domain as a failed draw. The order keeps the output of every model that an
 	 * earlier attempt solves: a model that solve() solves gets exactly the output of
-	 * solve(). When all give up, the failure of the first attempt is reported.
+	 * solve(). When all give up, the failure of the first attempt is reported; when
+	 * every draw of solvePropagate() fails on an element past the end of a rand list,
+	 * its PSS 3.1 Section 13.4.2 error ends the solve instead (see drawPropagated).
 	 *
 	 * @return the number of draws of the attempt that succeeded
 	 */
@@ -475,11 +591,19 @@ public class PSSSolver {
 	 * not handle get back the domains they had before the first draw, and everything
 	 * is drawn again. When the draws run out, the OVERCONSTRAINT of the last such draw
 	 * is the failure reported, as it names a variable.
+	 *
+	 * PSS 3.1 Section 13.4.2: when every draw has failed on an element past the end of
+	 * a rand list (PSSException.failedDraw), no values in the domains that the
+	 * comparisons leave put that element in range, and the error of the last draw is
+	 * reported instead. A draw fails so when the check of its values (violatedVariables)
+	 * meets such an element, whether or not the draw also emptied a domain.
 	 */
 	private int drawPropagated(PSSPropagator prop, LinkedHashMap<PSSInst, PSSIntDomain> base) {
 		PSSRun run = m_inst.run();
 		LinkedHashMap<PSSInst, PSSDomain> others = new LinkedHashMap<PSSInst, PSSDomain>();
 		PSSException empty = null;	// of the last draw that emptied a domain
+		PSSException past_end = null;	// of the last draw, while no draw was in range
+		boolean in_range = false;
 
 		int retry = 0;
 		Set<PSSInst> redraw = null;	// null: everything
@@ -487,6 +611,8 @@ public class PSSSolver {
 			try {
 				run.random().limitRetry(++retry);
 			} catch (PSSException e) {
+				if (!in_range && past_end != null)
+					throw raisedNow(past_end);
 				throw empty != null ? raisedNow(empty) : e;
 			}
 			if (redraw == null) {
@@ -495,7 +621,12 @@ public class PSSSolver {
 			// Fields that are not variables (in other actions, flow objects) count with
 			// their current values, which a full draw may have changed.
 			draw(new PSSPropagator(withDefaults(), this::isDrawnScalar), base, redraw);
+			// The check of the values drawn meets an element past the end in any constraint
+			// (see pastEndAfter); deduceOtherDomains below may also evaluate operands that
+			// the check skipped.
+			int failed_draws = m_failed_draws;
 			redraw = violatedVariables();
+			PSSException past_end_here = m_failed_draws != failed_draws ? m_failed_draw : null;
 			if (redraw == null || !redraw.isEmpty()) {
 				try {
 					deduceOtherDomains(prop.variables(), others);
@@ -512,6 +643,10 @@ public class PSSSolver {
 					redraw = null;
 				}
 			}
+			if (past_end_here == null)
+				in_range = true;
+			else
+				past_end = past_end_here;
 		} while (redraw == null || !redraw.isEmpty());
 
 		for (PSSInst v : prop.variables()) {
@@ -570,7 +705,7 @@ public class PSSSolver {
 		for (PSSInst inst : constraints.keySet()) {
 			PSSConstraintList c_list = constraints.get(inst);
 			for (int i = 0; i < c_list.size(); i++) {
-				PSSDomainMap d_map = c_list.get(i).deduceDomain(inst);
+				PSSDomainMap d_map = deduce(c_list.get(i), inst);
 				if (d_map != null) {
 					result = result.join(d_map);
 				}
@@ -591,26 +726,88 @@ public class PSSSolver {
 	 */
 	private Set<PSSInst> violatedVariables() {
 		Set<PSSInst> res = new LinkedHashSet<PSSInst>();
-		for (Default d : effectiveDefaults()) {
-			if (!d.constraint.validate(d.ctx)) res.add(d.target());
+		// A failedDraw: the paths of a constraint cannot be resolved with the values drawn,
+		// so no variable of it is known to be wrong alone.
+		List<Default> defaults;
+		try {
+			defaults = effectiveDefaults(true);
+		} catch (RuntimeException e) {
+			failedDraw(e);
+			return null;
+		}
+		for (Default d : defaults) {
+			if (!holds(d.constraint, d.ctx)) res.add(d.target());
 		}
 		for (PSSInst item : m_inst_list.keySet()) {
 			PSSConstraintList c_list = m_inst_list.get(item);
 			for (int i = 0; i < c_list.size(); i++) {
 				PSSConstraint c = c_list.get(i);
-				if (c.validate(item)) continue;
-				if (!(c instanceof PSSExpressionConstraint)) return null;
+				try {
+					if (c.validate(item)) continue;
+				} catch (RuntimeException e) {
+					failedDraw(e);
+					return null;
+				}
+				if (!(c instanceof PSSExpressionConstraint)) return pastEndAfter(item, i);
 				boolean any = false;
-				for (PSSInst v : ((PSSExpressionConstraint) c).getExpression().getInsts(item)) {
+				List<PSSInst> insts;
+				try {
+					// also the operands that the evaluation skipped, as in 'x < 2 && l[x] == 5';
+					// the draw is rejected by the evaluated operands, not by such an element
+					insts = ((PSSExpressionConstraint) c).getExpression().getInsts(item);
+				} catch (RuntimeException e) {
+					if (!PSSException.isFailedDraw(e))
+						throw e;
+					return pastEndAfter(item, i);
+				}
+				for (PSSInst v : insts) {
 					if (isDrawn(v)) {
 						res.add(v);
 						any = true;
 					}
 				}
-				if (!any) return null;
+				if (!any) return pastEndAfter(item, i);
 			}
 		}
 		return res;
+	}
+
+	/**
+	 * null, for violatedVariables(): the i-th constraint of item rejects the draw and
+	 * names no variable to draw alone. With rand lists in the solve, the constraints
+	 * after it are evaluated as well, so that an element past the end of a rand list in
+	 * them fails this draw too (see drawPropagated). The draw is rejected already, so
+	 * their warnings and any other exception of theirs are left to a draw that reaches
+	 * them.
+	 */
+	private Set<PSSInst> pastEndAfter(PSSInst item, int i) {
+		if (m_randomized_lists.isEmpty())
+			return null;
+		PSSLog log = m_inst.run().log();
+		boolean muted = log.muteWarnings(true);
+		try {
+			boolean after = false;
+			for (PSSInst inst : m_inst_list.keySet()) {
+				int j = 0;
+				if (inst == item) {
+					after = true;
+					j = i + 1;
+				}
+				if (!after) continue;
+				PSSConstraintList c_list = m_inst_list.get(inst);
+				for (; j < c_list.size(); j++) {
+					try {
+						c_list.get(j).validate(inst);
+					} catch (RuntimeException e) {
+						if (PSSException.isFailedDraw(e))
+							failedDraw(e);
+					}
+				}
+			}
+		} finally {
+			log.muteWarnings(muted);
+		}
+		return null;
 	}
 
 	/**

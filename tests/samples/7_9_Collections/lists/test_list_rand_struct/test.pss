@@ -1,0 +1,25 @@
+// PSS 3.1 7.9.3.4, 13.4.1.1 a): a rand list in a rand struct field is randomized, so it meets
+// a constraint its initial values do not; a list without rand in it, and a rand list in a
+// struct field without rand, are not randomized.
+component pss_top {
+    struct S {
+        rand list<bit[4]> l = {1, 1};
+        list<bit[4]> nr = {5, 6};
+        constraint foreach (l[i]) l[i] > 0;
+    }
+    action root_a {
+        rand S s;
+        S t;
+        constraint foreach (e : s.l) e > 1;
+        bit ok = 0;
+        exec post_solve {
+            ok = 1;
+            foreach (s.l[i]) {
+                if (s.l[i] <= 1) {
+                    ok = 0;
+                }
+            }
+        }
+        exec body ASM = """ok={{ok}} s.nr={{s.nr[0]}} {{s.nr[1]}} t.l={{t.l[0]}} {{t.l[1]}}""";
+    }
+}

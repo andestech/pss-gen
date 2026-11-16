@@ -22,6 +22,18 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
     /** the list elements */
     List<PSSInst> m_list = new ArrayList<PSSInst>();
 
+    /**
+     * true while a solve randomizes the elements of this list (see
+     * {@link #markRandomized(boolean)}); run-time state of the solve
+     */
+    private transient boolean m_randomized;
+
+    /**
+     * the index of the first element whose name may be out of date, or
+     * {@code Integer.MAX_VALUE} when every name is current (see {@link #nameElements()})
+     */
+    private transient int m_names_from = Integer.MAX_VALUE;
+
     NativeMethod m_method_size = new NativeMethod("size", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return size();
@@ -88,13 +100,25 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
     };
 
     /**
-     * Constructs this list.
+     * Constructs this list, which is not random.
      *
      * @param id         the name of this list
      * @param type_model the data type of this list elements
      */
     public PSSListInst(String id, PSSListModel type_model) {
-        super(id, "list<" + type_model.getId() + ">", type_model, false);
+        this(id, type_model, false);
+    }
+
+    /**
+     * Constructs this list.
+     *
+     * @param id         the name of this list
+     * @param type_model the data type of this list elements
+     * @param rand       {@code true} for a rand list, whose elements are randomized with
+     *                   its context (PSS 3.1 Section 7.9.3.4)
+     */
+    public PSSListInst(String id, PSSListModel type_model, boolean rand) {
+        super(id, "list<" + type_model.getId() + ">", type_model, rand);
         m_elem_type_model = type_model.getElementTypeModel();
 
         addNativeMethod(m_method_size);
@@ -134,11 +158,94 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
         return getTypeModel().getElementTypeModel();
     }
 
-    private PSSInst getNewElementInst(PSSVal element) {
-        PSSInst elemInst = m_elem_type_model.declInst("", false);
+    /**
+     * Creates the element that holds a value at an index. The elements of a rand list are
+     * rand, as those of a rand array are, and each element is named after the list and its
+     * index, as an array element is, so that messages and the solver's domain lines name it.
+     */
+    private PSSInst getNewElementInst(PSSVal element, int index) {
+        PSSInst elemInst = m_elem_type_model.declInst(getId() + "[" + index + "]", isRand());
         elemInst.setOwner(this);
         elemInst.assign(element);
         return elemInst;
+    }
+
+    /**
+     * Records that the elements from an index on moved, so that their names are out of
+     * date. They are renamed when a name is next read, which keeps a change at the front
+     * of a long list as cheap as the shift of the elements it makes.
+     */
+    private void renumber(int from) {
+        if (from < m_names_from)
+            m_names_from = from;
+    }
+
+    /**
+     * Renames the elements that moved after their index. Only the elements this list owns
+     * are renamed: the elements of an array, set or map that a conversion such as
+     * {@code to_list()} puts into a list keep their own names.
+     */
+    @Override
+    void nameElements() {
+        int from = m_names_from;
+        if (from == Integer.MAX_VALUE)
+            return;
+        m_names_from = Integer.MAX_VALUE;
+        String id = getId();
+        for (int i = from; i < m_list.size(); i++) {
+            PSSInst e = m_list.get(i);
+            if (e.getContainer() == this)
+                e.rename(id + "[" + i + "]");
+        }
+    }
+
+    @Override
+    void rename(String id) {
+        super.rename(id);
+        renumber(0);
+    }
+
+    /**
+     * Marks this list as randomized by the current solve, or releases it when the solve
+     * ends. The solver marks a rand list when it registers its elements, after pre_solve.
+     *
+     * @param randomized {@code true} while the solve randomizes this list
+     */
+    public void markRandomized(boolean randomized) {
+        m_randomized = randomized;
+    }
+
+    /**
+     * Tells whether a solve is randomizing the elements of this list.
+     *
+     * @return {@code true} from the registration of the elements to the end of the solve
+     */
+    public boolean isRandomized() {
+        return m_randomized;
+    }
+
+    /**
+     * PSS 3.1 Section 7.9.3.4: random-size lists are not supported, and the size of a list
+     * is an invariant while the list is randomized. The solver registered the elements the
+     * list had when the solve started and draws their values, so no change may add, remove,
+     * replace or reorder one until the solve ends, also not through a function called from
+     * a constraint, which gets the list by handle (Section 20.3.2).
+     *
+     * @param operation the method name, or "=" for an assignment
+     */
+    private void checkNotRandomized(String operation) {
+        if (m_randomized)
+            PSSMessage.Error("PSS 3.1 Section 7.9.3.4", "Rand list '" + getHierarchyId()
+                    + "' shall not be modified while it is randomized: '" + operation + "'");
+    }
+
+    /**
+     * Returns the elements of this list.
+     *
+     * @return the elements of this list, in index order
+     */
+    public List<PSSInst> elements() {
+        return Collections.unmodifiableList(m_list);
     }
 
     private int getIndexInteger(PSSVal index) {
@@ -159,9 +266,10 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
 
         PSSListVal listval = (PSSListVal) val;
 
+        checkNotRandomized("=");
         m_list.clear();
         for (PSSVal elem : listval.getValList())
-            m_list.add(getNewElementInst(elem));
+            m_list.add(getNewElementInst(elem, m_list.size()));
     }
 
     @Override
@@ -173,12 +281,15 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
     }
 
     /**
-     * @todo Randomize order list
-     * 
-     * @note Support after PSSv2.1
+     * Draws the elements of a rand list in index order, as an array draws its elements
+     * (PSS 3.1 Sections 7.9.3.4, 13.4.2); the size stays as it is.
      */
     @Override
     public void randomize() {
+        if (isRand()) {
+            for (PSSInst elem : m_list)
+                elem.randomize();
+        }
     }
 
     @Override
@@ -210,6 +321,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * Removes all elements from this list.
      */
     public void clear() {
+        checkNotRandomized("clear");
         m_list.clear();
     }
 
@@ -220,6 +332,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * @return the removed element
      */
     public PSSInst delete(int index) {
+        checkNotRandomized("delete");
         PSSInst res = null;
         try {
             res = m_list.remove(index);
@@ -227,6 +340,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
             PSSMessage.Error("ListInst", "'" + getHierarchyId() + "'" +
                     "index '" + index + "' is out of range.");
         }
+        renumber(index);
         return res;
     }
 
@@ -252,6 +366,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
                     element.getTypeModel().getText() + " of " +
                     element.toVal().getText() + " is incompatible with list " + getId());
 
+        checkNotRandomized("insert");
         try {
             m_list.add(index, element);
         } catch (IndexOutOfBoundsException e) {
@@ -259,6 +374,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
                     "the index " + index + " is greater than the " +
                     "size of " + getId());
         }
+        renumber(index + 1);
     }
 
     /**
@@ -273,13 +389,13 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
                     PSSRefVal.typeOf(element).getText() + " of " +
                     element.getText() + " is incompatible with list " + getId());
 
-        try {
-            m_list.add(index, getNewElementInst(element));
-        } catch (IndexOutOfBoundsException e) {
+        checkNotRandomized("insert");
+        if (index < 0 || index > m_list.size())
             PSSMessage.Error("ListInst", "List.insert() is illegal because " +
                     "the index " + index + " is greater than the " +
                     "size of " + getId());
-        }
+        m_list.add(index, getNewElementInst(element, index));
+        renumber(index + 1);
     }
 
     /**
@@ -308,7 +424,10 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * @return the first element
      */
     public PSSInst popFront() {
-        return m_list.remove(0);
+        checkNotRandomized("pop_front");
+        PSSInst res = m_list.remove(0);
+        renumber(0);
+        return res;
     }
 
     /**
@@ -317,6 +436,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * @param element an element to be inserted
      */
     public void pushFront(PSSInst element) {
+        checkNotRandomized("push_front");
         insert(0, element);
     }
 
@@ -326,6 +446,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * @param element an element to be inserted
      */
     public void pushFront(PSSVal element) {
+        checkNotRandomized("push_front");
         insert(0, element);
     }
 
@@ -335,6 +456,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * @return the last element, or {@code null} if this list is empty
      */
     public PSSInst popBack() {
+        checkNotRandomized("pop_back");
         if (m_list.isEmpty())
             return null;
 
@@ -347,6 +469,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * @param element an element to be inserted
      */
     public void pushBack(PSSInst element) {
+        checkNotRandomized("push_back");
         insert(m_list.size(), element);
     }
 
@@ -356,6 +479,7 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * @param element an element to be inserted
      */
     public void pushBack(PSSVal element) {
+        checkNotRandomized("push_back");
         insert(m_list.size(), element);
     }
 
@@ -381,8 +505,10 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * @note Support after PSSv2.1
      */
     public void shuffle() {
+        checkNotRandomized("shuffle");
         Random rnd = run().random("shuffle()").getRandomObj();
         Collections.shuffle(m_list, rnd);
+        renumber(0);
     }
 
     @Override

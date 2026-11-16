@@ -40,7 +40,7 @@ public class PSSInst {
 		public PSSInst eval(List<PSSVal> args) {
 			if (m_nargs >= 0 && args.size() != m_nargs) {
 				PSSMessage.Fatal(
-						"Mismatched number of parameters to " + m_id + "." + m_name + " (expected = " + m_nargs
+						"Mismatched number of parameters to " + getId() + "." + m_name + " (expected = " + m_nargs
 								+ ", actual = "
 								+ args.size() + ").");
 			}
@@ -238,7 +238,7 @@ public class PSSInst {
 		if (m_parent != null) {
 			return m_parent.getHierarchyId() + "." + m_id;
 		} else {
-			return m_id;
+			return getId();
 		}
 	}
 
@@ -563,7 +563,7 @@ public class PSSInst {
 	 * @return the path
 	 */
 	public String componentPath() {
-		StringBuilder path = new StringBuilder(m_id);
+		StringBuilder path = new StringBuilder(getId());
 		for (PSSInst i = this;;) {
 			PSSInst p = i.m_parent;
 			// The id of an array element holds the array's name and the index.
@@ -571,7 +571,7 @@ public class PSSInst {
 				p = i.m_owner.m_parent;
 			if (p == null)
 				return path.toString();
-			path.insert(0, p.m_id + ".");
+			path.insert(0, p.getId() + ".");
 			i = p;
 		}
 	}
@@ -620,7 +620,27 @@ public class PSSInst {
 	}
 
 	public final String getId() {
+		// an element of a collection: the collection may name its elements when they are read
+		if (m_parent == null && m_owner != null)
+			m_owner.nameElements();
 		return m_id;
+	}
+
+	/**
+	 * Gives this instance a new name. An element of an array or list is named after its
+	 * collection and its index, so a collection renames its own elements with it.
+	 *
+	 * @param id the new name
+	 */
+	void rename(String id) {
+		m_id = id;
+	}
+
+	/**
+	 * Brings the names of the elements this instance holds up to date, before the name of
+	 * one is read; nothing to do for an instance whose elements keep their names.
+	 */
+	void nameElements() {
 	}
 
 	public final PSSInst getParent() {

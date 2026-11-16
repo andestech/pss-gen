@@ -1,0 +1,34 @@
+// PSS 3.1 7.9.3.4, Example 20: a rand list is randomized with the size it has when the solve
+// starts, after pre_solve; size() is constant within a foreach constraint on the list.
+component pss_top {
+    action root_a {
+        rand list<bit[8]> lst;
+        rand list<bit[4]> m;
+        exec pre_solve {
+            repeat (4) {
+                lst.push_back(0);
+            }
+            m.push_back(0);
+            m.push_back(0);
+        }
+        constraint {
+            foreach (lst[i]) {
+                lst[i] == i + lst.size();
+            }
+        }
+        constraint foreach (m[i]) m[i] in [1..2];
+        bit ok = 0;
+        exec post_solve {
+            ok = 1;
+            if (m.size() != 2) {
+                ok = 0;
+            }
+            foreach (m[i]) {
+                if (m[i] < 1 || m[i] > 2) {
+                    ok = 0;
+                }
+            }
+        }
+        exec body ASM = """lst={{lst[0]}} {{lst[1]}} {{lst[2]}} {{lst[3]}} ok={{ok}}""";
+    }
+}

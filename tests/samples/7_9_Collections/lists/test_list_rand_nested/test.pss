@@ -1,0 +1,45 @@
+// PSS 3.1 7.9.3.4, 13.1.8 c): rand lists inside the elements of a rand list are randomized
+// too. A nested list is constrained through the iterator of a foreach constraint, which is
+// an alias of the inner list, and read through a copy of the inner list.
+component pss_top {
+    struct Q {
+        rand list<bit[4]> inner = {0, 0};
+        constraint foreach (e : inner) e in [7..9];
+    }
+    action root_a {
+        rand list<Q> qs;
+        rand list<list<bit[4]>> ll = {{0, 0}, {0}};
+        constraint foreach (row : ll) foreach (row[j]) row[j] == j + 1;
+        list<bit[4]> r0;
+        list<bit[4]> r1;
+        bit[4] v00;
+        bit[4] v01;
+        bit[4] v10;
+        int n0;
+        int n1;
+        bit ok = 0;
+        exec pre_solve {
+            Q q;
+            qs.push_back(q);
+            qs.push_back(q);
+        }
+        exec post_solve {
+            r0 = ll[0];
+            r1 = ll[1];
+            v00 = r0[0];
+            v01 = r0[1];
+            v10 = r1[0];
+            n0 = r0.size();
+            n1 = r1.size();
+            ok = 1;
+            foreach (q : qs) {
+                foreach (q.inner[k]) {
+                    if (q.inner[k] < 7 || q.inner[k] > 9) {
+                        ok = 0;
+                    }
+                }
+            }
+        }
+        exec body ASM = """v00={{v00}} v01={{v01}} v10={{v10}} n0={{n0}} n1={{n1}} ok={{ok}}""";
+    }
+}

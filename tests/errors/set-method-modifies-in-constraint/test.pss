@@ -1,0 +1,8 @@
+// PSS 3.1 7.9.1: a method that modifies a set shall not be used in a constraint.
+component pss_top {
+    action root_a {
+        set<bit[4]> s = {1, 2, 3};
+        rand bit[4] x;
+        constraint x != s.delete(2);
+    }
+}

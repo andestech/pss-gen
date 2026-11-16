@@ -1,0 +1,30 @@
+// PSS 3.1 13.4.2: an index of a rand list in a constraint may be any expression over random
+// fields: here arithmetic over an element of a list selected by a random index, and over
+// the result of a call. A draw whose index is past the end of the list does not satisfy
+// the constraint, so the solver draws again; x < 2 keeps every index in range.
+component pss_top {
+    pure function bit[8] f(bit[8] v) {
+        return v;
+    }
+    action root_a {
+        list<bit[4]> nl = {0, 1, 2, 3};
+        rand list<bit[4]> l = {0, 0};
+        rand list<bit[4]> m = {0, 0};
+        rand bit[2] x;
+        rand bit[2] y;
+        constraint x < 2;
+        constraint y < 2;
+        constraint l[nl[x] + 0] == 5;
+        constraint m[f(y) + 0] == 6;
+        bit ok = 0;
+        exec post_solve {
+            ok = 0;
+            if (x < 2 && y < 2) {
+                if (l[x] == 5 && m[y] == 6) {
+                    ok = 1;
+                }
+            }
+        }
+        exec body ASM = """ok={{ok}} x={{x}} y={{y}}""";
+    }
+}

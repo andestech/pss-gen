@@ -47,7 +47,14 @@ public class PSSInExpression extends PSSExpression {
 
 	@Override
 	public boolean isRandomable (PSSInst var) {
-		return m_left.isRandomable(var);
+		if (m_left.isRandomable(var))
+			return true;
+		// A rand array or list on the right is drawn with the context, so a constraint
+		// that a constant is one of its elements restricts random values too.
+		if (m_right instanceof PSSOpenRangeListExpression)
+			return false;
+		PSSInst coll = m_right.fieldInst(var);
+		return coll != null && coll.isRandomable();
 	}
 
 	@Override

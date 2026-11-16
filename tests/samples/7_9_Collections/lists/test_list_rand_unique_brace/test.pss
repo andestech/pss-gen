@@ -1,0 +1,15 @@
+// PSS 3.1 13.1.10: in the brace form of unique the named attributes have unique values: two
+// rand lists named there differ as lists, and one list named alone is unique by itself, so
+// its elements may be equal.
+component pss_top {
+    action root_a {
+        rand list<bit[1]> l = {0};
+        rand list<bit[1]> m = {0};
+        rand list<bit[4]> k = {0, 0, 0};
+        constraint unique {l, m};
+        constraint l[0] == 1;
+        constraint unique {k};
+        constraint foreach (k[i]) k[i] == 7;
+        exec body ASM = """l={{l[0]}} m={{m[0]}} k={{k[0]}} {{k[1]}} {{k[2]}}""";
+    }
+}

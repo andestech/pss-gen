@@ -107,6 +107,19 @@ public class PSSExpression {
 	}
 
 	/**
+	 * Returns the field this expression names, when it is a path without a call or bit
+	 * slice; the indexes on the path are evaluated with the current values. A path with a
+	 * call is left out: its value is a temporary, not a field, and calling it again could
+	 * change what the first call read.
+	 *
+	 * @param var the instance the expression is evaluated in
+	 * @return the field, or null
+	 */
+	public PSSInst fieldInst(PSSInst var) {
+		return null;
+	}
+
+	/**
 	 * PSS 3.1 Section 18.3 a): in an expression whose expected type is an enum type, a
 	 * name is first searched among the items of that type. Returns the item's value as
 	 * an expression when e is a bare name and expected is an enum field with an item of

@@ -209,9 +209,17 @@ public class PSSActionModel extends PSSModel {
 		// pre_solve
 		evalPreSolve(inst);
 
+		// rand lists take part with the size pre_solve left them (PSS 3.1 Section 7.9.3.4)
+		solver.expandRandomLists();
+
 		// solve
 		log.Info("solve action '" + inst.getType()+ "'");
-		int interation = inst.run().options().solver().equals("propagate") ? solver.solvePropagate() : solver.solveRetryThenPropagate();
+		int interation;
+		try {
+			interation = inst.run().options().solver().equals("propagate") ? solver.solvePropagate() : solver.solveRetryThenPropagate();
+		} finally {
+			solver.releaseRandomLists();
+		}
 		log.Debug("solve iteration: " + String.valueOf(interation));
 
 		// post_solve

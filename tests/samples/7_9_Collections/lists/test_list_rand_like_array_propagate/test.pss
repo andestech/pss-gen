@@ -1,0 +1,12 @@
+// PSS 3.1 7.9.3.4: a rand list of n elements is randomized as a rand array of n elements at
+// the same place, so for each seed it gets the values that array would get; with the
+// propagating solver (-solver propagate).
+component pss_top {
+    action root_a {
+        rand bit[4] x;
+        rand list<bit[4]> l = {0, 0, 0};
+        rand bit[4] y;
+        constraint foreach (l[i]) l[i] != x;
+        exec body ASM = """x={{x}} l={{l[0]}} {{l[1]}} {{l[2]}} y={{y}}""";
+    }
+}

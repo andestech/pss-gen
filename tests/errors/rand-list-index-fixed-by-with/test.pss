@@ -1,0 +1,16 @@
+// PSS 3.1 13.4.2: a rand list keeps the size it has when it is randomized. The with block
+// of the traversal fixes the random index past the end of the list, so no draw selects an
+// element and the constrained element does not exist.
+component pss_top {
+    action sub_a {
+        rand list<bit[4]> l = {1, 2};
+        rand bit[2] x;
+        constraint l[x] == 3;
+    }
+    action root_a {
+        sub_a s;
+        activity {
+            s with { x == 3; };
+        }
+    }
+}

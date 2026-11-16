@@ -6,6 +6,7 @@ import pssgen.expr.PSSRefPathExpression;
 import pssgen.inst.PSSConstWrite;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
+import pssgen.inst.PSSListInst;
 import pssgen.model.PSSExecKind;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSIntVal;
@@ -28,7 +29,9 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 		// Report warning when assign value to a random variable in pre_solve block
 		if (exec_kind == PSSExecKind.pre_solve) {
 			PSSInst leftInst = m_ref.getInst(inst);
-			if (leftInst.isRandomable()) {
+			// Assigning a whole rand list sets its size, which the solve keeps (PSS 3.1
+			// Section 7.9.3.4); only its element values are drawn again.
+			if (leftInst.isRandomable() && !(leftInst instanceof PSSListInst)) {
 				inst.run().log().Warning("Assign to random variable in pre_solve block is meaningless: "
 						+ m_ref.getText() + m_op + m_expression.getText());
 			}

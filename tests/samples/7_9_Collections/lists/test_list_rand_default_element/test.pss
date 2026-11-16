@@ -1,0 +1,11 @@
+// PSS 3.1 13.1.11: an element of a rand list is a random attribute, so a default value
+// constraint may name it.
+component pss_top {
+    action root_a {
+        rand list<bit[4]> l = {0, 0};
+        constraint {
+            default l[0] == 3;
+        }
+        exec body ASM = """l0={{l[0]}}""";
+    }
+}
