@@ -232,8 +232,6 @@ class PSSUnsupportedScanTest {
 				"f0.pss:3:4", "cover statement (PSS 3.1 Section 16.1)", "cover{activity{doa;}}" },
 			{ "component pss_top {\n    action root_a {\n        int x;\n        exec pre_body { x = 1; }\n    }\n}\n",
 				"f0.pss:4:8", "exec pre_body (PSS 3.1 Section 20.1.2)", "execpre_body{x=1;}" },
-			{ "component pss_top {\n    action root_a {\n        exec pre_body C = \"nop\";\n    }\n}\n",
-				"f0.pss:3:8", "exec pre_body (PSS 3.1 Section 20.1.2)", "execpre_bodyC=\"nop\";" },
 			{ "component pss_top {\n    action root_a {\n        rand bit[4] x;\n        exec post_solve { randomize x; }\n    }\n}\n",
 				"f0.pss:4:26", "randomize statement (PSS 3.1 Section 20.7.12)", "randomizex;" },
 			{ "component pss_top {\n    action root_a {\n        exec body { yield; }\n    }\n}\n",
@@ -328,6 +326,10 @@ class PSSUnsupportedScanTest {
 				"f0.pss:3:39", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{0}}" },
 			{ "component pss_top {\n    compile assert(1 > 0, \"\"\"msg {{ {#c#} {% if (1) %} }}\"\"\");\n    action root_a { }\n}\n",
 				"f0.pss:2:36", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{#c#}" },
+			{ "component pss_top {\n    action root_a {\n        bit[2 + 2] w;\n    }\n}\n",
+				"f0.pss:3:8", "width that is not a plain decimal number (PSS 3.1 Section 7.2.1)", "bit[2+2]" },
+			{ "function void f(bit[0x4] x);\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:1:16", "width that is not a plain decimal number (PSS 3.1 Section 7.2.1)", "bit[0x4]" },
 			{ "struct s_t {\n    rand bit[4] a[2][3];\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
 				"f0.pss:2:16", "multidimensional array (PSS 3.1 Section 7.9.2)", "a[2][3]" },
 			{ "function void f() {\n    int v = 1, m[2][2][2];\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
@@ -388,19 +390,19 @@ class PSSUnsupportedScanTest {
 
 	/**
 	 * An exec block of a kind that PSS 3.1 Section 20.1.2 does not allow in a component or
-	 * in a struct or flow/resource object type is rejected by the type, as a target
-	 * template and as a procedural block.
+	 * in a struct or flow/resource object type is rejected by the type, in the form that
+	 * the kind may take (Sections 20.1.2 and 20.5).
 	 */
 	@Test
 	void execKindNotAllowedInTheTypeIsRejectedByTheType() throws Exception {
 		String[][] cases = {
 			{ "component pss_top {\n    exec body C = \"nop\";\n    action root_a { }\n}\n",
 				"body is only valid in action" },
-			{ "component pss_top {\n    exec post_solve C = \"nop\";\n    action root_a { }\n}\n",
+			{ "component pss_top {\n    exec post_solve { }\n    action root_a { }\n}\n",
 				"post_solve is only valid in action" },
 			{ "struct s_t {\n    exec body { }\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
 				"body is only valid in action" },
-			{ "buffer b_t {\n    exec init_up C = \"nop\";\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+			{ "buffer b_t {\n    exec init_up { }\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
 				"init_up is only valid in component" },
 		};
 		for (String[] c : cases) {
@@ -409,15 +411,47 @@ class PSSUnsupportedScanTest {
 	}
 
 	/**
-	 * init_down and init_up are valid in a component, but as solve execs not as target
-	 * templates (PSS 3.1 Section 20.5).
+	 * A target template of a solve exec kind is an error in every type, also where the kind
+	 * is valid (PSS 3.1 Section 20.5); the scan gives it no label.
 	 */
 	@Test
-	void targetTemplateInitInAComponentIsAnError() throws Exception {
-		for (String kind : new String[] { "init_down", "init_up" }) {
-			assertEquals("[T] PSS-ERROR: [PSS 3.1 Section 20.5] f0.pss:2:4: A target-template exec block shall be of a "
-				+ "target exec kind (body, run_start, run_end, header, declaration): 'exec" + kind + "C=\"nop\";'\n",
-				run("component pss_top {\n    exec " + kind + " C = \"nop\";\n    action root_a { }\n}\n"));
+	void targetTemplateOfASolveExecKindIsAnError() throws Exception {
+		String[][] cases = {
+			{ "component pss_top {\n    exec init_down C = \"nop\";\n    action root_a { }\n}\n", "f0.pss:2:4", "init_down" },
+			{ "component pss_top {\n    exec init_up C = \"nop\";\n    action root_a { }\n}\n", "f0.pss:2:4", "init_up" },
+			{ "component pss_top {\n    exec post_solve C = \"nop\";\n    action root_a { }\n}\n", "f0.pss:2:4", "post_solve" },
+			{ "buffer b_t {\n    exec init_up C = \"nop\";\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "init_up" },
+			{ "struct s_t {\n    exec pre_solve C = \"nop\";\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
+				"f0.pss:2:4", "pre_solve" },
+			{ "component pss_top {\n    action root_a {\n        exec pre_body C = \"nop\";\n    }\n}\n", "f0.pss:3:8", "pre_body" },
+			{ "component pss_top {\n    action root_a {\n        exec post_solve C = \"nop\";\n    }\n}\n", "f0.pss:3:8",
+				"post_solve" },
+		};
+		for (String[] c : cases) {
+			assertEquals("[T] PSS-ERROR: [PSS 3.1 Section 20.5] " + c[1] + ": A target-template exec block shall be of a "
+				+ "target exec kind (body, run_start, run_end, header, declaration): 'exec" + c[2] + "C=\"nop\";'\n",
+				run(c[0]), c[0]);
+		}
+	}
+
+	/**
+	 * A procedural exec header or declaration block is an error in every type: PSS 3.1
+	 * Section 20.1.2 allows these kinds only as target templates; the scan gives it no
+	 * label.
+	 */
+	@Test
+	void proceduralHeaderOrDeclarationIsAnError() throws Exception {
+		String[][] cases = {
+			{ "component pss_top {\n    exec header { }\n    action root_a { }\n}\n", "f0.pss:2:4", "header" },
+			{ "component pss_top {\n    action root_a {\n        exec declaration { }\n    }\n}\n", "f0.pss:3:8",
+				"declaration" },
+			{ "resource r_t {\n    exec header { }\n}\ncomponent pss_top {\n    action root_a { }\n}\n", "f0.pss:2:4",
+				"header" },
+		};
+		for (String[] c : cases) {
+			assertEquals("[T] PSS-ERROR: [PSS 3.1 Section 20.1.2] " + c[1] + ": exec header and declaration blocks shall "
+				+ "only be specified as target code templates: 'exec" + c[2] + "{}'\n", run(c[0]), c[0]);
 		}
 	}
 
@@ -805,5 +839,62 @@ class PSSUnsupportedScanTest {
 				+ "        exec body C = \"\"\"{{A}} {{e_t::B}} {{p::q_e::Y}} {{x}} {{s}}\"\"\";\n"
 				+ "        exec body ASM = \"\"\"{{A}} {{e_t::B}}\"\"\";\n"
 				+ "        exec body ASM = \"\"\"# {{ open\nli {{x}}\"\"\";\n    }\n}\n"));
+	}
+
+	/**
+	 * The template array syntax is an error for an element type that is a component,
+	 * action, or flow or resource object type (PSS 3.1 Section 7.9.2). The message names
+	 * the declaration to write where PSS 3.1 allows one: the square array syntax for a
+	 * field that may hold such an array (Sections 9.1.4, 9.3.4, 9.4.2, 11.3.1.1), and the
+	 * reference type where a reference may stand (Section 7.10.1 a)).
+	 */
+	@Test
+	void templateArrayOfModelingElementsIsAnError() throws Exception {
+		String top = "component pss_top {\n    action root_a { }\n}\n";
+		String[][] cases = {
+			{ "component sub_c { }\ncomponent pss_top {\n    array<sub_c, 2> subs;\n    action root_a { }\n}\n",
+				"f0.pss:3:4", "component type 'sub_c'; declare 'sub_c subs[2]'" },
+			{ "component pss_top {\n    action sub_a { }\n    action root_a {\n        array<sub_a, 2> subs;\n    }\n}\n",
+				"f0.pss:4:8", "action type 'sub_a'; declare 'sub_a subs[2]'" },
+			{ "buffer b_t { }\ncomponent pss_top {\n    action root_a {\n        array<b_t, 3> bufs;\n    }\n}\n",
+				"f0.pss:4:8", "buffer type 'b_t'; declare 'input b_t bufs[3]' or 'output b_t bufs[3]'" },
+			{ "resource r_t { }\ncomponent pss_top {\n    action root_a {\n        array<r_t, 2> rs;\n    }\n}\n",
+				"f0.pss:4:8", "resource type 'r_t'; declare 'lock r_t rs[2]' or 'share r_t rs[2]'" },
+			{ "component sub_c { }\ncomponent pss_top {\n    action root_a {\n        array<sub_c, 2> cs;\n    }\n}\n",
+				"f0.pss:4:8", "component type 'sub_c'; write the reference type 'array<ref sub_c,2>'" },
+			{ "component sub_c { }\ncomponent pss_top {\n    list<array<sub_c, 2>> l;\n    action root_a { }\n}\n",
+				"f0.pss:3:9", "component type 'sub_c'; write the reference type 'array<ref sub_c,2>'" },
+			{ "buffer b_t { }\nstruct s_t {\n    array<b_t, 3> bufs;\n}\n" + top,
+				"f0.pss:3:4", "buffer type 'b_t'" },
+			{ "struct s_t {\n    array<r_t, 2> rs;\n}\nresource r_t { }\n" + top,
+				"f0.pss:2:4", "resource type 'r_t'" },
+			{ "component pss_top {\n    action sub_a { }\n    array<sub_a, 2> subs;\n    action root_a { }\n}\n",
+				"f0.pss:3:4", "action type 'sub_a'" },
+			{ "component sub_c { }\nstruct s_t {\n    array<sub_c, 2> cs;\n}\n" + top,
+				"f0.pss:3:4", "component type 'sub_c'" },
+			{ "buffer b_t { }\ncomponent pss_top {\n    action root_a {\n        exec post_solve { array<b_t, 2> x; }\n"
+				+ "    }\n}\n", "f0.pss:4:26", "buffer type 'b_t'; write the reference type 'array<ref b_t,2>'" },
+			{ "stream s_t { }\nfunction void f(array<s_t, 2> p);\n" + top,
+				"f0.pss:2:16", "stream type 's_t'; write the reference type 'array<ref s_t,2>'" },
+			{ "state s_t { }\nstruct c_t {\n    list<array<s_t, 2>> l;\n}\n" + top,
+				"f0.pss:3:9", "state type 's_t'" },
+		};
+		for (String[] c : cases) {
+			assertEquals("[T] PSS-ERROR: [PSS 3.1 Section 7.9.2] " + c[1] + ": the template array syntax cannot be used for "
+				+ c[2] + "\n", run(c[0]), c[0]);
+		}
+		// A flow or resource object array may be a field of a flow or resource object.
+		assertEquals("", generate("buffer b_t { }\nbuffer c_t {\n    array<b_t, 2> parts;\n}\n"
+			+ "resource r_t {\n    array<b_t, 2> rparts;\n}\n" + top));
+	}
+
+	/**
+	 * PSSGen disregards annotations and does not read the width of an annotation
+	 * attribute, which may be any constant expression (PSS 3.1 Sections 7.2.1, 7.13).
+	 */
+	@Test
+	void widthOfAnAnnotationAttributeIsNotRead() throws Exception {
+		assertEquals("", generate("annotation my_ann {\n    bit[0x8] level;\n    list<bit[2 + 2]> l;\n}\n"
+			+ "component pss_top {\n    action root_a { }\n}\n"));
 	}
 }

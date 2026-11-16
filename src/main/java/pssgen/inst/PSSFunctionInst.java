@@ -158,7 +158,9 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
             PSSExpression def = params.get(i).getDefaultValue();
             if (def == null)
                 PSSMessage.Error("", "Formal parameter " + params.get(i).getID() + " is not initialized.");
-            m_formals.get(i).assign(def.eval(var));
+            PSSVal val = def.eval(var);
+            m.getPrototype().checkDefault(params.get(i), val, var);
+            m_formals.get(i).assign(val);
         }
 
         // Evaluate function body

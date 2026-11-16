@@ -144,6 +144,7 @@ public class PSSGenMain {
 		}
 		eval.checkAnnotations();
 		eval.checkLabelNames();
+		eval.checkArrayElementTypes();
 
 		return model;
 	}

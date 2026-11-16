@@ -44,6 +44,10 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 		if (leftInst.constOf() != null)
 			PSSConstWrite.checkAssign(leftInst, m_ref.writtenText() + " " + m_op + " " + PSSExpression.writtenText(m_expression), inst,
 				m_ref.firstInstance(inst));
+		if (leftInst instanceof PSSRepeatProcStmt.Index)
+			PSSMessage.Error("PSS 3.1 Section 20.7.6.1 (c)", "The index variable '" + leftInst.getId()
+				+ "' of a repeat statement is read-only and shall not be changed within the loop body: '"
+				+ m_ref.writtenText() + " " + m_op + " " + PSSExpression.writtenText(m_expression) + "'");
 		if (leftInst.isReadOnly())
 			PSSMessage.Error("", m_ref.getText() + " is read-only");
 

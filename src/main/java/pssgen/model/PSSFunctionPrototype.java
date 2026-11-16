@@ -4,7 +4,10 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.stream.Collectors;
 
+import pssgen.expr.PSSExpression;
+import pssgen.inst.PSSInst;
 import pssgen.util.PSSMessage;
+import pssgen.value.PSSVal;
 
 /**
  * This is a class for function prototypes.
@@ -118,11 +121,66 @@ public class PSSFunctionPrototype {
                 PSSMessage.Error("PSS 3.1 Section 20.2",
                         "The function declaration in the derived component must have the same arguments as that in the base component.");
             }
-            if (param_re.getDefaultValue() != null) {
-                PSSMessage.Error("PSS 3.1 Section 20.2.4 (c)",
-                        "A default parameter value shall not be specified in the redeclaration of a function if already declared for the same parameter in a previous declaration.");
-            }
         }
+        checkDefaults(p);
+    }
+
+    /**
+     * Checks the default parameter values of p, a redeclaration of this function (PSS 3.1
+     * Section 20.2.4 c)): p may give a default value only for a parameter that has one
+     * here, and that value shall be equal to the one given here, which stays in effect.
+     * Two defaults that only a call can evaluate are recorded with both parameters and
+     * compared by checkDefault at a call that uses them.
+     *
+     * @param p the prototype of the redeclared function
+     */
+    public void checkDefaults(PSSFunctionPrototype p) {
+        for (int i = 0; i < getParameters().size() && i < p.getParameters().size(); i++) {
+            PSSFunctionParameter param = getParameters().get(i);
+            PSSFunctionParameter param_re = p.getParameters().get(i);
+            PSSExpression def = param.getDefaultValue();
+            PSSExpression def_re = param_re.getDefaultValue();
+            if (def_re == null)
+                continue;
+            if (def == null)
+                PSSMessage.Error("PSS 3.1 Section 20.2.4 (c)",
+                        redeclaredDefault(param_re.getID()) + " may only be specified when a previous declaration specifies one");
+            if (def.getText().equals(def_re.getText()))
+                continue;
+            PSSVal val;
+            PSSVal val_re;
+            try {
+                val = def.eval(null);
+                val_re = def_re.eval(null);
+            } catch (RuntimeException e) {
+                param.addOtherDefault(def_re);
+                param_re.addOtherDefault(def);
+                continue;
+            }
+            if (!val.equals(val_re))
+                PSSMessage.Error("PSS 3.1 Section 20.2.4 (c)", redeclaredDefault(param_re.getID()) + " shall be equal to the original one");
+        }
+    }
+
+    /**
+     * Checks val, the default value of the parameter param of this function that a call
+     * in the instance var uses, against the default values that the other declarations
+     * of the function give param and that name a constant (PSS 3.1 Section 20.2.4 c)).
+     *
+     * @param param a parameter of this function
+     * @param val   the value of the default value of param
+     * @param var   the instance where the call occurs
+     */
+    public void checkDefault(PSSFunctionParameter param, PSSVal val, PSSInst var) {
+        for (PSSExpression other : param.getOtherDefaults()) {
+            if (!val.equals(other.eval(var)))
+                PSSMessage.Error("PSS 3.1 Section 20.2.4 (c)", redeclaredDefault(param.getID()) + " shall be equal to the original one");
+        }
+    }
+
+    /** The subject of the messages on the default value of parameter param in a redeclaration. */
+    private String redeclaredDefault(String param) {
+        return "The default value of parameter '" + param + "' in the redeclaration of function '" + m_id + "'";
     }
 
     /**

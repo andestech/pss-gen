@@ -32,12 +32,14 @@ public class PSSNotEqualExpression extends PSSExpression {
 		PSSVal rightVal = expecting(m_right, m_left, var).eval(var);
 		PSSEqualExpression.checkOperands("!=", leftVal instanceof PSSStringVal, rightVal instanceof PSSStringVal,
 			m_left, m_right);
+		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, leftVal, rightVal);
 
 		return leftVal.NotEqual(rightVal);
 	}
 
 	public PSSDomainMap deduceDomain(PSSInst var) {
 		PSSDomainMap map = new PSSDomainMap();
+		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, var);
 
 		PSSInst leftInst = m_left.getInst(var);
 		if (leftInst != null) {

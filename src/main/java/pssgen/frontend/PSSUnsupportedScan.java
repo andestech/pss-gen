@@ -86,6 +86,7 @@ public final class PSSUnsupportedScan {
 	static final String MUSTACHE_EXPRESSION = "mustache expression (PSS 3.1 Section 4.7.1.1)";
 	static final String DIRECTIVE = "control-flow directive (PSS 3.1 Section 4.7.1.2)";
 	static final String EMBEDDED_COMMENT = "embedded comment (PSS 3.1 Section 4.7.1.3)";
+	static final String WIDTH_EXPRESSION = "width that is not a plain decimal number (PSS 3.1 Section 7.2.1)";
 	static final String ENUM_BASE_TYPE = "enum base type (PSS 3.1 Section 7.5.1)";
 	static final String MULTIDIM_ARRAY = "multidimensional array (PSS 3.1 Section 7.9.2)";
 	public static final String FLOAT_TYPE = "floating-point type (PSS 3.1 Section 7.3)";
@@ -274,6 +275,8 @@ public final class PSSUnsupportedScan {
 	static String lrmConstruct(ParserRuleContext ctx) {
 		if (ctx instanceof PSSParser.Floating_point_numberContext)
 			return FLOAT_CONSTANT;
+		if (ctx instanceof PSSParser.Integer_typeContext)
+			return widthExpression((PSSParser.Integer_typeContext) ctx) ? WIDTH_EXPRESSION : null;
 		if (ctx instanceof PSSParser.Enum_declarationContext)
 			return ((PSSParser.Enum_declarationContext) ctx).data_type() != null ? ENUM_BASE_TYPE : null;
 		if (ctx instanceof PSSParser.Data_instantiationContext)
@@ -398,6 +401,35 @@ public final class PSSUnsupportedScan {
 	}
 
 	/**
+	 * True when type has a single-bound width that is not a plain decimal number, such
+	 * as bit[2+2], bit[p::N], bit[0x4] or bit[1_6]: PSSGen reads the width as a decimal
+	 * number and does not evaluate constant expressions there. A two-bound width is left
+	 * to the visitor, whose PSS 3.1 Section 7.2.1 error names the single-bound width to
+	 * write.
+	 */
+	private static boolean widthExpression(PSSParser.Integer_typeContext type) {
+		return type.constant_expression() != null && type.number() == null
+			&& !isPlainDecimal(type.constant_expression().getText()) && !inAnnotationAttribute(type);
+	}
+
+	/**
+	 * True when type is part of the type of an annotation attribute. PSSGen disregards
+	 * annotations (PSS 3.1 Section 7.13) and never reads the width of such a type.
+	 */
+	private static boolean inAnnotationAttribute(ParserRuleContext type) {
+		for (ParserRuleContext c = type; c != null; c = c.getParent()) {
+			if (c instanceof PSSParser.Annotation_attr_fieldContext)
+				return true;
+		}
+		return false;
+	}
+
+	/** True when text is a decimal number without underscores and without a leading 0. */
+	static boolean isPlainDecimal(String text) {
+		return text.matches("0|[1-9][0-9]*");
+	}
+
+	/**
 	 * The label of a declaration with a template parameter list, or null without one.
 	 * A list with a monitor or numeric type category gives null as well: the scan then
 	 * reports that category, the finer message, and the visitor reaches it through the
@@ -422,17 +454,19 @@ public final class PSSUnsupportedScan {
 	 * Section 20.1.2 allows there and PSSGen does not keep are reported: pre_solve,
 	 * post_solve, header and declaration in a struct; header and declaration, target
 	 * exec kinds, in a component. A kind the section does not allow in the type is left
-	 * to the type's model, which rejects it as an exec block of the wrong type. Which
-	 * form a kind may take (header and declaration only as target templates, solve kinds
-	 * only as procedural blocks, Sections 20.1.2 and 20.5) is not checked here: a
-	 * target-template init_down or init_up in a component, where the kind is valid, is
-	 * left to the visitor. exec init is left to the visitor, whose message names init_up
-	 * instead.
+	 * to the type's model, which rejects it as an exec block of the wrong type. A block
+	 * in a form that its kind may not take, in any type, gets no label: the visitor
+	 * reports a procedural header or declaration block (Section 20.1.2 allows them only
+	 * as target templates) and a target-template block of a solve kind (Section 20.5
+	 * allows target templates only for target exec kinds) as errors. exec init is left
+	 * to the visitor, whose message names init_up instead.
 	 */
 	private static String execBlock(PSSParser.Exec_kindContext kind, ParserRuleContext block) {
 		if (kind.ID() != null)
 			return null;
 		String k = kind.getText();
+		if (isIllegalExecForm(k, block))
+			return null;
 		if (k.equals("pre_body"))
 			return PRE_BODY;
 		if (k.equals("run_start"))
@@ -452,6 +486,28 @@ public final class PSSUnsupportedScan {
 		if (owner instanceof PSSParser.Component_declarationContext && target)
 			return COMPONENT_TARGET_EXEC;
 		return null;
+	}
+
+	/**
+	 * True when block, an exec block of kind as written, has a form that its kind may not
+	 * take in any type: a procedural header or declaration block (PSS 3.1 Section 20.1.2
+	 * allows them only as target templates) or a target template of a solve exec kind
+	 * (Section 20.5 allows target templates only for target exec kinds).
+	 */
+	static boolean isIllegalExecForm(String kind, ParserRuleContext block) {
+		if (block instanceof PSSParser.Target_code_exec_blockContext)
+			return isSolveExecKind(kind);
+		return kind.equals("header") || kind.equals("declaration");
+	}
+
+	/**
+	 * True when kind, an exec kind as written, is a solve exec kind (init_down, init_up,
+	 * pre_solve, post_solve, pre_body), which PSS 3.1 Section 20.5 does not allow as a
+	 * target template.
+	 */
+	static boolean isSolveExecKind(String kind) {
+		return kind.equals("init_down") || kind.equals("init_up") || kind.equals("pre_solve")
+			|| kind.equals("post_solve") || kind.equals("pre_body");
 	}
 
 	/** The label of an exec block of kind in a struct or flow/resource object type. */

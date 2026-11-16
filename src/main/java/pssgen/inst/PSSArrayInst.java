@@ -158,6 +158,15 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
     }
 
     /**
+     * Returns the declared number of elements of this array.
+     *
+     * @return the number of elements
+     */
+    public int getDim() {
+        return m_dim;
+    }
+
+    /**
      * Returns the size of this array.
      *
      * @return the size of this array
@@ -224,7 +233,7 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
 
     @Override
     public PSSListVal toVal() {
-        PSSListVal res = PSSListVal.ofElementDataType(m_elem_type_model);
+        PSSListVal res = PSSListVal.ofArray(m_elem_type_model);
         for (PSSInst elem : m_array)
             res.add(elem.toVal());
         return res;

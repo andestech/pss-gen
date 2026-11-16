@@ -16,8 +16,8 @@ Portable Test and Stimulus Standard Version 3.1 <br>
 */
 
 component pss_top {
-  map<string, bit[15:0]> foo_map1, foo_map2;
-  list<bit[15:0]>        foo_list1;
+  map<string, bit[16]> foo_map1, foo_map2;
+  list<bit[16]>        foo_list1;
   exec init_up {
     foo_map1 = {"a":1,"b":2,"c":3,"d":4};  // Map initialization with key/value literal
     foo_map2["a"] = 1;
@@ -47,7 +47,7 @@ action D {
 }
   action root_a {
     rand int lower_size;
-    map <string, bit[15:0]> foo_map3;
+    map <string, bit[16]> foo_map3;
     set <string> foo_set1;
     exec pre_solve {
       foo_map3 = pss_top.foo_map1; // foo_map3 = {"a":1,"b":2,"c":3,"d":4}

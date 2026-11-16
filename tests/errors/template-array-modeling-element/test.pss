@@ -1,0 +1,8 @@
+// PSS 3.1 7.9.2: the template array syntax cannot be used for an action type; an array of
+// action handles is declared with the square array syntax.
+component pss_top {
+    action sub_a { }
+    action root_a {
+        array<sub_a, 2> subs;
+    }
+}

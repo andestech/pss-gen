@@ -1,0 +1,36 @@
+// PSS 3.1 7.9.2, 8.4.2: the result of a function of an array type compares equal to a
+// value list literal with the same elements, nested literals of element arrays included,
+// and can be indexed, also when its elements are of an enumeration type.
+enum e_t { A, B, C };
+function array<int, 3> mk() {
+    array<int, 3> a = {4, 5, 6};
+    return a;
+}
+function array<array<int, 2>, 2> mk2() {
+    array<array<int, 2>, 2> aa = {{1, 2}, {3, 4}};
+    return aa;
+}
+function array<e_t, 3> mke() {
+    array<e_t, 3> r;
+    r[2] = B;
+    return r;
+}
+component pss_top {
+    action root_a {
+        int eq = 0;
+        int eq2 = 0;
+        int v = 0;
+        e_t ev;
+        exec post_solve {
+            if (mk() == {4, 5, 6}) {
+                eq = 1;
+            }
+            if (mk2() == {{1, 2}, {3, 4}}) {
+                eq2 = 1;
+            }
+            v = mk()[1];
+            ev = mke()[2];
+        }
+        exec body ASM = """eq={{eq}} eq2={{eq2}} v={{v}} ev={{ev}}""";
+    }
+}

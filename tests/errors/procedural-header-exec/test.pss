@@ -1,0 +1,11 @@
+// PSS 3.1 20.1.2: exec header and declaration blocks are only target code templates, also
+// in an action.
+component pss_top {
+    action root_a {
+        int n;
+        exec header {
+            n = 1;
+        }
+        exec body ASM = """n={{n}}""";
+    }
+}

@@ -85,6 +85,33 @@ public class PSSListVal extends PSSVal implements PSSICollection {
     }
 
     /**
+     * whether this list is the value of an array, whose number of elements is fixed (PSS
+     * 3.1 Section 7.9.2)
+     */
+    private boolean m_array;
+
+    /**
+     * Returns an empty list for the value of an array with elements of a specified type.
+     *
+     * @param elem_data_type the data type of array elements
+     * @return an empty list
+     */
+    public static PSSListVal ofArray(PSSModel elem_data_type) {
+        PSSListVal res = ofElementDataType(elem_data_type);
+        res.m_array = true;
+        return res;
+    }
+
+    /**
+     * Returns {@code true} if this list is the value of an array.
+     *
+     * @return {@code true} if this list is the value of an array
+     */
+    public boolean isArray() {
+        return m_array;
+    }
+
+    /**
      * Returns an empty list with elements of a specified type.
      *
      * @param elem_data_type the data type of list elements

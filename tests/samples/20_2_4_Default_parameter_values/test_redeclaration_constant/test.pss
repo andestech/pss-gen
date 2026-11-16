@@ -1,0 +1,19 @@
+// PSS 3.1 20.2.4 c): a default parameter value given again in the redeclaration of a
+// function may name a constant of the same value as the original one; the original
+// default is in effect for the call.
+package p {
+    const int N = 1;
+}
+function int f(int x, int y = p::N);
+function int f(int x, int y = 1) {
+    return x + y;
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = f(3);
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

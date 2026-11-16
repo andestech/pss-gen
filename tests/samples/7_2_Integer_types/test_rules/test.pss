@@ -36,12 +36,12 @@ component pss_top {
 		int        i_min = -2147483648;
 		int        i_max = 2147483647;
 
-		// The default width of bit is 1 bit; PSSGen reads [N-1:0], which the LRM does not have, as [N].
+		// The default width of bit is 1 bit.
 		bit        b1  = 3;
 		bit [4]    b4  = 31;
-		bit [3:0]  b30 = 31;
+		bit [4]    b30 = 31;
 		int [4]    i4  = -8;
-		int [4:0]  i40 = -16;
+		int [5]    i40 = -16;
 
 		// A field holds the values in the intersection of its width and its value domain.
 		rand bit                       r1;

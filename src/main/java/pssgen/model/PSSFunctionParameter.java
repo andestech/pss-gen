@@ -1,5 +1,8 @@
 package pssgen.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import pssgen.expr.PSSExpression;
 import pssgen.util.PSSMessage;
 
@@ -43,6 +46,13 @@ public class PSSFunctionParameter {
 
     /** {@code true} if this argument is a generic struct */
     boolean m_struct;
+
+    /**
+     * the default values that other declarations of the function give this parameter,
+     * which shall be equal to m_default_value (PSS 3.1 Section 20.2.4 c)) but name a
+     * constant and so are compared only at a call that uses the default value
+     */
+    private transient List<PSSExpression> m_other_defaults = new ArrayList<PSSExpression>();
 
     private PSSFunctionParameter(PSSFunctionParameterDir dir, PSSModel data_type, String id, PSSExpression def,
             boolean varargs, boolean type, PSSTypeCategory type_category, boolean struct) {
@@ -280,6 +290,27 @@ public class PSSFunctionParameter {
      */
     public PSSExpression getDefaultValue() {
         return m_default_value;
+    }
+
+    /**
+     * Records def, the default value that another declaration of the function gives this
+     * parameter, to be compared with the default value of this parameter at a call that
+     * uses it.
+     *
+     * @param def the default value of the other declaration
+     */
+    public void addOtherDefault(PSSExpression def) {
+        m_other_defaults.add(def);
+    }
+
+    /**
+     * Returns the default values that other declarations of the function give this
+     * parameter and that are compared with its default value at a call.
+     *
+     * @return the default values of the other declarations
+     */
+    public List<PSSExpression> getOtherDefaults() {
+        return m_other_defaults;
     }
 
     /**

@@ -121,18 +121,24 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`bit` and `int` with a width `[N]`, rand and non-rand**: 🟢 supported
   - LRM: 7.2
   - Test: tests/samples/7_2_Integer_types/test_rules
-  - Notes: `bit` is unsigned and 1 bit wide by default, and `int[N]` is signed. PSSGen also reads the two-bound form `[N-1:0]` as `[N]`, a PSSGen extension: the LRM has only the single-expression form (7.2.1 c)). The width must be a decimal number without underscores; see the next two entries.
+  - Notes: `bit` is unsigned and 1 bit wide by default, and `int[N]` is signed. The width must be a decimal number without underscores and without a leading `0`; see the next three entries.
+
+- **Two-bound width `bit[N-1:0]`, `int[msb:lsb]`**: 🔴 unsupported
+  - LRM: 7.2.1
+  - Message: `[PSS 3.1 Section 7.2.1] <file>:<line>:<col>: The two-bound width '...' was removed in PSS 3.1; write the single-bound width '...': '...'`
+  - Test: tests/errors/two-bound-width, two-bound-width-cast, two-bound-width-element, two-bound-width-lower-bound, two-bound-width-expression, src/test/java/pssgen/frontend/IntegerWidthTest.java
+  - Notes: PSS 3.1 removed the two-bound form (Syntax 9; deprecated since PSS 2.0): a width is a single expression, `bit[8]` for `bit[7:0]`. Every two-bound width is the error, whatever its lower bound, in a field or variable declaration, a cast, the element or key type of a collection, a function parameter or return type, an annotation attribute and a parameter of an annotation usage; in an enum base type or a typedef, which PSSGen does not support, the message of that construct comes first. The message starts with the file, line and column of the construct that holds the type (the field declaration with its qualifiers, the cast, the function prototype, ...) and quotes it, e.g. `'randbit[4:0]mode;'`. The single-bound width it names is computed from the text of the bounds: when both are integer numbers, |msb - lsb| + 1 as a decimal number (`bit[4:0]` gives `bit[5]`, `bit[12:4]` gives `bit[9]`, `bit['h1F:0]` gives `bit[32]`); with lower bound 0, `E` for an upper bound written `E-1` (`bit[p::N-1:0]` gives `bit[p::N]`) and `E+1` for any other upper bound `E`; with another lower bound `L`, `E-L+1`. `E` is written `(E)` when its operator binds less tightly than `+` (a shift, relational, equality, bitwise, logical or conditional operator), e.g. `bit[(a<<2)+1]` for `bit[a<<2:0]`.
 
 - **Width that is a constant expression or a number other than a plain decimal number: `bit[2+2]`, `bit[N]`, `bit[0x4]`, `bit[1_6]`**: 🔴 unsupported
-  - LRM: 7.2
-  - Message: `Exception in thread "main" java.lang.NumberFormatException: For input string: "..."`
-  - Test: tests/samples/7_2_Integer_types/test_width_expression (skipped)
-  - Notes: A Java stack trace, not a PSS-ERROR or Fatal message. `bit[1_6]` is a legal decimal number (LRM 4.6: "The underscore character (_) shall be legal anywhere in a number except as the first character") and gives the same trace. This is why the test is skipped.
+  - LRM: 7.2.1
+  - Message: `[UNSUPPORTED] width that is not a plain decimal number (PSS 3.1 Section 7.2.1) is not yet supported: '...'`
+  - Test: tests/errors/width-expression, tests/samples/7_2_Integer_types/test_width_expression (skipped), src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: PSSGen reads a width as a decimal number and does not evaluate a constant expression there. A decimal number with an underscore, `bit[1_6]` (4.6), and one with a leading `0`, which is an octal number, get the message too. The message starts with the file, line and column of `bit` or `int` and quotes the type, with its domain when it has one. The width of an annotation attribute is not read, as PSSGen disregards annotations, and gets no message. The sample is skipped because each of its widths gets the message.
 
 > [!WARNING]
-> **Width of zero `bit[0]`; non-zero lower bound `bit[8:1]`**: 🟡 partial
-> - LRM: 7.2
-> - Notes: The LRM has only the single-expression form (`bit[4]`) and asks for a positive width (7.2.1 c)). PSSGen reports neither: a `bit[0]` field holds 0 whatever is stored into it, and `bit[8:1]` is 8 bits wide.
+> **Width of zero `bit[0]`**: 🟡 partial
+> - LRM: 7.2.1
+> - Notes: The LRM asks for a positive width (7.2.1 c)). PSSGen does not report a width of zero: a `bit[0]` field holds 0 whatever is stored into it.
 
 - **Value domain of ranges on the type: `int in [1..5]`, `[100..]`, `[..10]`, `[10..11, 30..31]`**: 🟢 supported
   - LRM: 7.2
@@ -231,8 +237,16 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Notes: Comparison of struct values: see Operators.
 
 - **Arrays `T a[N]` and `array<T,N>`: initialization, assignment, `==`, `!=`, `in`, `[]`, `foreach`, `size()`, `sum()`, `to_list()`, `to_set()`**: 🟢 supported
+  - LRM: 7.9.2, 8.4.2
+  - Message: `[PSS 3.1 Section 8.4.2] '==' compares an array of N elements with a value list literal of M elements: '...'` (`'!='` for `!=`)
+  - Test: tests/samples/7_9_Collections/arrays, tests/errors/eq-array-literal-size, eq-array-literal-size-nested, ne-array-literal-size, ne-array-literal-size-nested
+  - Notes: An array and a value list literal compared with `==` or `!=` have the same number of elements (8.4.2); a literal of another size is the error under Message, in procedural code and in constraints, with the literal on either side; an element of the literal that is itself a value list literal is checked in the same way against the matching element array. The check runs when the comparison is evaluated, on an array that is a field, a local variable or an element of a collection; the result of a function of an array type is not checked (it compares as a list, tests/samples/7_9_Collections/arrays/test_array_function_result), and the array methods do not apply to it. An assignment of a literal of another size stops with `[ArrayInst] The size of the array is different to the assigned aggregate literal.` (tests/errors/array-assign-empty).
+
+- **Template array syntax `array<T,N>` with an element type that is a component, action, or flow or resource object type**: 🟢 supported
   - LRM: 7.9.2
-  - Test: tests/samples/7_9_Collections/arrays
+  - Message: `[PSS 3.1 Section 7.9.2] <file>:<line>:<col>: the template array syntax cannot be used for <kind> type '<T>'; declare '<T> <name>[N]'` where a field may hold such an array; `... type '<T>'; write the reference type 'array<ref <T>,N>'` where a reference may stand; `... type '<T>'` where neither is legal
+  - Test: tests/errors/template-array-modeling-element, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: Rejected, as the LRM requires: an array of component instances, of action handles or of flow or resource objects is declared with the square array syntax, `sub_a subs[2]`. For a declaration with several names, `array<sub_a,2> a, b;`, the message names the first. A flow or resource object array may be a field of a flow or resource object, as the LRM allows. The message names what to write where PSS 3.1 allows it: the square array syntax for a field that holds a component array in a component (9.1.4) or an action handle array in an action (11.3.1.1), `input` or `output` with it for a flow object array in an action (9.3.4) and `lock` or `share` for a resource object array (9.4.2); the template array syntax with a reference type for a component array in any other field of a component or action, and for any kind in a procedural variable, a function parameter or return type (7.9.2, 7.10.1 a)). Elsewhere neither is legal and the message names nothing: in a field of a struct or of a flow or resource object, an action, flow or resource object array in a component, and a `rand`, `static const` or `action` field. `<kind>` is `component`, `action`, `buffer`, `stream`, `state` or `resource`. The message starts with the file, line and column of `array`; the type is resolved once every input file is read, so it may be declared after the array.
 
 - **Multidimensional array `T a[N][M]`, of a field, a local variable, component instances or action handles**: 🔴 unsupported
   - LRM: 7.9.2, 9.1.4, 11.3.2, 20.7.2
@@ -956,19 +970,25 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 20.1.2
   - Message: `[UNSUPPORTED] exec pre_body (PSS 3.1 Section 20.1.2) is not yet supported: '...'`
   - Test: tests/errors/lrm30-pre-body
-  - Notes: The message starts with the file, line and column of `exec`. A target-template `exec pre_body L = "...";` gets the same message.
+  - Notes: The message starts with the file, line and column of `exec`. A target-template `exec pre_body L = "...";` is an error (see the entry on the form of an exec block).
 
 - **`exec pre_solve`, `exec post_solve`, `exec header`, `exec declaration` in a `struct`, `buffer`, `stream`, `state` or `resource`**: 🔴 unsupported
   - LRM: 20.1.2
   - Message: `[UNSUPPORTED] exec <kind> in a struct or flow/resource object type (PSS 3.1 Section 20.1.2) is not yet supported: '...'`
   - Test: tests/errors/lrm31-struct-exec, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
-  - Notes: `<kind>` is the exec kind, e.g. `exec pre_solve in a struct or flow/resource object type`, for a procedural and a target-template block alike. The message starts with the file, line and column of `exec`. `exec pre_body`, `exec run_start` and `exec run_end` keep their own messages, and `exec init` gets that of `exec init`. A procedural `exec header` or `exec declaration` and a target-template `exec pre_solve` or `exec post_solve` get this message as well, although 20.1.2 and 20.5 allow `header` and `declaration` only as target templates and the solve kinds only as procedural blocks. The other kinds are not valid in these types (20.1.2): `exec body` prints `[ACTION] body is only valid in action`, `exec init_down` and `exec init_up` print `[ACTION] <kind> is only valid in component`.
+  - Notes: `<kind>` is the exec kind, e.g. `exec pre_solve in a struct or flow/resource object type`, for a procedural `pre_solve` or `post_solve` block and a target-template `header` or `declaration` block. The message starts with the file, line and column of `exec`. `exec pre_body`, `exec run_start` and `exec run_end` keep their own messages, and `exec init` gets that of `exec init`. A procedural `exec header` or `exec declaration` and a target-template block of a solve kind are errors (see the entry on the form of an exec block). The other kinds are not valid in these types (20.1.2): a procedural `exec body` prints `[ACTION] body is only valid in action`, a procedural `exec init_down` or `exec init_up` prints `[ACTION] <kind> is only valid in component`.
 
 - **Target exec block in a component: `exec header`, `exec declaration`**: 🔴 unsupported
   - LRM: 20.1.2
   - Message: `[UNSUPPORTED] target exec block in a component (PSS 3.1 Section 20.1.2) is not yet supported: '...'`
   - Test: tests/errors/lrm31-component-target-exec, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
-  - Notes: PSS 3.1 makes `header`, `declaration`, `run_start` and `run_end` exec blocks valid in a component type, `header` and `declaration` only as target templates (20.1.2), and Example 309 declares an `exec file` in a component. Annex B.8 lists only the procedural exec block as a component item; PSSGen also reads the target-template block and `exec file` there, as Section 20 uses them. The message starts with the file, line and column of `exec`. `exec run_start`, `exec run_end` and `exec file` keep their own messages. A procedural `exec header` or `exec declaration` gets this message as well, although 20.1.2 allows `header` and `declaration` only as target templates. A target-template `exec init_down` or `exec init_up`, which 20.5 does not allow as solve execs, prints `[PSS 3.1 Section 20.5] <file>:<line>:<col>: A target-template exec block shall be of a target exec kind (body, run_start, run_end, header, declaration): '...'`. `exec body`, `exec pre_solve` and `exec post_solve`, which 20.1.2 does not allow in a component, print `[ACTION] <kind> is only valid in action`, procedural or target-template.
+  - Notes: PSS 3.1 makes `header`, `declaration`, `run_start` and `run_end` exec blocks valid in a component type, `header` and `declaration` only as target templates (20.1.2), and Example 309 declares an `exec file` in a component. Annex B.8 lists only the procedural exec block as a component item; PSSGen also reads the target-template block and `exec file` there, as Section 20 uses them. The message starts with the file, line and column of `exec`. `exec run_start`, `exec run_end` and `exec file` keep their own messages. A procedural `exec header` or `exec declaration` and a target-template `exec init_down` or `exec init_up` are errors (see the entry on the form of an exec block). `exec body`, which 20.1.2 does not allow in a component, prints `[ACTION] body is only valid in action`, procedural or target-template, and so do a procedural `exec pre_solve` and `exec post_solve`.
+
+- **Form of an exec block: `exec header` and `exec declaration` only as target templates, a target template only of a target exec kind**: 🟢 supported
+  - LRM: 20.1.2, 20.5
+  - Message: `[PSS 3.1 Section 20.1.2] <file>:<line>:<col>: exec header and declaration blocks shall only be specified as target code templates: '...'`; `[PSS 3.1 Section 20.5] <file>:<line>:<col>: A target-template exec block shall be of a target exec kind (body, run_start, run_end, header, declaration): '...'`
+  - Test: tests/errors/procedural-header-exec, procedural-header-exec-component, template-solve-exec, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: Rejected, as the LRM requires, in every type: a procedural `exec header { ... }` or `exec declaration { ... }` is the first message, a target template of a solve exec kind (`init_down`, `init_up`, `pre_solve`, `post_solve`, `pre_body`), e.g. `exec post_solve C = "...";`, the second, also in a type where the kind is not valid. The message starts with the file, line and column of `exec`.
 
 - **Procedural `exec body { ... }` of an action**: 🔴 unsupported
   - LRM: 20.1.2
@@ -990,9 +1010,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Native functions: prototype then definition, recursion, default parameter values, `void` calls, `return`**: 🟢 supported
   - LRM: 20.2, 20.3
-  - Message: `[PSS 3.1 Section 20.2] Function ... is already defined.`; `[PSS 3.1 Section 20.2.2] In the declaration of native functions and target-template functions, direction modifiers shall not be used.`
-  - Test: tests/samples/test_native_functions, tests/errors/function-defined-twice, tests/errors/function-direction-native
-  - Notes: A model holds one definition of a function (20.2); a second one in the same package or component is the first message. A parameter direction (`input`, `output`, `inout`) is the second message, in a definition and in a declaration, also one whose definition has no directions (20.3.2): only an imported function may have them (20.2.2), and PSSGen does not implement imported functions. An unqualified call in an action names a function of the action's own component and runs on its `comp`, then a function of the enclosing scopes and imported packages; an action or other member of the same name is passed over (18.3 b), 20.2.1.1 d); tests/samples/test_comp_unqualified_call).
+  - Message: `[PSS 3.1 Section 20.2] Function ... is already defined.`; `[PSS 3.1 Section 20.2.2] In the declaration of native functions and target-template functions, direction modifiers shall not be used.`; `[PSS 3.1 Section 20.2.4 (c)] The default value of parameter '...' in the redeclaration of function '...' shall be equal to the original one`; `[PSS 3.1 Section 20.2.4 (c)] The default value of parameter '...' in the redeclaration of function '...' may only be specified when a previous declaration specifies one`
+  - Test: tests/samples/test_native_functions, tests/errors/function-defined-twice, tests/errors/function-direction-native, tests/errors/default-redeclaration-differs, tests/errors/default-redeclaration-differs-constant, tests/errors/default-redeclaration-without-original, tests/samples/20_2_4_Default_parameter_values/test_redeclaration_equal, tests/samples/20_2_4_Default_parameter_values/test_redeclaration_constant
+  - Notes: A model holds one definition of a function (20.2); a second one in the same package or component is the first message. A default parameter value given again in a redeclaration of a function, the definition after a prototype included, shall be equal to the original one (20.2.4 c)): two defaults written alike or numbers of the same value, e.g. `16` and `'h10`, are equal, and another one is the third message; a default for a parameter whose original declaration has none is the fourth. A default that names a constant is evaluated only at a call: PSSGen compares it at each call that uses the default, with the third message when the values differ, and not when no call uses it. A parameter direction (`input`, `output`, `inout`) is the second message, in a definition and in a declaration, also one whose definition has no directions (20.3.2): only an imported function may have them (20.2.2), and PSSGen does not implement imported functions. An unqualified call in an action names a function of the action's own component and runs on its `comp`, then a function of the enclosing scopes and imported packages; an action or other member of the same name is passed over (18.3 b), 20.2.1.1 d); tests/samples/test_comp_unqualified_call).
 
 - **`static` function; `target` or `solve` on a function declaration without a body; `const` parameter**: 🔴 unsupported
   - LRM: 20.2, 20.2.1.3, 20.2.3
@@ -1050,7 +1070,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`repeat`, `repeat (i : n)`, `repeat ... while`, `while`**: 🟢 supported
   - LRM: 20.7.6, 20.7.7
-  - Test: tests/samples/test_break
+  - Message: `[PSS 3.1 Section 20.7.6.1 (c)] The index variable '...' of a repeat statement is read-only and shall not be changed within the loop body: '...'`
+  - Test: tests/samples/test_break, tests/errors/repeat-index-write
+  - Notes: An assignment to the index variable of `repeat (i : n)` in the loop body is the error under Message (20.7.6.1 c)); it is reported when the assignment is evaluated. A variable of the same name declared in the body shadows the index (tests/samples/test_repeat_count), and an assignment to it is legal.
 
 - **`foreach`**: 🟢 supported
   - LRM: 20.7.8
@@ -1169,6 +1191,7 @@ decides that the input cannot be generated:
 | Mustache whose text is not a reference path that PSSGen expands, in a target template | `[UNSUPPORTED] mustache expression (PSS 3.1 Section 4.7.1.1)` |
 | Control-flow directive in a triple-quoted string | `[UNSUPPORTED] control-flow directive (PSS 3.1 Section 4.7.1.2)` |
 | Embedded comment in a triple-quoted string | `[UNSUPPORTED] embedded comment (PSS 3.1 Section 4.7.1.3)` |
+| Width that is not a plain decimal number | `[UNSUPPORTED] width that is not a plain decimal number (PSS 3.1 Section 7.2.1)` |
 | Enum base type | `[UNSUPPORTED] enum base type (PSS 3.1 Section 7.5.1)` |
 | Multidimensional array | `[UNSUPPORTED] multidimensional array (PSS 3.1 Section 7.9.2)` |
 | Cast to a reference type | `[UNSUPPORTED] cast to a reference type (PSS 3.1 Section 7.12.1)` |

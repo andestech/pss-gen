@@ -1,0 +1,11 @@
+// PSS 3.1 7.2.1 (Syntax 9): the casting type of a cast has the single-bound width only.
+component pss_top {
+    action root_a {
+        int x = 300;
+        int y = 0;
+        exec post_solve {
+            y = (int[7:0])x;
+        }
+        exec body ASM = """y={{y}}""";
+    }
+}

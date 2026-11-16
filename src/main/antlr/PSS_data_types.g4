@@ -36,6 +36,9 @@ chandle_type
 ;
 
 
+// PSS 3.1 Section 7.2.1 (Syntax 9) has only the single-bound width [N]. The second
+// bound of the removed two-bound form [msb:lsb] is read only so that the visitor can
+// name the single-bound width to write instead.
 integer_type
 	: integer_atom_type
           ('[' constant_expression (':' number)? ']')?

@@ -5,7 +5,7 @@ component pss_top {
         rand int in [0..7] c[2];
         rand bit[8] in [..9, 20..] e;
         rand bit[4] d = 2;
-        rand bit[12:4] w;
+        rand bit[9] w;
         list<bit[4] in [1..2]> l;
         exec body ASM = """{{a}} {{b}} {{e}}""";
     }
