@@ -66,8 +66,16 @@ soft_constraint_item
 	: 'soft' expression ';'
 ;
 
+// PSS 3.1 Syntax 64, one ';' after either form. The slice of the first form,
+// hierarchical_id [ [ array_slice ] ], is the range subscript that ends the last
+// member_path_elem of the hierarchical_id.
 unique_constraint_item
-	: 'unique' '{' hierarchical_id_list '}' ';'
+	: 'unique' unique_constraint_argument ';'
+;
+
+unique_constraint_argument
+	: hierarchical_id
+	| '{' hierarchical_id_list '}'
 ;
 
 // A dist list without a weight, dist x in [1, 2];, also reads as an in_expression up

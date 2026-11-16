@@ -739,6 +739,35 @@ class PSSUnsupportedScanTest {
 	}
 
 	/**
+	 * A slice that ends the operand of unique without braces selects the elements that
+	 * are unique (PSS 3.1 Section 13.1.10): it is no string slice and no misplaced slice,
+	 * and an operand that is not an array or a list is reported with its slice.
+	 */
+	@Test
+	void sliceOnTheOperandOfUniqueSelectsElements() throws Exception {
+		String[][] cases = {
+			{ "component pss_top {\n    action root_a {\n        rand int v;\n"
+				+ "        constraint unique v[1..2];\n    }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 13.1.10] f0.pss:4:26: the operand of unique without braces shall be"
+				+ " an array or a list: 'v[1..2]'\n" },
+			{ "component pss_top {\n    action root_a {\n        string s = \"abc\";\n"
+				+ "        constraint unique s[..1];\n    }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 13.1.10] f0.pss:4:26: the operand of unique without braces shall be"
+				+ " an array or a list: 's[..1]'\n" },
+			{ "struct s_s {\n    rand bit[4] v[2];\n}\ncomponent pss_top {\n    action root_a {\n        rand s_s ps[2];\n"
+				+ "        constraint unique ps[0..1].v;\n    }\n}\n",
+				"[T] PSS-ERROR: [PSS 3.1 Section 8.6.3] f0.pss:7:26: a slice '[a..b]' applies only to a string, or to an array"
+				+ " or list as the collection of 'in' or the operand of 'unique': 'ps[0..1]'\n" },
+		};
+		for (String[] c : cases) {
+			assertEquals(c[1], run(c[0]), c[0]);
+		}
+		assertEquals("t=01\n", generate("component pss_top {\n    action root_a {\n        rand bit[1] t[3];\n"
+			+ "        constraint unique t[1..];\n        constraint t[1] == 0;\n"
+			+ "        exec body ASM = \"\"\"t={{t[1]}}{{t[2]}}\"\"\";\n    }\n}\n"));
+	}
+
+	/**
 	 * A slice that does not end a reference path (B.18, B.19), or that is the target of
 	 * an assignment (7.6.2), is no legal PSS 3.1 whatever the type, so it is an error
 	 * also in a statement that is never evaluated.

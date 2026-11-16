@@ -1633,13 +1633,53 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitUnique_constraint_item(PSSParser.Unique_constraint_itemContext ctx) {
+		PSSParser.Unique_constraint_argumentContext arg = ctx.unique_constraint_argument();
+		if (arg.hierarchical_id() != null)
+			return uniqueElements(arg.hierarchical_id());
+
 		PSSUniqueConstraint constraint = new PSSUniqueConstraint();
 
-		for (int i = 0; i < ctx.hierarchical_id_list().hierarchical_id().size(); i++) {
-			constraint.add((PSSMemberPathElemExpression) visit(ctx.hierarchical_id_list().hierarchical_id(i)));
+		for (int i = 0; i < arg.hierarchical_id_list().hierarchical_id().size(); i++) {
+			constraint.add((PSSMemberPathElemExpression) visit(arg.hierarchical_id_list().hierarchical_id(i)));
 		}
 
 		return constraint;
+	}
+
+	/**
+	 * PSS 3.1 Section 13.1.10, the form without braces: one array or list, whose last
+	 * path element may end in the slice that selects the elements. Whether the operand
+	 * is an array or a list is known only when the constraint is evaluated.
+	 */
+	private PSSUniqueConstraint uniqueElements(PSSParser.Hierarchical_idContext operand) {
+		PSSMemberPathElemExpression collection = (PSSMemberPathElemExpression) visit(operand);
+		List<PSSParser.Member_path_elemContext> elems = operand.member_path_elem();
+		PSSParser.Slice_boundsContext slice = elems.get(elems.size() - 1).slice_bounds();
+		PSSExpression from = null;
+		PSSExpression to = null;
+		if (slice != null) {
+			// slice_bounds: expression '..' expression? | '..' expression
+			boolean has_from = slice.getChild(0) instanceof PSSParser.ExpressionContext;
+			int k = 0;
+			if (has_from)
+				from = (PSSExpression) visit(slice.expression(k++));
+			if (k < slice.expression().size())
+				to = (PSSExpression) visit(slice.expression(k));
+		}
+		return new PSSUniqueConstraint(collection, from, to, PSSUnsupportedScan.located(operand, ""),
+				operand.getText());
+	}
+
+	/**
+	 * True when elem ends the operand of a unique constraint without braces, where a
+	 * slice selects the elements that are unique (PSS 3.1 Section 13.1.10.1).
+	 */
+	private static boolean isUniqueOperandEnd(PSSParser.Member_path_elemContext elem) {
+		if (!(elem.getParent() instanceof PSSParser.Hierarchical_idContext))
+			return false;
+		PSSParser.Hierarchical_idContext id = (PSSParser.Hierarchical_idContext) elem.getParent();
+		List<PSSParser.Member_path_elemContext> elems = id.member_path_elem();
+		return elems.get(elems.size() - 1) == elem && id.getParent() instanceof PSSParser.Unique_constraint_argumentContext;
 	}
 
 	private ParserRuleContext getBinaryOperator(PSSParser.ExpressionContext ctx) {
@@ -1838,7 +1878,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				|| (args == null && path.getStart() == ctx.getStart())) {
 			String where = PSSUnsupportedScan.located(path, "");
 			String source = sourceUpTo(path, ctx.getStop());
-			if (ctx.slice_bounds() != null) {
+			// The slice that ends the operand of unique belongs to the constraint
+			// (uniqueElements), and the path names the whole array or list.
+			if (ctx.slice_bounds() != null && !isUniqueOperandEnd(ctx)) {
 				PSSParser.Ref_pathContext sliced = slicedRefPath(ctx);
 				if (sliced == null)
 					PSSMemberPathElemExpression.rejectMisplacedSlice(where, source);
@@ -1923,7 +1965,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	/**
 	 * Where path, which ends in a slice, is used: PSS 3.1 has array slices only on the
 	 * collection of 'in' (Section 8.5.9) and on the operand of 'unique' without braces
-	 * (Section 13.1.10.1), which PSSGen does not parse.
+	 * (Section 13.1.10.1), which is a hierarchical id and never reaches here.
 	 */
 	private static PSSMemberPathElemExpression.SliceUse sliceUse(PSSParser.Ref_pathContext path) {
 		if (!(path.getParent() instanceof PSSParser.PrimaryContext))

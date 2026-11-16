@@ -1,0 +1,9 @@
+// PSS 3.1 13.1.10: the operand of unique without braces is an array or a list; a set is
+// neither.
+component pss_top {
+    action root_a {
+        set<bit[4]> s = {1, 2};
+        rand bit[4] x;
+        constraint unique s;
+    }
+}

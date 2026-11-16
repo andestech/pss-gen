@@ -1,0 +1,9 @@
+// PSS 3.1 13.1.10: the operand of unique without braces is an array or a list; a map is
+// neither.
+component pss_top {
+    action root_a {
+        map<bit[4], bit[4]> m = {1: 2, 3: 4};
+        rand bit[4] x;
+        constraint unique m;
+    }
+}
