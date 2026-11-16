@@ -42,10 +42,24 @@ public class PSSDataDeclModel extends PSSModel {
 	}
 
 	public void eval(PSSInst parent_inst, boolean rand) {
+		eval(parent_inst, rand, false);
+	}
+
+	/**
+	 * Adds the fields of this declaration to parent_inst.
+	 *
+	 * @param parent_inst the instance that holds the fields
+	 * @param rand        true for random fields
+	 * @param mutable     true for component data fields declared mutable (PSS 3.1
+	 *                    Section 9.1.6), which a static constant never is
+	 */
+	public void eval(PSSInst parent_inst, boolean rand, boolean mutable) {
 		for (int i=0; i<m_inst_list.size(); i++) {
 			PSSDataInstModel d_inst = m_inst_list.get(i);
 			if (m_static == null) {
-				d_inst.eval(parent_inst, m_type, rand);
+				PSSInst inst = d_inst.eval(parent_inst, m_type, rand);
+				if (mutable)
+					inst.setMutable();
 				continue;
 			}
 			// The field of an instance that stands for a static constant has the

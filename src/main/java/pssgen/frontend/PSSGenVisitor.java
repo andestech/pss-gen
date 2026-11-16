@@ -227,6 +227,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 * checkArrayElementTypes runs them once every declaration is known.
 	 */
 	private final List<Runnable> m_array_checks = new ArrayList<Runnable>();
+	/**
+	 * The checks of the types of the component data fields declared mutable, in source
+	 * order; checkMutableFields runs them once every declaration is known.
+	 */
+	private final List<Runnable> m_mutable_checks = new ArrayList<Runnable>();
 	/** The names of the annotation types declared so far, without their package path. */
 	private final Set<String> m_annotation_ids = new HashSet<String>();
 
@@ -398,11 +403,40 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSParser.Component_data_decl_qualifierContext qualifier = ctx.component_data_decl_qualifier();
 		if (qualifier != null && qualifier.getChild(0).getText().equals("static"))
 			decl.declStatic(root);
+		boolean mutable = qualifier != null && qualifier.getText().equals("mutable");
+		if (mutable)
+			mutableComponentField(ctx, decl);
 
-		PSSComponentDataDeclModel data_decl = new PSSComponentDataDeclModel(decl);
+		PSSComponentDataDeclModel data_decl = new PSSComponentDataDeclModel(decl, mutable);
 		root.addComponentDataDecl(data_decl);
 
 		return data_decl;
+	}
+
+	/**
+	 * Stops when ctx, a component data declaration with the qualifier mutable, declares
+	 * component instances: PSS 3.1 Section 9.1.6 b) does not apply mutable to a component
+	 * field, whose own fields are mutable only by their own qualifier. The type may be
+	 * declared after the field (PSS 3.1 Section 18.2), so checkMutableFields resolves it.
+	 */
+	private void mutableComponentField(PSSParser.Component_data_declarationContext ctx, PSSDataDeclModel decl) {
+		if (!(decl.getType() instanceof PSSDataTypeModel))
+			return;
+		PSSDataTypeModel type = (PSSDataTypeModel) decl.getType();
+		m_mutable_checks.add(() -> {
+			if (type.resolve() instanceof PSSComponentModel)
+				PSSMessage.Error("PSS 3.1 Section 9.1.6", PSSUnsupportedScan.located(ctx,
+					"The mutable qualifier is not applied to a component instance field: '" + ctx.getText() + "'"));
+		});
+	}
+
+	/**
+	 * Runs the checks of the component data declarations with the qualifier mutable,
+	 * once every declaration of the model is known, and stops at the first that fails.
+	 */
+	public void checkMutableFields() {
+		for (Runnable check : m_mutable_checks)
+			check.run();
 	}
 
 	@Override

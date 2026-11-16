@@ -19,7 +19,16 @@ public class PSSDataInstModel extends PSSModel {
 		m_init_exp = init_exp;
 	}
 
-	public void eval(PSSInst parent_inst, PSSModel type, boolean rand) {
+	/**
+	 * Adds the instance this declaration declares to parent_inst and gives it its
+	 * initial value.
+	 *
+	 * @param parent_inst the instance that holds the field
+	 * @param type        the data type
+	 * @param rand        true for a random field
+	 * @return the new instance
+	 */
+	public PSSInst eval(PSSInst parent_inst, PSSModel type, boolean rand) {
 		PSSInst inst = newInst(parent_inst, type, rand);
 		parent_inst.addInst(inst);
 
@@ -27,6 +36,7 @@ public class PSSDataInstModel extends PSSModel {
 			PSSVal init_val = PSSExpression.expecting(m_init_exp, inst).eval(parent_inst);
 			inst.assign(init_val);
 		}
+		return inst;
 	}
 
 	/**

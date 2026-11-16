@@ -41,7 +41,7 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 		PSSVal rightVal = (m_op.equals("=") ? PSSExpression.expecting(m_expression, m_ref, inst) : m_expression).eval(inst);
 		PSSInst leftInst = m_ref.getInst(inst);
 
-		if (leftInst.constOf() != null)
+		if (PSSConstWrite.reports(leftInst, inst))
 			PSSConstWrite.checkAssign(leftInst, m_ref.writtenText() + " " + m_op + " " + PSSExpression.writtenText(m_expression), inst,
 				m_ref.firstInstance(inst));
 		if (leftInst instanceof PSSRepeatProcStmt.Index)

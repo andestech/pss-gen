@@ -725,6 +725,7 @@
                                   m_width: 65
                                 m_val: 2
               m_type: @5
+            m_mutable: false
             m_static: false
           - #205 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -749,6 +750,7 @@
                     m_id: "mi"
                     m_static_insts: ArrayList[0]
               m_type: @9
+            m_mutable: false
             m_static: false
           - #210 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -773,6 +775,7 @@
                     m_id: "ma"
                     m_static_insts: ArrayList[0]
               m_type: @12
+            m_mutable: false
             m_static: false
           - #215 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -797,6 +800,7 @@
                     m_id: "a"
                     m_static_insts: ArrayList[0]
               m_type: @19
+            m_mutable: false
             m_static: false
       m_exec_list: #220 ArrayList[1]
         - #221 PSSExecBlock

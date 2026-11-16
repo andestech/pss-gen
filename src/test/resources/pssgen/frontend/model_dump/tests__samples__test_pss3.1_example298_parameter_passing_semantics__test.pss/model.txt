@@ -425,6 +425,7 @@
                     m_id: "p"
                     m_static_insts: ArrayList[0]
               m_type: @72
+            m_mutable: false
             m_static: false
           - #113 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -449,6 +450,7 @@
                     m_id: "a"
                     m_static_insts: ArrayList[0]
               m_type: @73
+            m_mutable: false
             m_static: false
       m_exec_list: #118 ArrayList[1]
         - #119 PSSExecBlock

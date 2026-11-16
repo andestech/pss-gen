@@ -59,6 +59,24 @@ public class PSSTargetCode extends PSSModel {
 	}
 
 	private void execute(PSSInst inst) {
+		// The mustaches, and the functions they call, are evaluated in this target exec
+		// block, which shall not modify a mutable component field (PSS 3.1 Section 9.1.6).
+		String result;
+		inst.run().enterTargetTemplate();
+		try {
+			result = expand(inst);
+		} finally {
+			inst.run().leaveTargetTemplate();
+		}
+
+		if (result.length() > 0) {
+			inst.run().test().println(result);
+		}
+
+	}
+
+	/** The code with each mustache replaced by the text of its reference, evaluated in inst. */
+	private String expand(PSSInst inst) {
 		int begin = 0;
 		String residual = m_code;
 
@@ -92,11 +110,7 @@ public class PSSTargetCode extends PSSModel {
 				residual= "";
 			}
 		}
-
-		if (result.length() > 0) {
-			inst.run().test().println(result);
-		}
-
+		return result;
 	}
 
 

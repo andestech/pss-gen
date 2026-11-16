@@ -42,6 +42,9 @@ public final class PSSRun {
 	/** the number of pre_solve exec blocks under evaluation */
 	private int m_pre_solve;
 
+	/** the number of target-template exec blocks whose mustaches are under evaluation */
+	private int m_target_template;
+
 	/** A run whose messages and reports go to out. */
 	public PSSRun(PrintStream out) {
 		m_options = new PSSOptions();
@@ -134,6 +137,24 @@ public final class PSSRun {
 	 */
 	public boolean inPreSolve() {
 		return m_pre_solve > 0;
+	}
+
+	/** Starts the evaluation of the mustaches of a target-template exec block. */
+	public void enterTargetTemplate() {
+		m_target_template++;
+	}
+
+	/** Ends the evaluation that {@link #enterTargetTemplate} started last. */
+	public void leaveTargetTemplate() {
+		m_target_template--;
+	}
+
+	/**
+	 * True while the mustaches of a target-template exec block (PSS 3.1 Section 20.5),
+	 * or a function they call, are evaluated: that code runs in a target exec block.
+	 */
+	public boolean inTargetTemplate() {
+		return m_target_template > 0;
 	}
 
 	/** True while the initializer of a static constant is evaluated. */

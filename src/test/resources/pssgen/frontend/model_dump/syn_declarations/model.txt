@@ -121,6 +121,7 @@
           m_id: "pc"
           m_initialized: false
           m_insts: ArrayList[0]
+          m_mutable: false
           m_native_methods: #34 HashMap[0]
           m_rand: false
           m_readonly: false
@@ -433,6 +434,7 @@
                           m_width: 65
                         m_val: 1
               m_type: @104
+            m_mutable: false
             m_static: false
       m_exec_list: ArrayList[0]
     - #115 PSSComponentModel
@@ -715,6 +717,7 @@
           m_id: "k"
           m_initialized: false
           m_insts: ArrayList[0]
+          m_mutable: false
           m_native_methods: #178 HashMap[0]
           m_rand: false
           m_readonly: false
@@ -772,6 +775,7 @@
                     m_id: "s2"
                     m_static_insts: ArrayList[0]
               m_type: @119
+            m_mutable: false
             m_static: false
           - #191 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -794,6 +798,7 @@
               m_static: #195 ArrayList[1]
                 - @177
               m_type: @120
+            m_mutable: false
             m_static: false
           - #196 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -818,6 +823,7 @@
                     m_id: "pub"
                     m_static_insts: ArrayList[0]
               m_type: @121
+            m_mutable: false
             m_static: false
           - #201 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -852,6 +858,7 @@
                           m_width: 65
                         m_val: 1
               m_type: @122
+            m_mutable: false
             m_static: false
       m_exec_list: ArrayList[0]
   m_hierarchy_id: ""

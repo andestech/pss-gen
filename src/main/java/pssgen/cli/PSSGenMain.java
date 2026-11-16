@@ -145,6 +145,7 @@ public class PSSGenMain {
 		eval.checkAnnotations();
 		eval.checkLabelNames();
 		eval.checkArrayElementTypes();
+		eval.checkMutableFields();
 
 		return model;
 	}

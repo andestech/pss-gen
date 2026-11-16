@@ -70,6 +70,9 @@ public class PSSInst {
 	/** for the value of a static constant: the constant's name (see {@link #constOf()}) */
 	private String m_const_of;
 
+	/** true for a component data field declared mutable (see {@link #isMutable()}) */
+	private boolean m_mutable;
+
 	/**
 	 * the instance that holds this one without being its parent: the array, list,
 	 * set or map of an element, the function invocation of a return value
@@ -495,6 +498,39 @@ public class PSSInst {
 	/** True when this instance is the value of a static constant itself, not a part of it. */
 	public boolean isConstValue() {
 		return m_const_of != null;
+	}
+
+	/**
+	 * Makes this instance a component data field declared mutable (PSS 3.1 Section 9.1.6).
+	 */
+	public void setMutable() {
+		m_mutable = true;
+	}
+
+	/**
+	 * Tells whether this instance is mutable component data: a field declared mutable,
+	 * or an element or a field of one at any depth, as the qualifier propagates to the
+	 * elements of an aggregate (PSS 3.1 Section 9.1.6 a)); also through a reference such
+	 * as an aggregate function parameter. The walk ends at a component: the fields of a
+	 * component are mutable only by their own qualifier (Section 9.1.6 b), c)).
+	 *
+	 * @return true if this instance is mutable component data
+	 */
+	public boolean isMutable() {
+		Set<PSSInst> seen = null;
+		for (PSSInst i = this; i != null && !(i instanceof PSSComponentInst);) {
+			if (i.m_mutable)
+				return true;
+			if (i instanceof PSSRefInst) {
+				if (seen == null)
+					seen = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
+				if (!seen.add(i))
+					return false;
+				i = ((PSSRefInst) i).referenceOrNull();
+			} else
+				i = i.getContainer();
+		}
+		return false;
 	}
 
 	/**

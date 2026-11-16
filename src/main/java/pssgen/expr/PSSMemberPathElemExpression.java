@@ -322,7 +322,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         /* Evaluate arguments */
         List<PSSVal> vals = args.stream().map(a -> a.eval(ctx)).collect(Collectors.toList());
 
-        if (Boolean.TRUE.equals(var.methodMutates(name)) && var.constOf() != null)
+        if (Boolean.TRUE.equals(var.methodMutates(name)) && PSSConstWrite.reports(var, ctx))
             PSSConstWrite.checkModify(var, textUpToHere(), ctx, root().firstInstance(ctx));
 
         /* Invoke method */
