@@ -46,6 +46,23 @@ public class PSSStructInst extends PSSInst implements PSSIAggregate {
 	}
 
 	/**
+	 * A flow object has an empty id, so its path would show an empty element. It is
+	 * named by its output reference, which every consumer shares, or else by the first
+	 * reference bound to it.
+	 */
+	@Override
+	public String getMessageId() {
+		if ("".equals(getId()) && m_references != null && !m_references.isEmpty()) {
+			for (PSSFlowRefInst r : m_references) {
+				if (r.isOutput())
+					return r.getHierarchyId();
+			}
+			return m_references.get(0).getHierarchyId();
+		}
+		return super.getMessageId();
+	}
+
+	/**
 	 * Removes the record of addReference when ref is bound to another object or unbound.
 	 *
 	 * @param ref a reference that does not refer to this object

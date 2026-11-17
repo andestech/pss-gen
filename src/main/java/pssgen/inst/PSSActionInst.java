@@ -14,6 +14,7 @@ import pssgen.model.PSSTypeCategory;
 import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
 import pssgen.solver.PSSSolver;
+import pssgen.util.PSSMessage;
 import pssgen.value.PSSRefVal;
 
 public class PSSActionInst extends PSSInst {
@@ -90,18 +91,23 @@ public class PSSActionInst extends PSSInst {
 	/** whether a traversal list holds this instance, to be traversed */
 	private boolean m_scheduled;
 
-	/** the flow objects the bind statements of this action's activity made, in the order made */
-	private List<PSSStructInst> m_bound_objects;
+	/**
+	 * the flow objects the bind statements of this action's activity bound references to,
+	 * in the order first bound, each once
+	 */
+	private Set<PSSStructInst> m_bound_objects;
 
 	/**
-	 * Records a flow object that a bind statement of this action's activity made, whose
-	 * references are compared when the evaluation of the activity is complete.
+	 * Records a flow object that a bind statement of this action's activity bound
+	 * references to, whose references are compared when the evaluation of the activity is
+	 * complete. An object recorded before is not recorded again, so a bind statement
+	 * evaluated again in a repeat body adds no comparison.
 	 *
 	 * @param object the flow object
 	 */
 	public void addBoundObject(PSSStructInst object) {
 		if (m_bound_objects == null)
-			m_bound_objects = new ArrayList<PSSStructInst>();
+			m_bound_objects = new LinkedHashSet<PSSStructInst>();
 		m_bound_objects.add(object);
 	}
 
@@ -112,9 +118,41 @@ public class PSSActionInst extends PSSInst {
 	 */
 	public List<PSSStructInst> takeBoundObjects() {
 		List<PSSStructInst> objects = m_bound_objects == null ? Collections.<PSSStructInst>emptyList()
-			: m_bound_objects;
+			: new ArrayList<PSSStructInst>(m_bound_objects);
 		m_bound_objects = null;
 		return objects;
+	}
+
+	/** the code and the text of the first hierarchical bind finding of this action's activity, or null */
+	private String[] m_hierarchical_bind;
+
+	/**
+	 * Records an error about a bind statement of this action's activity that names a
+	 * reference of this action itself (PSS 3.1 Section 11.10). It is raised by
+	 * reportHierarchicalBind, after the references the bind statements made one object
+	 * are compared, so that a contradiction of their defaults, which PSS 3.1 Section
+	 * 13.1.11 h) requires to be flagged, is reported first. Only the first is kept.
+	 *
+	 * @param code the message code
+	 * @param text the message text
+	 */
+	public void recordHierarchicalBind(String code, String text) {
+		if (m_hierarchical_bind == null)
+			m_hierarchical_bind = new String[] { code, text };
+	}
+
+	/** Raises the error recorded by recordHierarchicalBind, if any. */
+	public void reportHierarchicalBind() {
+		if (m_hierarchical_bind != null)
+			PSSMessage.Error(m_hierarchical_bind[0], m_hierarchical_bind[1]);
+	}
+
+	/** Stops with [UNSUPPORTED] when a flow object reference of this action is to a stream or a state object. */
+	public void rejectUnsupportedRefs() {
+		for (PSSInst inst : getInsts()) {
+			if (inst instanceof PSSFlowRefInst)
+				((PSSFlowRefInst) inst).rejectUnsupportedKind();
+		}
 	}
 
 	/** Records that a traversal list holds this instance, to be traversed. */
@@ -154,8 +192,8 @@ public class PSSActionInst extends PSSInst {
 
 	}
 
-	public PSSInferredActionList getInferredAction(boolean output, String flow_data_type) {
-		return getTypeDecl().getInferredAction(output, flow_data_type);
+	public PSSInferredActionList getInferredAction(PSSModel flow_data_type) {
+		return getTypeDecl().getInferredAction(flow_data_type);
 	}
 
 	public PSSUnboundRefList getUnboundRefList() {
@@ -295,6 +333,18 @@ public class PSSActionInst extends PSSInst {
 	}
 
 	/**
+	 * Tells whether other is this instance or another traversal of the same action
+	 * handle: PSS 3.1 Section 11.3.1.1 a) randomizes the handle at each traversal, and a
+	 * bind statement names the handle, so its traversals share each flow object.
+	 *
+	 * @param other an action instance, or null
+	 * @return whether both are traversals of one handle
+	 */
+	public boolean isTraversalOfSameHandle(PSSActionInst other) {
+		return other != null && m_handle == other.m_handle;
+	}
+
+	/**
 	 * Returns the instances the traversals of this action's handle have recorded, in
 	 * order, or this instance alone when no traversal has recorded one.
 	 *
@@ -314,9 +364,11 @@ public class PSSActionInst extends PSSInst {
 	private void copyFlowBindings(PSSActionInst from) {
 		for (PSSInst ref : from.getInsts()) {
 			if (ref instanceof PSSFlowRefInst && ((PSSFlowRefInst) ref).isBound()) {
+				PSSFlowRefInst theirs = (PSSFlowRefInst) ref;
 				PSSInst mine = findChild(ref.getId());
 				if (mine instanceof PSSFlowRefInst) {
-					((PSSFlowRefInst) mine).bind(((PSSFlowRefInst) ref).getVar());
+					((PSSFlowRefInst) mine).bind(theirs.getVar());
+					((PSSFlowRefInst) mine).setBindSource(theirs.getBindWhere(), theirs.getBindText());
 				}
 			}
 		}

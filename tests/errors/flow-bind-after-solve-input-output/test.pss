@@ -1,0 +1,45 @@
+// PSS 3.1 9.3.1.1 f): an action may not have the same buffer object as both an input and
+// an output. x.i and c1.i refer to one object, and x.o and c2.i to another. The if
+// statement reads a value, so x, c1 and c2 are solved in front of it; the last bind
+// statement makes the two objects one, which x both inputs and outputs, so it is an
+// error at that bind.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action xf_a {
+        input data_b i;
+        output data_b o;
+        exec body ASM = """x {{i.v}} {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons {{i.v}}""";
+    }
+
+    action dummy_a {
+        exec body ASM = """dummy""";
+    }
+
+    action root_a {
+        rand bit[8] n;
+        constraint n > 0;
+        xf_a x;
+        cons_a c1;
+        cons_a c2;
+        dummy_a d;
+        activity {
+            bind x.i c1.i;
+            bind x.o c2.i;
+            x;
+            c1;
+            c2;
+            if (n > 0) {
+                d;
+            }
+            bind c1.i c2.i;
+        }
+    }
+}

@@ -1,0 +1,38 @@
+// PSS 3.1 11.10: "no sub-action in the compound action's activity may have an output that
+// is explicitly hierarchically bound to the compound action's input object". The bind
+// statement of compound_a binds the output of a1 to the input of the compound.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action sub_a {
+        input data_b din;
+        output data_b dout;
+        exec body ASM = """sub {{din.v}}""";
+    }
+
+    action compound_a {
+        input data_b data_in;
+        sub_a a1;
+        activity {
+            a1;
+            bind data_in a1.dout;
+        }
+    }
+
+    action root_a {
+        prod_a p;
+        compound_a w;
+        activity {
+            bind p.o w.data_in;
+            p;
+            w;
+        }
+    }
+}

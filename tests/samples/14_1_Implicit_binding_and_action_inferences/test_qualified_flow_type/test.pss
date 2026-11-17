@@ -1,0 +1,39 @@
+// PSS 3.1 14.1: the input of use_a, which names its buffer type qualified
+// (pkg_c::data_b), gets an inferred producer whose output is of that type. Types are
+// compared as declarations, not by name: load_a, whose output is declared
+// pkg_c::data_b, is inferred, and fake_a, whose output is the other type named data_b,
+// is not a candidate.
+component pkg_c {
+    buffer data_b {
+        rand bit[8] v;
+        constraint v == 11;
+    }
+}
+
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+        constraint v == 22;
+    }
+
+    action fake_a {
+        output data_b o;
+        exec body ASM = """fake {{o.v}}""";
+    }
+
+    action load_a {
+        output pkg_c::data_b o;
+        exec body ASM = """load {{o.v}}""";
+    }
+
+    action use_a {
+        input pkg_c::data_b i;
+        exec body ASM = """use {{i.v}}""";
+    }
+
+    action root_a {
+        activity {
+            do use_a;
+        }
+    }
+}

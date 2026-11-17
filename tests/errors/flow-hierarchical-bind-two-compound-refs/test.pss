@@ -1,0 +1,41 @@
+// PSS 3.1 11.10: hierarchical flow object binding is not supported. The bind statement of
+// compound_a names two inputs of the compound itself, the first of them written first,
+// a form the rules of 11.10 do not name: it is reported as unsupported.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action sub_a {
+        input data_b din;
+        exec body ASM = """sub {{din.v}}""";
+    }
+
+    action compound_a {
+        input data_b in1;
+        input data_b in2;
+        sub_a a1;
+        activity {
+            bind in1 in2;
+            a1;
+        }
+    }
+
+    action root_a {
+        prod_a p;
+        prod_a q;
+        compound_a w;
+        activity {
+            bind p.o w.in1;
+            bind q.o w.in2;
+            p;
+            q;
+            w;
+        }
+    }
+}

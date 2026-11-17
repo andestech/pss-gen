@@ -1,0 +1,48 @@
+// PSS 3.1 11.9: the last bind statement makes the object of c1.i and c3.i and the object
+// of c2.i and c4.i one object. The if statement reads a value, so the sub-actions in front
+// of it are solved up to u, whose input no bind names: c1, c3 and c4 are solved, and c2,
+// which follows u, is not. The bind moves c4.i, which it does not list, with c2.i onto the
+// object of c1.i after c4 is solved, which is not supported.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons {{i.v}}""";
+    }
+
+    action dummy_a {
+        exec body ASM = """dummy""";
+    }
+
+    action root_a {
+        rand bit[8] n;
+        constraint n > 0;
+        cons_a c1;
+        cons_a c2;
+        cons_a c3;
+        cons_a c4;
+        cons_a u;
+        dummy_a d;
+        activity {
+            bind c1.i c3.i;
+            bind c2.i c4.i;
+            c1;
+            c3;
+            c4;
+            u;
+            c2;
+            if (n > 0) {
+                d;
+            }
+            bind c1.i c2.i;
+        }
+    }
+}

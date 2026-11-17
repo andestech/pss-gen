@@ -2182,13 +2182,15 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSBindActivity node = new PSSBindActivity(id);
 		node.setSource(PSSUnsupportedScan.located(ctx, ""), ctx.getText());
 
-		// FIXME
-		// activity_bind_item_or_list
-		// : hierarchical_id
-		// | '{' hierarchical_id_list '}'
-		// ;
-		String item = ctx.activity_bind_item_or_list().getText();
-		node.addBindItem(item);
+		// PSS 3.1 Section 11.9: each item of a list is an operand of its own, as a single
+		// item is
+		PSSParser.Activity_bind_item_or_listContext items = ctx.activity_bind_item_or_list();
+		if (items.hierarchical_id_list() != null) {
+			for (PSSParser.Hierarchical_idContext item : items.hierarchical_id_list().hierarchical_id())
+				node.addBindItem(item.getText());
+		} else {
+			node.addBindItem(items.hierarchical_id().getText());
+		}
 
 		return node;
 	}

@@ -1,0 +1,40 @@
+// PSS 3.1 13.1.11 a): an active default constraint has the semantics of an equality,
+// and h): it applies through each reference of the object. The two bind statements
+// make p.o, c1.i and c2.i one object (11.9), so the solve of c1 applies the default of
+// c2.i (v == 3) with the constraint of c1 (v > 10): a contradiction. The message names
+// the attribute through the output reference of the object.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action cons1_a {
+        input data_b i;
+        constraint i.v > 10;
+        exec body ASM = """cons1 {{i.v}}""";
+    }
+
+    action cons2_a {
+        input data_b i;
+        constraint default i.v == 3;
+        exec body ASM = """cons2 {{i.v}}""";
+    }
+
+    action root_a {
+        prod_a p;
+        cons1_a c1;
+        cons2_a c2;
+        activity {
+            bind p.o c1.i;
+            bind p.o c2.i;
+            p;
+            c1;
+            c2;
+        }
+    }
+}

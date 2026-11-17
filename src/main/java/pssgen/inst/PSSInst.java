@@ -243,6 +243,21 @@ public class PSSInst {
 	}
 
 	/**
+	 * The name of this instance in an error message: its hierarchical path, in which a
+	 * flow object, an instance without a name of its own, is named by a reference to it
+	 * (see PSSStructInst).
+	 *
+	 * @return the name
+	 */
+	public String getMessageId() {
+		if (m_parent != null) {
+			return m_parent.getMessageId() + "." + m_id;
+		} else {
+			return getId();
+		}
+	}
+
+	/**
 	 * Returns the type model of this instance.
 	 *
 	 * @return the type model of this instance

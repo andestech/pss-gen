@@ -22,7 +22,7 @@ public class PSSStringInst extends PSSInst implements PSSIScalarInst {
 	public void assignDomain(PSSDomain domain) {
 		m_domain = (PSSStringDomain) domain;
 		if (m_domain.isEmpty()) {
-			PSSMessage.Error("OVERCONSTRAINT", "'" + getHierarchyId() + "' is over-constrained");
+			PSSMessage.Error("OVERCONSTRAINT", "'" + getMessageId() + "' is over-constrained");
 		}
 	}
 	@Override

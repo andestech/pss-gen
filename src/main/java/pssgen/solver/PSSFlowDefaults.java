@@ -336,9 +336,20 @@ public final class PSSFlowDefaults {
 	 * @param text   that statement as written, or null for none
 	 */
 	public static void check(List<PSSFlowRefInst> refs, PSSInst holder, String where, String text) {
+		check(refs, holder, where, text, false);
+	}
+
+	/**
+	 * check(refs, holder, where, text), where a conflict is reported with the bind
+	 * statement that bound the later of the two references when bySource is set and that
+	 * reference has one: that statement made them refer to one object.
+	 */
+	private static void check(List<PSSFlowRefInst> refs, PSSInst holder, String where, String text,
+			boolean bySource) {
 		if (refs.size() < 2)
 			return;
 		List<Resolved> resolved = new ArrayList<Resolved>();
+		List<PSSFlowRefInst> of_resolved = new ArrayList<PSSFlowRefInst>();
 		Set<String> names = new HashSet<String>();
 		for (PSSFlowRefInst r : refs) {
 			String name = name(r, holder);
@@ -350,6 +361,7 @@ public final class PSSFlowDefaults {
 			if (again)
 				res.label += " of another traversal of '" + name(r.getParent(), holder) + "'";
 			resolved.add(res);
+			of_resolved.add(r);
 		}
 		// The sets of one signature compare alike with every set: the pairs of signatures
 		// are compared once each, on their first sets, a signature with itself included (a
@@ -386,8 +398,13 @@ public final class PSSFlowDefaults {
 				if (j >= 0 && (best < 0 || j < best))
 					best = j;
 			}
-			if (best >= 0)
-				report(conflict(resolved.get(i), resolved.get(best)), where, text);
+			if (best >= 0) {
+				PSSFlowRefInst later = of_resolved.get(best);
+				if (bySource && later.getBindWhere() != null)
+					report(conflict(resolved.get(i), resolved.get(best)), later.getBindWhere(), later.getBindText());
+				else
+					report(conflict(resolved.get(i), resolved.get(best)), where, text);
+			}
 		}
 	}
 
@@ -420,15 +437,16 @@ public final class PSSFlowDefaults {
 	 * statement of the activity has attached the default constraints of its with block
 	 * and recorded its traversal, so the defaults of the references are final. All
 	 * references of each object are compared, whether or not their actions are traversed.
-	 * The objects are checked in the order the bind statements made them, and a conflict
-	 * is reported with the bind statement.
+	 * The objects are checked in the order the bind statements first bound references to
+	 * them, and a conflict is reported with the bind statement that bound the later of the
+	 * two references, which made them refer to one object.
 	 *
 	 * @param action an action whose activity has been evaluated
 	 */
 	public static void checkBinds(PSSActionInst action) {
 		for (PSSStructInst object : action.takeBoundObjects()) {
 			String where = object.getBindWhere();
-			check(object.getReferences(), object.getParent(), where == null ? "" : where, object.getBindText());
+			check(object.getReferences(), object.getParent(), where == null ? "" : where, object.getBindText(), true);
 		}
 	}
 
@@ -438,8 +456,8 @@ public final class PSSFlowDefaults {
 	 * the defaults of all of them. A reference takes part once its traversal is recorded,
 	 * when the with block of the traversal is attached, so its defaults are final; each
 	 * one is compared with the others once (see PSSStructInst.getCompared). A conflict is
-	 * reported with the bind statement that made the object, or else with the
-	 * declaration of the reference compared last.
+	 * reported with the bind statement that bound the reference compared last, or else
+	 * with the one that made the object, or else with the declaration of that reference.
 	 *
 	 * @param action an action about to be solved
 	 */
@@ -464,7 +482,9 @@ public final class PSSFlowDefaults {
 					other.label = label(e, object);
 					res.label = label(r, object);
 					String where = object.getBindWhere();
-					if (where != null)
+					if (r.getBindWhere() != null)
+						report(conflict(other, res), r.getBindWhere(), r.getBindText());
+					else if (where != null)
 						report(conflict(other, res), where, object.getBindText());
 					else
 						report(conflict(other, res), r.getDeclWhere(), r.getDeclText());

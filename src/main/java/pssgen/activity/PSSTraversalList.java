@@ -112,11 +112,8 @@ public class PSSTraversalList {
 		for (int i=0; i<m_list.size(); i++) {
 			PSSTraversal t = m_list.get(i);
 			PSSActionInst sub_ah = t.getInst();
+			sub_ah.rejectUnsupportedRefs();
 			PSSUnboundRefList list = sub_ah.getUnboundRefList();
-
-			if (0 < list.size()) {
-				contain_flow_action = true;
-			}
 
 			for (int j=0; j<list.size(); j++) {
 				PSSUnboundRef uref = list.get(j);
@@ -128,7 +125,6 @@ public class PSSTraversalList {
 	private void declInferredAction(
 		PSSActionInst parent_inst,
 		PSSTraversal t,
-		PSSUnboundRef uref,
 		PSSInferredAction item,
 		PSSInst flowobj
 	) {
@@ -146,17 +142,24 @@ public class PSSTraversalList {
 		PSSFlowRefInst uref2 = (PSSFlowRefInst) inferred_inst.findInstance(item.getRefId(), PSSScope.Context.FLOW_REF);
 		uref2.bind(flowobj);
 
-		if (uref.isOutput()) {
-			inferred_t.addDependency(t);
-		}
-		else {
-			t.addDependency(inferred_t);
-		}
+		// the inferred action is a producer: the sub-action waits for it
+		t.addDependency(inferred_t);
 	}
 
 	public void inferAction(PSSActionInst parent_inst, PSSTraversal t, PSSUnboundRef uref) {
-		PSSInferredActionList list = parent_inst.getInferredAction(!uref.isOutput(), uref.getTypeId());
+		if (uref.isOutput()) {
+			// PSS 3.1 Section 14.1 a): an action is inferred for an input that is not
+			// bound, and 9.3.1.1 d): a buffer object may be the input of zero actions, so
+			// an output that nothing reads gets an object of its own and no consumer
+			// (stream references stop before this, see rejectUnsupportedRefs)
+			PSSInst flowobj = uref.getTypeModel().declInst("", true);
+			parent_inst.addInst(flowobj);
+			uref.bind(flowobj);
+			return;
+		}
+		PSSInferredActionList list = parent_inst.getInferredAction(uref.getTypeModel());
 		if (list.size() > 0) {
+			contain_flow_action = true;
 			PSSInst flowobj = uref.getTypeModel().declInst("", true);
 			parent_inst.addInst(flowobj);
 			uref.bind(flowobj);
@@ -164,7 +167,7 @@ public class PSSTraversalList {
 			list = candidates(uref.getRef(), list);
 			int idx = parent_inst.run().random().nextInt(0, list.size()-1);
 			PSSInferredAction item = list.get(idx);
-			declInferredAction(parent_inst, t, uref, item, flowobj);
+			declInferredAction(parent_inst, t, item, flowobj);
 		}
 		else {
 			PSSMessage.Error("INFER", "cannot infer action for " + uref.getTypeId());

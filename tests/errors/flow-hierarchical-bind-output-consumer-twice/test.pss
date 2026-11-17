@@ -1,0 +1,43 @@
+// PSS 3.1 11.10: the first bind statement in the activity of compound_a binds the output
+// of the compound to the output of a2, which delegates it; that form is not implemented.
+// The compound is traversed twice, so the bind binds the output of both traversals of w.
+// The second bind statement binds c.i to a2.o: a2 produces the object c inputs, which
+// either traversal of the compound outputs, so 9.3.1.1 d) does not apply.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons {{i.v}}""";
+    }
+
+    action compound_a {
+        output data_b data_out;
+        prod_a a2;
+        cons_a c;
+        activity {
+            a2;
+            c;
+            bind data_out a2.o;
+            bind a2.o c.i;
+        }
+    }
+
+    action root_a {
+        compound_a w;
+        cons_a cr;
+        activity {
+            bind w.data_out cr.i;
+            w;
+            w;
+            cr;
+        }
+    }
+}

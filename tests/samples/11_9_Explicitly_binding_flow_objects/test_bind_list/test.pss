@@ -1,0 +1,40 @@
+// PSS 3.1 11.9, Syntax 54: the second operand of a bind statement may be a list in
+// braces. bind p.o {c1.i, c2.i}; makes the three references one object, as two bind
+// statements would. The default of the producer (v == 5) applies to every reference of
+// the object, so each solve gives 5, which post_solve copies into k.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        bit[8] k;
+        constraint default o.v == 5;
+        exec post_solve {
+            k = o.v;
+        }
+        exec body ASM = """prod {{k}} {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        bit[8] k;
+        exec post_solve {
+            k = i.v;
+        }
+        exec body ASM = """cons {{k}} {{i.v}}""";
+    }
+
+    action root_a {
+        prod_a p;
+        cons_a c1;
+        cons_a c2;
+        activity {
+            bind p.o {c1.i, c2.i};
+            p;
+            c1;
+            c2;
+        }
+    }
+}

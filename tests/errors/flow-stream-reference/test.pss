@@ -1,0 +1,25 @@
+// PSS 3.1 9.3.2: the rules of stream objects (one producer and one consumer, which run
+// in parallel) are not implemented, so a reference to a stream object stops the run
+// when the action that declares it is traversed or inferred for, at the declaration.
+component pss_top {
+    stream s_t {
+        rand bit[8] v;
+    }
+
+    action foo_a {
+        output s_t o;
+        exec body ASM = """foo {{o.v}}""";
+    }
+
+    action bar_a {
+        input s_t i;
+        exec body ASM = """bar {{i.v}}""";
+    }
+
+    action root_a {
+        activity {
+            do foo_a;
+            do bar_a;
+        }
+    }
+}

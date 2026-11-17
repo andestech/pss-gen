@@ -1,0 +1,50 @@
+// PSS 3.1 11.10: "The compound action's input/output shall be the first argument to
+// the bind statement." The first bind statement in the activity of compound_a names the
+// input of the compound second. A later bind statement names a1.din and c.i, so it makes
+// the object of that bind and the object of a2.o and c.i one object; the error is the one
+// of the first bind statement.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action sub_a {
+        input data_b din;
+        exec body ASM = """sub {{din.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons {{i.v}}""";
+    }
+
+    action compound_a {
+        input data_b data_in;
+        sub_a a1;
+        prod_a a2;
+        cons_a c;
+        activity {
+            a1;
+            bind a1.din data_in;
+            a2;
+            c;
+            bind a2.o c.i;
+            bind a1.din c.i;
+        }
+    }
+
+    action root_a {
+        prod_a p;
+        compound_a w;
+        activity {
+            bind p.o w.data_in;
+            p;
+            w;
+        }
+    }
+}

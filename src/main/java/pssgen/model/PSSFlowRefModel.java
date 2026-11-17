@@ -39,10 +39,6 @@ public class PSSFlowRefModel extends PSSModel {
 		return flowref;
 	}
 
-	public boolean hasFlowRef(boolean output, String flow_data_type) {
-		return (m_output == output) && m_type.equals(flow_data_type);
-	}
-
 	public void dump (String indent) {
 		String direction = m_output ? "output" : "input";
 		System.out.println(indent + direction + " " + m_type + " " + getId());

@@ -3,6 +3,8 @@ package pssgen.inst;
 import java.util.*;
 
 import pssgen.model.PSSModel;
+import pssgen.model.PSSStructKind;
+import pssgen.model.PSSStructModel;
 import pssgen.util.PSSMessage;
 
 public class PSSFlowRefInst extends PSSInst {
@@ -12,6 +14,10 @@ public class PSSFlowRefInst extends PSSInst {
 	private String m_where = "";
 	/** the declaration as written, or null */
 	private String m_text;
+	/** "file:line:col: " of the bind statement that bound this reference, or null for none */
+	private String m_bind_where;
+	/** the bind statement that bound this reference, as written */
+	private String m_bind_text;
 
 	public PSSFlowRefInst(String id, String type, PSSModel type_decl, boolean output) {
 		super(id, type, type_decl, false);
@@ -57,6 +63,47 @@ public class PSSFlowRefInst extends PSSInst {
 	}
 	public boolean isOutput() {
 		return m_output;
+	}
+
+	/**
+	 * Records the bind statement that bound this reference to its object, with which a
+	 * contradiction between this reference and one bound before it is reported.
+	 *
+	 * @param where "file:line:col: " of the statement, or ""
+	 * @param text  the statement as written, or null
+	 */
+	public void setBindSource(String where, String text) {
+		m_bind_where = where;
+		m_bind_text = text;
+	}
+
+	/** @return "file:line:col: " of the bind statement that bound this reference, or null for none */
+	public String getBindWhere() {
+		return m_bind_where;
+	}
+
+	/** @return the bind statement that bound this reference, as written, or null */
+	public String getBindText() {
+		return m_bind_text;
+	}
+
+	/**
+	 * Stops with [UNSUPPORTED] when this reference is to a stream or a state object: the
+	 * flow rules of PSS 3.1 Sections 9.3.2 and 9.3.3 (one producer and one consumer that
+	 * run in parallel; one state object at a time in a pool) are not implemented, and a
+	 * reference to one would be handled as a buffer.
+	 */
+	public void rejectUnsupportedKind() {
+		PSSModel type = getTypeModel();
+		if (!(type instanceof PSSStructModel))
+			return;
+		PSSStructKind kind = ((PSSStructModel) type).getStructKind();
+		if (kind == PSSStructKind.STREAM)
+			PSSMessage.Error("UNSUPPORTED", m_where
+				+ PSSMessage.unsupported("stream flow object reference (PSS 3.1 Section 9.3.2)", m_text));
+		else if (kind == PSSStructKind.STATE)
+			PSSMessage.Error("UNSUPPORTED", m_where
+				+ PSSMessage.unsupported("state flow object reference (PSS 3.1 Section 9.3.3)", m_text));
 	}
 
 	@Override

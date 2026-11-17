@@ -1,0 +1,38 @@
+// PSS 3.1 11.10: a bind statement in the activity of a compound action that names an
+// input of the compound itself delegates it to the sub-action. Delegation is not
+// implemented: the sub-action would read an object of its own instead of the one the
+// producer outside wrote, so the bind stops the run.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action sub_a {
+        input data_b din;
+        exec body ASM = """sub {{din.v}}""";
+    }
+
+    action compound_a {
+        input data_b data_in;
+        sub_a a1;
+        activity {
+            bind data_in a1.din;
+            a1;
+        }
+    }
+
+    action root_a {
+        prod_a p;
+        compound_a w;
+        activity {
+            bind p.o w.data_in;
+            p;
+            w;
+        }
+    }
+}

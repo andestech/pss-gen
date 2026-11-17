@@ -234,6 +234,7 @@ public class PSSActionModel extends PSSModel {
 
 		PSSLog log = inst.run().log();
 		log.Info("traverse action '" + inst.getType()+ "'");
+		inst.rejectUnsupportedRefs();
 
 		// PSS 3.1 Section 11.3.1.1 f): the component context is chosen when the action is
 		// traversed. It is chosen first, so the field initializers and pre_solve read the
@@ -269,6 +270,10 @@ public class PSSActionModel extends PSSModel {
 		// attached its with block, so the defaults of the references that the bind
 		// statements of the activity make refer to one object are final
 		PSSFlowDefaults.checkBinds(inst);
+		// PSS 3.1 Section 11.10: a bind of a reference of inst itself is an error or not
+		// supported; reported after the comparison above, which 13.1.11 h) requires for
+		// such a bind too
+		inst.reportHierarchicalBind();
 
 		// infer action that use flow object
 		inst.inferSubAction();
@@ -283,10 +288,16 @@ public class PSSActionModel extends PSSModel {
 		m_target_code.execute_kind(inst, exec_kind);
 	}
 
-	public PSSFlowRefModel getFlowRef(boolean output, String flow_data_type) {
+	/**
+	 * The first flow object reference of this action of the given direction whose type,
+	 * resolved in the scope of this action, is flow_data_type. A type is compared as a
+	 * declaration, not by its name: the reference may name it qualified, and two types of
+	 * one name may be declared in different scopes.
+	 */
+	public PSSFlowRefModel getFlowRef(boolean output, PSSModel flow_data_type) {
 		for (int i=0; i<m_flowref.size(); i++) {
 			PSSFlowRefModel node = m_flowref.get(i);
-			if (node.hasFlowRef(output, flow_data_type)) {
+			if (node.isOutput() == output && findDeclaration(node.getType()) == flow_data_type) {
 				return node;
 			}
 		}

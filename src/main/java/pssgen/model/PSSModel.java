@@ -351,11 +351,16 @@ public class PSSModel {
 			return m_parent.findDeclaration(hierarchy_id);
 	}
 
-	public PSSInferredActionList getInferredAction(boolean output, String flow_data_type) {
+	/**
+	 * The action types, declared here or in a scope above, with an output of
+	 * flow_data_type: the producers that can be inferred for an input of that type (PSS
+	 * 3.1 Section 14.1 a)).
+	 */
+	public PSSInferredActionList getInferredAction(PSSModel flow_data_type) {
 		PSSInferredActionList list = new PSSInferredActionList();
 		for (int i = 0; i < children.size(); i++) {
 			PSSModel child = children.get(i);
-			PSSFlowRefModel ref = child.getFlowRef(output, flow_data_type);
+			PSSFlowRefModel ref = child.getFlowRef(true, flow_data_type);
 
 			if (ref != null) {
 				PSSInferredAction infa = new PSSInferredAction((PSSActionModel) child, ref);
@@ -363,7 +368,7 @@ public class PSSModel {
 			}
 		}
 		if (m_parent != null) {
-			PSSInferredActionList parent_list = m_parent.getInferredAction(output, flow_data_type);
+			PSSInferredActionList parent_list = m_parent.getInferredAction(flow_data_type);
 			list.addAll(parent_list);
 		}
 		return list;
@@ -393,7 +398,7 @@ public class PSSModel {
 			return m_parent.findPackageDeclaration(id);
 	}
 
-	public PSSFlowRefModel getFlowRef(boolean output, String flow_data_type) {
+	public PSSFlowRefModel getFlowRef(boolean output, PSSModel flow_data_type) {
 		return null;
 	}
 

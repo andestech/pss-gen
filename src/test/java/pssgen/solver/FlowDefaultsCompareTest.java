@@ -474,7 +474,7 @@ class FlowDefaultsCompareTest {
 		assertEquals(1, r.status, r.out);
 		// one item for each of the three references, as for references with groups of their own
 		String item = "'default msg\\.v == 5' \\(\\S*test\\.pss:4:50\\) through 'pss_top\\.root_a\\.disp\\.msg'";
-		assertTrue(Pattern.compile("\\[OVERCONSTRAINT\\] 'pss_top\\.root_a\\.\\.v' is over-constrained; the default"
+		assertTrue(Pattern.compile("\\[OVERCONSTRAINT\\] 'pss_top\\.root_a\\.send\\.msg\\.v' is over-constrained; the default"
 			+ " constraints on it: " + item + ", " + item + ", " + item + "\n").matcher(r.out).find(), r.out);
 	}
 }

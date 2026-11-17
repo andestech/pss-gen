@@ -1,7 +1,7 @@
-// PSS 3.1 13.1.11 Example 159, with the bind written in the activity of the compound
-// action, the writer bound to the compound action explicitly, and without the pool:
-// the compound action binds its own input to the input of a sub-action, and the
-// default constraints through the two references (x == 3 and x == 2) contradict.
+// PSS 3.1 13.1.11 Example 159, with the bind in the activity of the compound action,
+// the writer bound to the compound explicitly, no pool: the compound binds its input
+// to the input of a sub-action, the defaults through the two references (x == 3, x == 2)
+// contradict, and this is reported before the bind (11.10) is reported as unsupported.
 component pss_top {
     buffer my_buff {
         rand bit[8] x;

@@ -1,0 +1,24 @@
+// PSS 3.1 9.3.3: the rules of state objects (a pool holds one state at a time, with an
+// initial state) are not implemented, so a reference to a state object stops the run
+// when the action that declares it is traversed or inferred for, at the declaration.
+component pss_top {
+    state cfg_s {
+        rand bit[8] mode;
+    }
+
+    action setup_a {
+        output cfg_s next;
+        exec body ASM = """setup {{next.mode}}""";
+    }
+
+    action run_a {
+        input cfg_s cur;
+        exec body ASM = """run {{cur.mode}}""";
+    }
+
+    action root_a {
+        activity {
+            do run_a;
+        }
+    }
+}
