@@ -51,6 +51,10 @@ public class PSSSolver {
 	// The rand lists whose elements this solve draws, in the order they were registered;
 	// each is marked randomized until the solve ends (releaseRandomLists).
 	private final LinkedHashSet<PSSListInst> m_randomized_lists = new LinkedHashSet<PSSListInst>();
+	// The flow objects that an input of the solved action reads unchanged (see
+	// PSSFlowRefInst.isFixed): the solve draws none of their fields and narrows no
+	// domain of them.
+	private final Set<PSSStructInst> m_fixed = Collections.newSetFromMap(new IdentityHashMap<PSSStructInst, Boolean>());
 	// The number of PSSException.failedDraw caught so far, and the last of them.
 	private int m_failed_draws = 0;
 	private PSSException m_failed_draw = null;
@@ -140,6 +144,12 @@ public class PSSSolver {
 				addDefaultConstraint(inst, ((PSSStructInst) inst).getTypeModel().getDefaultConstraint(), flow_object);
 				addRandomized(inst.getInsts(), flow_object);
 			}
+		} else if (inst instanceof PSSFlowRefInst && ((PSSFlowRefInst) inst).isFixed()) {
+			// its object keeps the values of the solve that made them, which the constraints
+			// of the solved action read as values
+			PSSInst object = ((PSSFlowRefInst) inst).getVar();
+			if (object instanceof PSSStructInst)
+				m_fixed.add((PSSStructInst) object);
 		} else if (inst instanceof PSSFlowRefInst) {
 			PSSConstraintList c_list = inst.getTypeModel().getConstraintList();
 			add(inst, c_list);
@@ -618,6 +628,8 @@ public class PSSSolver {
 		for (PSSDefault d : effectiveDefaults(false)) {
 			// Get random variable from syntax: (default hierarchical_id '==' constant_expression ';')
 			PSSInst def_inst = d.target();
+			if (inFixed(def_inst))
+				continue;
 
 			// Assign domain of the random variable as default constraint
 			PSSDomainMap def_map;
@@ -672,6 +684,8 @@ public class PSSSolver {
 
 		LinkedHashMap<PSSInst, PSSDomain> map = result.getMap();
 		for (PSSInst var : map.keySet()) {
+			if (inFixed(var))
+				continue;
 			PSSDomain domain = map.get(var);
 			saveDomain(var);
 			assign(var, domain);
@@ -1036,7 +1050,7 @@ public class PSSSolver {
 			}
 		}
 		for (Map.Entry<PSSInst, PSSDomain> e : result.getMap().entrySet()) {
-			if (!propagated.contains(e.getKey())) {
+			if (!propagated.contains(e.getKey()) && !inFixed(e.getKey())) {
 				saveDomain(e.getKey());
 				before.putIfAbsent(e.getKey(), e.getKey().getDomain());
 				assign(e.getKey(), e.getValue());
@@ -1060,7 +1074,13 @@ public class PSSSolver {
 			return null;
 		}
 		for (PSSDefault d : defaults) {
-			if (!holds(d.constraint, d.ctx)) res.add(d.target());
+			if (holds(d.constraint, d.ctx))
+				continue;
+			// a field read unchanged is not drawn again
+			PSSInst target = d.target();
+			if (inFixed(target))
+				return null;
+			res.add(target);
 		}
 		for (PSSInst item : m_inst_list.keySet()) {
 			PSSConstraintList c_list = m_inst_list.get(item);
@@ -1155,6 +1175,22 @@ public class PSSSolver {
 	/** isDrawn for the int, bit and bool fields, the variables of PSSPropagator */
 	private boolean isDrawnScalar(PSSInst v) {
 		return (v instanceof PSSIntInst || v instanceof PSSBoolInst) && isDrawn(v);
+	}
+
+	/** True when v is an attribute of a flow object that the solved action reads unchanged. */
+	private boolean inFixed(PSSInst v) {
+		if (m_fixed.isEmpty())
+			return false;
+		return fixedObjectOf(v) != null;
+	}
+
+	/** The flow object of m_fixed that holds v, or null. */
+	private PSSStructInst fixedObjectOf(PSSInst v) {
+		for (PSSInst p = v; p != null; p = p.getContainer()) {
+			if (p instanceof PSSStructInst && m_fixed.contains(p))
+				return (PSSStructInst) p;
+		}
+		return null;
 	}
 
 	public final LinkedHashMap<PSSInst, PSSConstraintList> getInstList() {

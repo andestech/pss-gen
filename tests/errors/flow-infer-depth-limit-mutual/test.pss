@@ -1,0 +1,43 @@
+// PSS 3.1 14.1 and 5.3.2: the tool reports an error when its inferencing limit is
+// exceeded. make_a, the only action type that outputs a_buf, traverses need_b, which
+// inputs b_buf, and make_b, the only one that outputs b_buf, traverses need_a, which
+// inputs a_buf: neither has an input of its own, but each needs the other through its
+// activity. The chain for the input of need_a alternates between them, reaches
+// PSSGen's limit of 32 actions and ends with the error.
+component pss_top {
+    buffer a_buf {
+        rand bit[8] v;
+    }
+
+    buffer b_buf {
+        rand bit[8] w;
+    }
+
+    action need_a {
+        input a_buf i;
+    }
+
+    action need_b {
+        input b_buf i;
+    }
+
+    action make_a {
+        output a_buf o;
+        activity {
+            do need_b;
+        }
+    }
+
+    action make_b {
+        output b_buf o;
+        activity {
+            do need_a;
+        }
+    }
+
+    action root_a {
+        activity {
+            do need_a;
+        }
+    }
+}

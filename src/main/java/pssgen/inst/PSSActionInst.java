@@ -3,7 +3,6 @@ package pssgen.inst;
 import java.util.*;
 
 import pssgen.activity.PSSInferredActionList;
-import pssgen.activity.PSSTraversal;
 import pssgen.activity.PSSTraversalList;
 import pssgen.activity.PSSUnboundRef;
 import pssgen.activity.PSSUnboundRefList;
@@ -84,10 +83,6 @@ public class PSSActionInst extends PSSInst {
 		return m_inferring;
 	}
 
-	public void addTraversal(PSSTraversal t) {
-		m_sub_list.add(t);
-	}
-
 	/** whether a traversal list holds this instance, to be traversed */
 	private boolean m_scheduled;
 
@@ -160,6 +155,31 @@ public class PSSActionInst extends PSSInst {
 		m_scheduled = true;
 	}
 
+	/** the traversal list that holds this instance, or null */
+	private PSSTraversalList m_holder;
+
+	/**
+	 * Records the traversal list that holds this instance.
+	 *
+	 * @param holder the list
+	 */
+	public void setHolder(PSSTraversalList holder) {
+		m_holder = holder;
+	}
+
+	/** @return the traversal list that holds this instance, or null for one no list holds */
+	public PSSTraversalList getHolder() {
+		return m_holder;
+	}
+
+	/**
+	 * Records that the activity of this action is evaluated: every bind statement of it
+	 * has bound its references, and every traversal statement has recorded its traversal.
+	 */
+	public void activityEvaluated() {
+		m_sub_list.setEvaluated();
+	}
+
 	/**
 	 * Tells whether this instance takes part in the scenario: it is traversed, or a
 	 * traversal list holds it, to be traversed. An action handle that no traversal
@@ -169,6 +189,25 @@ public class PSSActionInst extends PSSInst {
 	 */
 	public boolean isInScenario() {
 		return m_scheduled || isTraversed();
+	}
+
+	/** whether the solve and post_solve of this instance are complete */
+	private boolean m_solve_done;
+
+	/** Records that the solve and post_solve of this instance are complete. */
+	public void setSolved() {
+		m_solve_done = true;
+	}
+
+	/**
+	 * Tells whether the fields of this instance hold their final values: its solve and
+	 * post_solve are complete. A traversed action whose solve reads a handle traverses
+	 * other actions from inside its solve, so it is traversed before it is solved.
+	 *
+	 * @return {@code true} once the solve and post_solve are complete
+	 */
+	public boolean isSolved() {
+		return m_solve_done;
 	}
 
 	@Override
@@ -188,8 +227,7 @@ public class PSSActionInst extends PSSInst {
 
 	@Override
 	public void inferSubAction() {
-		m_sub_list.inferSubAction(this);
-
+		m_sub_list.inferSubAction();
 	}
 
 	public PSSInferredActionList getInferredAction(PSSModel flow_data_type) {

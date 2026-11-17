@@ -512,13 +512,13 @@ PSS 3.1 Sections 11.3.1 and 13.4.8 evaluate an activity expression at its point 
 after the traversals in front of it. PSSGen solves those traversals when it reaches a
 `foreach`, `repeat`, `if`, `match` or `select` whose expression is not a literal, but only up
 to the first one with a flow object input or output that is still unbound, which a `bind`
-statement further on, or action inference after the whole activity, binds. An expression
-behind that traversal reads values as they were before it, since neither it nor any
-traversal after it is solved yet:
+statement further on binds, or which, once the whole activity is evaluated, reads an
+earlier output or gets an inferred action. An expression behind that traversal reads values
+as they were before it, since neither it nor any traversal after it is solved yet:
 
 ```pss
 activity {
-    do cons_a;               // input inferred after the activity
+    do cons_a;               // input decided after the activity
     p;
     c;
     bind p.o c.i;

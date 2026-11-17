@@ -1,7 +1,7 @@
 // PSS 3.1 13.1.11 h), 14.1: the producer of the input of display_a is inferred. The
 // default constraint of send_arr_a is on the array arr as a whole, which cannot be
 // compared with the consumer's default constraint on arr[0], so send_arr_a is left
-// out; send_w_a is inferred every time, in the activity that traverses display_a.
+// out; send_w_a is inferred for the first display_a, the others read its output.
 component pss_top {
     buffer msg_buf {
         rand bit[8] v;

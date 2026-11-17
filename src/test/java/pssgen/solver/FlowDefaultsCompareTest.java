@@ -385,13 +385,24 @@ class FlowDefaultsCompareTest {
 			"    action display_a { input msg_buf msg;",
 			"        constraint default msg.y == 5;",
 			"        exec body ASM = \"\"\"disp={{msg.x}},{{msg.y}}\"\"\"; }",
-			"    action root_a { activity { repeat (6) { do display_a; } } }",
+			// a default on y of its own for each display_a, which the output of an earlier
+			// one does not hold: a producer is inferred for each
+			"    action root_a { activity {",
+			"        do display_a with { default msg.y == 0; }; do display_a with { default msg.y == 1; };",
+			"        do display_a with { default msg.y == 2; }; do display_a with { default msg.y == 3; };",
+			"        do display_a with { default msg.y == 4; }; do display_a with { default msg.y == 5; }; } }",
 			"}",
 			"");
 		Result r = runSource(src, 1, "-info");
 		assertEquals(0, r.status, r.out);
-		assertTrue(r.asm.contains("send_g=3,5\n"), r.asm);
+		// an inferred send_g gives x the value of g, and each display_a reads the values of
+		// the producer inferred for it, with the y of its own default
+		assertTrue(r.asm.matches("(?s)(.*\n)?send_g=3,(\\d)\ndisp=3,\\2\n.*"), r.asm);
+		assertTrue(r.asm.matches("(?s)(.*\n)?(send_[gp]=\\d+,0\ndisp=\\d+,0\n)(send_[gp]=\\d+,1\ndisp=\\d+,1\n)"
+			+ "(send_[gp]=\\d+,2\ndisp=\\d+,2\n)(send_[gp]=\\d+,3\ndisp=\\d+,3\n)"
+			+ "(send_[gp]=\\d+,4\ndisp=\\d+,4\n)(send_[gp]=\\d+,5\ndisp=\\d+,5\n).*"), r.asm);
 		assertFalse(r.out.contains("is left out"), r.out);
+		assertFalse(r.out.contains("Reuse output:"), r.out);
 	}
 
 	@Test

@@ -7,7 +7,8 @@
 // The producer of the input of data_display_a is inferred among three action types:
 // the default constraint of data_send_x_a contradicts that of the consumer on x, and
 // the one of data_send_y_a contradicts that of the type on y, which applies through
-// the consumer's reference; only data_send_a can refer to the object.
+// the consumer's reference; only data_send_a can refer to the object. The two later
+// data_display_a read the output of that data_send_a.
 component pss_top {
     buffer note_buf {
         rand bit[8] v;

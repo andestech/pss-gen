@@ -1,0 +1,47 @@
+// PSS 3.1 14.1 and 5.3.2: the tool reports an error when its inferencing limit is
+// exceeded; PSSGen infers at most 1024 actions for one input. make_t, inferred for the
+// input of use_t, traverses use_u 1100 times in its activity, and the actions inferred
+// for those inputs belong to the chain of make_t. Each use_u assigns the attribute of
+// its input in post_solve, so that no later use_u reads that object (its constraint
+// i.v < 128 does not hold on it), and each gets a make_u of its own, until the count
+// for the input of use_t passes the limit.
+component pss_top {
+    buffer t_buf {
+        rand bit[8] v;
+    }
+
+    buffer u_buf {
+        rand bit[8] v;
+    }
+
+    action make_u {
+        output u_buf o;
+    }
+
+    action use_u {
+        input u_buf i;
+        constraint i.v < 128;
+        exec post_solve {
+            i.v = 200;
+        }
+    }
+
+    action make_t {
+        output t_buf o;
+        activity {
+            repeat (1100) {
+                do use_u;
+            }
+        }
+    }
+
+    action use_t {
+        input t_buf i;
+    }
+
+    action root_a {
+        activity {
+            do use_t;
+        }
+    }
+}

@@ -3,6 +3,8 @@ package pssgen.model;
 import java.util.*;
 
 import pssgen.activity.PSSActivity;
+import pssgen.activity.PSSFlowObjects;
+import pssgen.activity.PSSTraversalList;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
@@ -194,9 +196,13 @@ public class PSSActionModel extends PSSModel {
 	/**
 	 * Solves the fields of inst with its component context fixed (PSS 3.1 Section
 	 * 13.4.5): with comp fixed, a reference to it is a constant in the solve. When no
-	 * solution exists with the context, the next candidate becomes the context (see
-	 * PSSComponentRefInst.abandon) and the solve starts again from the state before the
-	 * first one, with a new solver; pre_solve is not evaluated again.
+	 * solution exists, or the solve stops with an error, an input of inst that reads a
+	 * reused output is decided again (see PSSTraversalList.retryInput), and the draws
+	 * start again from where that solve started; when none does,
+	 * the next candidate becomes the context (see PSSComponentRefInst.abandon) after a
+	 * solve with no solution, and the error ends the run. The solve then starts again
+	 * from the state before the first one, with a new solver; pre_solve is not evaluated
+	 * again.
 	 *
 	 * @return the number of draws of the solve that succeeded
 	 */
@@ -204,6 +210,7 @@ public class PSSActionModel extends PSSModel {
 		boolean propagate = inst.run().options().solver().equals("propagate");
 		inst.comp().beginSolve();
 		for (;;) {
+			long drawn = inst.run().random().state();
 			// rand lists take part with the size pre_solve left them (PSS 3.1 Section 7.9.3.4)
 			solver.expandRandomLists();
 			try {
@@ -211,12 +218,13 @@ public class PSSActionModel extends PSSModel {
 				try {
 					return propagate ? solver.solvePropagate() : solver.solveRetryThenPropagate();
 				} catch (PSSException e) {
-					if (!PSSSolver.givesUp(e))
-						throw e;
-					PSSException failure = solver.withFlowDefaults(e);
-					if (!inst.comp().abandon(failure))
-						throw failure;
+					// an error that is not a failure of the solve ends the run, unless an
+					// input reads a reused output: the solve is then tried without it
+					boolean gives_up = PSSSolver.givesUp(e);
+					PSSException failure = gives_up ? solver.withFlowDefaults(e) : e;
 					solver.restoreSavedDomains();
+					if (!PSSTraversalList.retryInput(inst, failure, drawn) && !(gives_up && inst.comp().abandon(failure)))
+						throw failure;
 				}
 			} finally {
 				solver.releaseRandomLists();
@@ -263,9 +271,12 @@ public class PSSActionModel extends PSSModel {
 
 		// post_solve
 		evalPostSolve(inst);
+		inst.setSolved();
+		PSSTraversalList.solved(inst);
 
 		// activity
 		evalActivity(inst);
+		inst.activityEvaluated();
 		// PSS 3.1 Section 13.1.11 h): every traversal statement of the activity has
 		// attached its with block, so the defaults of the references that the bind
 		// statements of the activity make refer to one object are final
@@ -275,11 +286,15 @@ public class PSSActionModel extends PSSModel {
 		// such a bind too
 		inst.reportHierarchicalBind();
 
-		// infer action that use flow object
+		// flow objects for the outputs that no bind statement names
 		inst.inferSubAction();
 
-		// traverse sub-actions
+		// traverse sub-actions; the inputs that no bind statement names are decided when
+		// their action is reached
 		inst.traverseSubAction();
+
+		// its outputs are available to the inputs decided after its traversal
+		PSSFlowObjects.of(inst.run()).completed(inst);
 
 		return 0;
 	}
@@ -349,6 +364,15 @@ public class PSSActionModel extends PSSModel {
 		m_target_code.dump(indent + "\t");
 
 		System.out.println(indent + "}");
+	}
+
+	/** @return true when this action type declares an input flow object reference */
+	public boolean hasInput() {
+		for (PSSFlowRefModel ref : m_flowref) {
+			if (!ref.isOutput())
+				return true;
+		}
+		return false;
 	}
 
 	/** An action instance holds its fields once it is traversed, its flow object references from the start. */

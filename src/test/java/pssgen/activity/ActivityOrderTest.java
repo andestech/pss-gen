@@ -52,7 +52,7 @@ class ActivityOrderTest {
 	}
 
 	@Test
-	void subActionsSolvedForAReadKeepTheirPlaceWhenInferenceReordersTheRest() throws Exception {
+	void subActionsSolvedForAReadKeepTheirPlaceInFrontOfAnInferredProducer() throws Exception {
 		for (int seed = 1; seed <= 12; seed++) {
 			String[] r = run("read_before_inferred", seed);
 			assertEquals("0", r[0], r[1]);
@@ -63,7 +63,8 @@ class ActivityOrderTest {
 					solved.add(m.group(1));
 			}
 			assertEquals(String.join("\n", solved) + "\n", r[2], "seed " + seed + "\n" + r[1]);
-			assertTrue(r[2].startsWith("leaf_a\n"), "seed " + seed + "\n" + r[2]);
+			// the producer inferred for cons_a is traversed right in front of it
+			assertEquals("leaf_a\nmark_a\nprod_a\ncons_a\n", r[2], "seed " + seed + "\n" + r[1]);
 		}
 	}
 

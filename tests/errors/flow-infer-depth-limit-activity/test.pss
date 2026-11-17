@@ -1,0 +1,28 @@
+// PSS 3.1 14.1 and 5.3.2: the tool reports an error when its inferencing limit is
+// exceeded. cook_c, the only action type that outputs cooked_buf, has no input of its
+// own, but its activity traverses use_b, which inputs cooked_buf: each cook_c inferred
+// for a use_b needs another one for the use_b of its activity. The actions inferred for
+// the activity of an inferred action continue its chain, which reaches PSSGen's limit of
+// 32 actions and ends with the error.
+component pss_top {
+    buffer cooked_buf {
+        rand bit[8] c;
+    }
+
+    action use_b {
+        input cooked_buf i;
+    }
+
+    action cook_c {
+        output cooked_buf o;
+        activity {
+            do use_b;
+        }
+    }
+
+    action root_a {
+        activity {
+            do use_b;
+        }
+    }
+}

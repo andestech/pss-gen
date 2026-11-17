@@ -1,0 +1,35 @@
+// PSS 3.1 14.1: the tool executes a valid completion of the model. display_a first reads
+// the most recent output, that of s3 (v == 3); its constraints read its own field k,
+// which exists only once display_a is traversed, so its solve judges them and finds no
+// k == 5 with v == 3. display_a then reads the output of s2 (v == 4): with k declared,
+// its constraints m.v == k and k == 5 leave k no value with v == 4, and that output is
+// passed over before any solve. The output of s1 (v == 5) completes it, and no send_a is
+// inferred.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf m;
+        rand bit[8] k;
+        constraint m.v == k;
+        constraint k == 5;
+        exec body ASM = """display {{m.v}} {{k}}""";
+    }
+
+    action root_a {
+        send_a s1, s2, s3;
+        activity {
+            s1 with { o.v == 5; };
+            s2 with { o.v == 4; };
+            s3 with { o.v == 3; };
+            do display_a;
+        }
+    }
+}

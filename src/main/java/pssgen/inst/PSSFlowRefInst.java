@@ -135,7 +135,30 @@ public class PSSFlowRefInst extends PSSInst {
 		if (m_var == null) {
 			PSSMessage.Error("REF", "'" + getHierarchyId() + "' is not bound");
 		}
+		if (m_fixed)
+			return;
 		m_var.randomize();
+	}
+
+	/**
+	 * whether this input reads the values of an object that a completed action output,
+	 * unchanged: its action does not randomize the object again
+	 */
+	private boolean m_fixed;
+
+	/**
+	 * Makes this input read the values of its object unchanged, or randomize them with
+	 * its action again (see isFixed).
+	 *
+	 * @param fixed whether the values are read unchanged
+	 */
+	public void setFixed(boolean fixed) {
+		m_fixed = fixed;
+	}
+
+	/** @return whether this input reads the values of its object unchanged */
+	public boolean isFixed() {
+		return m_fixed;
 	}
 
 	public void dump(String indent) {

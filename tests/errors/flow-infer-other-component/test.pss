@@ -1,0 +1,27 @@
+// PSS 3.1 14.2 Example 194: an action of another component may be inferred, which PSSGen
+// does not support. The only action type that outputs data_s is declared in
+// producer_c, outside the scope of root_a, so no action can be inferred for the input
+// of display_a.
+component producer_c {
+    action send_a {
+        output pss_top::data_s dout;
+    }
+}
+
+component pss_top {
+    buffer data_s {
+        rand bit[8] val;
+    }
+
+    producer_c producer;
+
+    action display_a {
+        input data_s din;
+    }
+
+    action root_a {
+        activity {
+            do display_a;
+        }
+    }
+}

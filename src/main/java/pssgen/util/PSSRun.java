@@ -4,7 +4,10 @@ import java.io.PrintStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Everything one generation run owns: its options, its messages, its random source
@@ -88,6 +91,22 @@ public final class PSSRun {
 	}
 	public PSSTest test() {
 		return m_test;
+	}
+
+	/** the state that packages above util keep for this run, one object per class */
+	private final Map<Class<?>, Object> m_state = new HashMap<Class<?>, Object>();
+
+	/**
+	 * The state of the given class that a package above util keeps for this run, which
+	 * util cannot name.
+	 *
+	 * @param <T>  the class of the state
+	 * @param type the class of the state
+	 * @param make makes the state on its first use
+	 * @return the state
+	 */
+	public <T> T state(Class<T> type, Supplier<T> make) {
+		return type.cast(m_state.computeIfAbsent(type, k -> make.get()));
 	}
 
 	/**

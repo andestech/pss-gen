@@ -170,6 +170,9 @@ public final class PSSFlowDefaults {
 		 * @param ref a reference
 		 */
 		public void remove(PSSFlowRefInst ref) {
+			// a reference the record does not hold lies behind its head, which stays valid
+			if (!resolved.containsKey(ref))
+				return;
 			head = 0;
 			Resolved res = resolved.remove(ref);
 			order.remove(ref);
@@ -494,6 +497,66 @@ public final class PSSFlowDefaults {
 		}
 		while (compared.head < refs.size() && compared.contains(refs.get(compared.head)))
 			compared.head++;
+	}
+
+	/**
+	 * PSS 3.1 Section 13.1.11 h), for an input r that is to read object unchanged: the
+	 * first reference to object whose defaults contradict those of r, or cannot be
+	 * compared with them. The references compared in the scenario are taken from the
+	 * object's record, one per signature; the others are compared one by one. Nothing is
+	 * added to the record: the solve of r's action adds r (see checkReferences).
+	 *
+	 * @param object a flow object, which r refers to
+	 * @param r      an input, not in the object's record
+	 * @return the conflict, or null when none
+	 */
+	public static Conflict conflictWith(PSSStructInst object, PSSFlowRefInst r) {
+		Resolved own = of(r, r.getHierarchyId());
+		if (own.isEmpty())
+			return null;
+		Compared compared = object.getCompared();
+		PSSFlowRefInst e = compared.firstConflict(own);
+		if (e != null) {
+			Resolved other = compared.get(e);
+			other.label = "'" + e.getHierarchyId() + "'";
+			return compare(other, own);
+		}
+		for (PSSFlowRefInst q : object.getReferences()) {
+			if (q == r || compared.contains(q))
+				continue;
+			Conflict c = compare(of(q, q.getHierarchyId()), own);
+			if (c != null)
+				return c;
+		}
+		return null;
+	}
+
+	/**
+	 * PSS 3.1 Section 13.1.11 a), "The equality shall hold", for an input r that is to read
+	 * its object unchanged: no solve of r's action applies the defaults in effect through
+	 * r, so each must already hold on the values of the object.
+	 *
+	 * @param r an input bound to a flow object whose values are solved
+	 * @return why a default does not hold or cannot be evaluated on those values, or null
+	 *         when all hold
+	 */
+	public static String holdOn(PSSFlowRefInst r) {
+		Resolved own = of(r, r.getHierarchyId());
+		if (!own.unknown.isEmpty())
+			return own.unknown.get(0).def.constraint.defaultText() + " cannot be evaluated on its values";
+		for (Value v : own.values.values()) {
+			if (v.val == null)
+				return v.def.constraint.defaultText() + " cannot be evaluated on its values";
+			boolean holds;
+			try {
+				holds = v.target.toVal().Equal(v.val).toBool();
+			} catch (RuntimeException ex) {
+				return v.def.constraint.defaultText() + " cannot be evaluated on its values";
+			}
+			if (!holds)
+				return v.def.constraint.defaultText() + " does not hold on its values";
+		}
+		return null;
 	}
 
 	private static boolean inScenario(PSSFlowRefInst r) {
