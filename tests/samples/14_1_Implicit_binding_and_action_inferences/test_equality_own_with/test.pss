@@ -1,0 +1,29 @@
+// PSS 3.1 8.5.3 and 13.1.4: an in-line equality constraint between the input references
+// of a traversal holds for that traversal: its two inputs refer to one object, so one
+// send_a is inferred for both (14.1). The second traversal of the handle has no such
+// constraint and its inputs refer to no object yet: each reads the output of that
+// send_a (14.1 b)), and -info logs it for each. The values are those of -seed 1.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action two_a {
+        input msg_buf i1;
+        input msg_buf i2;
+        exec body ASM = """two {{i1.v}} {{i2.v}}""";
+    }
+
+    action root_a {
+        two_a t;
+        activity {
+            t with { i1 == i2; };
+            t;
+        }
+    }
+}

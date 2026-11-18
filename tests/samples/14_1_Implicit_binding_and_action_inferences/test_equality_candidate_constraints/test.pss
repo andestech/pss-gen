@@ -1,0 +1,43 @@
+// PSS 3.1 14.3 and Annex E b) 2) ii: the constraints on an object are those of every
+// action connected to it. c1.i and c2.i are constrained to refer to one object, so the
+// constraint of high_display_a on its input is compared with the candidates for the
+// object when c1, the first consumer, gets a producer: low_a, whose output has v < 10,
+// is left out, and high_a is inferred. The values are those of -seed 1.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action low_a {
+        output msg_buf o;
+        constraint o.v < 10;
+        exec body ASM = """low {{o.v}}""";
+    }
+
+    action high_a {
+        output msg_buf o;
+        constraint o.v > 100;
+        exec body ASM = """high {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action high_display_a {
+        input msg_buf i;
+        constraint i.v > 50;
+        exec body ASM = """high_display {{i.v}}""";
+    }
+
+    action root_a {
+        display_a c1;
+        high_display_a c2;
+        constraint c1.i == c2.i;
+        activity {
+            c1;
+            c2;
+        }
+    }
+}

@@ -1,0 +1,30 @@
+// PSS 3.1 8.5.3: the operands of a reference comparison are two expressions of the same
+// reference type, or one of a type derived from the other's. a.i and b.j are references
+// to two unrelated buffer types, so the constraint is an error.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    buffer other_buf {
+        rand bit[8] w;
+    }
+
+    action display_a {
+        input msg_buf i;
+    }
+
+    action other_a {
+        input other_buf j;
+    }
+
+    action root_a {
+        display_a a;
+        other_a b;
+        constraint a.i == b.j;
+        activity {
+            a;
+            b;
+        }
+    }
+}

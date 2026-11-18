@@ -513,8 +513,12 @@ after the traversals in front of it. PSSGen solves those traversals when it reac
 `foreach`, `repeat`, `if`, `match` or `select` whose expression is not a literal, but only up
 to the first one with a flow object input or output that is still unbound, which a `bind`
 statement further on binds, or which, once the whole activity is evaluated, reads an
-earlier output or gets an inferred action. An expression behind that traversal reads values
-as they were before it, since neither it nor any traversal after it is solved yet:
+earlier output or gets an inferred action. An input that `bind` statements or equality
+constraints bind to other inputs only waits the same way: its object gets its producer once
+the activity is evaluated. So does an input that equality constraints only bind to the
+output of an action traversed after it, which is not produced yet. An expression behind
+that traversal reads values as they were before it, since neither it nor any traversal
+after it is solved yet:
 
 ```pss
 activity {
@@ -528,7 +532,8 @@ activity {
 
 A read of a handle field there stops with `[PSSMemberPathElemExpression] ... is not defined.`
 Put the traversals that the expression reads, with the `bind` statements of their flow
-objects, before the traversal that waits for a flow object.
+objects, before the traversal that waits for a flow object, and bind an input that waits for
+a producer to the output of a traversal in front of it.
 
 ### `repeat (index : count)` and `this`
 

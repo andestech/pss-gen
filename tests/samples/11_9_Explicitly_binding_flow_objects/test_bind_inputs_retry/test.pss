@@ -1,0 +1,33 @@
+// PSS 3.1 11.9 and 14.1: the bind statement makes the inputs of t one object, so they
+// read the output of send_a (v == 150) together. The solve of t finds no k in
+// [200..255] below 150, so both are taken back together, and one send_a is inferred
+// for the object of both, as when no output is available. With -seed 1234 the solve
+// that follows finds v and k.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action two_a {
+        input msg_buf i1;
+        input msg_buf i2;
+        rand bit[8] k;
+        constraint k in [200..255];
+        constraint i2.v > k;
+        exec body ASM = """two {{i1.v}} {{i2.v}} {{k}}""";
+    }
+
+    action root_a {
+        two_a t;
+        activity {
+            do send_a with { o.v == 150; };
+            bind t.i1 t.i2;
+            t;
+        }
+    }
+}

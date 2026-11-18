@@ -1,0 +1,32 @@
+// PSS 3.1 8.5.3 and 13.1.4: the in-line constraint of the traversal of comp_a makes the
+// inputs of its sub-actions c1 and c2 refer to one object, so a single send_a is
+// inferred, for both (14.1). The values are those of -seed 1.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action comp_a {
+        display_a c1, c2;
+        activity {
+            c1;
+            c2;
+        }
+    }
+
+    action root_a {
+        activity {
+            do comp_a with { c1.i == c2.i; };
+        }
+    }
+}

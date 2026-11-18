@@ -56,6 +56,10 @@ public class PSSTraversalList {
 	private static final class Reused {
 		/** the output it reads */
 		PSSFlowRefInst output;
+		/** the inputs that read it together: the input, and those bound to its object before */
+		List<PSSFlowRefInst> inputs;
+		/** the object those inputs were bound to before, or null */
+		PSSInst before;
 		/** the outputs examined for it, the one it reads included, which it is not to read again */
 		final Set<PSSFlowRefInst> examined = Collections.newSetFromMap(new IdentityHashMap<PSSFlowRefInst, Boolean>());
 	}
@@ -68,10 +72,16 @@ public class PSSTraversalList {
 		m_owner = owner;
 	}
 
+	/**
+	 * Records the traversal of inst. The equalities between its own references, of its
+	 * type and of the with block, which is attached before, make them refer to one
+	 * object now, before anything decides its inputs (see PSSFlowEquality).
+	 */
 	public void addSequence(PSSActionInst inst) {
 		inst.setScheduled();
 		inst.setHolder(this);
 		m_list.add(new PSSTraversal(inst));
+		PSSFlowEquality.applyOwn(m_owner, inst);
 	}
 
 	int size() {
@@ -126,28 +136,64 @@ public class PSSTraversalList {
 	}
 
 	/**
-	 * Decides the inputs of the sub-action at index that no bind statement names, in the
-	 * order they are declared: each reads an available output (see reuse), or an action
-	 * is inferred to output its object and inserted at index, to be traversed first.
+	 * Decides the inputs of the sub-action at index that are not bound to an output (see
+	 * isUndecided), in the order they are declared: each reads an available output (see
+	 * reuse), or an action is inferred to output its object and inserted at index, to be
+	 * traversed first.
 	 *
 	 * @return true when an action is inserted at index; its own inputs are decided next
 	 */
 	private boolean resolveInputs(int index) {
 		PSSTraversal t = m_list.get(index);
 		PSSActionInst sub = t.getInst();
-		PSSUnboundRefList list = sub.getUnboundRefList();
-		if (list.size() == 0)
+		if (!hasUnboundRef(index))
 			return false;
 		sub.rejectUnsupportedRefs();
 		newOutputObjects(sub);
-		for (int j = 0; j < list.size(); j++) {
-			PSSFlowRefInst r = list.get(j).getRef();
-			if (r.isOutput() || r.isBound() || reuse(r))
+		for (PSSInst child : sub.getInsts()) {
+			if (!(child instanceof PSSFlowRefInst))
+				continue;
+			PSSFlowRefInst r = (PSSFlowRefInst) child;
+			if (!isUndecided(r) || reuse(r))
 				continue;
 			infer(t, r, index);
 			return true;
 		}
 		return false;
+	}
+
+	/**
+	 * PSS 3.1 Section 14.1 a): an input "not explicitly bound to an output" needs an
+	 * output to read: one that no statement binds, or one whose object has no output that
+	 * decides its inputs (see PSSFlowJoin.decidesInputs). Bind statements or equality
+	 * constraints bind it only to inputs, or equality constraints only to outputs of
+	 * actions that take no part in the scenario, whose object no action of the scenario
+	 * outputs (9.3.1.1 d): a buffer object is the output of exactly one action). While the
+	 * activity is evaluated, an action whose traversal statement is not reached yet takes
+	 * no part, so the consumers on an object that only equality constraints bind to its
+	 * output wait for the activity to be evaluated.
+	 */
+	private static boolean isUndecided(PSSFlowRefInst r) {
+		return !r.isOutput() && (!r.isBound()
+			|| r.getVar() instanceof PSSStructInst && !PSSFlowJoin.hasDecidingOutput(r.getVar()));
+	}
+
+	/**
+	 * r and the other inputs on its object that take part in the scenario, in the order
+	 * of the object's references: those that read an output with r, or are decided with
+	 * it.
+	 */
+	private static List<PSSFlowRefInst> inputsWith(PSSFlowRefInst r) {
+		List<PSSFlowRefInst> inputs = new ArrayList<PSSFlowRefInst>();
+		if (r.getVar() instanceof PSSStructInst) {
+			for (PSSFlowRefInst q : ((PSSStructInst) r.getVar()).getReferences()) {
+				if (q == r || !q.isOutput() && PSSFlowJoin.takesPart(q))
+					inputs.add(q);
+			}
+		}
+		if (!inputs.contains(r))
+			inputs.add(0, r);
+		return inputs;
 	}
 
 	/**
@@ -169,30 +215,62 @@ public class PSSTraversalList {
 	 * action hold or fail in its solve; when that solve finds no solution or stops with
 	 * an error, r is decided again (see retryInput).
 	 *
-	 * @param r an input that is not bound
+	 * An input that bind statements or equality constraints bound to other inputs before
+	 * reads the output together with them, each checked as r is, when they are all inputs
+	 * of r's action; an input of an action that takes no part in the scenario stays on
+	 * the object it was bound to. When an input of another action, or of another
+	 * traversal of the handle of r's action, is among them, no output is reused: that
+	 * action is solved after r's on the values, and when its solve then finds none
+	 * with them, the reuse cannot be taken back from r's action, whose solve is complete;
+	 * an action is inferred instead, whose output each of them solves again.
+	 *
+	 * @param r an input that is not bound to an output
 	 * @return true when r is bound to an available output
 	 */
 	private boolean reuse(PSSFlowRefInst r) {
+		PSSInst before = r.getVar();
+		List<PSSFlowRefInst> inputs = inputsWith(r);
+		for (PSSFlowRefInst q : inputs) {
+			if (q.getParent() == r.getParent())
+				continue;
+			PSSActionInst consumer = (PSSActionInst) r.getParent();
+			String other = consumer.isTraversalOfSameHandle((PSSActionInst) q.getParent())
+				? "the input '" + q.getId() + "' of another traversal of '" + consumer.getHierarchyId() + "'"
+				: "the input of '" + q.getHierarchyId() + "'";
+			m_owner.run().log().Info("Reuse: no output is tried for '" + r.getHierarchyId() + "': its flow object"
+				+ " is also " + other);
+			return false;
+		}
 		PSSFlowObjects flow = PSSFlowObjects.of(m_owner.run());
 		Reused decision = m_reused.remove(r);
 		if (decision == null)
 			decision = new Reused();
+		for (PSSFlowRefInst q : inputs)
+			m_reused.remove(q);
+		decision.inputs = inputs;
+		decision.before = before;
 		for (PSSFlowRefInst o : flow.available(r.getTypeModel())) {
 			if (decision.examined.contains(o) || !flow.isEligible(o))
 				continue;
 			decision.examined.add(o);
 			PSSStructInst object = (PSSStructInst) o.getVar();
-			r.bind(object);
-			String why = rejection(r, object);
+			for (PSSFlowRefInst q : inputs)
+				q.bind(object);
+			String why = null;
+			for (int i = 0; why == null && i < inputs.size(); i++)
+				why = rejection(inputs.get(i), object);
 			if (why == null) {
-				r.setFixed(true);
 				decision.output = o;
-				m_reused.put(r, decision);
-				m_owner.run().log().Info("Reuse output: " + ((PSSActionInst) o.getParent()).getTypeDecl().getId() + "."
-					+ o.getId() + " for " + ((PSSActionInst) r.getParent()).getTypeDecl().getId() + "." + r.getId());
+				for (PSSFlowRefInst q : inputs) {
+					q.setFixed(true);
+					m_reused.put(q, decision);
+					m_owner.run().log().Info("Reuse output: " + ((PSSActionInst) o.getParent()).getTypeDecl().getId() + "."
+						+ o.getId() + " for " + ((PSSActionInst) q.getParent()).getTypeDecl().getId() + "." + q.getId());
+				}
 				return true;
 			}
-			r.bind(null);
+			for (PSSFlowRefInst q : inputs)
+				q.bind(before);
 			logRejection(o, r, why);
 		}
 		return false;
@@ -255,8 +333,10 @@ public class PSSTraversalList {
 		if (decision == null)
 			return false;
 		consumer.run().random().restore(drawn);
-		r.setFixed(false);
-		r.bind(null);
+		for (PSSFlowRefInst q : decision.inputs) {
+			q.setFixed(false);
+			q.bind(decision.before);
+		}
 		logRejection(decision.output, r, "the solve of '" + consumer.getHierarchyId() + "' "
 			+ (PSSSolver.givesUp(failure) ? "finds no solution with its values (" + failure.getMessage() + ")"
 				: "stops with an error while it reads this output (" + PSSFlowConstraints.errorText(failure) + ")"));
@@ -374,9 +454,14 @@ public class PSSTraversalList {
 		}
 		counts.put(origin, count + 1);
 
-		PSSInst flowobj = r.getTypeModel().declInst("", true);
-		m_owner.addInst(flowobj);
-		r.bind(flowobj);
+		// the action inferred for an input that statements bound to other references
+		// outputs that object
+		PSSInst flowobj = r.getVar();
+		if (flowobj == null) {
+			flowobj = r.getTypeModel().declInst("", true);
+			m_owner.addInst(flowobj);
+			r.bind(flowobj);
+		}
 
 		list = candidates(r, list, (PSSStructInst) flowobj, depth, origin);
 		int idx = m_owner.run().random().nextInt(0, list.size()-1);
@@ -393,6 +478,7 @@ public class PSSTraversalList {
 		inferred_inst.setHolder(this);
 		PSSFlowRefInst out = (PSSFlowRefInst) inferred_inst.findInstance(item.getRefId(), PSSScope.Context.FLOW_REF);
 		out.bind(flowobj);
+		PSSFlowEquality.applyOwn(m_owner, inferred_inst);
 		inferred_inst.rejectUnsupportedRefs();
 		newOutputObjects(inferred_inst);
 		m_list.add(index, new PSSTraversal(inferred_inst, depth, origin));
@@ -484,20 +570,35 @@ public class PSSTraversalList {
 		boolean undecided = false;
 		int by_defaults = 0;
 
+		// the inputs of the object: ref, and those that statements bound to it before
+		List<PSSFlowRefInst> inputs = inputsWith(ref);
+		List<PSSFlowDefaults.Resolved> own = new ArrayList<PSSFlowDefaults.Resolved>();
+		boolean any_default = false;
+		for (PSSFlowRefInst q : inputs) {
+			PSSFlowDefaults.Resolved d = PSSFlowDefaults.of(q, q.getHierarchyId());
+			own.add(d);
+			any_default |= !d.isEmpty();
+		}
+
 		PSSInferredActionList left = list;
-		PSSFlowDefaults.Resolved own = PSSFlowDefaults.of(ref, ref.getHierarchyId());
-		if (!own.isEmpty()) {
+		if (any_default) {
 			left = new PSSInferredActionList();
 			for (int i = 0; i < list.size(); i++) {
 				PSSInferredAction item = list.get(i);
-				PSSFlowDefaults.Conflict c = PSSFlowDefaults.compare(own,
-					PSSFlowDefaults.of(item.getAction(), item.getRefId(), ref));
+				PSSFlowDefaults.Conflict c = null;
+				PSSFlowRefInst through = ref;
+				for (int k = 0; c == null && k < inputs.size(); k++) {
+					if (own.get(k).isEmpty())
+						continue;
+					through = inputs.get(k);
+					c = PSSFlowDefaults.compare(own.get(k), PSSFlowDefaults.of(item.getAction(), item.getRefId(), through));
+				}
 				if (c == null) {
 					left.add(item);
 					continue;
 				}
 				String type = "'" + item.getAction().getId() + "'";
-				ref.run().log().Info("Infer action: " + type + " is left out for '" + ref.getHierarchyId() + "': "
+				ref.run().log().Info("Infer action: " + type + " is left out for '" + through.getHierarchyId() + "': "
 					+ c.text());
 				undecided |= c.undecided;
 				contradict.add(type + " on '" + c.attribute + "'");
@@ -509,19 +610,37 @@ public class PSSTraversalList {
 			}
 		}
 
-		PSSActionInst consumer = (PSSActionInst) ref.getParent();
-		List<PSSExpressionConstraint> on_object = left.size() == 0 ? Collections.<PSSExpressionConstraint>emptyList()
-			: PSSFlowConstraints.onObject(consumer, object);
+		// Annex E b) 2) ii: the constraints of every action connected to the object
+		List<PSSFlowRefInst> by_consumer = new ArrayList<PSSFlowRefInst>();
+		List<List<PSSExpressionConstraint>> on_object = new ArrayList<List<PSSExpressionConstraint>>();
+		Set<PSSInst> consumers = new HashSet<PSSInst>();
+		for (int k = 0; left.size() > 0 && k < inputs.size(); k++) {
+			PSSFlowRefInst q = inputs.get(k);
+			if (!consumers.add(q.getParent()))
+				continue;
+			List<PSSExpressionConstraint> on = PSSFlowConstraints.onObject((PSSActionInst) q.getParent(), object);
+			if (!on.isEmpty()) {
+				by_consumer.add(q);
+				on_object.add(on);
+			}
+		}
 		if (!on_object.isEmpty()) {
 			PSSInferredActionList kept = new PSSInferredActionList();
 			for (int i = 0; i < left.size(); i++) {
 				PSSInferredAction item = left.get(i);
-				if (!PSSFlowConstraints.contradicts(item.getAction(), item.getRefId(), object, on_object, consumer)) {
+				PSSFlowRefInst through = null;
+				for (int k = 0; through == null && k < on_object.size(); k++) {
+					PSSFlowRefInst q = by_consumer.get(k);
+					if (PSSFlowConstraints.contradicts(item.getAction(), item.getRefId(), object, on_object.get(k),
+							(PSSActionInst) q.getParent()))
+						through = q;
+				}
+				if (through == null) {
 					kept.add(item);
 					continue;
 				}
 				String type = "'" + item.getAction().getId() + "'";
-				ref.run().log().Info("Infer action: " + type + " is left out for '" + ref.getHierarchyId()
+				ref.run().log().Info("Infer action: " + type + " is left out for '" + through.getHierarchyId()
 					+ "': its constraints on '" + item.getRefId() + "' and those on the input cannot hold together");
 				reasons.put(item, type + " contradicts the constraints on the input");
 			}
@@ -678,7 +797,17 @@ public class PSSTraversalList {
 		return m_traversed >= m_list.size() || last != null && last.m_started;
 	}
 
+	/**
+	 * Whether the sub-action at index has a reference that is unbound, or an input that
+	 * is not bound to an output (see isUndecided): its object is decided once the activity
+	 * is evaluated, so the action is not solved before.
+	 */
 	private boolean hasUnboundRef(int index) {
-		return m_list.get(index).getInst().getUnboundRefList().size() > 0;
+		for (PSSInst child : m_list.get(index).getInst().getInsts()) {
+			if (child instanceof PSSFlowRefInst
+					&& (!((PSSFlowRefInst) child).isBound() || isUndecided((PSSFlowRefInst) child)))
+				return true;
+		}
+		return false;
 	}
 }

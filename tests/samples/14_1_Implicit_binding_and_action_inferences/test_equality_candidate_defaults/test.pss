@@ -1,0 +1,35 @@
+// PSS 3.1 13.1.11 h) and 14.3: c1.i and c2.i are constrained to refer to one object, so
+// the default constraint through c2.i is in effect on the object that c1, the first
+// consumer, gets a producer for. send3_a, whose default through its output contradicts
+// it, is left out, and send5_a is inferred. The values are those of -seed 1.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send3_a {
+        output msg_buf o;
+        constraint default o.v == 3;
+        exec body ASM = """send3 {{o.v}}""";
+    }
+
+    action send5_a {
+        output msg_buf o;
+        constraint default o.v == 5;
+        exec body ASM = """send5 {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        display_a c1, c2;
+        constraint c1.i == c2.i;
+        activity {
+            c1;
+            c2 with { default i.v == 5; };
+        }
+    }
+}

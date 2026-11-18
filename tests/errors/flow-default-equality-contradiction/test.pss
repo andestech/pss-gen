@@ -1,0 +1,28 @@
+// PSS 3.1 13.1.11 h): "if there is an explicit bind statement or equality constraint
+// between such two object references, a contradiction shall be flagged." The defaults
+// through c1.i and c2.i contradict on v, and the equality constraint makes them refer
+// to one object.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        display_a c1, c2;
+        constraint c1.i == c2.i;
+        activity {
+            c1 with { default i.v == 4; };
+            c2 with { default i.v == 5; };
+        }
+    }
+}

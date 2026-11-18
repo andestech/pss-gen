@@ -1,11 +1,14 @@
 package pssgen.expr;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSComponentRefInst;
+import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.model.PSSModel;
+import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSBoolVal;
 import pssgen.value.PSSIntVal;
@@ -122,9 +125,31 @@ public class PSSRefPathExpression extends PSSExpression {
 		return inst;
 	}
 
+	/**
+	 * The names of the path, from the first, when it is a plain path: no type qualifier,
+	 * slice, index or call.
+	 *
+	 * @return the names, or null when it is not a plain path
+	 */
+	public List<String> plainIds() {
+		if ((m_type_identifier_elems != null && !m_type_identifier_elems.isEmpty()) || m_bit_slice_from != null
+				|| m_ref_path.m_parent != null || !m_ref_path.isPlainPath())
+			return null;
+		List<String> ids = new ArrayList<String>();
+		for (PSSMemberPathElemExpression e = m_ref_path; e != null; e = e.m_child)
+			ids.add(e.m_id);
+		return ids;
+	}
+
 	@Override
 	public PSSVal eval(PSSInst var) {
-		PSSVal res = evalOriVal(var);
+		PSSVal res;
+		try {
+			res = evalOriVal(var);
+		} catch (PSSException e) {
+			RuntimeException located = PSSFlowRefInst.usedAsValue(e, where(), getText());
+			throw located != null ? located : e;
+		}
 		if (m_bit_slice_from != null && m_bit_slice_to != null) {
 			int msb = m_bit_slice_to.eval(var).toInt();
 			int lsb = m_bit_slice_from.eval(var).toInt();

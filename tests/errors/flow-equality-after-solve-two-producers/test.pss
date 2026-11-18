@@ -1,0 +1,38 @@
+// PSS 3.1 9.3.1.1 d): the bind statements give c1.i the output of p1 and c2.i that of
+// p2, and the if statement reads c2.k, so p1, c1, p2 and c2 are solved before the
+// activity is complete. The equality constraint c1.i == c2.i then makes p1.o and p2.o
+// one object, which two actions would output: the error is that of 9.3.1.1 d), as when
+// no action is solved, and not the stop of a reference moved after its solve.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p1, p2;
+        display_a c1, c2;
+        constraint c1.i == c2.i;
+        activity {
+            p1;
+            c1;
+            bind p1.o c1.i;
+            p2;
+            c2;
+            bind p2.o c2.i;
+            if (c2.k > 0) {
+                do send_a;
+            }
+        }
+    }
+}

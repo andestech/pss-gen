@@ -1,0 +1,27 @@
+// PSS 3.1 8.5.3: PSSGen reads this.i1 in a member constraint of an action as the field
+// i1 of that action, so the constraint requires that the inputs of two_a refer to one
+// object. One send_a is inferred for that object, and both inputs read it. The values
+// are those of -seed 1.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action two_a {
+        input msg_buf i1;
+        input msg_buf i2;
+        constraint this.i1 == i2;
+        exec body ASM = """two {{i1.v}} {{i2.v}}""";
+    }
+
+    action root_a {
+        activity {
+            do two_a;
+        }
+    }
+}

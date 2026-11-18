@@ -1,0 +1,32 @@
+// PSS 3.1 8.5.3 and 14.1: the constraint binds the output of p to the input of c1, as
+// the bind statement 'bind p.o c1.i;' would. c3, traversed between them, does not read
+// the output of p: PSSGen reads an output only when every action that refers to its
+// object is solved (see SUPPORT.md), and c1, which refers to it, is solved after c3. A
+// send_a is inferred for c3. The values are those of -seed 1.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        exec body ASM = """display {{i.v}} {{k}}""";
+    }
+
+    action root_a {
+        send_a p;
+        display_a c1, c3;
+        constraint p.o == c1.i;
+        activity {
+            p with { o.v == 200; };
+            c3 with { k == 3; };
+            c1 with { k == 1; };
+        }
+    }
+}

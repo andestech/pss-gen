@@ -121,6 +121,32 @@ public class PSSStructInst extends PSSInst implements PSSIAggregate {
 		return m_bind_text;
 	}
 
+	/**
+	 * for a flow object that an equality constraint between references of one action
+	 * made: it belongs to that traversal, and another traversal of the action handle does
+	 * not share it
+	 */
+	private boolean m_of_traversal;
+
+	/**
+	 * Records whether this flow object belongs to the traversal whose equality constraint
+	 * made it (see isOfTraversal).
+	 *
+	 * @param of_traversal false once a statement that names an action handle joins it
+	 */
+	public void setOfTraversal(boolean of_traversal) {
+		m_of_traversal = of_traversal;
+	}
+
+	/**
+	 * @return whether this flow object belongs to one traversal of an action: an equality
+	 *         constraint between its references made it, and no bind statement or
+	 *         constraint that names the action handle has joined it since
+	 */
+	public boolean isOfTraversal() {
+		return m_of_traversal;
+	}
+
 	@Override
 	public PSSStructModel getTypeModel() {
 		return (PSSStructModel) super.getTypeModel();

@@ -1,0 +1,30 @@
+// PSS 3.1 8.5.3 and 13.1.4: in the with block of a traversal, a field of the action
+// that holds the activity can be accessed using this, so this.c2.i is the input of its
+// sub-action c2, and the constraint states that c1.i and c2.i refer to one object.
+// PSSGen does not recognize an equality between flow object references whose path
+// starts with this in a with block, a limit of PSSGen: the comparison is reported as
+// unsupported.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        display_a c1;
+        display_a c2;
+        activity {
+            c1 with { i == this.c2.i; };
+            c2;
+        }
+    }
+}

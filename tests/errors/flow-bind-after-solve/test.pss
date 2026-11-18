@@ -1,21 +1,20 @@
-// PSS 3.1 11.9: the last bind statement makes the object of p.o and c3.i and the object
-// of c1.i and c2.i one object. The if statement reads a value, so p, c1, c2 and c3 are
-// solved in front of it, each object with the defaults of its own references; moving
-// c1.i onto the object of p.o after c1 is solved is not supported.
+// PSS 3.1 11.9 and 8.5.3: the member constraint o == p of dual_a makes its outputs refer
+// to one object, one for each traversal of a. The if statement reads a.x, so both
+// traversals are solved, each on its own object, in front of it. The bind statement
+// names the handle a, so it makes the objects of both traversals one, which moves the
+// references of the second traversal, already solved, onto the object of the first:
+// that is not supported.
 component pss_top {
     buffer data_b {
         rand bit[8] v;
     }
 
-    action prod_a {
+    action dual_a {
         output data_b o;
-        exec body ASM = """prod {{o.v}}""";
-    }
-
-    action cons1_a {
-        input data_b i;
-        constraint default i.v == 4;
-        exec body ASM = """cons1 {{i.v}}""";
+        output data_b p;
+        rand bit[8] x;
+        constraint o == p;
+        exec body ASM = """dual {{o.v}} {{p.v}}""";
     }
 
     action cons_a {
@@ -28,24 +27,17 @@ component pss_top {
     }
 
     action root_a {
-        rand bit[8] n;
-        constraint n > 0;
-        prod_a p;
-        cons1_a c1;
-        cons_a c2;
-        cons_a c3;
+        dual_a a;
+        cons_a c;
         dummy_a d;
         activity {
-            p;
-            c1;
-            c2;
-            c3;
-            bind p.o c3.i;
-            bind c1.i c2.i;
-            if (n > 0) {
+            a with { o.v == 1; };
+            a with { o.v == 2; };
+            if (a.x > 0) {
                 d;
             }
-            bind c1.i p.o;
+            c;
+            bind a.o c.i;
         }
     }
 }

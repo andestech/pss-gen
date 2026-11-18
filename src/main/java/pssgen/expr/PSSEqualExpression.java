@@ -6,6 +6,7 @@ import java.util.List;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSComponentInst;
+import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSRefInst;
@@ -13,6 +14,7 @@ import pssgen.inst.PSSStringInst;
 import pssgen.model.PSSComponentModel;
 import pssgen.solver.PSSDomain;
 import pssgen.solver.PSSDomainMap;
+import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSListVal;
@@ -248,6 +250,24 @@ public class PSSEqualExpression extends PSSExpression {
 		return (t == null ? "" : t.getId() + "::") + comp.getParent().getType();
 	}
 
+	/**
+	 * The error that ends an equality or inequality that reads a flow object reference as
+	 * a value (see PSSFlowRefInst.toVal), located at its first operand that has a
+	 * location, or e itself when e is another error.
+	 *
+	 * @param e     the error raised while an operand is evaluated, or null when the left
+	 *              operand is a reference
+	 * @param left  the left operand
+	 * @param right the right operand
+	 * @param text  the comparison as written
+	 * @return the error to throw
+	 */
+	static RuntimeException flowRefCompared(PSSException e, PSSExpression left, PSSExpression right, String text) {
+		if (e != null && !PSSFlowRefInst.readAsValue(e))
+			return e;
+		return PSSFlowRefInst.compared(left.where().isEmpty() ? right.where() : left.where(), text);
+	}
+
 	/** The text of operand e for a message: a string literal keeps its quotes. */
 	static String operandText(PSSExpression e) {
 		if (e instanceof PSSPrimaryExpression && ((PSSPrimaryExpression) e).m_val instanceof PSSStringVal)
@@ -256,8 +276,14 @@ public class PSSEqualExpression extends PSSExpression {
 	}
 
 	public PSSVal eval(PSSInst var) {
-		PSSVal leftVal = expecting(m_left, m_right, var).eval(var);
-		PSSVal rightVal = expecting(m_right, m_left, var).eval(var);
+		PSSVal leftVal;
+		PSSVal rightVal;
+		try {
+			leftVal = expecting(m_left, m_right, var).eval(var);
+			rightVal = expecting(m_right, m_left, var).eval(var);
+		} catch (PSSException e) {
+			throw flowRefCompared(e, m_left, m_right, getText());
+		}
 		checkOperands("==", leftVal instanceof PSSStringVal, rightVal instanceof PSSStringVal, m_left, m_right);
 		checkArrayLiteralSize("==", m_left, m_right, leftVal, rightVal);
 		checkCompOperands("==", m_left, m_right, var, leftVal, rightVal, null);
@@ -270,10 +296,17 @@ public class PSSEqualExpression extends PSSExpression {
 		checkArrayLiteralSize("==", m_left, m_right, var);
 
 		PSSInst leftInst = m_left.getInst(var);
+		if (leftInst instanceof PSSFlowRefInst)
+			throw flowRefCompared(null, m_left, m_right, getText());
 		if (leftInst instanceof PSSComponentInst || otherComp(leftInst, var))
 			return rightCompDomain("==", m_left, m_right, var);
 		if (leftInst != null) {
-			PSSVal rightVal = expecting(m_right, leftInst).eval(var);
+			PSSVal rightVal;
+			try {
+				rightVal = expecting(m_right, leftInst).eval(var);
+			} catch (PSSException e) {
+				throw flowRefCompared(e, m_left, m_right, getText());
+			}
 			checkOperands("==", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal, m_left, m_right);
 			checkCompOperands("==", m_left, m_right, var, null, rightVal, leftInst);
 			PSSDomain left_domain = leftInst.getInitDomain();

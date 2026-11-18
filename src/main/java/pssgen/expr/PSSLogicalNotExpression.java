@@ -2,7 +2,10 @@ package pssgen.expr;
 
 import java.util.*;
 
+import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
+import pssgen.solver.PSSDomainMap;
+import pssgen.util.PSSException;
 import pssgen.value.PSSVal;
 
 public class PSSLogicalNotExpression extends PSSExpression {
@@ -22,6 +25,25 @@ public class PSSLogicalNotExpression extends PSSExpression {
 		PSSVal val = m_exp.eval(var);
 
 		return val.LogicalNot();
+	}
+
+	/**
+	 * A negation is not solved. When its operand reads a flow object reference, the
+	 * operand is evaluated, which reports the comparison or the read of the reference as
+	 * unsupported where it is written (see PSSFlowRefInst.toVal).
+	 */
+	@Override
+	public PSSDomainMap deduceDomain(PSSInst var) {
+		boolean reads_ref = false;
+		try {
+			for (PSSInst inst : m_exp.getInsts(var))
+				reads_ref |= inst instanceof PSSFlowRefInst;
+		} catch (PSSException e) {
+			reads_ref = false;
+		}
+		if (reads_ref)
+			m_exp.eval(var);
+		return super.deduceDomain(var);
 	}
 
 	@Override

@@ -18,6 +18,8 @@ public class PSSFlowRefInst extends PSSInst {
 	private String m_bind_where;
 	/** the bind statement that bound this reference, as written */
 	private String m_bind_text;
+	/** whether a bind statement names this reference (see PSSFlowJoin.decidesInputs) */
+	private boolean m_named_by_bind;
 
 	public PSSFlowRefInst(String id, String type, PSSModel type_decl, boolean output) {
 		super(id, type, type_decl, false);
@@ -85,6 +87,16 @@ public class PSSFlowRefInst extends PSSInst {
 	/** @return the bind statement that bound this reference, as written, or null */
 	public String getBindText() {
 		return m_bind_text;
+	}
+
+	/** Records that a bind statement names this reference, or the same reference of another traversal of its handle. */
+	public void setNamedByBind() {
+		m_named_by_bind = true;
+	}
+
+	/** @return whether a bind statement names this reference (see setNamedByBind) */
+	public boolean isNamedByBind() {
+		return m_named_by_bind;
 	}
 
 	/**
@@ -172,5 +184,74 @@ public class PSSFlowRefInst extends PSSInst {
 
 	public final PSSInst getVar() {
 		return m_var;
+	}
+
+	/** what an error is about once it names the expression that reads a reference as a value */
+	private static final Object AS_VALUE = new Object();
+	/** what an error is about once it names the comparison that reads a reference as a value */
+	private static final Object COMPARED = new Object();
+
+	/**
+	 * PSS 3.1 Section 8.5.3: a reference compares as the entity it refers to, not as a
+	 * value, and PSSGen implements only an equality constraint between two references,
+	 * which binds them instead of being solved. Every other read of a reference as a value
+	 * stops; the path expression that reads it and the comparison that holds it give the
+	 * location and the text.
+	 */
+	@Override
+	public pssgen.value.PSSVal toVal() {
+		try {
+			PSSMessage.Error("UNSUPPORTED", PSSMessage.unsupported(
+				"flow object reference used as a value (PSS 3.1 Section 8.5.3)", getHierarchyId()));
+		} catch (pssgen.util.PSSException e) {
+			throw e.withSubject(this);
+		}
+		return null;
+	}
+
+	/**
+	 * The error for e when toVal raised it and no path expression has named it yet, or
+	 * null.
+	 *
+	 * @param e     an error raised while an expression is evaluated
+	 * @param where "file:line:col: " of the path expression that read the reference, or ""
+	 * @param text  that expression as written
+	 * @return the error that names the expression, or null when e is another one
+	 */
+	public static RuntimeException usedAsValue(pssgen.util.PSSException e, String where, String text) {
+		if (!(e.getSubject() instanceof PSSFlowRefInst))
+			return null;
+		return located(where + PSSMessage.unsupported("flow object reference used as a value (PSS 3.1 Section 8.5.3)",
+			text), AS_VALUE);
+	}
+
+	/**
+	 * @param e an error raised while an expression is evaluated
+	 * @return whether e is the error of a reference read as a value that no comparison
+	 *         has named yet
+	 */
+	public static boolean readAsValue(pssgen.util.PSSException e) {
+		return e.getSubject() instanceof PSSFlowRefInst || e.getSubject() == AS_VALUE;
+	}
+
+	/**
+	 * The error for an equality or inequality that reads a reference as a value.
+	 *
+	 * @param where "file:line:col: " of the comparison, or ""
+	 * @param text  the comparison as written
+	 * @return the error
+	 */
+	public static RuntimeException compared(String where, String text) {
+		return located(where + PSSMessage.unsupported("flow object reference comparison (PSS 3.1 Section 8.5.3)",
+			text), COMPARED);
+	}
+
+	private static RuntimeException located(String text, Object subject) {
+		try {
+			PSSMessage.Error("UNSUPPORTED", text);
+		} catch (pssgen.util.PSSException e) {
+			return e.withSubject(subject);
+		}
+		return null;
 	}
 }

@@ -4,6 +4,7 @@ import java.util.*;
 
 import pssgen.activity.PSSActivity;
 import pssgen.activity.PSSFlowObjects;
+import pssgen.activity.PSSFlowEquality;
 import pssgen.activity.PSSTraversalList;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSFlowRefInst;
@@ -182,11 +183,12 @@ public class PSSActionModel extends PSSModel {
 	{
 		PSSSolver solver = new PSSSolver(inst);
 
-		// constraint declaration
-		solver.add(inst, m_constraint);
+		// constraint declaration; an equality between flow object references binds them
+		// instead (PSSFlowEquality)
+		solver.add(inst, PSSFlowEquality.withoutApplied((PSSActionInst) inst, m_constraint, true));
 		solver.addDefaultConstraint(inst, m_default_constraint);
 		// inline constraint
-		solver.add(inst, inst.getConstraintList());
+		solver.add(inst, PSSFlowEquality.withoutApplied((PSSActionInst) inst, inst.getConstraintList(), false));
 		solver.addDefaultConstraint(inst, ((PSSActionInst) inst).getDefaultConstraintList());
 
 		return solver;
@@ -249,11 +251,12 @@ public class PSSActionModel extends PSSModel {
 		// context that the solve keeps when a solution exists with it (see solve()).
 		inst.chooseContext();
 
-		// Create solver
-		PSSSolver solver = createSolver(inst);
-
 		evalAttrField(inst);
 		inst.setInitialized(true);
+
+		// Create solver; it reads the sub-action handles, which evalAttrField makes, to
+		// tell an equality between their references (PSSFlowEquality)
+		PSSSolver solver = createSolver(inst);
 
 		inst.collectConstraint(solver);
 
@@ -277,6 +280,9 @@ public class PSSActionModel extends PSSModel {
 		// activity
 		evalActivity(inst);
 		inst.activityEvaluated();
+		// every traversal of the sub-action handles is recorded, so the equalities between
+		// their references join the references of each traversal, as a bind does
+		PSSFlowEquality.applySub(inst);
 		// PSS 3.1 Section 13.1.11 h): every traversal statement of the activity has
 		// attached its with block, so the defaults of the references that the bind
 		// statements of the activity make refer to one object are final

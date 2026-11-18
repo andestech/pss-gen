@@ -3,10 +3,12 @@ package pssgen.expr;
 import java.util.*;
 
 import pssgen.inst.PSSComponentInst;
+import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSStringInst;
 import pssgen.solver.PSSDomain;
 import pssgen.solver.PSSDomainMap;
+import pssgen.util.PSSException;
 import pssgen.value.PSSStringVal;
 import pssgen.value.PSSVal;
 
@@ -28,9 +30,14 @@ public class PSSNotEqualExpression extends PSSExpression {
 	}
 
 	public PSSVal eval(PSSInst var) {
-		PSSVal result;
-		PSSVal leftVal = expecting(m_left, m_right, var).eval(var);
-		PSSVal rightVal = expecting(m_right, m_left, var).eval(var);
+		PSSVal leftVal;
+		PSSVal rightVal;
+		try {
+			leftVal = expecting(m_left, m_right, var).eval(var);
+			rightVal = expecting(m_right, m_left, var).eval(var);
+		} catch (PSSException e) {
+			throw PSSEqualExpression.flowRefCompared(e, m_left, m_right, getText());
+		}
 		PSSEqualExpression.checkOperands("!=", leftVal instanceof PSSStringVal, rightVal instanceof PSSStringVal,
 			m_left, m_right);
 		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, leftVal, rightVal);
@@ -44,10 +51,17 @@ public class PSSNotEqualExpression extends PSSExpression {
 		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, var);
 
 		PSSInst leftInst = m_left.getInst(var);
+		if (leftInst instanceof PSSFlowRefInst)
+			throw PSSEqualExpression.flowRefCompared(null, m_left, m_right, getText());
 		if (leftInst instanceof PSSComponentInst || PSSEqualExpression.otherComp(leftInst, var))
 			return PSSEqualExpression.rightCompDomain("!=", m_left, m_right, var);
 		if (leftInst != null) {
-			PSSVal rightVal = expecting(m_right, leftInst).eval(var);
+			PSSVal rightVal;
+			try {
+				rightVal = expecting(m_right, leftInst).eval(var);
+			} catch (PSSException e) {
+				throw PSSEqualExpression.flowRefCompared(e, m_left, m_right, getText());
+			}
 			PSSEqualExpression.checkOperands("!=", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal,
 				m_left, m_right);
 			PSSEqualExpression.checkCompOperands("!=", m_left, m_right, var, null, rightVal, leftInst);

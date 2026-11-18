@@ -1,8 +1,9 @@
-// PSS 3.1 11.9: the last bind statement makes the object of c1.i and c3.i and the object
-// of c2.i and c4.i one object. The if statement reads a value, so the sub-actions in front
-// of it are solved up to u, whose input no bind names: c1, c3 and c4 are solved, and c2,
-// which follows u, is not. The bind moves c4.i, which it does not list, with c2.i onto the
-// object of c1.i after c4 is solved, which is not supported.
+// PSS 3.1 11.9, 14.1 a) and 9.3.1.1 d): the first two bind statements name only inputs,
+// so the objects of c1.i and c3.i and of c2.i and c4.i get their producers once the
+// activity is evaluated, and the if statement, which reads a value, solves none of
+// those consumers in front of it. The last bind statement then makes the two objects
+// one, and a single prod_a is inferred for it, in front of c1; u, whose input no bind
+// names, gets one of its own. The values are those of -seed 1234.
 component pss_top {
     buffer data_b {
         rand bit[8] v;

@@ -1,0 +1,28 @@
+// PSS 3.1 14.1 a) and 9.3.1.1 d): a bind statement that names only inputs makes them
+// one object, but binds none of them to an output, and a buffer object is the output of
+// exactly one action. So one send_a is inferred for the object, in front of the first
+// consumer, and both consumers read it. The values are those of -seed 1.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        display_a c1, c2;
+        activity {
+            c1;
+            c2;
+            bind c1.i c2.i;
+        }
+    }
+}

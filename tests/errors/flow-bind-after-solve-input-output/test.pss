@@ -1,8 +1,8 @@
 // PSS 3.1 9.3.1.1 f): an action may not have the same buffer object as both an input and
 // an output. x.i and c1.i refer to one object, and x.o and c2.i to another. The if
-// statement reads a value, so x, c1 and c2 are solved in front of it; the last bind
-// statement makes the two objects one, which x both inputs and outputs, so it is an
-// error at that bind.
+// statement reads a value but solves none of x, c1 and c2, as the object of x.i and c1.i
+// gets its producer once the activity is evaluated (14.1 a)). The last bind makes the two
+// objects one, which x both inputs and outputs, so it is an error at that bind.
 component pss_top {
     buffer data_b {
         rand bit[8] v;

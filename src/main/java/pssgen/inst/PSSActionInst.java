@@ -395,7 +395,9 @@ public class PSSActionInst extends PSSInst {
 
 	/**
 	 * Binds each flow object reference of this instance to what the same reference of
-	 * another traversal instance of the handle is bound to.
+	 * another traversal instance of the handle is bound to, unless that object belongs to
+	 * the other traversal alone (see PSSStructInst.isOfTraversal): a bind statement names
+	 * the handle, an equality constraint of the action's own references one traversal.
 	 *
 	 * @param from a traversal instance of the same handle
 	 */
@@ -403,10 +405,14 @@ public class PSSActionInst extends PSSInst {
 		for (PSSInst ref : from.getInsts()) {
 			if (ref instanceof PSSFlowRefInst && ((PSSFlowRefInst) ref).isBound()) {
 				PSSFlowRefInst theirs = (PSSFlowRefInst) ref;
+				if (theirs.getVar() instanceof PSSStructInst && ((PSSStructInst) theirs.getVar()).isOfTraversal())
+					continue;
 				PSSInst mine = findChild(ref.getId());
 				if (mine instanceof PSSFlowRefInst) {
 					((PSSFlowRefInst) mine).bind(theirs.getVar());
 					((PSSFlowRefInst) mine).setBindSource(theirs.getBindWhere(), theirs.getBindText());
+					if (theirs.isNamedByBind())
+						((PSSFlowRefInst) mine).setNamedByBind();
 				}
 			}
 		}
