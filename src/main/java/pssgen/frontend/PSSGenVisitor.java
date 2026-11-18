@@ -1568,7 +1568,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitExpression_constraint_item(PSSParser.Expression_constraint_itemContext ctx) {
 		PSSExpression exp = (PSSExpression) visit(ctx.expression());
 
-		return new PSSExpressionConstraint(exp);
+		PSSExpressionConstraint item = new PSSExpressionConstraint(exp);
+		item.setWhere(PSSUnsupportedScan.located(ctx, ""));
+		return item;
 	}
 
 	/** Returns the foreach constraint, and the default constraints written in its body. */

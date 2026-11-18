@@ -1,6 +1,7 @@
 package pssgen.inst;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSPathReads;
 import pssgen.model.PSSDataInstModel;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSException;
@@ -54,6 +55,7 @@ public class PSSStaticConstInst extends PSSInst {
 	public PSSInst resolveStatic(PSSRun run) {
 		if (m_value != null && m_value_run == run)
 			return m_value;
+		PSSPathReads.creating(null);
 		String text = m_decl.getText();
 		if (m_evaluating) {
 			// PSS 3.1 Section 18.2 c): a constant is referenced in the initializer of

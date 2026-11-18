@@ -30,6 +30,18 @@ public class PSSMessage {
 	public static String unsupported(String label, String text) {
 		return label + " is not yet supported: '" + text + "'";
 	}
+	/**
+	 * As {@link #unsupported(String, String)}, with what the run met in the construct
+	 * between the words "is not yet supported" and the construct as written.
+	 *
+	 * @param label  the construct with its LRM section
+	 * @param detail what the run met, without a final colon
+	 * @param text   the construct as written, usually without white space
+	 * @return the text
+	 */
+	public static String unsupported(String label, String detail, String text) {
+		return label + " is not yet supported: " + detail + ": '" + text + "'";
+	}
 	/** A PSS-ERROR raised while a static constant is evaluated, whose text names the constant. */
 	public static void ErrorInConst(String ID, String msg){
 		throw PSSException.errorInConst(ID, msg, System.currentTimeMillis());

@@ -212,7 +212,7 @@ public class PSSRefPathExpression extends PSSExpression {
 		return (m_type_identifier_elems == null || m_type_identifier_elems.equals("") ? ""
 				: (m_type_identifier_elems + "::")) + m_ref_path.getText()
 				+ (m_bit_slice_from == null || m_bit_slice_to == null ? ""
-						: "[" + m_bit_slice_from.getText() + ":" + m_bit_slice_to.getText());
+						: "[" + m_bit_slice_to.getText() + ":" + m_bit_slice_from.getText() + "]");
 	}
 
 	@Override

@@ -700,6 +700,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         if (m_index != null && inst != null) {
             PSSVal key = m_index.eval(ctx);
             PSSInst map = inst instanceof PSSRefInst ? ((PSSRefInst) inst).referenceOrNull() : inst;
+            PSSPathReads.creating(map);
             if (map instanceof PSSMapInst && map.constOf() != null && !((PSSMapInst) map).holds(key))
                 PSSConstWrite.missingKey(map, textUpToHere(), ctx);
             // PSS 3.1 Section 13.4.2: a rand list keeps its size while it is randomized,

@@ -1,0 +1,37 @@
+// PSS 3.1 14.1 a) and 13.4.3: the bind makes the inputs of hi and lo one object, which
+// gets one inferred send_a, and the values of the object satisfy the constraints of both
+// consumers. PSSGen solves the object with each consumer in turn, and the solve of lo
+// does not apply 'i.v > 200' of hi, which was solved before it, so the values that solve
+// gives cannot satisfy it: the run stops at that constraint.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action hi_a {
+        input msg_buf i;
+        constraint i.v > 200;
+        exec body ASM = """hi {{i.v}}""";
+    }
+
+    action lo_a {
+        input msg_buf i;
+        constraint i.v < 50;
+        exec body ASM = """lo {{i.v}}""";
+    }
+
+    action root_a {
+        hi_a hi;
+        lo_a lo;
+        activity {
+            hi;
+            lo;
+            bind hi.i lo.i;
+        }
+    }
+}

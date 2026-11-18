@@ -19,6 +19,7 @@ import pssgen.model.PSSComponentModel;
 import pssgen.model.PSSModel;
 import pssgen.parser.PSSLexer;
 import pssgen.parser.PSSParser;
+import pssgen.solver.PSSFlowConsumers;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
@@ -168,6 +169,10 @@ public class PSSGenMain {
 		PSSActionInst inst = action_model.declInst(true);
 		solution.addInst(inst);
 		action_model.traverse(inst);
+		// PSS 3.1 Section 13.4.3: the scenario is complete, and the flow objects have the
+		// values the output prints; the constraints of the actions that input them are
+		// checked on those values
+		PSSFlowConsumers.of(run).complete();
 
 		return inst;
 	}

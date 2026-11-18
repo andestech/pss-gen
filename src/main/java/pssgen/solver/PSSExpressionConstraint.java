@@ -61,16 +61,21 @@ public class PSSExpressionConstraint extends PSSConstraint {
 		return m_expression;
 	}
 
-	/** "file:line:col: " of a default constraint, or "" when it has none */
+	/** "file:line:col: " of the constraint as written, or "" when it has none */
 	private transient String m_where = "";
 
 	/**
-	 * Sets the location of this default constraint, which a message that names it gives.
+	 * Sets the location of this constraint, which a message that names it gives.
 	 *
 	 * @param where "file:line:col: " of the constraint, or "" for one parsed from no file
 	 */
 	public void setWhere(String where) {
 		m_where = where;
+	}
+
+	/** @return "file:line:col: " of the constraint as written, or "" when it has none */
+	public String where() {
+		return m_where == null ? "" : m_where;
 	}
 
 	/**

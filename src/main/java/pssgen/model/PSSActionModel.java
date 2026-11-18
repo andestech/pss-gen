@@ -14,6 +14,7 @@ import pssgen.proc.PSSTargetCode;
 import pssgen.proc.PSSTargetCodeList;
 import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
+import pssgen.solver.PSSFlowConsumers;
 import pssgen.solver.PSSFlowDefaults;
 import pssgen.solver.PSSSolver;
 import pssgen.util.PSSException;
@@ -271,6 +272,10 @@ public class PSSActionModel extends PSSModel {
 		log.Info("solve action '" + inst.getType()+ "'");
 		int interation = solve(inst, solver);
 		log.Debug("solve iteration: " + String.valueOf(interation));
+		// PSS 3.1 Section 13.4.3: the constraints of inst on its inputs, those the solver was
+		// given, are checked on the values of their objects when the scenario is complete
+		PSSFlowConsumers.of(inst.run()).solved(inst, PSSFlowEquality.withoutApplied(inst, m_constraint, true),
+			PSSFlowEquality.withoutApplied(inst, inst.getConstraintList(), false));
 
 		// post_solve
 		evalPostSolve(inst);

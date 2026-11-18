@@ -1,0 +1,39 @@
+// PSS 3.1 13.4.3 and 8.5.1: the values of the buffer object satisfy the constraints of
+// every action that inputs it, and a division by zero is an error. The solve of lo,
+// which is solved after hi, gives the object the value 0 and does not apply
+// '100 / i.v < 50' of hi, which cannot be evaluated on that value: the run stops at that
+// constraint.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action hi_a {
+        input msg_buf i;
+        constraint 100 / i.v < 50;
+        exec body ASM = """hi {{i.v}}""";
+    }
+
+    action lo_a {
+        input msg_buf i;
+        constraint i.v == 0;
+        exec body ASM = """lo {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p;
+        hi_a hi;
+        lo_a lo;
+        activity {
+            p;
+            hi;
+            lo;
+            bind p.o {hi.i, lo.i};
+        }
+    }
+}
