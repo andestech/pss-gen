@@ -1,6 +1,5 @@
 package pssgen.value;
 
-import java.util.*;
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
 import java.math.*;
@@ -8,23 +7,52 @@ import java.math.*;
 import pssgen.model.PSSIntModel;
 import pssgen.util.PSSMessage;
 
+/**
+ * Integer literal constants (PSS 3.1 Section 4.6.1) with the types of Table 21.
+ *
+ * Simple decimal and octal numbers without the size and the base format are signed; unsized
+ * unbased hexadecimal and binary numbers are unsigned; a number with a base format is signed
+ * only if the s designator is included.
+ *
+ * An unsized number has the minimum width needed to represent its value, including a sign
+ * bit if it is signed, and at least 65 bits where 4.6.1 says at least 32, as int is 65 bits
+ * in PSSGen (README, Known limitations) and 32 bits in the LRM. The digits of an unsized
+ * number give its value, so it is never negative.
+ *
+ * A sized number keeps the low size bits of the value of its digits ("truncated from the
+ * left"); a signed one is then the two's-complement value of those bits, so 4'sd12 is -4.
+ * When the size is larger than the digits need, the value is padded to the left with zeros,
+ * as Verilog does: 8'shF is 15 and 8'sb101 is 5. 4.6.1 sign-extends a signed number that is
+ * smaller than the size by the leftmost bit of the original number, and does not say how
+ * many bits the digits have. Read by the width of the digits, 8'shF would be -1, 8'sb101 -3
+ * and 8'sb0101 5, so the value would depend on leading zeros, and decimal digits have no bit
+ * width.
+ */
 public class PSSNumber {
+
+	/**
+	 * The largest size of a based number. A value of this many bits is stored, shifted,
+	 * printed and drawn within seconds, also when it is all ones; the visitor reports a
+	 * larger size with its location.
+	 */
+	public static final int MAX_SIZE = 1 << 24;
+
+	/**
+	 * The size of the based number text, e.g. 16 for 1_6'hFFFF, or null when text has no
+	 * size.
+	 */
+	public static BigInteger sizeOf(String text) {
+		int quote = text.indexOf('\'');
+		String size = quote < 0 ? "" : text.substring(0, quote).replace("_", "");
+		return size.isEmpty() ? null : new BigInteger(size);
+	}
+
 	public static PSSVal newBinNumber(String text) {
 		Pattern pattern = Pattern.compile("0[bB]([01_]+)");
 		Matcher m = pattern.matcher(text);
 		if (m.find()) {
 			String number_s = m.group(1).replaceAll("_", "");
-
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * Unsized unbased hexadecimal and binary numbers shall be treated as unsigned.
-			 * Numbers specified with a base format shall be treated as signed integers only if the s designator is included.
-			 * If the s designator is not included, the number shall be treated as an unsigned integer.
-			 */
-			boolean sign = false;
-			int width = PSSIntModel.DEFAULT_INT_SIZE;
-			BigInteger val = new BigInteger(number_s, 2);
-			return new PSSIntVal(val, width, sign);
+			return unsized(new BigInteger(number_s, 2), false);
 		}
 		PSSMessage.Fatal("'" + text + "' is not binary number");
 		return null;
@@ -35,17 +63,7 @@ public class PSSNumber {
 		if (m.find()) {
 			String number_s = m.group(1).replaceAll("_", "");
 			if (number_s.equals("")) number_s = "0";
-
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * Simple decimal and octal numbers without the size and the base format shall be treated as signed integers.
-			 * Numbers specified with a base format shall be treated as signed integers only if the s designator is included.
-			 * If the s designator is not included, the number shall be treated as an unsigned integer.
-			 */
-			boolean sign = true;
-			int width = PSSIntModel.DEFAULT_INT_SIZE;
-			BigInteger val = new BigInteger(number_s, 8);
-			return new PSSIntVal(val, width, sign);
+			return unsized(new BigInteger(number_s, 8), true);
 		}
 		PSSMessage.Fatal("'" + text + "' is not otcal number");
 		return null;
@@ -55,17 +73,7 @@ public class PSSNumber {
 		Matcher m = pattern.matcher(text);
 		if (m.find()) {
 			String number_s = m.group(1).replaceAll("_", "");
-
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * Simple decimal and octal numbers without the size and the base format shall be treated as signed integers.
-			 * Numbers specified with a base format shall be treated as signed integers only if the s designator is included.
-			 * If the s designator is not included, the number shall be treated as an unsigned integer.
-			 */
-			boolean sign = true;
-			int width = PSSIntModel.DEFAULT_INT_SIZE;
-			BigInteger val = new BigInteger(number_s, 10);
-			return new PSSIntVal(val, width, sign);
+			return unsized(new BigInteger(number_s, 10), true);
 		}
 		PSSMessage.Fatal("'" + text + "' is not decimal number");
 		return null;
@@ -75,161 +83,61 @@ public class PSSNumber {
 		Matcher m = pattern.matcher(text);
 		if (m.find()) {
 			String number_s = m.group(1).replaceAll("_", "");
-
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * Unsized unbased hexadecimal and binary numbers shall be treated as unsigned.
-			 * Numbers specified with a base format shall be treated as signed integers only if the s designator is included.
-			 * If the s designator is not included, the number shall be treated as an unsigned integer.
-			 */
-			boolean sign = false;
-			int width = PSSIntModel.DEFAULT_INT_SIZE;
-			BigInteger val = new BigInteger(number_s, 16);
-			return new PSSIntVal(val, width, sign);
+			return unsized(new BigInteger(number_s, 16), false);
 		}
 		PSSMessage.Fatal("'" + text + "' is not hexadecimal number");
 		return null;
 	}
 	public static PSSVal newBasedBinNumber(String text) {
-		Pattern pattern = Pattern.compile("([0-9]*)'([sS]?)[bB]([01_]+)");
-		Matcher m = pattern.matcher(text);
-		if (m.find()) {
-			String width_s  = m.group(1)                    ;
-			String sign_s   = m.group(2)                    ;
-			String number_s = m.group(3).replaceAll("_", "");
-
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * Unsized unbased hexadecimal and binary numbers shall be treated as unsigned.
-			 * Numbers specified with a base format shall be treated as signed integers only if the s designator is included.
-			 * If the s designator is not included, the number shall be treated as an unsigned integer.
-			 */
-			boolean sign = (sign_s.equals("")) ? false : true;
-			int width = (width_s.equals("")) ? PSSIntModel.DEFAULT_INT_SIZE : Integer.parseUnsignedInt(width_s);
-			BigInteger val = new BigInteger(number_s, 2);
-
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * If the size of a signed or unsigned number is larger than the size specified for the literal constant,
-			 * the number shall be truncated from the left.
-			 */
-			if (width < val.bitCount()) {
-				BigInteger mask = BigInteger.ONE.shiftLeft(width + 1);
-				mask = mask.subtract(BigInteger.ONE);
-				val = val.and(mask);
-			}
-
-			return new PSSIntVal(val, width, sign);
-		}
-		PSSMessage.Fatal("'" + text + "' is not base based binary number");
-		return null;
+		PSSVal val = based(text, "[bB]([01_]+)", 2);
+		if (val == null) PSSMessage.Fatal("'" + text + "' is not base based binary number");
+		return val;
 	}
 	public static PSSVal newBasedOctNumber(String text) {
-		// 64'o1
-		//   'o2
-		Pattern pattern = Pattern.compile("([0-9]*)'([sS]?)[oO]([0-7_]+)");
-		Matcher m = pattern.matcher(text);
-		if (m.find()) {
-			String width_s  = m.group(1)                    ;
-			String sign_s   = m.group(2)                    ;
-			String number_s = m.group(3).replaceAll("_", "");
-
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * Simple decimal and octal numbers without the size and the base format shall be treated as signed integers.
-			 * Numbers specified with a base format shall be treated as signed integers only if the s designator is included.
-			 * If the s designator is not included, the number shall be treated as an unsigned integer.
-			 */
-			boolean sign = (sign_s.equals("")) ? (width_s.equals("")) : true;
-			int width = (width_s.equals("")) ? PSSIntModel.DEFAULT_INT_SIZE : Integer.parseUnsignedInt(width_s);
-			BigInteger val = new BigInteger(number_s, 8);
-
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * If the size of a signed or unsigned number is larger than the size specified for the literal constant,
-			 * the number shall be truncated from the left.
-			 */
-			if (width < val.bitCount()) {
-				BigInteger mask = BigInteger.ONE.shiftLeft(width + 1);
-				mask = mask.subtract(BigInteger.ONE);
-				val = val.and(mask);
-			}
-
-			return new PSSIntVal(val, width, sign);
-		}
-		PSSMessage.Fatal("'" + text + "' is not base based octal number");
-		return null;
+		PSSVal val = based(text, "[oO]([0-7_]+)", 8);
+		if (val == null) PSSMessage.Fatal("'" + text + "' is not base based octal number");
+		return val;
 	}
 	public static PSSVal newBasedDecNumber(String text) {
-		// 64'd1
-		//   'd2
-		Pattern pattern = Pattern.compile("([0-9]*)'([sS]?)[dD]([0-9_]+)");
-		Matcher m = pattern.matcher(text);
-		if (m.find()) {
-			String width_s  = m.group(1)                    ;
-			String sign_s   = m.group(2)                    ;
-			String number_s = m.group(3).replaceAll("_", "");
-
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * Simple decimal and octal numbers without the size and the base format shall be treated as signed integers.
-			 * Numbers specified with a base format shall be treated as signed integers only if the s designator is included.
-			 * If the s designator is not included, the number shall be treated as an unsigned integer.
-			 */
-			boolean sign = (sign_s.equals("")) ? (width_s.equals("")) : true;
-			int width = (width_s.equals("")) ? PSSIntModel.DEFAULT_INT_SIZE : Integer.parseUnsignedInt(width_s);
-			BigInteger val = new BigInteger(number_s, 10);
-
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * If the size of a signed or unsigned number is larger than the size specified for the literal constant,
-			 * the number shall be truncated from the left.
-			 */
-			if (width < val.bitCount()) {
-				BigInteger mask = BigInteger.ONE.shiftLeft(width + 1);
-				mask = mask.subtract(BigInteger.ONE);
-				val = val.and(mask);
-			}
-
-			return new PSSIntVal(val, width, sign);
-		}
-		PSSMessage.Fatal("'" + text + "' is not base based decimal number");
-		return null;
+		PSSVal val = based(text, "[dD]([0-9_]+)", 10);
+		if (val == null) PSSMessage.Fatal("'" + text + "' is not base based decimal number");
+		return val;
 	}
 	public static PSSVal newBasedHexNumber(String text) {
-		// 64'h00000000E0500000
-		//   'h00000000E0500000
-		Pattern pattern = Pattern.compile("([0-9]*)'([sS]?)[hH]([0-9a-fA-F_]+)");
-		Matcher m = pattern.matcher(text);
-		if (m.find()) {
-			String width_s  = m.group(1)                    ;
-			String sign_s   = m.group(2)                    ;
-			String number_s = m.group(3).replaceAll("_", "");
+		PSSVal val = based(text, "[hH]([0-9a-fA-F_]+)", 16);
+		if (val == null) PSSMessage.Fatal("'" + text + "' is not base based hexadecimal number");
+		return val;
+	}
 
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * Unsized unbased hexadecimal and binary numbers shall be treated as unsigned.
-			 * Numbers specified with a base format shall be treated as signed integers only if the s designator is included.
-			 * If the s designator is not included, the number shall be treated as an unsigned integer.
-			 */
-			boolean sign = (sign_s.equals("")) ? false : true;
-			int width = (width_s.equals("")) ? PSSIntModel.DEFAULT_INT_SIZE : Integer.parseUnsignedInt(width_s);
-			BigInteger val = new BigInteger(number_s, 16);
+	/**
+	 * The value of a based number such as 64'hE050_0000, 'sd2 or 1_6'hFFFF, or null when text
+	 * is not one. The size is a decimal number, so it may hold underscores like any number.
+	 */
+	private static PSSVal based(String text, String digits, int radix) {
+		Matcher m = Pattern.compile("^([0-9_]*)'([sS]?)" + digits + "$").matcher(text);
+		if (!m.find()) return null;
+		boolean sign    = !m.group(2).isEmpty();
+		BigInteger val  = new BigInteger(m.group(3).replaceAll("_", ""), radix);
+		BigInteger size = sizeOf(text);
+		if (size == null) return unsized(val, sign);
+		if (size.compareTo(BigInteger.valueOf(MAX_SIZE)) > 0)
+			PSSMessage.Fatal("'" + text + "' has a size larger than " + MAX_SIZE);
+		return sized(val, size.intValue(), sign);
+	}
 
-			/**
-			 * LRM 3.1 Section 4.6.1 Integer constants
-			 * If the size of a signed or unsigned number is larger than the size specified for the literal constant,
-			 * the number shall be truncated from the left.
-			 */
-			if (width < val.bitCount()) {
-				BigInteger mask = BigInteger.ONE.shiftLeft(width + 1);
-				mask = mask.subtract(BigInteger.ONE);
-				val = val.and(mask);
-			}
+	private static PSSVal unsized(BigInteger val, boolean sign) {
+		int needed = val.bitLength() + (sign ? 1 : 0);
+		return new PSSIntVal(val, Math.max(PSSIntModel.DEFAULT_INT_SIZE, needed), sign);
+	}
 
-			return new PSSIntVal(val, width, sign);
-		}
-		PSSMessage.Fatal("'" + text + "' is not base based hexadecimal number");
-		return null;
+	/**
+	 * The size bits of val read as the type of a number of that size. Only digits that need
+	 * more bits than the size are masked, and with s only bit size-1 decides the sign, so a
+	 * large size builds no value of that many bits.
+	 */
+	private static PSSVal sized(BigInteger val, int width, boolean sign) {
+		BigInteger bits = val.bitLength() > width ? val.and(BigInteger.ONE.shiftLeft(width).subtract(BigInteger.ONE)) : val;
+		if (sign && bits.testBit(width - 1)) bits = bits.subtract(BigInteger.ONE.shiftLeft(width));
+		return new PSSIntVal(bits, width, sign);
 	}
 }

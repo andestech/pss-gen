@@ -1,0 +1,8 @@
+// PSS 3.1 7.9.2: an array is declared with its size in square brackets; an array of size 0
+// has no elements.
+component pss_top {
+    action root_a {
+        bit[8] arr[0];
+        exec body ASM = """n={{arr.size()}}""";
+    }
+}

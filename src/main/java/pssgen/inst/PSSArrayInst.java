@@ -65,7 +65,7 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
         m_dim = type_model.getArraySize();
 
         if (m_dim <= 0)
-            PSSMessage.Error("ArrayInst", "'" + id + "' is a zero-length array.");
+            PSSMessage.Error("ArrayInst", "'" + id + "' is an array of size " + m_dim + ", which has no elements.");
 
         for (int i = 0; i < m_dim; i++) {
             PSSInst inst = m_elem_type_model.declInst(id + "[" + i + "]", isRand());

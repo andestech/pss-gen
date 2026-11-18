@@ -1837,6 +1837,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			return PSSNumber.newDecNumber(text);
 		if (number.HEX_NUMBER() != null)
 			return PSSNumber.newHexNumber(text);
+		BigInteger size = PSSNumber.sizeOf(text);
+		if (size != null && size.compareTo(BigInteger.valueOf(PSSNumber.MAX_SIZE)) > 0)
+			PSSMessage.Error("PSS 3.1 Section 4.6.1", PSSUnsupportedScan.located(number, "The size " + size
+				+ " of the number '" + text + "' is larger than " + PSSNumber.MAX_SIZE + ", the largest size PSSGen takes"));
 		if (number.based_bin_number() != null)
 			return PSSNumber.newBasedBinNumber(text);
 		if (number.based_oct_number() != null)

@@ -1,0 +1,76 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/18
+@brief          Test sized signed numbers in constraints, field initializers and exec blocks.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 4.6.1 : Integer constants <br>
+> Section 8.7.1 : Rules for expression types <br>
+
+Table 21: the type of a sized constant number is as specified; 4.6.1: a number with a base
+format is signed if the s designator is included. In the example of 4.6.1, 4'sd12 is the
+4-bit quantity 1100, which is -4, and -4'sd12 / 3 is 1. A number larger than the size is
+truncated from the left (4.6.1): 4'sd31 keeps 1111, -1. The values are read in constraints,
+through a field that a sized signed number initializes, and in exec blocks. 4.6.1
+sign-extends a signed number smaller than the size by the leftmost bit of the original
+number and does not say how many bits the digits have; PSSGen pads 8'shF and 8'sb101 with
+zeros, as Verilog does (docs/SUPPORT.md). 8'sh80 stored into a bit[8] field is 128.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		int      s12 = 4'sd12;
+
+		rand int c12, c31, c80, cb101, csum;
+
+		constraint c12   == 4'sd12;
+		constraint c31   == 4'sd31;
+		constraint c80   == 8'sh80;
+		constraint cb101 == 3'sb101;
+		constraint csum  == s12 - 3'sb101;
+
+		int      e12, e31, e80, e7f, eb101, eo77, eb1, e16, e65, ef, eb8;
+		int      neg12, div12, s12_plus;
+		bit [8]  u80;
+		bit      lt12;
+
+		exec post_solve {
+			e12   = 4'sd12;
+			e31   = 4'sd31;
+			e80   = 8'sh80;
+			e7f   = 8'sh7F;
+			eb101 = 3'sb101;
+			eo77  = 6'so77;
+			eb1   = 1'sb1;
+			e16   = 16'shFFFF;
+			e65   = 65'sh1_FFFF_FFFF_FFFF_FFFF;
+			ef    = 8'shF;
+			eb8   = 8'sb101;
+
+			neg12    = -4'sd12;
+			div12    = -4'sd12 / 3;
+			s12_plus = s12 + 1;
+			if (4'sd12 < 0) lt12 = 1;
+
+			u80 = 8'sh80;
+		}
+
+		exec body ASM = """
+s12={{s12}} c12={{c12}} c31={{c31}} c80={{c80}} cb101={{cb101}} csum={{csum}}
+e12={{e12}} e31={{e31}} e80={{e80}} e7f={{e7f}} eb101={{eb101}} eo77={{eo77}} eb1={{eb1}} e16={{e16}} e65={{e65}}
+ef={{ef}} eb8={{eb8}}
+neg12={{neg12}} div12={{div12}} s12_plus={{s12_plus}} lt12={{lt12}} u80={{u80}}
+""";
+	}
+}
+
+/**@}*/
