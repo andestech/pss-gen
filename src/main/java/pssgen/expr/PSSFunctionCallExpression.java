@@ -53,6 +53,19 @@ public class PSSFunctionCallExpression extends PSSExpression {
 	}
 
 	/**
+	 * Records the location of the call, for the messages about its parameters and its
+	 * returned value.
+	 *
+	 * @param where the location of the call, as "file:line:col: ", or empty
+	 */
+	public void setCallSite(String where) {
+		PSSMemberPathElemExpression leaf = m_path;
+		while (leaf.getChild() != null)
+			leaf = leaf.getChild();
+		leaf.setCallSite(where);
+	}
+
+	/**
 	 * Sets the package that qualifies the call, as in {@code p::f()}.
 	 *
 	 * @param pkg the qualifying type identifiers joined by {@code ::}

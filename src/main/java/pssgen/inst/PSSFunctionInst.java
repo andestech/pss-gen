@@ -34,6 +34,9 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
     /** the returned value */
     PSSInst m_res;
 
+    /** the location of the call, as "file:line:col: ", or empty */
+    private String m_where = "";
+
     /**
      * the optional exec kind of the block containing the invocation of this
      * function
@@ -81,6 +84,7 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
                 if (actual == null)
                     PSSMessage.Error("PSSFunctionInst", "A value is required for the parameter " + param.getID());
                 PSSInst pi = actual.getTypeModel().declInst(this, param.getID(), false);
+                pi.holdValuesAsGiven();
                 m_formals.add(pi);
             } else if (param.isStruct()) {
                 if (actual == null)
@@ -99,6 +103,25 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
             m_res = dr.declInst("<" + m.getPrototype().getID() + ":return>", false);
             m_res.setOwner(this);
         }
+    }
+
+    /**
+     * Records the location of the call, which the messages about its parameters and its
+     * returned value start with.
+     *
+     * @param where the location as "file:line:col: ", or empty
+     */
+    public void setWhere(String where) {
+        m_where = where == null ? "" : where;
+    }
+
+    /**
+     * Returns the location of the call, as "file:line:col: ", or empty.
+     *
+     * @return the location of the call
+     */
+    public String where() {
+        return m_where;
     }
 
     /**

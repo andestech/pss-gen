@@ -22,6 +22,9 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
     /** the list elements */
     List<PSSInst> m_list = new ArrayList<PSSInst>();
 
+    /** set by holdValuesAsGiven(): the elements hold the values they are given */
+    private boolean m_as_given;
+
     /**
      * true while a solve randomizes the elements of this list (see
      * {@link #markRandomized(boolean)}); run-time state of the solve
@@ -166,8 +169,17 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
     private PSSInst getNewElementInst(PSSVal element, int index) {
         PSSInst elemInst = m_elem_type_model.declInst(getId() + "[" + index + "]", isRand());
         elemInst.setOwner(this);
+        if (m_as_given)
+            elemInst.holdValuesAsGiven();
         elemInst.assign(element);
         return elemInst;
+    }
+
+    @Override
+    public void holdValuesAsGiven() {
+        m_as_given = true;
+        for (PSSInst e : m_list)
+            e.holdValuesAsGiven();
     }
 
     /**
@@ -311,7 +323,8 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      * @return the size of this list
      */
     public PSSIntInst size() {
-        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, false);
+        // PSS 3.1 Section 7.9: the result type is int
+        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, true);
         res.setReadOnly(true);
         res.assign(new PSSIntVal(m_list.size()));
         return res;
@@ -490,6 +503,8 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
      */
     public PSSSetInst toSet() {
         PSSSetInst collectedVal = PSSSetInst.ofElementDataType("", m_elem_type_model);
+        if (m_as_given)
+            collectedVal.holdValuesAsGiven();
         for (PSSInst elem : m_list) {
             if (elem instanceof PSSIScalarInst)
                 collectedVal.insert(elem.toVal());

@@ -25,6 +25,9 @@ public class PSSSetInst extends PSSInst implements PSSIAggregate {
     /** the set elements */
     Map<PSSVal, PSSInst> m_set = new HashMap<PSSVal, PSSInst>();
 
+    /** set by holdValuesAsGiven(): the elements hold the values they are given */
+    private boolean m_as_given;
+
     NativeMethod m_method_size = new NativeMethod("size", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return size();
@@ -125,6 +128,13 @@ public class PSSSetInst extends PSSInst implements PSSIAggregate {
     }
 
     @Override
+    public void holdValuesAsGiven() {
+        m_as_given = true;
+        for (PSSInst e : m_set.values())
+            e.holdValuesAsGiven();
+    }
+
+    @Override
     public PSSInst indexOf(PSSVal idx) {
         PSSMessage.Fatal("According to PSS Standard V3.1 - " +
                 "section 7.9.5.1, Set has no index operator.");
@@ -137,7 +147,8 @@ public class PSSSetInst extends PSSInst implements PSSIAggregate {
      * @return the size of this set
      */
     public PSSInst size() {
-        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, false);
+        // PSS 3.1 Section 7.9: the result type is int
+        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, true);
         res.setReadOnly(true);
         res.assign(new PSSIntVal(m_set.size()));
         return res;
@@ -156,9 +167,21 @@ public class PSSSetInst extends PSSInst implements PSSIAggregate {
      * @param elem the element to be removed
      */
     public void delete(PSSVal elem) {
-        if (m_set.remove(elem) == null)
+        if (m_set.remove(elementOf(elem)) == null)
             PSSMessage.Error("SetInst", "Deleting \"" + elem.getText() + "\" " +
                     "is illegal because it does not exist in \"" + getId() + "\".");
+    }
+
+    /**
+     * The element as this set holds it. An integer element is the value it takes in the
+     * element type (PSS 3.1 Section 8.7.2), the value its instance stores, so 0x1F and 15 are
+     * one element of a set whose element type is bit[4].
+     */
+    private PSSVal elementOf(PSSVal elem) {
+        if (m_as_given || !(m_elem_type_model instanceof PSSIntModel) || !(elem instanceof PSSIntVal))
+            return elem;
+        PSSIntModel m = (PSSIntModel) m_elem_type_model;
+        return new PSSIntVal(PSSIntInst.convert(elem.toBigInteger(), m.getSize(), m.isSigned()), m);
     }
 
     /**
@@ -183,6 +206,8 @@ public class PSSSetInst extends PSSInst implements PSSIAggregate {
         if (m_elem_type_model.isCompatible(PSSRefVal.typeOf(e))) {
             PSSInst i = m_elem_type_model.declInst("", false);
             i.setOwner(this);
+            if (m_as_given)
+                i.holdValuesAsGiven();
             i.assign(e);
             m_set.put(i.toVal(), i);
         } else
@@ -197,6 +222,8 @@ public class PSSSetInst extends PSSInst implements PSSIAggregate {
      */
     public PSSListInst toList() {
         PSSListInst list = PSSListInst.ofElementDataType("", m_elem_type_model);
+        if (m_as_given)
+            list.holdValuesAsGiven();
         for (PSSInst i : m_set.values()) {
             if (i instanceof PSSIScalarInst)
                 list.pushBack(i.toVal());

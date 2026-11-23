@@ -76,8 +76,10 @@ public class PSSEqualExpression extends PSSExpression {
 	/**
 	 * PSS 3.1 Section 8.4.2, as checkArrayLiteralSize above, on the values of the
 	 * operands: the array is any operand whose value is that of an array, such as a
-	 * field or an element of a collection. The result of a function call is the value of a
-	 * list and is not checked.
+	 * field, an element of a collection, or the result of a function of an array type of
+	 * integers, or of lists, arrays or maps of integers, with no named size in it (see
+	 * PSSRefInst.typedTemporary). A result that is held as the value of a list is not
+	 * checked.
 	 */
 	static void checkArrayLiteralSize(String op, PSSExpression left, PSSExpression right, PSSVal leftVal, PSSVal rightVal) {
 		PSSExpression literal = left instanceof PSSAggregateExpression ? left

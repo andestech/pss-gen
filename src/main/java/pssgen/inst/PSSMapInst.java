@@ -27,6 +27,9 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
     /** A map for values */
     Map<PSSVal, PSSInst> m_values = new HashMap<PSSVal, PSSInst>();
 
+    /** set by holdValuesAsGiven(): the keys and values hold the values they are given */
+    private boolean m_as_given;
+
     NativeMethod m_method_size = new NativeMethod("size", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
             return size();
@@ -127,7 +130,9 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
         } else if (val instanceof PSSMapVal) {
             PSSMapVal m = (PSSMapVal) val;
             // The entries themselves: the empty literal {} has no key type to build keys() from.
-            for (Map.Entry<PSSVal, PSSVal> e : m.getMap().entrySet())
+            // In their order, so that of two keys that are one key in the key type the value
+            // given last is kept.
+            for (Map.Entry<PSSVal, PSSVal> e : m.entriesInOrder())
                 insert(e.getKey(), e.getValue());
         } else
             PSSMessage.Error("PSSMapInst", "A map can only be assigned a map_literal.");
@@ -141,18 +146,56 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
             PSSMessage.Error("", "The key type " + key.getTypeModel().getText() + " of " + key.getText()
                     + " is incompatible with map " + getId());
 
+        key = keyOf(key);
         PSSInst vi = m_values.get(key);
-        if (vi == null) {
-            PSSInst ki = map_type.getKeyType().declInst("", false);
-            ki.setOwner(this);
-            ki.assign(key);
-            vi = map_type.getValueType().declInst("", false);
-            vi.setOwner(this);
-            m_keys.put(key, ki);
-            m_values.put(key, vi);
-        }
+        if (vi == null)
+            vi = newEntry(key);
 
         return vi;
+    }
+
+    /**
+     * Creates the key instance and the value instance of a key this map does not hold yet.
+     *
+     * @param key the key as this map holds it
+     * @return the value instance, holding no value yet
+     */
+    private PSSInst newEntry(PSSVal key) {
+        PSSMapModel map_type = getTypeModel();
+        PSSInst ki = map_type.getKeyType().declInst("", false);
+        ki.setOwner(this);
+        PSSInst vi = map_type.getValueType().declInst("", false);
+        vi.setOwner(this);
+        if (m_as_given) {
+            ki.holdValuesAsGiven();
+            vi.holdValuesAsGiven();
+        }
+        ki.assign(key);
+        m_keys.put(key, ki);
+        m_values.put(key, vi);
+        return vi;
+    }
+
+    @Override
+    public void holdValuesAsGiven() {
+        m_as_given = true;
+        for (PSSInst k : m_keys.values())
+            k.holdValuesAsGiven();
+        for (PSSInst v : m_values.values())
+            v.holdValuesAsGiven();
+    }
+
+    /**
+     * The key as this map holds it. An integer key is the value it takes in the key type
+     * (PSS 3.1 Section 8.7.2), the value its key instance stores, so 0x1F and 15 are one key
+     * of a map whose key type is bit[4].
+     */
+    private PSSVal keyOf(PSSVal key) {
+        PSSModel kt = getTypeModel().getKeyType();
+        if (m_as_given || !(kt instanceof PSSIntModel) || !(key instanceof PSSIntVal))
+            return key;
+        PSSIntModel m = (PSSIntModel) kt;
+        return new PSSIntVal(PSSIntInst.convert(key.toBigInteger(), m.getSize(), m.isSigned()), m);
     }
 
     /**
@@ -162,7 +205,7 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
      * @return true if the map has an element for the key
      */
     public boolean holds(PSSVal key) {
-        return m_values.containsKey(key);
+        return m_values.containsKey(keyOf(key));
     }
 
     /**
@@ -172,7 +215,8 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
      */
     public PSSIntInst size() {
         PSSVal sv = new PSSIntVal(m_keys.size());
-        PSSIntInst si = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, false);
+        // PSS 3.1 Section 7.9: the result type is int
+        PSSIntInst si = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, true);
         si.setReadOnly(true);
         si.assign(sv);
         return si;
@@ -199,8 +243,9 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
             PSSMessage.Error("", "The key type " + key.getTypeModel().getText() + " of " + key.getText()
                     + " is incompatible with map " + getId());
 
-        m_keys.remove(key);
-        PSSInst vi = m_values.remove(key);
+        PSSVal held = keyOf(key);
+        m_keys.remove(held);
+        PSSInst vi = m_values.remove(held);
         if (vi == null)
             PSSMessage.Fatal("Accessing a non-existing key " + key.getText() + " of map " + getId());
         return vi;
@@ -231,16 +276,10 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
             PSSMessage.Error("", "The value type " + (vt == null ? "{}" : vt.getText()) + " of " + v.getText()
                     + " is incompatible with map " + getId());
 
+        k = keyOf(k);
         PSSInst vi = m_values.get(k);
-        if (vi == null) {
-            PSSInst ki = map_type.getKeyType().declInst("", false);
-            ki.setOwner(this);
-            ki.assign(k);
-            vi = map_type.getValueType().declInst("", false);
-            vi.setOwner(this);
-            m_keys.put(k, ki);
-            m_values.put(k, vi);
-        }
+        if (vi == null)
+            vi = newEntry(k);
         vi.assign(v);
     }
 
@@ -253,6 +292,8 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
         PSSMapModel map_type = getTypeModel();
 
         PSSSetInst res = PSSSetInst.ofElementDataType("", map_type.getKeyType());
+        if (m_as_given)
+            res.holdValuesAsGiven();
         for (PSSInst k : m_keys.values()) {
             if (k instanceof PSSIScalarInst)
                 res.insert(k.toVal());
@@ -271,6 +312,8 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
         PSSMapModel map_type = getTypeModel();
 
         PSSListInst res = PSSListInst.ofElementDataType("", map_type.getValueType());
+        if (m_as_given)
+            res.holdValuesAsGiven();
         for (PSSInst v : m_values.values()) {
             if (v instanceof PSSIScalarInst)
                 res.pushBack(v.toVal());

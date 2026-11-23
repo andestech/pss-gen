@@ -78,6 +78,13 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     private transient String m_where;
     private transient String m_source;
 
+    /**
+     * The location of the call that this element makes, as the prefix "file:line:col: " of
+     * the messages about its parameters and its returned value; null when none was
+     * recorded. It is not part of the model.
+     */
+    private transient String m_call_where;
+
     /** the string methods of PSS 3.1 Section 7.6.3 that PSSGen does not implement */
     private static final Set<String> STRING_METHODS = Set.of("size", "find", "find_last", "find_all", "lower",
             "upper", "split", "chars");
@@ -153,6 +160,15 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     public void setSource(String where, String text) {
         m_where = where;
         m_source = text;
+    }
+
+    /**
+     * Records the location of the call that this element makes.
+     *
+     * @param where the location of the call, as "file:line:col: ", or empty
+     */
+    public void setCallSite(String where) {
+        m_call_where = where;
     }
 
     /** text after the location of the path, when one was recorded */
@@ -669,6 +685,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 PSSFunctionInst fi = fm.declInst(ci, actuals);
                 if (ci == null)
                     fi.setOwner(ctx);
+                fi.setWhere(m_call_where);
                 fi.setExecKind(k);
                 boolean recorded = run != null && run.enterFunction(m_id);
                 try {

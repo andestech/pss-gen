@@ -475,18 +475,19 @@ accepts with a deviation, and the message it stops with for the others.
 ### `int` is 65 bits
 
 The LRM makes `int` 32 bits signed (PSS 3.1 Section 7.2, Table 6). PSSGen makes it 65 bits
-signed, so a plain `int` holds any 64-bit value, signed or unsigned, and a signed field keeps a
-value stored into it even when the value does not fit its width:
+signed, so a plain `int` holds any 64-bit value, signed or unsigned, and a value stored into
+an `int` wraps at 65 bits, not at 32:
 
 ```pss
 int     c = (1 << 63) - 1;  // 9223372036854775807; the LRM gives -1
 int     b = 'd4294967295;   // 4294967295; the LRM gives -1
-int[8]  a = 255;            // 255; the LRM gives -1
+int     s = 1 << 64;        // -18446744073709551616; the LRM gives 0
 ```
 
-A description that relies on the 32-bit range of `int`, or on a signed field wrapping, gets
-other values from PSSGen. Use `bit[32]` for a 32-bit unsigned value, and mask a value
-explicitly where the wrap matters.
+A field with a width wraps to it as the LRM says: `int[8] a = 255` holds -1. A description
+that relies on the 32-bit range of `int`, or on an `int` wrapping at 32 bits, gets other
+values from PSSGen. Use `bit[32]` for a 32-bit unsigned value and `int[32]` for a 32-bit
+signed value where the wrap matters.
 
 ### A compound action may have an `exec body`
 

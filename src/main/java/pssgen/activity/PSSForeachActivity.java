@@ -61,12 +61,14 @@ public class PSSForeachActivity extends PSSActivity {
                 key.getTypeModel().declInst(foreach_inst, m_index_identifier, false);
                 PSSInst key_inst = foreach_inst.findInstance(m_index_identifier, PSSScope.Context.ITERATOR);
                 key_inst.setReadOnly(true);
+                key_inst.holdValuesAsGiven();
                 key_inst.assign(key);
             }
             if (m_iterator_identifier != null) {
                 val.getTypeModel().declInst(foreach_inst, m_iterator_identifier, false);
                 PSSInst val_inst = foreach_inst.findInstance(m_iterator_identifier, PSSScope.Context.ITERATOR);
                 val_inst.setReadOnly(true);
+                val_inst.holdValuesAsGiven();
                 val_inst.assign(val);
             }
             m_activity_stmt.evalActivity(foreach_inst);

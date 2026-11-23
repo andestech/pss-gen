@@ -145,7 +145,7 @@
               m_id: ""
               m_static_insts: ArrayList[0]
               m_expression: #32 PSSMapExpression
-                map: #33 HashMap[3]
+                map: #33 LinkedHashMap[3]
                   key: #34 PSSPrimaryExpression
                     m_val: #35 PSSIntVal
                       m_type: #36 PSSIntModel
@@ -691,7 +691,7 @@
                     m_id: "m"
                     m_static_insts: ArrayList[0]
                     m_init_exp: #192 PSSMapExpression
-                      map: #193 HashMap[1]
+                      map: #193 LinkedHashMap[1]
                         key: #194 PSSPrimaryExpression
                           m_val: #195 PSSIntVal
                             m_type: #196 PSSIntModel
@@ -818,7 +818,7 @@
               m_parent: @221
               m_static_insts: ArrayList[0]
               m_expression: #224 PSSMapExpression
-                map: #225 HashMap[4]
+                map: #225 LinkedHashMap[4]
                   key: #226 PSSPrimaryExpression
                     m_val: #227 PSSIntVal
                       m_type: #228 PSSIntModel

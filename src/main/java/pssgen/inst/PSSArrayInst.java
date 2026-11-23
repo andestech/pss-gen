@@ -1,5 +1,6 @@
 package pssgen.inst;
 
+import java.math.BigInteger;
 import java.util.List;
 import java.util.ArrayList;
 
@@ -26,6 +27,9 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
 
     /** the array elements */
     List<PSSInst> m_array = new ArrayList<PSSInst>();
+
+    /** set by holdValuesAsGiven(): the elements hold the values they are given */
+    private boolean m_as_given;
 
     NativeMethod m_method_size = new NativeMethod("size", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
@@ -137,6 +141,13 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
     }
 
     @Override
+    public void holdValuesAsGiven() {
+        m_as_given = true;
+        for (PSSInst e : m_array)
+            e.holdValuesAsGiven();
+    }
+
+    @Override
     public void randomize() {
         if (isRand()) {
             for (PSSInst elem : m_array)
@@ -172,7 +183,8 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
      * @return the size of this array
      */
     public PSSIntInst size() {
-        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, false);
+        // PSS 3.1 Section 7.9: the result type is int
+        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, true);
         res.setReadOnly(true);
         res.assign(new PSSIntVal(m_dim));
         return res;
@@ -188,11 +200,14 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
             PSSMessage.Error("ArrayInst",
                     "Array.sum() is only used on `int` or `bit` type.");
 
-        int sum = 0;
+        // the elements are added as integers of unlimited size; the store into the int
+        // result converts the sum
+        BigInteger sum = BigInteger.ZERO;
         for (PSSVal e : toVal().getValList())
-            sum += e.toInt();
+            sum = sum.add(e.toBigInteger());
 
-        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, false);
+        // PSS 3.1 Section 7.9: the result type is int
+        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, true);
         res.setReadOnly(true);
         res.assign(new PSSIntVal(sum));
 
@@ -206,6 +221,8 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
      */
     public PSSSetInst toSet() {
         PSSSetInst set = PSSSetInst.ofElementDataType("", m_elem_type_model);
+        if (m_as_given)
+            set.holdValuesAsGiven();
         for (PSSInst e : m_array) {
             if (e instanceof PSSIScalarInst)
                 set.insert(e.toVal());
@@ -222,6 +239,8 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
      */
     public PSSListInst toList() {
         PSSListInst res = PSSListInst.ofElementDataType("", m_elem_type_model);
+        if (m_as_given)
+            res.holdValuesAsGiven();
         for (PSSInst e : m_array) {
             if (e instanceof PSSIScalarInst)
                 res.pushBack(e.toVal());

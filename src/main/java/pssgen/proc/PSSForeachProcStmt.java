@@ -62,6 +62,7 @@ public class PSSForeachProcStmt extends PSSProcStmt {
                     key.getTypeModel().declInst(foreach_inst, m_index_identifier, false);
                     key_inst = foreach_inst.findInstance(m_index_identifier, PSSScope.Context.ITERATOR);
                     key_inst.setReadOnly(true);
+                    key_inst.holdValuesAsGiven();
                 }
                 key_inst.assign(key);
             }
@@ -70,6 +71,7 @@ public class PSSForeachProcStmt extends PSSProcStmt {
                     val.getTypeModel().declInst(foreach_inst, m_iterator_identifier, false);
                     val_inst = foreach_inst.findInstance(m_iterator_identifier, PSSScope.Context.ITERATOR);
                     val_inst.setReadOnly(true);
+                    val_inst.holdValuesAsGiven();
                 }
                 val_inst.assign(val);
             }

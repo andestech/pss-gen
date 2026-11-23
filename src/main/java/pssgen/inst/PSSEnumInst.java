@@ -15,6 +15,8 @@ public class PSSEnumInst extends PSSIntInst {
 	public PSSEnumInst(String id, String type, PSSEnumModel type_decl, boolean rand) {
 		super(id, rand, type_decl.fieldWidth(), true);
 		m_enum_model = type_decl;
+		// A store keeps the item value it is given (see PSSEnumModel.fieldWidth).
+		holdValuesAsGiven();
 
 		/*
 		 * PSS 3.1, Section 7.5 Enumeration types:

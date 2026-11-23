@@ -15,5 +15,7 @@ public class PSSEnumItemInst extends PSSIntInst {
 	 */
 	public PSSEnumItemInst(String id, int width) {
 		super(id, false, width, true);
+		// The item holds the value it is declared with (see PSSEnumModel.fieldWidth).
+		holdValuesAsGiven();
 	}
 }

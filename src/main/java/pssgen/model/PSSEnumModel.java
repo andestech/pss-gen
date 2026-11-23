@@ -68,8 +68,9 @@ public class PSSEnumModel extends PSSModel {
 
 	/**
 	 * The width of a field of this type: 32 bits (signed) when every item fits, else the
-	 * width of {@code int}, so that an item keeps its value (PSS 3.1 Section 7.5.1 e): the
-	 * values of the items are distinct).
+	 * width of {@code int}. PSS 3.1 Section 7.5.1 c) limits the item values only when a
+	 * base type is specified, so PSSGen does not limit them otherwise: a field and an item
+	 * hold an item value as given whatever this width.
 	 */
 	public int fieldWidth() {
 		BigInteger min = BigInteger.ONE.shiftLeft(31).negate();

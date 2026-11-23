@@ -390,6 +390,19 @@ public class PSSInst {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::assign is not implemented");
 	}
 
+	/**
+	 * Makes this instance hold each value assigned to it as given, without the conversion to
+	 * its type of PSS 3.1 Section 8.7.2. It is for an instance whose type is taken from a
+	 * value rather than from a declaration: a foreach iterator or index declared from the
+	 * element it holds, a parameter of a generic type, or the instance a reference without a
+	 * declared aggregate type creates for a value. Such a type need not be the type of the
+	 * value (a drawn value, an operator result and a cast carry another one), so converting
+	 * to it would change the value. An aggregate passes it on to its elements, keys and
+	 * values; instances that hold no integer ignore it.
+	 */
+	public void holdValuesAsGiven() {
+	}
+
 	public String toTargetCode() {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::toTargetCode is not implemented");
 		return "";

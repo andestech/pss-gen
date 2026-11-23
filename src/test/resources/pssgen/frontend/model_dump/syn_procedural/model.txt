@@ -538,7 +538,7 @@
                   m_parent: @117
                   m_static_insts: ArrayList[0]
                   m_expression: #134 PSSMapExpression
-                    map: #135 HashMap[2]
+                    map: #135 LinkedHashMap[2]
                       key: #136 PSSPrimaryExpression
                         m_val: #137 PSSIntVal
                           m_type: #138 PSSIntModel

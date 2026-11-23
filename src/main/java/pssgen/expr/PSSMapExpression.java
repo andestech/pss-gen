@@ -3,7 +3,7 @@ package pssgen.expr;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 
 import pssgen.inst.PSSInst;
 import pssgen.value.PSSMapVal;
@@ -14,7 +14,11 @@ import pssgen.value.PSSVal;
  */
 public class PSSMapExpression extends PSSExpression {
 
-	private Map<PSSExpression, PSSExpression> map = new HashMap<PSSExpression, PSSExpression>();
+	/**
+	 * the items in source order: of two items with one key, the later one gives the value
+	 * (PSS 3.1 Section 4.8.3)
+	 */
+	private Map<PSSExpression, PSSExpression> map = new LinkedHashMap<PSSExpression, PSSExpression>();
 
 	public PSSMapExpression() {
 	}

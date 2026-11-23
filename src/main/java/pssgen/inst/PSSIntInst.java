@@ -21,6 +21,9 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 
 	int m_BitSelect;	// Bit-selects
 
+	/** set by holdValuesAsGiven(): a store keeps the value instead of converting it */
+	private boolean m_as_given;
+
 	public PSSIntInst(String id, boolean rand, int width, boolean sign) {
 		super(id, "int", rand);
 		// PSS 3.1 Section 7.2.1 b): the default value of the integer types is 0. The
@@ -124,7 +127,28 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 			}
 			m_BitSelect = -1;	// clear mask
 		}
-		m_val = new PSSIntVal(result.toBigInteger(), m_width, m_sign);
+		BigInteger v = result.toBigInteger();
+		m_val = new PSSIntVal(m_as_given ? v : convert(v, m_width, m_sign), m_width, m_sign);
+	}
+
+	@Override
+	public void holdValuesAsGiven() {
+		m_as_given = true;
+	}
+
+	/**
+	 * The value val takes in a target of width bits, signed if sign (PSS 3.1 Section 8.7.2):
+	 * the low width bits of val, read as two's complement when the target is signed. A value
+	 * within the range of the target is kept. A target of width 0, which PSSGen accepts, has
+	 * no bits and holds 0.
+	 */
+	public static BigInteger convert(BigInteger val, int width, boolean sign) {
+		if (width <= 0)
+			return BigInteger.ZERO;
+		if (sign ? val.bitLength() < width : val.signum() >= 0 && val.bitLength() <= width)
+			return val;
+		BigInteger bits = val.and(BigInteger.ONE.shiftLeft(width).subtract(BigInteger.ONE));
+		return sign && bits.testBit(width - 1) ? bits.subtract(BigInteger.ONE.shiftLeft(width)) : bits;
 	}
 
 	public String toTargetCode() {

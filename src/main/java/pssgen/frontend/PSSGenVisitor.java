@@ -1900,6 +1900,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			}
 			elem.setSource(where, source);
 		}
+		// A call on a member path; the last element of a function_ref_path is added by the
+		// PSSFunctionCallExpression that visitFunction_ref_path builds, and gets its call
+		// site there.
+		if (args != null)
+			elem.setCallSite(PSSUnsupportedScan.located(path, ""));
 		return elem;
 	}
 
@@ -2172,11 +2177,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 
 		PSSFunctionCallExpression call = new PSSFunctionCallExpression(path, id, args, m_context);
-		if (PSSMemberPathElemExpression.isCollectionMethod(id)) {
-			ParserRuleContext where = ctx.getParent() instanceof PSSParser.Function_callContext
-					? (ParserRuleContext) ctx.getParent() : ctx;
+		ParserRuleContext where = ctx.getParent() instanceof PSSParser.Function_callContext
+				? (ParserRuleContext) ctx.getParent() : ctx;
+		if (PSSMemberPathElemExpression.isCollectionMethod(id))
 			call.setSource(PSSUnsupportedScan.located(where, ""), where.getText());
-		}
+		call.setCallSite(PSSUnsupportedScan.located(where, ""));
 		return call;
 	}
 

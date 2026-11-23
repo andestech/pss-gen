@@ -1,6 +1,10 @@
 // PSS 3.1 7.9.2, 8.4.2: the result of a function of an array type compares equal to a
 // value list literal with the same elements, nested literals of element arrays included,
-// and can be indexed, also when its elements are of an enumeration type.
+// and can be indexed, also when its elements are of an enumeration type. The result of a
+// function of an array of integers is an array of that type, so size() and sum() (7.9.2.2)
+// give 3 and 15. 8.4.2 makes mke() == {A, B} an error, as the literal has 2 elements and the
+// array 3; PSSGen does not check the size for an array of enumeration elements, and the
+// comparison is false (docs/SUPPORT.md).
 enum e_t { A, B, C };
 function array<int, 3> mk() {
     array<int, 3> a = {4, 5, 6};
@@ -20,6 +24,9 @@ component pss_top {
         int eq = 0;
         int eq2 = 0;
         int v = 0;
+        int sz = 0;
+        int sm = 0;
+        int ens = 1;
         e_t ev;
         exec post_solve {
             if (mk() == {4, 5, 6}) {
@@ -30,7 +37,14 @@ component pss_top {
             }
             v = mk()[1];
             ev = mke()[2];
+            sz = mk().size();
+            sm = mk().sum();
+            if (mke() == {A, B}) {
+                ens = 2;
+            } else {
+                ens = 0;
+            }
         }
-        exec body ASM = """eq={{eq}} eq2={{eq2}} v={{v}} ev={{ev}}""";
+        exec body ASM = """eq={{eq}} eq2={{eq2}} v={{v}} ev={{ev}} sz={{sz}} sm={{sm}} ens={{ens}}""";
     }
 }
