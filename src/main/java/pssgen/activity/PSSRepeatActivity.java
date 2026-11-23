@@ -3,6 +3,7 @@ package pssgen.activity;
 import java.util.*;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSRepeatInst;
@@ -25,7 +26,7 @@ public class PSSRepeatActivity extends PSSActivity {
 
 	public void evalActivity(PSSInst inst) {
 		flushBefore(inst, m_count);
-		PSSVal count = m_count.eval(inst);
+		PSSVal count = PSSTyped.value(m_count, inst);
 
 		if (m_index_id.equals("")) {
 			for (int i=0; i<count.toInt(); i++) {

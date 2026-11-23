@@ -530,4 +530,9 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
     public PSSVal emptyCollectionVal() {
         return new PSSListVal(null);
     }
+
+    @Override
+    public boolean holdsValuesAsGiven() {
+        return m_as_given;
+    }
 };

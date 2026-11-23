@@ -10,9 +10,9 @@ Portable Test and Stimulus Standard Version 3.1 <br>
 > Section 8.7.1 : Rules for expression types <br>
 
 Table 21: `4'sd12` is the signed 4-bit quantity 1100, which is -4 (LRM 3.1 Section 4.6.1).
-Table 21 and Table 22: a hexadecimal number, a based number without `s` and a `bit` field are
-unsigned, and one unsigned operand makes the expression unsigned, so a negative operand compares as
-a large positive value.
+4.6.1: a hexadecimal number and a based number without `s` are unsigned; 7.2.1 a): a `bit`
+field is unsigned. Table 22: one unsigned operand makes the expression unsigned, so a negative
+operand compares as a large positive value.
 
 ---------------------------------------------------------------------------------------------------
 

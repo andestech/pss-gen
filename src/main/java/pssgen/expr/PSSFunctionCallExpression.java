@@ -72,6 +72,8 @@ public class PSSFunctionCallExpression extends PSSExpression {
 	 */
 	public void setPackage(String pkg) {
 		m_package = pkg;
+		if (pkg != null)
+			m_path.setQualified();
 	}
 
 	/** The package model of the qualifier. */

@@ -2,6 +2,7 @@ package pssgen.model;
 
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSLiterals;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSIAggregate;
 
@@ -76,12 +77,13 @@ public class PSSArrayModel extends PSSModel implements PSSIAggregate {
 	}
 
 	/**
-	 * Returns the array size.
+	 * Returns the array size, the size expression evaluated without a context as a
+	 * self-determined expression (PSS 3.1 Section 8.7.1).
 	 *
 	 * @return the array size
 	 */
 	public int getArraySize() {
-		return m_size_exp.eval(null).toInt();
+		return PSSTyped.value(m_size_exp, null).toInt();
 	}
 
 	@Override

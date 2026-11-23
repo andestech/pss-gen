@@ -1,0 +1,61 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test arguments, subscripts and part-select bounds in a domain bound.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.2.1 : Syntax <br>
+> Section 8.2 : Constant expressions <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+
+7.2.1 d): the bounds of the domain of an integer type are self-determined expressions,
+and a domain serves as a membership constraint when the field is randomized. PSSGen
+evaluates a bound without the 8.7 types (docs/SUPPORT.md), but a function argument, a
+subscript and a part-select bound in a bound by them. With the static constants
+p::C_A = 200 and p::C_B = 100 of type bit[8]:
+
+- The argument (p::C_A + p::C_B) >> 1 of the pure function id8 is the source of an
+  assignment to its bit[8] parameter (Table 23): 300 keeps the 8 bits 0010_1100, 44, and
+  44 >> 1 is 22, so the domain of x is [22] and x is 22.
+- The bound (p::C_A + p::C_B) >> 1 of the domain of z is evaluated on integers of
+  unlimited size: 300 >> 1 is 150, so z is 150. Self-determined at bit[8] (8.7.1) it would
+  be 22: this value is PSSGen's, not the LRM's.
+- A subscript and a part-select bound are self-determined (8.7.1): (4'hF + 4'h1) >> 1 is
+  15 + 1 at bit[4], 0, and 0 >> 1, 0 (16 >> 1, 8, on integers of unlimited size). With
+  the static constants list<int> p::T = {10, 11, ..., 18} and bit[16] p::W = 0x1FF, the
+  domain of xs is [p::T[0]], [10], so xs is 10 (p::T[8] would be 18), and that of xq
+  [p::W[0:0]], the low bit 1, so xq is 1 (p::W[8:0] would be 511).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+package p {
+	const bit[8] C_A = 200;
+	const bit[8] C_B = 100;
+	const list<int> T = {10, 11, 12, 13, 14, 15, 16, 17, 18};
+	const bit[16] W = 0x1FF;
+
+	pure function bit[8] id8(bit[8] v) {
+		return v;
+	}
+}
+
+component pss_top {
+	action root_a {
+		rand bit[8] in [p::id8((p::C_A + p::C_B) >> 1)] x;
+		rand int in [(p::C_A + p::C_B) >> 1] z;
+		rand int in [p::T[(4'hF + 4'h1) >> 1]] xs;
+		rand int in [p::W[((4'hF + 4'h1) >> 1):0]] xq;
+
+		exec body ASM = """x={{x}} z={{z}} xs={{xs}} xq={{xq}}""";
+	}
+}
+
+/**@}*/

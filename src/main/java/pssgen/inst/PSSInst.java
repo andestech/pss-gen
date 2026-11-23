@@ -712,4 +712,16 @@ public class PSSInst {
 	public final PSSInst getContainer() {
 		return m_parent != null ? m_parent : m_owner;
 	}
+
+	/**
+	 * True when this instance was told to hold values as given (see holdValuesAsGiven),
+	 * so a value it holds need not be of its type. An aggregate passes the flag on to the
+	 * elements, keys and values it has and to those it adds, at any depth, so the flag of
+	 * the outer instance is that of every depth. False for an instance that ignores it.
+	 *
+	 * @return whether this instance holds values as given
+	 */
+	public boolean holdsValuesAsGiven() {
+		return false;
+	}
 }

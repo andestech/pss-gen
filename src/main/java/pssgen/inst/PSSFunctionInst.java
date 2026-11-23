@@ -181,8 +181,12 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
             PSSExpression def = params.get(i).getDefaultValue();
             if (def == null)
                 PSSMessage.Error("", "Formal parameter " + params.get(i).getID() + " is not initialized.");
-            PSSVal val = def.eval(var);
-            m.getPrototype().checkDefault(params.get(i), val, var);
+            // The default is the source of an assignment to the type of the formal (Table
+            // 23). The check of PSS 3.1 Section 20.2.4 c) compares that value, so the
+            // default is evaluated once for both.
+            PSSVal val = pssgen.expr.PSSTyped.assign(def, var, params.get(i).getDataType());
+            if (!params.get(i).getOtherDefaults().isEmpty())
+                m.getPrototype().checkDefault(params.get(i), val, var);
             m_formals.get(i).assign(val);
         }
 
@@ -201,6 +205,17 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
         }
 
         return m_res;
+    }
+
+    /**
+     * Returns the declared return type of the function, or null for a void function.
+     *
+     * @return the return type
+     */
+    public PSSModel getReturnType() {
+        PSSFunctionReturnType rt = ((PSSFunctionModel) super.getTypeModel()).getPrototype()
+                .getReturnType();
+        return rt.isVoid() ? null : rt.getDataType();
     }
 
     @Override

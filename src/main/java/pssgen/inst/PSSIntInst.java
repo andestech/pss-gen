@@ -176,8 +176,22 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 	 * converting it to the width and signedness of this instance, so the value held may
 	 * lie outside them.
 	 */
+	@Override
 	public boolean holdsValuesAsGiven() {
 		return m_as_given;
+	}
+
+	/**
+	 * True when the width and signedness this instance is declared with are the type of
+	 * its value (PSS 3.1 Table 21, "as declared"): an int or bit field, local or
+	 * parameter, of the exact class PSSIntInst, that does not hold values as given. An
+	 * enum field or item, whose type is an enum type, and any other subclass are false,
+	 * unless the subclass overrides this method.
+	 *
+	 * @return whether the declared width and signedness are the type of the value
+	 */
+	public boolean hasDeclaredType() {
+		return getClass() == PSSIntInst.class && !m_as_given;
 	}
 
 }

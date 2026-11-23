@@ -341,4 +341,9 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
     public PSSVal emptyCollectionVal() {
         return new PSSMapVal(null);
     }
+
+    @Override
+    public boolean holdsValuesAsGiven() {
+        return m_as_given;
+    }
 }

@@ -251,4 +251,9 @@ public class PSSSetInst extends PSSInst implements PSSIAggregate {
     public PSSVal emptyCollectionVal() {
         return new PSSSetVal(null);
     }
+
+    @Override
+    public boolean holdsValuesAsGiven() {
+        return m_as_given;
+    }
 }

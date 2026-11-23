@@ -28,8 +28,9 @@ import org.junit.jupiter.api.Test;
  * of each operator, relational, 'in', range, cast, value list and map node refer to no
  * typed method or type (evalAt, selfType, declaredType, PSSTyped, PSSTypedArith,
  * PSSExprType, PSSDeclaredTypes). The bytecode is read with javap -c -p, so a reference
- * made through a helper of the same class is found too. The path nodes, whose eval a
- * typed leaf calls, are not on the list.
+ * made through a helper of the same class is found too. The two path nodes are not on
+ * the list (see UNGUARDED_NODES); the methods of theirs that choose by the context are
+ * read by pathsChooseByTheContext.
  * <p>
  * Each scan reads the comments javap writes on the instructions of the methods it reads:
  * <ul>
@@ -61,6 +62,10 @@ class TypedBoundaryTest {
 	/** A method header: two spaces, modifiers and a name followed by its parameters. */
 	private static final Pattern METHOD = Pattern.compile("^  [^ ].*?([\\w$<>]+)\\(.*\\)[^;]*;$");
 
+	/** An instruction without a comment that the choosers are read for: a branch or a return. */
+	private static final Pattern BRANCH =
+		Pattern.compile("^(\\d+): (if\\w*|goto|[ailfd]?return)\\s*(\\d+)?$");
+
 	/**
 	 * A call of a method of the given class in a javap comment, which names no class for
 	 * its own.
@@ -77,14 +82,17 @@ class TypedBoundaryTest {
 		"PSSLogicalNotExpression", "PSSLessThanExpression", "PSSLessEqualExpression", "PSSGreaterThanExpression",
 		"PSSGreaterEqualExpression", "PSSEqualExpression", "PSSNotEqualExpression", "PSSInExpression",
 		"PSSOpenRangeListExpression", "PSSOpenRangeValueExpression", "PSSCastExpression", "PSSAggregateExpression",
-		"PSSMapExpression");
+		"PSSMapExpression", "PSSPrimaryExpression", "PSSFunctionCallExpression");
 
 	/**
-	 * The node classes whose eval is not guarded: the leaves, whose value a typed leaf
-	 * converts, and the path nodes, exempt by name.
+	 * The node classes whose eval is not guarded, each exempt by name for one reason: the
+	 * two path nodes evaluate the subscripts, part-select bounds and call arguments in them
+	 * by the context of the path (PSSMemberPathElemExpression.inConstraint, m_context): in
+	 * a constraint as eval evaluates them, elsewhere by PSS 3.1 Section 8.7. So their eval
+	 * refers to PSSTyped, and a constraint does not reach it (see ConstraintSideTest).
 	 */
-	private static final List<String> UNGUARDED_NODES = List.of("PSSPrimaryExpression", "PSSRefPathExpression",
-		"PSSMemberPathElemExpression", "PSSFunctionCallExpression");
+	private static final List<String> UNGUARDED_NODES = List.of("PSSRefPathExpression",
+		"PSSMemberPathElemExpression");
 
 	/** The classes of the solver side whose every method is guarded, besides pssgen.solver. */
 	private static final List<String> GUARDED_CLASSES = List.of("pssgen.expr.PSSLinear", "pssgen.expr.PSSPathReads",
@@ -143,7 +151,8 @@ class TypedBoundaryTest {
 					method = res.get(cls).computeIfAbsent(name, k -> new ArrayList<String>());
 					continue;
 				}
-				if (method != null && line.contains("//"))
+				boolean kept = line.contains("//") || BRANCH.matcher(line.trim()).matches();
+				if (method != null && kept)
 					method.add(line.trim());
 			}
 		}
@@ -174,12 +183,18 @@ class TypedBoundaryTest {
 
 	/** The methods named start, and the methods of the same class they call, at any depth. */
 	private static Set<String> reached(String cls, Map<String, List<String>> methods, Set<String> start) {
+		return reached(cls, methods, start, Set.of());
+	}
+
+	/** As reached, without following the calls that the methods named stop make. */
+	private static Set<String> reached(String cls, Map<String, List<String>> methods,
+			Set<String> start, Set<String> stop) {
 		Set<String> res = new LinkedHashSet<String>();
 		List<String> todo = new ArrayList<String>(start);
 		Pattern own = ownCall(cls);
 		while (!todo.isEmpty()) {
 			String name = todo.remove(todo.size() - 1);
-			if (!res.add(name))
+			if (!res.add(name) || stop.contains(name))
 				continue;
 			for (String line : methods.getOrDefault(name, List.of())) {
 				Matcher m = own.matcher(line);
@@ -241,6 +256,95 @@ class TypedBoundaryTest {
 			hits.addAll(typedIn(cls, methods, reached(cls, methods, start)));
 		}
 		assertEquals(List.of(), hits);
+	}
+
+	/**
+	 * The methods of the path nodes through which they reach PSSTyped: each asks
+	 * inConstraint first and jumps on false (ifeq) past an arm that calls eval (directly
+	 * or in a lambda), refers to no PSSTyped method and returns; PSSTyped is referred to
+	 * after the jump target only. So a constraint takes the eval arm, and a negated guard
+	 * (ifne) fails here. Each path node reaches PSSTyped through these methods only, from
+	 * eval and from the other methods the solver side calls on a path: getInsts,
+	 * plainInst, fieldInst, compOperand, valueOf and assign, where the class has them;
+	 * the calls that these methods make are not followed, as their typed arm reaches the
+	 * typed evaluation by design (receiverType, which arguments calls).
+	 * ConstraintSideTest shows the values of the constraint arm of bound, actual and
+	 * subscript. The constraint arm of arguments has no such pin: a constraint rejects
+	 * each built-in method that takes an argument right after its arguments are
+	 * evaluated, so the two arms give the same output.
+	 */
+	@Test
+	void pathsChooseByTheContext() throws Exception {
+		Map<String, Set<String>> choosers = new LinkedHashMap<String, Set<String>>();
+		choosers.put("pssgen.expr.PSSRefPathExpression", Set.of("bound"));
+		choosers.put("pssgen.expr.PSSMemberPathElemExpression",
+			Set.of("arguments", "actual", "subscript"));
+		Set<String> entries = Set.of("getInsts", "plainInst", "fieldInst", "compOperand", "valueOf",
+			"assign");
+		Map<String, Map<String, List<String>>> code =
+			disassemble(new ArrayList<String>(choosers.keySet()));
+		for (Map.Entry<String, Set<String>> e : choosers.entrySet()) {
+			Map<String, List<String>> methods = code.get(e.getKey());
+			assertNotNull(methods, e.getKey());
+			for (String name : e.getValue()) {
+				List<String> lines = methods.get(name);
+				assertNotNull(lines, e.getKey() + "." + name);
+				assertConstraintArmEvaluates(e.getKey() + "." + name, lines);
+			}
+			Set<String> start = new LinkedHashSet<String>();
+			for (String m : methods.keySet()) {
+				if (m.equals("eval") || m.startsWith("lambda$eval$") || entries.contains(m))
+					start.add(m);
+			}
+			Set<String> reach = reached(e.getKey(), methods, start, e.getValue());
+			reach.removeAll(e.getValue());
+			Set<String> others = new LinkedHashSet<String>();
+			for (String m : reach) {
+				if (!typedIn(e.getKey(), methods, Set.of(m)).isEmpty())
+					others.add(m);
+			}
+			assertEquals(Set.of(), others, e.getKey());
+		}
+	}
+
+	/**
+	 * The instruction after the call of inConstraint is ifeq; the instructions before its
+	 * target call eval or make a lambda, refer to no PSSTyped method and end in a return;
+	 * an instruction from the target on refers to PSSTyped.
+	 */
+	private static void assertConstraintArmEvaluates(String where, List<String> lines) {
+		int ask = indexOf(lines, "inConstraint:()Z");
+		assertTrue(ask >= 0 && ask + 1 < lines.size(), where + ": " + lines);
+		Matcher jump = BRANCH.matcher(lines.get(ask + 1));
+		assertTrue(jump.matches() && jump.group(2).equals("ifeq"), where + ": " + lines);
+		int target = Integer.parseInt(jump.group(3));
+		List<String> arm = new ArrayList<String>();
+		List<String> rest = new ArrayList<String>();
+		for (String l : lines.subList(ask + 2, lines.size()))
+			(offset(l) < target ? arm : rest).add(l);
+		assertFalse(arm.isEmpty(), where + ": " + lines);
+		assertTrue(arm.stream().anyMatch(l -> l.contains(".eval:") || l.contains("InvokeDynamic")),
+			where + ": " + arm);
+		assertTrue(arm.stream().noneMatch(l -> l.contains("pssgen/expr/PSSTyped.")),
+			where + ": " + arm);
+		assertTrue(BRANCH.matcher(arm.get(arm.size() - 1)).matches()
+			&& arm.get(arm.size() - 1).endsWith("return"), where + ": " + arm);
+		assertTrue(rest.stream().anyMatch(l -> l.contains("pssgen/expr/PSSTyped.")),
+			where + ": " + rest);
+	}
+
+	/** The bytecode offset of an instruction line of javap -c. */
+	private static int offset(String line) {
+		return Integer.parseInt(line.substring(0, line.indexOf(':')));
+	}
+
+	/** The index of the first line that contains text, or -1. */
+	private static int indexOf(List<String> lines, String text) {
+		for (int i = 0; i < lines.size(); i++) {
+			if (lines.get(i).contains(text))
+				return i;
+		}
+		return -1;
 	}
 
 	/** Every expression node is on one list or the other, so a new node is classified. */

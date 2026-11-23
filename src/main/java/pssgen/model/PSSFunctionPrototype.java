@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.stream.Collectors;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSVal;
@@ -129,8 +130,14 @@ public class PSSFunctionPrototype {
      * Checks the default parameter values of p, a redeclaration of this function (PSS 3.1
      * Section 20.2.4 c)): p may give a default value only for a parameter that has one
      * here, and that value shall be equal to the one given here, which stays in effect.
-     * Two defaults that only a call can evaluate are recorded with both parameters and
-     * compared by checkDefault at a call that uses them.
+     * Each default is evaluated as the source of an assignment to the type of its
+     * parameter (Section 8.7.2, Table 23), and the two values are compared as that gives
+     * them, before a store converts them to that type: with bit[8], 256 and 0 differ. Only
+     * two defaults whose text differs are compared. Two that this can evaluate are compared
+     * here, whether or not a call uses them; where one holds a path or a call (a named
+     * constant, an enum item, a function call), only a call can evaluate it, so the two are
+     * recorded with both parameters and compared by checkDefault at each call that uses
+     * them, and not when no call uses them.
      *
      * @param p the prototype of the redeclared function
      */
@@ -150,8 +157,8 @@ public class PSSFunctionPrototype {
             PSSVal val;
             PSSVal val_re;
             try {
-                val = def.eval(null);
-                val_re = def_re.eval(null);
+                val = PSSTyped.assign(def, null, param.getDataType());
+                val_re = PSSTyped.assign(def_re, null, param_re.getDataType());
             } catch (RuntimeException e) {
                 param.addOtherDefault(def_re);
                 param_re.addOtherDefault(def);
@@ -165,15 +172,20 @@ public class PSSFunctionPrototype {
     /**
      * Checks val, the default value of the parameter param of this function that a call
      * in the instance var uses, against the default values that the other declarations
-     * of the function give param and that name a constant (PSS 3.1 Section 20.2.4 c)).
+     * of the function give param with a text that differs from that of the default the
+     * call uses, where one of the two holds a path or a call (PSS 3.1 Section 20.2.4 c)).
+     * Each default is evaluated as the source of an assignment to the type of param
+     * (Section 8.7.2, Table 23), and the values are compared before a store converts them
+     * to that type, as checkDefaults compares them.
      *
      * @param param a parameter of this function
-     * @param val   the value of the default value of param
+     * @param val   the value of the default value of param as the source of an assignment
+     *              to its type, before the store
      * @param var   the instance where the call occurs
      */
     public void checkDefault(PSSFunctionParameter param, PSSVal val, PSSInst var) {
         for (PSSExpression other : param.getOtherDefaults()) {
-            if (!val.equals(other.eval(var)))
+            if (!val.equals(PSSTyped.assign(other, var, param.getDataType())))
                 PSSMessage.Error("PSS 3.1 Section 20.2.4 (c)", redeclaredDefault(param.getID()) + " shall be equal to the original one");
         }
     }

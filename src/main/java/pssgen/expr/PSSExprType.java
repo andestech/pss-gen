@@ -14,9 +14,10 @@ import pssgen.util.PSSException;
  * a signedness, the Boolean type, or NONE. NONE is the type of an operand of any other
  * type (enum, string, chandle, collection, struct, action, component, reference, a
  * floating-point type, an unknown kind), and of an integer expression whose type is not
- * taken from the declarations, among them: an instance that holds values as given, the
- * index of a procedural repeat (see PSSDeclaredTypes.of), a part-select whose bounds are
- * not built of literals or are no valid bit indices of the path, a path or call
+ * taken from the declarations, among them: an instance that holds values as given (see
+ * PSSDeclaredTypes.of), a part-select whose bounds are not built of literals, the
+ * operators PSSLiterals.only lists and static constants already read (see
+ * PSSDeclaredTypes.constantBound) or are no valid bit indices of the path, a path or call
  * evaluated in a null scope or in a scope that is a reference, a path or call whose
  * declared type is not found (a name or member that does not resolve, a slice that is
  * no part-select, a function without a return type, a built-in method that

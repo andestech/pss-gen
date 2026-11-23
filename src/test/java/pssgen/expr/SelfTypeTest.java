@@ -17,6 +17,7 @@ import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSListInst;
+import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
 import pssgen.inst.PSSStaticConstInst;
 import pssgen.model.PSSArrayModel;
@@ -26,6 +27,8 @@ import pssgen.model.PSSIntModel;
 import pssgen.model.PSSListModel;
 import pssgen.model.PSSMapModel;
 import pssgen.model.PSSModel;
+import pssgen.model.PSSRefModel;
+import pssgen.model.PSSSetModel;
 import pssgen.model.PSSStringModel;
 import pssgen.proc.PSSForeachProcStmt;
 import pssgen.proc.PSSProcStmt;
@@ -33,12 +36,14 @@ import pssgen.proc.PSSRepeatProcStmt;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSIntVal;
+import pssgen.value.PSSRefVal;
 import pssgen.value.PSSVal;
 
 /**
  * The selfType of each path form (PSS 3.1 Table 21, "as declared"), taken from the
- * declarations: no subscript, argument or call is evaluated, no reference is followed to
- * what it refers to, no static constant is evaluated, and no instance is created.
+ * declarations: no subscript, argument or call is evaluated, a reference is only looked
+ * at to see whether what it refers to holds values of its type, no static constant is
+ * evaluated, and no instance is created.
  */
 class SelfTypeTest {
 
@@ -201,13 +206,45 @@ class SelfTypeTest {
 		assertEquals(b(32), type("xa[31:0]"));
 	}
 
-	/** Bounds that are not literal only, msb below lsb, a negative lsb: NONE. */
+	/** A field in the msb or in the lsb, msb below lsb, a negative lsb, a bool path: NONE. */
 	@Test
 	void aPartSelectWithOtherBoundsIsNone() {
 		assertEquals(PSSExprType.NONE, type("xa[n4:0]"));
+		assertEquals(PSSExprType.NONE, type("xa[3:n4]"));
 		assertEquals(PSSExprType.NONE, type("xa[2:3]"));
 		assertEquals(PSSExprType.NONE, type("xa[3:-1]"));
 		assertEquals(PSSExprType.NONE, type("b[1:0]"));
+	}
+
+	/**
+	 * A bound that names a static constant (PSS 3.1 Section 8.2): NONE while the constant
+	 * has no value in the run, since evaluating the bound would evaluate its initializer,
+	 * and selfType leaves the value uncreated; once eval has read it, the bound is
+	 * evaluated: p::M is 15, so xa[p::M:0] is bit[16] and xa[p::M - 8:0] is bit[8]. A
+	 * constant whose value fails (p::K, whose initializer divides by zero) stays NONE
+	 * after eval has tried it.
+	 */
+	@Test
+	void aPartSelectWithAConstantBound() throws Exception {
+		assertEquals(PSSExprType.NONE, type("xa[p::M:0]"));
+		assertNull(valueOf("M"));
+		assertEquals(15, TypedFixture.expr("p::M").eval(f.root).toInt());
+		assertEquals(b(16), type("xa[p::M:0]"));
+		assertEquals(b(8), type("xa[p::M - 8:0]"));
+		assertEquals(b(4), type("xa[p::M:12]"));
+		assertThrows(PSSException.class, () -> TypedFixture.expr("p::K").eval(f.root));
+		assertNull(valueOf("K"));
+		assertEquals(PSSExprType.NONE, type("xa[p::K:0]"));
+	}
+
+	/**
+	 * A static constant with no value in the run in the lsb: xa[20:p::M] is NONE, and the
+	 * query leaves p::M without a value (read, 15 would give bit[6]).
+	 */
+	@Test
+	void anUnreadConstantInTheLsbIsNone() throws Exception {
+		assertEquals(PSSExprType.NONE, type("xa[20:p::M]"));
+		assertNull(valueOf("M"));
 	}
 
 	/** PSS 3.1 Section 8.6.1: an msb that is not below the size of the path is out of bounds. */
@@ -307,8 +344,9 @@ class SelfTypeTest {
 	}
 
 	/**
-	 * The int rule matches the exact class PSSIntInst: an enum and the index of a
-	 * procedural repeat, which are subclasses, and any other subclass, are not on the list;
+	 * The int rule matches the exact class PSSIntInst and a subclass that overrides
+	 * hasDeclaredType (the index of a procedural repeat, see the sample
+	 * test_repeat_index_type): an enum, and any other subclass, are not on the list;
 	 * neither is an instance that holds values as given, whose value need not be of its
 	 * width and signedness.
 	 */
@@ -360,6 +398,113 @@ class SelfTypeTest {
 	}
 
 	/**
+	 * An invocation of the function id of the root component with the one actual a, its
+	 * parameter a bound to the actual as eval binds it before the body runs.
+	 */
+	private PSSFunctionInst call(String id, PSSVal a) {
+		PSSFunctionModel m = (PSSFunctionModel) f.top.getTypeModel().findDeclaration(id);
+		PSSFunctionInst c = m.declInst(f.top, new ArrayList<PSSVal>(List.of(a)));
+		PSSInst formal = null;
+		for (PSSInst p : c.getInsts())
+			if (p.getId().equals("a"))
+				formal = p;
+		assertTrue(formal instanceof PSSRefInst, String.valueOf(formal));
+		formal.assign(a);
+		assertNotNull(((PSSRefInst) formal).referenceOrNull());
+		return c;
+	}
+
+	/** A handle to the instance inst, as a call passes a collection variable. */
+	private static PSSVal handle(PSSInst inst) {
+		return new PSSRefVal(new PSSRefModel(inst.getTypeModel()), inst);
+	}
+
+	private static PSSExprType type(String text, PSSInst scope) {
+		return TypedFixture.expr(text, PSSScope.Context.FUNCTION_BODY).selfType(scope);
+	}
+
+	/**
+	 * A parameter a of type list<int[8]> has its declared type where what it refers to
+	 * holds values of that type: a temporary of that type, given a value, and a handle to
+	 * a list<int[8]> variable. A handle to a list of another element width or signedness
+	 * and a list that holds values as given have no type, a[0], a.size() and
+	 * a.pop_back() and the part-select a[0][3:0] included, as has a temporary of an array
+	 * type of a named size, which holds values as given.
+	 */
+	@Test
+	void anAggregateParameterIsTypedWhereItsReferentHoldsItsType() {
+		PSSFunctionInst by_value = call("r8", f.field("li8").toVal());
+		assertEquals(i(8), type("a[0]", by_value));
+		assertEquals(i(65), type("a.size()", by_value));
+		assertEquals(i(8), type("a.pop_back()", by_value));
+		assertEquals(b(4), type("a[0][3:0]", by_value));
+		PSSFunctionInst same = call("r8", handle(f.field("li8")));
+		assertEquals(i(8), type("a[0]", same));
+		for (String other : List.of("my_list", "l8")) {
+			PSSFunctionInst call = call("r8", handle(f.field(other)));
+			for (String e : List.of("a[0]", "a.size()", "a.pop_back()", "a[0] + a[1]", "a[0][3:0]"))
+				assertEquals(PSSExprType.NONE, type(e, call), other + ": " + e);
+		}
+		PSSListInst given = PSSListInst.ofElementDataType("", new PSSIntModel(8, true));
+		PSSListInst kept = PSSListInst.ofElementDataType("", new PSSIntModel(8, true));
+		given.holdValuesAsGiven();
+		assertTrue(given.holdsValuesAsGiven());
+		assertFalse(kept.holdsValuesAsGiven());
+		assertEquals(PSSExprType.NONE, type("a[0]", call("r8", handle(given))));
+		assertEquals(i(8), type("a[0]", call("r8", handle(kept))));
+		PSSFunctionInst named = call("rn", f.field("ar4").toVal());
+		assertEquals(PSSExprType.NONE, type("a[0]", named));
+	}
+
+	/** A reference that refers to nothing yet has the type it is declared with. */
+	@Test
+	void anUnboundAggregateReferenceHasItsDeclaredType() {
+		PSSListModel l = new PSSListModel(new PSSIntModel(8, true));
+		PSSRefInst r = new PSSRefInst("r", new PSSRefModel(l));
+		assertNull(r.referenceOrNull());
+		assertSame(l, PSSDeclaredTypes.of(r));
+	}
+
+	/**
+	 * A call whose return type is a collection type that holds an integer has no type, nor
+	 * has a path from it, size() included; a call of a scalar or struct type keeps its
+	 * return type, and so does a path from a call of a list<string>: its size() is int.
+	 */
+	@Test
+	void aCallOfAnIntegerCollectionTypeHasNoType() {
+		for (String e : List.of("mk()", "mk()[0]", "mk().size()", "mk().pop_back()"))
+			assertEquals(PSSExprType.NONE, type(e), e);
+		assertEquals(b(16), type("cf(1)"));
+		assertEquals(b(4), type("smk().f4"));
+		assertEquals(i(65), type("ms().size()"));
+	}
+
+	@Test
+	void sameIntegersComparesWidthAndSignednessAtEachDepth() {
+		PSSModel i8 = new PSSIntModel(8, true);
+		PSSModel b8 = new PSSIntModel(8, false);
+		PSSModel arr = new PSSArrayModel(i8, new PSSPrimaryExpression(new PSSIntVal(3)));
+		PSSModel arr5 = new PSSArrayModel(i8, new PSSPrimaryExpression(new PSSIntVal(5)));
+		assertTrue(PSSDeclaredTypes.sameIntegers(new PSSListModel(i8), arr));
+		assertTrue(PSSDeclaredTypes.sameIntegers(arr, arr5));
+		assertFalse(PSSDeclaredTypes.sameIntegers(new PSSListModel(i8), new PSSListModel(b8)));
+		assertFalse(PSSDeclaredTypes.sameIntegers(new PSSListModel(i8), new PSSSetModel(i8)));
+		assertTrue(PSSDeclaredTypes.sameIntegers(new PSSSetModel(i8), new PSSSetModel(i8)));
+		assertFalse(PSSDeclaredTypes.sameIntegers(new PSSSetModel(i8), new PSSSetModel(b8)));
+		assertFalse(PSSDeclaredTypes.sameIntegers(new PSSMapModel(i8, i8),
+				new PSSMapModel(i8, b8)));
+		assertTrue(PSSDeclaredTypes.sameIntegers(new PSSMapModel(new PSSStringModel(), i8),
+				new PSSMapModel(new PSSStringModel(), i8)));
+		assertFalse(PSSDeclaredTypes.sameIntegers(new PSSMapModel(b8, i8),
+				new PSSMapModel(i8, i8)));
+		assertFalse(PSSDeclaredTypes.sameIntegers(new PSSListModel(new PSSListModel(i8)),
+				new PSSListModel(new PSSListModel(new PSSIntModel(9, true)))));
+		assertFalse(PSSDeclaredTypes.sameIntegers(i8, new PSSStringModel()));
+		assertTrue(PSSDeclaredTypes.holdsInteger(new PSSMapModel(new PSSStringModel(), i8)));
+		assertFalse(PSSDeclaredTypes.holdsInteger(new PSSListModel(new PSSStringModel())));
+	}
+
+	/**
 	 * A procedural statement that records the selfType and the value of names in the
 	 * scope it runs in; the value shows that the name is found.
 	 */
@@ -382,19 +527,20 @@ class SelfTypeTest {
 	}
 
 	/**
-	 * The index of a procedural repeat (its own subclass of PSSIntInst) and the iterator
-	 * and index of a foreach, which hold values as given, are NONE.
+	 * PSS 3.1 Section 20.7.6 b) gives the index of a procedural repeat no type; PSSGen
+	 * gives it int. The iterator of a foreach over l8, a list<bit[8]>, has the element
+	 * type bit[8] (20.7.8 c)), and its index is int (20.7.8 d) 1)).
 	 */
 	@Test
-	void theIndexOfAProceduralLoopIsNone() {
+	void theIndexOfAProceduralLoopIsTyped() {
 		Probe repeat = new Probe("i");
 		new PSSRepeatProcStmt("i", new PSSPrimaryExpression(new PSSIntVal(1)), repeat).eval(f.root);
-		assertEquals(List.of(PSSExprType.NONE), repeat.types);
+		assertEquals(List.of(i(65)), repeat.types);
 		assertEquals(List.of(0), repeat.values);
 		((PSSListInst) f.field("l8")).pushBack(new PSSIntVal(7));
 		Probe foreach = new Probe("it", "ix");
 		new PSSForeachProcStmt("it", TypedFixture.expr("l8"), "ix", foreach).eval(f.root);
-		assertEquals(List.of(PSSExprType.NONE, PSSExprType.NONE), foreach.types);
+		assertEquals(List.of(b(8), i(65)), foreach.types);
 		assertEquals(List.of(7, 0), foreach.values);
 	}
 

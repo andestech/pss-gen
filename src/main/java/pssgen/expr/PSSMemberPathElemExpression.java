@@ -185,7 +185,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     }
 
     /** Whether this path is written in a member, default or in-line constraint. */
-    private boolean inConstraint() {
+    boolean inConstraint() {
         return m_context == PSSScope.Context.MEMBER_CONSTRAINT || m_context == PSSScope.Context.INLINE_CONSTRAINT;
     }
 
@@ -365,7 +365,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     private PSSInst evalMethod(PSSInst ctx, PSSInst var, String name, List<PSSExpression> args)
             throws NoSuchMethodException {
         /* Evaluate arguments */
-        List<PSSVal> vals = args.stream().map(a -> a.eval(ctx)).collect(Collectors.toList());
+        List<PSSVal> vals = arguments(ctx, name, args);
 
         // PSS 3.1 Section 7.9.1: a constraint reads collections, it does not change them
         if (inConstraint() && Boolean.TRUE.equals(var.methodMutates(name)))
@@ -673,7 +673,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     if (arg_inst instanceof PSSIAggregate) {
                         actuals.add(new PSSRefVal(new PSSRefModel(arg_inst.getTypeModel()), arg_inst));
                     } else {
-                        actuals.add(arg.eval(ctx));
+                        actuals.add(actual(arg, j < params.size() ? params.get(j) : null, ctx));
                     }
                 }
                 // PSS 3.1 Section 18.3 c): a bare name in a function of a package resolves in
@@ -715,7 +715,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         }
 
         if (m_index != null && inst != null) {
-            PSSVal key = m_index.eval(ctx);
+            PSSVal key = subscript(ctx);
             PSSInst map = inst instanceof PSSRefInst ? ((PSSRefInst) inst).referenceOrNull() : inst;
             PSSPathReads.creating(map);
             if (map instanceof PSSMapInst && map.constOf() != null && !((PSSMapInst) map).holds(key))
@@ -1003,11 +1003,12 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      * eval looks it up, with the static constants unevaluated
      * (PSSStaticConstInst.unevaluated), and gives the declared type of the instance it
      * names (PSSDeclaredTypes.of); a call gives the return type of the function that eval
-     * would call. Each later element is a field, a component function or a built-in
-     * method of the type of the element before it, and a subscript gives the element
-     * type of a list or array, the value type of a map, or bit for an integer. No
-     * subscript, argument or call is evaluated, no reference is followed to what it
-     * refers to, and no instance is created.
+     * would call (PSSDeclaredTypes.returnType). Each later element is a field, a component
+     * function or a built-in method of the type of the element before it, and a subscript
+     * gives the element type of a list or array, the value type of a map, or bit for an
+     * integer. No subscript, argument or call is evaluated, a reference is only looked at
+     * to see whether what it refers to holds values of its type (PSSDeclaredTypes.of),
+     * and no instance is created.
      *
      * @param pkg the package that qualifies the path, or null
      * @param ctx the instance where the path is used, or null
@@ -1019,11 +1020,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     PSSModel declaredType(PSSModel pkg, PSSInst ctx) {
         if (m_parent != null || ctx == null || ctx instanceof PSSRefInst || ctx instanceof PSSFlowRefInst)
             return null;
-        return PSSDeclaredTypes.lookup(() -> declaredPath(pkg, ctx));
+        return PSSDeclaredTypes.lookup(() -> declaredPath(pkg, ctx, null));
     }
 
-    /** The walk of declaredType. */
-    private PSSModel declaredPath(PSSModel pkg, PSSInst ctx) {
+    /** The walk of declaredType, from this element down to last, or to the end for null. */
+    private PSSModel declaredPath(PSSModel pkg, PSSInst ctx, PSSMemberPathElemExpression last) {
         PSSModel t;
         if (m_function_parameter_list == null)
             t = PSSDeclaredTypes.of(pkg == null ? ctx.findInstance(m_id, m_context) : pkg.findStaticInst(m_id, ctx.runOrNull()));
@@ -1035,7 +1036,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 return null;
             if (e.m_index != null)
                 t = PSSDeclaredTypes.declared(PSSDeclaredTypes.indexed(t));
-            if (t == null || e.m_child == null)
+            if (t == null || e.m_child == null || e == last)
                 return t;
             t = e.m_child.memberType(t);
         }
@@ -1049,34 +1050,165 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      */
     private PSSModel declaredFunction(PSSModel pkg, PSSInst ctx) {
         if (pkg != null)
-            return pkg.findDeclaration(m_id);
+            return searched(pkg, false);
         PSSActionInst action = callingAction(ctx);
         PSSModel action_type = action == null ? null : action.getTypeDecl();
         if (action_type != null && action_type.getParent() != null)
-            return action_type.getParent().findFunction(m_id);
+            return searched(action_type.getParent(), true);
         PSSInst ci = ctx.getComponentInst();
         if (ci != null)
-            return ci.getTypeModel() == null ? null : ci.getTypeModel().findDeclaration(m_id);
+            return ci.getTypeModel() == null ? null : searched(ci.getTypeModel(), false);
         PSSInst f = ctx;
         while (f != null && !(f instanceof PSSFunctionInst))
             f = f.getParent();
         if (f != null)
             return f.getTypeModel() == null || f.getTypeModel().getParent() == null ? null
-                    : f.getTypeModel().getParent().findDeclaration(m_id);
+                    : searched(f.getTypeModel().getParent(), false);
         PSSNamespaceInst scope = constScope(ctx);
-        return scope == null || scope.getTypeModel() == null ? null : scope.getTypeModel().findFunction(m_id);
+        return scope == null || scope.getTypeModel() == null ? null
+                : searched(scope.getTypeModel(), true);
+    }
+
+    /**
+     * True for the first element of a call that a package qualifies, as in p::f(), whose
+     * function the elements after it do not see (see receiverType). It is set with the
+     * package of the call and is not part of the model.
+     */
+    private transient boolean m_qualified;
+
+    /**
+     * The last lookup of the function that this element, a call as the first element,
+     * names (see declaredFunction), and the last type of this element as a member (see
+     * memberType). Each is one entry, valid for its key only: a lookup with another key
+     * replaces it, so an element read for two owners (an inherited member, a function
+     * called on two receivers) gives the answer of each. The answers depend on the
+     * declarations only, which do not change while expressions are evaluated. An entry
+     * is an immutable object written by one assignment, and a reader takes the answer
+     * only from an entry whose key matches its own, so whichever entry a reader sees, it
+     * gets the answer for its key or looks it up again. They are not part of the model.
+     */
+    private transient Lookup m_function_lookup;
+    private transient Lookup m_member_lookup;
+
+    /** An entry of m_function_lookup or m_member_lookup: the key and the answer. */
+    private static final class Lookup {
+        final PSSModel key;
+        final boolean function;
+        final PSSModel answer;
+
+        Lookup(PSSModel key, boolean function, PSSModel answer) {
+            this.key = key;
+            this.function = function;
+            this.answer = answer;
+        }
+    }
+
+    /**
+     * The function named m_id that declaredFunction finds in the model m: by findFunction
+     * when function, else by findDeclaration (see m_function_lookup).
+     */
+    private PSSModel searched(PSSModel m, boolean function) {
+        Lookup last = m_function_lookup;
+        if (last != null && last.key == m && last.function == function)
+            return last.answer;
+        PSSModel answer = function ? m.findFunction(m_id) : m.findDeclaration(m_id);
+        m_function_lookup = new Lookup(m, function, answer);
+        return answer;
     }
 
     /**
      * The type of this element, an element after the first, of a value of type owner: a
      * field of owner; for a call, a function of owner when owner is a component type,
-     * else a built-in method (PSSDeclaredTypes.builtin).
+     * else a built-in method (PSSDeclaredTypes.builtin). See m_member_lookup.
      */
     private PSSModel memberType(PSSModel owner) {
+        Lookup last = m_member_lookup;
+        if (last != null && last.key == owner)
+            return last.answer;
+        PSSModel answer;
         if (m_function_parameter_list == null)
-            return owner.fieldType(m_id);
-        if (owner instanceof PSSComponentModel)
-            return PSSDeclaredTypes.returnType(owner.findDeclaration(m_id));
-        return PSSDeclaredTypes.builtin(owner, m_id);
+            answer = owner.fieldType(m_id);
+        else if (owner instanceof PSSComponentModel)
+            answer = PSSDeclaredTypes.returnType(owner.findDeclaration(m_id));
+        else
+            answer = PSSDeclaredTypes.builtin(owner, m_id);
+        m_member_lookup = new Lookup(owner, false, answer);
+        return answer;
+    }
+
+    /*
+     * The arguments, actuals and subscripts of a path. PSS 3.1 Section 8.7 applies in any
+     * context, but constraints are solved over unbounded integers (docs/SUPPORT.md), so
+     * in a constraint each is evaluated as eval evaluates it; elsewhere by PSS 3.1 Section
+     * 8.7.
+     */
+
+    /**
+     * The arguments of the built-in method name, this element: outside a constraint, each
+     * as the source of an assignment to its parameter type in the declared type of the
+     * receiver (PSSTyped.methodArguments, receiverType).
+     */
+    private List<PSSVal> arguments(PSSInst ctx, String name, List<PSSExpression> args) {
+        if (inConstraint())
+            return args.stream().map(a -> a.eval(ctx)).collect(Collectors.toList());
+        if (args.isEmpty())
+            return new ArrayList<PSSVal>();
+        return PSSTyped.methodArguments(receiverType(ctx), name, args, ctx);
+    }
+
+    /**
+     * The declared type of the receiver of this element, a call after the first element:
+     * the type that declaredType gives the path from the first element down to the
+     * element before this one, so null where that path has no type (PSSDeclaredTypes.of,
+     * returnType), as for the target of an assignment to an element of the receiver.
+     * Null too after a call that a package qualifies: the function is found in the
+     * package, which is known only to the call (PSSFunctionCallExpression).
+     */
+    private PSSModel receiverType(PSSInst ctx) {
+        PSSMemberPathElemExpression r = root();
+        if (m_parent == null || r.m_qualified || ctx == null || ctx instanceof PSSRefInst
+                || ctx instanceof PSSFlowRefInst)
+            return null;
+        return PSSDeclaredTypes.lookup(() -> r.declaredPath(null, ctx, m_parent));
+    }
+
+    /** Marks this element, the first one, as the call that a package qualifies. */
+    void setQualified() {
+        m_qualified = true;
+    }
+
+    /**
+     * An actual argument of a user function whose parameter is param (null for an
+     * argument without one): outside a constraint, as PSSTyped.argument types it.
+     */
+    private PSSVal actual(PSSExpression arg, PSSFunctionParameter param, PSSInst ctx) {
+        if (inConstraint())
+            return arg.eval(ctx);
+        return PSSTyped.argument(arg, param, ctx);
+    }
+
+    /**
+     * The subscript of this element: outside a constraint, a self-determined expression
+     * (PSS 3.1 Section 8.7.1; a subscript is no assignment-like context of Table 23).
+     */
+    private PSSVal subscript(PSSInst ctx) {
+        if (inConstraint())
+            return m_index.eval(ctx);
+        return PSSTyped.value(m_index, ctx);
+    }
+
+    /**
+     * The value eval of a path gives, taken from inst, the instance the path resolves to,
+     * so that the path is not resolved again: the value of inst, a reference other than
+     * a component reference followed, as eval follows it.
+     *
+     * @param inst the instance, or null
+     * @return the value, or null for a null inst
+     */
+    static PSSVal valueOf(PSSInst inst) {
+        PSSVal res = inst == null ? null : inst.toVal();
+        if (!(inst instanceof PSSComponentRefInst || inst instanceof PSSComponentInst))
+            res = PSSRefVal.deref(res);
+        return res;
     }
 }

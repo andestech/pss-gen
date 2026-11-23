@@ -463,7 +463,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		if (ctx.constant_expression() != null) {
 			PSSExpression expression = (PSSExpression) visit(ctx.constant_expression());
-			PSSVal val = expression.eval(null);
+			PSSVal val = pssgen.expr.PSSTyped.enumItem(expression);
 			enum_model.addEnumItem(id, val);
 		} else {
 			enum_model.addEnumItem(id);

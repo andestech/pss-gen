@@ -26,7 +26,7 @@ public final class PSSScope {
 
 	/** Where a name is used; the caller of {@link #resolve} says which. */
 	public enum Context {
-		/** a constraint declared in an action, struct or component, or the domain of a field */
+		/** a constraint declared in an action, struct or component */
 		MEMBER_CONSTRAINT,
 		/** an inline {@code with} constraint of a traversal */
 		INLINE_CONSTRAINT,
@@ -38,7 +38,11 @@ public final class PSSScope {
 		TEMPLATE,
 		/** a statement of a function body */
 		FUNCTION_BODY,
-		/** a field initializer, an array size, an enum item value or a parameter default */
+		/**
+		 * a field initializer, the domain of an integer type outside a procedural block
+		 * (in one, the domain takes the context of the block), an array size, an enum
+		 * item value or a parameter default
+		 */
 		DECLARATION,
 		/** a foreach looking up the iterator and index variables it declared */
 		ITERATOR,

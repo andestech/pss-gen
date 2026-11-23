@@ -1,8 +1,10 @@
 package pssgen.proc;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSInst;
+import pssgen.model.PSSModel;
 import pssgen.value.PSSVal;
 
 public class PSSReturnProcStmt extends PSSProcStmt {
@@ -22,8 +24,20 @@ public class PSSReturnProcStmt extends PSSProcStmt {
 
     @Override
     public void eval(PSSInst inst) throws PSSReturnException {
-        PSSVal res = m_expression == null ? null : PSSExpression.expecting(m_expression, result(inst)).eval(inst);
+        // PSS 3.1 Table 23: the operand is the source of an assignment to the return type
+        PSSVal res = m_expression == null ? null
+                : PSSTyped.assign(PSSExpression.expecting(m_expression, result(inst)), inst,
+                        returnType(inst));
         throw new PSSReturnException(res);
+    }
+
+    /** The return type of the function invocation that inst is in, or null. */
+    private static PSSModel returnType(PSSInst inst) {
+        for (PSSInst i = inst; i != null; i = i.getParent()) {
+            if (i instanceof PSSFunctionInst)
+                return ((PSSFunctionInst) i).getReturnType();
+        }
+        return null;
     }
 
     /**

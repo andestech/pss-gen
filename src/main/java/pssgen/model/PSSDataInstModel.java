@@ -3,6 +3,7 @@ package pssgen.model;
 import java.util.*;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSInst;
 import pssgen.value.PSSVal;
@@ -33,7 +34,11 @@ public class PSSDataInstModel extends PSSModel {
 		parent_inst.addInst(inst);
 
 		if (m_init_exp != null) {
-			PSSVal init_val = PSSExpression.expecting(m_init_exp, inst).eval(parent_inst);
+			// PSS 3.1 Section 8.3: the initializer is the source of an assignment to the
+			// declared type
+			PSSModel decl = m_dim_exp == null ? type : new PSSArrayModel(type, m_dim_exp);
+			PSSExpression init = PSSExpression.expecting(m_init_exp, inst);
+			PSSVal init_val = PSSTyped.assign(init, parent_inst, decl);
 			inst.assign(init_val);
 		}
 		return inst;
@@ -51,7 +56,8 @@ public class PSSDataInstModel extends PSSModel {
 	public PSSInst newInst(PSSInst scope_inst, PSSModel type, boolean rand) {
 		if (m_dim_exp == null)
 			return type.declInst(getId(), rand, scope_inst.runOrNull());
-		PSSVal dim_val = m_dim_exp.eval(scope_inst);
+		// the size, a self-determined expression (PSS 3.1 Section 8.7.1)
+		PSSVal dim_val = PSSTyped.value(m_dim_exp, scope_inst);
 		return PSSArrayInst.ofElementDataType(getId(), type, dim_val.toInt(), rand);
 	}
 

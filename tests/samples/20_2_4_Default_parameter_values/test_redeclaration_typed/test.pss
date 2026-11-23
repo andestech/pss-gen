@@ -1,0 +1,64 @@
+// PSS 3.1 20.2.4 c): a default parameter value given again in the redeclaration of a
+// function shall be equal to the original one. Table 23: a default is the source of an
+// assignment-like context whose target is the declared parameter type, so a default is
+// evaluated at that type (8.7.2). PSSGen compares the two values that this gives as they
+// are before the store, not as the store converts them.
+// The original default p::N of g names the int 200 and the redeclaration gives the
+// literal 200: both are 200 before the store, so there is no error. The store then
+// keeps the low 8 bits of 200, 1100_1000, -56 as int[8]: g() returns -56 (gd), the value
+// that the store gives without the 8.7 types too.
+// The original default of h, (p::F + 4'h1) >> 1, is a bit[4] expression at the target
+// bit[4]: p::F + 4'h1 is 15 + 1 at 4 bits, 0, and 0 >> 1 is 0, equal to the redeclared
+// default 0, so there is no error and h() returns 0 (hd). Evaluated without the 8.7 types
+// the original default would be 16 >> 1, 8, which differs from 0.
+// hr has the same two defaults in the other order: the original 0 and the redeclared
+// (p::F + 4'h1) >> 1, 0 as for h, so hr() returns 0 (hrd).
+// k has the defaults of h without a constant: (4'hF + 4'h1) >> 1 is 0 at bit[4], equal
+// to the redeclared 0 (8 without the 8.7 types), so k() returns 0 (kd).
+// A default of g, h and hr holds a path, so PSSGen compares their defaults at the call;
+// those of k are compared at the redeclaration.
+// The defaults of u differ: the original p::N is 200, the redeclared one 0. 20.2.4 c)
+// makes this redeclaration illegal; PSSGen compares a default that holds a path only at
+// a call that uses it, and u is only called as u(5), so the run passes and ud is 5. This
+// is PSSGen's limit.
+package p {
+    const int N = 200;
+    const bit[4] F = 15;
+}
+function int[8] g(int[8] y = p::N);
+function int[8] g(int[8] y = 200) {
+    return y;
+}
+function bit[4] h(bit[4] y = (p::F + 4'h1) >> 1);
+function bit[4] h(bit[4] y = 0) {
+    return y;
+}
+function bit[4] hr(bit[4] y = 0);
+function bit[4] hr(bit[4] y = (p::F + 4'h1) >> 1) {
+    return y;
+}
+function bit[4] k(bit[4] y = (4'hF + 4'h1) >> 1);
+function bit[4] k(bit[4] y = 0) {
+    return y;
+}
+function int u(int y = p::N);
+function int u(int y = 0) {
+    return y;
+}
+component pss_top {
+    action root_a {
+        int[8] gd = 0;
+        bit[4] hd = 9;
+        bit[4] hrd = 9;
+        bit[4] kd = 9;
+        int ud = 0;
+        exec post_solve {
+            gd = g();
+            hd = h();
+            hrd = hr();
+            kd = k();
+            ud = u(5);
+        }
+        exec body ASM = """gd={{gd}} hd={{hd}} hrd={{hrd}} kd={{kd}} ud={{ud}}""";
+    }
+}

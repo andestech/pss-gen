@@ -1,6 +1,7 @@
 package pssgen.proc;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSNamespaceInst;
@@ -15,11 +16,18 @@ public class PSSRepeatProcStmt extends PSSProcStmt {
     /**
      * The index variable of a repeat statement, which is read-only: its value shall not
      * be changed within the loop body (PSS 3.1 Section 20.7.6.1 c)). An assignment
-     * recognizes it by its class, to name the rule in its message.
+     * recognizes it by its class, to name the rule in its message. It is an int, as the
+     * index of an activity repeat is, and its values, 0 up to one less than the count,
+     * are stored at that type, so int is the type of its value.
      */
     static final class Index extends PSSIntInst {
         Index(String id) {
-            super(id, false, PSSIntModel.DEFAULT_INT_SIZE, false);
+            super(id, false, PSSIntModel.DEFAULT_INT_SIZE, true);
+        }
+
+        @Override
+        public boolean hasDeclaredType() {
+            return true;
         }
     }
 
@@ -58,7 +66,7 @@ public class PSSRepeatProcStmt extends PSSProcStmt {
             repeat_inst.addInst(index_inst);
         }
 
-        int count = m_count.eval(inst).toInt();
+        int count = PSSTyped.value(m_count, inst).toInt();
         try {
             for (int i = 0; i < count; i++) {
                 if (index_inst != null) {

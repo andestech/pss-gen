@@ -151,8 +151,8 @@ public class PSSRefPathExpression extends PSSExpression {
 			throw located != null ? located : e;
 		}
 		if (m_bit_slice_from != null && m_bit_slice_to != null) {
-			int msb = m_bit_slice_to.eval(var).toInt();
-			int lsb = m_bit_slice_from.eval(var).toInt();
+			int msb = bound(m_bit_slice_to, var);
+			int lsb = bound(m_bit_slice_from, var);
 			res = res.extract(msb, lsb, var.run().log());
 		}
 		return res;
@@ -163,8 +163,8 @@ public class PSSRefPathExpression extends PSSExpression {
 
 		if (val instanceof PSSIntVal || val instanceof PSSBoolVal) {
 			if (m_bit_slice_from != null && m_bit_slice_to != null) {
-				int msb = m_bit_slice_to.eval(var).toInt();
-				int lsb = m_bit_slice_from.eval(var).toInt();
+				int msb = bound(m_bit_slice_to, var);
+				int lsb = bound(m_bit_slice_from, var);
 
 				PSSVal ori_val = evalOriVal(var);
 				PSSVal invert_mask = new PSSIntVal(ori_val.extract(msb, lsb, var.run().log()).toBigInteger(), msb + 1, false);
@@ -268,6 +268,37 @@ public class PSSRefPathExpression extends PSSExpression {
 		return PSSTyped.convert(eval(scope), selfType(scope), p);
 	}
 
+	/**
+	 * The value eval gives for this path, taken from inst, the instance getInst gives for
+	 * it, so that the path is not resolved again: the value of inst, a reference followed
+	 * (see PSSMemberPathElemExpression.valueOf), with the part-select taken as eval takes
+	 * it.
+	 *
+	 * @param inst the instance getInst gives
+	 * @param var  the instance the path is evaluated in
+	 * @return the value
+	 */
+	PSSVal valueOf(PSSInst inst, PSSInst var) {
+		PSSVal res = PSSMemberPathElemExpression.valueOf(inst);
+		if (m_bit_slice_from != null && m_bit_slice_to != null) {
+			int msb = bound(m_bit_slice_to, var);
+			int lsb = bound(m_bit_slice_from, var);
+			res = res.extract(msb, lsb, var.run().log());
+		}
+		return res;
+	}
+
+	/**
+	 * A bound of the part-select, as a Java int: outside a constraint, evaluated as a
+	 * self-determined expression (PSS 3.1 Section 8.7.1); in a constraint, which is solved
+	 * over unbounded integers (docs/SUPPORT.md), as eval evaluates it.
+	 */
+	private int bound(PSSExpression b, PSSInst var) {
+		if (m_ref_path.inConstraint())
+			return b.eval(var).toInt();
+		return PSSTyped.value(b, var).toInt();
+	}
+
 	/** The declared type of the path; null for a part-select. */
 	@Override
 	PSSModel declaredType(PSSInst scope) {
@@ -292,5 +323,26 @@ public class PSSRefPathExpression extends PSSExpression {
 			}
 		}
 		return m_ref_path.declaredType(pkg, scope);
+	}
+
+	/**
+	 * The type of this part-select as the target of an assignment executed in scope (PSS
+	 * 3.1 Table 23): where the path has an integer type and both bounds are built of
+	 * literals, operators and plain paths (see PSSDeclaredTypes.plainBound), the bounds
+	 * are evaluated here, msb first, as the store evaluates them (see bound), each cut to
+	 * a Java int (its low 32 bits) as the store cuts it, and the type is bit[msb-lsb+1]
+	 * (see PSSDeclaredTypes.partSelectTarget). An error in a bound is not caught: it stops
+	 * the assignment before its source is evaluated. NONE, with no bound evaluated, for a
+	 * null scope, a path of another type and a bound that plainBound rejects. The type of
+	 * the path without the part-select is found as selfType finds it.
+	 */
+	PSSExprType partSelectTargetType(PSSInst scope) {
+		PSSExprType path = scope == null ? PSSExprType.NONE : PSSExprType.forModel(pathType(scope));
+		if (!path.isInt() || !PSSDeclaredTypes.plainBound(m_bit_slice_to)
+				|| !PSSDeclaredTypes.plainBound(m_bit_slice_from))
+			return PSSExprType.NONE;
+		int msb = bound(m_bit_slice_to, scope);
+		int lsb = bound(m_bit_slice_from, scope);
+		return PSSDeclaredTypes.partSelectTarget(path, msb, lsb);
 	}
 }

@@ -1,0 +1,67 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test that the index of repeat and foreach is a signed int.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 20.7.6 : Repeat (count) statement <br>
+> Section 20.7.8 : Foreach statement <br>
+> Section 11.4.1 : Repeat (count) <br>
+> Section 8.7.1 : Rules for expression types <br>
+
+20.7.6 b) gives the index of a procedural repeat no type; PSSGen declares the index of
+repeat (i : 2) an int, as 20.7.8 d) 1) declares the index of a foreach over a list. Both
+are signed: i - 1 < 0 holds for i = 0 only, so h1 and h4 count 1. 11.4.1 gives the index
+of an activity repeat no type either; PSSGen declares the index j of repeat (j : 2) an
+int too: sub_neg is done once. With bit[5] v = 0, i in [0..(v - 1)] is evaluated at the
+larger bit size of i and the bounds, unsigned as v is (Table 22), so v - 1 is 2**65 - 1
+and both i = 0 and i = 1 are in the range: h2 counts 2. 8.5.9.1 says that "each range
+bound expression shall be implicitly cast to the type of the left-hand side": cast to the
+signed int, 2**65 - 1 would be -1, the range [0..-1] empty and h2 0. PSSGen follows
+Table 22, the row of in over a range list.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action sub_neg {
+		exec body ASM = """sub_neg""";
+	}
+
+	action root_a {
+		bit[5]    v = 0;
+		list<int> l = {7, 8};
+		int       h1, h2, h4;
+
+		exec post_solve {
+			repeat (i : 2) {
+				if (i - 1 < 0)
+					h1 = h1 + 1;
+				if (i in [0..(v - 1)])
+					h2 = h2 + 1;
+			}
+			foreach (e : l[k]) {
+				if (k - 1 < 0)
+					h4 = h4 + 1;
+			}
+		}
+
+		activity {
+			repeat (j : 2) {
+				if (j - 1 < 0)
+					do sub_neg;
+			}
+		}
+
+		exec body ASM = """h1={{h1}} h2={{h2}} h4={{h4}}""";
+	}
+}
+
+/**@}*/

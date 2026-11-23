@@ -1,0 +1,18 @@
+// PSS 3.1 20.2.4 c): a default parameter value given again in the redeclaration of a
+// function is equal to the original one. Each default is evaluated as the source of an
+// assignment to the bit[4] parameter (Table 23, 8.7.2): 8 is 8, and (4'hF + 4'h1) >> 1
+// is 15 + 1 at 4 bits, 0, and 0 >> 1, 0. The values differ (without the 8.7 types both
+// would be 8).
+function bit[4] f(bit[4] y = 8);
+function bit[4] f(bit[4] y = (4'hF + 4'h1) >> 1) {
+    return y;
+}
+component pss_top {
+    action root_a {
+        bit[4] r = 0;
+        exec post_solve {
+            r = f();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

@@ -1,8 +1,10 @@
 package pssgen.proc;
 
 import pssgen.expr.PSSAggregateExpression;
+import pssgen.expr.PSSExprType;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSRefPathExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSConstWrite;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
@@ -41,7 +43,22 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 	}
 
 	public void eval(PSSInst inst) {
-		PSSVal rightVal = (m_op.equals("=") ? PSSExpression.expecting(m_expression, m_ref, inst) : m_expression).eval(inst);
+		// PSS 3.1 Sections 8.3 and 8.7.2: the right-hand side is the source of an
+		// assignment to the left-hand side; x op= e is x = x op (e), evaluated at the type
+		// compound_type, which, with the type of x, is known before anything is evaluated.
+		// e is evaluated first (in x = e after the bounds that type a part-select x, see
+		// assignPath), then x is resolved and read, then the result is stored at x's type.
+		PSSExprType left_type = m_op.equals("=") ? PSSExprType.NONE : m_ref.selfType(inst);
+		PSSExprType compound_type = m_op.equals("=") ? PSSExprType.NONE
+				: PSSTyped.compoundType(m_op, left_type, m_expression, inst);
+		PSSVal rightVal;
+		if (m_op.equals("="))
+			rightVal = PSSTyped.assignPath(PSSExpression.expecting(m_expression, m_ref, inst), inst,
+					m_ref);
+		else if (compound_type.isInt())
+			rightVal = PSSTyped.compoundOperand(m_op, m_expression, inst, compound_type);
+		else
+			rightVal = m_expression.eval(inst);
 		PSSInst leftInst = m_ref.getInst(inst);
 
 		if (PSSConstWrite.reports(leftInst, inst))
@@ -74,6 +91,12 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 			} else {
 				leftVal = m_ref.eval(inst);
 			}
+		}
+
+		if (compound_type.isInt()) {
+			m_ref.assign(inst,
+					PSSTyped.compound(m_op, leftVal, left_type, rightVal, compound_type));
+			return;
 		}
 
 		switch(m_op) {

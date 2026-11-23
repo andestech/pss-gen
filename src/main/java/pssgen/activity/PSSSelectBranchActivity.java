@@ -3,6 +3,7 @@ package pssgen.activity;
 import java.util.*;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.value.PSSVal;
 
@@ -37,12 +38,12 @@ public class PSSSelectBranchActivity extends PSSActivity {
 		boolean cond = true;
 
 		if (m_cond != null) {
-			cond = m_cond.eval(inst).toBool();
+			cond = PSSTyped.value(m_cond, inst).toBool();
 		}
 
 		if (cond) {
 			if (m_weight != null) {
-				PSSVal w = m_weight.eval(inst);
+				PSSVal w = PSSTyped.value(m_weight, inst);
 				return w.toInt();
 			}
 			else {

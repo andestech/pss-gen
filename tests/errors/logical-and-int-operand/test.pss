@@ -1,0 +1,19 @@
+// PSS 3.1 Table 10 (8.4): the operands of && are Boolean. An integer operand lies outside
+// it: z && hit(t) with int z stops with an error when it is evaluated.
+function bool hit(list<int> l) {
+    l.push_back(1);
+    return true;
+}
+
+component pss_top {
+    action root_a {
+        int z = 0;
+        list<int> t;
+        bit zb;
+        exec post_solve {
+            if (z && hit(t))
+                zb = 1;
+        }
+        exec body ASM = """zb={{zb}}""";
+    }
+}

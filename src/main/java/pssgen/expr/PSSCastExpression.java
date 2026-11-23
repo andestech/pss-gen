@@ -98,18 +98,24 @@ public class PSSCastExpression extends PSSExpression {
     /**
      * PSS 3.1 Section 7.12.1 d) for a cast to an integer type t. An operand of an integer
      * type is the source of an assignment-like context whose target has type t (Section
-     * 8.7.2), then truncated to t; its fields are found once, as eval finds them, before
-     * it is evaluated, so it is evaluated as often as eval evaluates it. An operand of any
-     * other type (an enum, a Boolean, a value held as given) is not typed: the value eval
-     * of the cast gives, Section 7.12.1 a) and b), when it is an integer or a Boolean
-     * value, is taken as a value of type t, truncated to it, without a second evaluation;
-     * any other value is returned as eval gives it, and an error of eval (an operand that
-     * is not castable, a string) stays that error. The result is converted to p as an
-     * operand of type t; with a p that is not an integer type it is the value at t. A
-     * cast to a type that is not an integer type, bool among them, evaluates as eval
-     * does; so does an operand of an integer type that eval does not cast: the path of
-     * the operand is then resolved a second time, by eval, with whatever that runs,
-     * before eval reports its error.
+     * 8.7.2), then truncated to t. An operand of any other type (an enum, a Boolean, a
+     * value held as given) is not typed: its value as eval of the cast takes it, Section
+     * 7.12.1 a) and b), when it is an integer or a Boolean value, is taken as a value of
+     * type t, truncated to it; any other value is returned as eval gives it. The result is
+     * converted to p as an operand of type t; with a p that is not an integer type it is
+     * the value at t.
+     *
+     * eval finds the fields of the operand (getInsts, which runs its calls) to check that
+     * the first one is an integer field, then evaluates the operand. This evaluates the
+     * operand once: a path or a call is resolved once and its value is taken from the
+     * instance it resolves to (see referenced); any other operand is evaluated without
+     * being resolved first when castableByForm decides that it is castable. When
+     * castableByForm cannot decide, the operand has its fields found before it is
+     * evaluated, so a call in it runs twice. A cast to a type that is not an integer type,
+     * bool among them, evaluates as eval does; so does an operand that eval does not cast
+     * (a string, an operand with no field, one whose first field is not an integer
+     * field): the operand is then resolved a second time, by eval, with whatever that
+     * runs, before eval reports its error.
      */
     @Override
     public PSSVal evalAt (PSSInst scope, PSSExprType p) {
@@ -118,16 +124,120 @@ public class PSSCastExpression extends PSSExpression {
             return eval(scope);
         PSSExprType operand = m_rhs_expression.selfType(scope);
         PSSVal v;
-        if (operand.isInt()) {
-            if (!castable(scope))
+        if (isReference()) {
+            ArrayList<PSSInst> insts = m_rhs_expression.getInsts(scope);
+            if (insts.size() == 0 || !(insts.get(0) instanceof PSSIntInst))
                 return eval(scope);
-            v = m_rhs_expression.evalAt(scope, operand.assignTo(t));
+            v = referenced(insts.get(0), scope);
+            if (operand.isInt())
+                v = PSSTyped.convert(v, operand, operand.assignTo(t));
+            else
+                v = convert(v);
         } else {
-            v = eval(scope);
-            if (!(v instanceof PSSIntVal || v instanceof PSSBoolVal))
-                return v;
+            Boolean form = castableByForm(scope);
+            boolean cast = form != null ? form : castable(scope);
+            if (!cast)
+                return eval(scope);
+            if (operand.isInt())
+                v = m_rhs_expression.evalAt(scope, operand.assignTo(t));
+            else
+                v = convert(m_rhs_expression.eval(scope));
         }
+        if (!(v instanceof PSSIntVal || v instanceof PSSBoolVal))
+            return v;
         return PSSTyped.convert(PSSTypedArith.at(v.toBigInteger(), t), t, p);
+    }
+
+    /**
+     * castable for an operand that is not a path or a call, decided from its form without
+     * resolving it, or null when the form does not decide it. A literal is castable when
+     * it is not a string. Otherwise the first field the operand reads is that of its
+     * first path or call (see firstRead), when every node of the operand is one whose
+     * order of reading is known (see known): with no path or call the operand reads no
+     * field and is not castable; a first path or call of an integer type resolves to an
+     * integer field, so the operand is castable. A first path or call of any other type
+     * leaves the question to the field it resolves to: null.
+     */
+    private Boolean castableByForm (PSSInst var) {
+        if (m_rhs_expression instanceof PSSPrimaryExpression)
+            return castable(var);
+        if (!known(m_rhs_expression))
+            return null;
+        PSSExpression first = firstRead(m_rhs_expression);
+        if (first == null)
+            return false;
+        return first.selfType(var).isInt() ? Boolean.TRUE : null;
+    }
+
+    /**
+     * True when every node of e is a literal, a path, a call, an operator that
+     * PSSLiterals.only lists, a left shift, a cast, or an 'in' whose right side is a
+     * path or a call, with operands of these kinds. Each of these reads the fields of its
+     * operands left to right and no other field.
+     */
+    private static boolean known (PSSExpression e) {
+        return PSSLiterals.only(e, PSSCastExpression::knownNode);
+    }
+
+    /** The nodes that known accepts beyond those of PSSLiterals.only. */
+    private static boolean knownNode (PSSExpression e) {
+        if (isPathOrCall(e))
+            return true;
+        if (e.getClass() == PSSLeftShiftExpression.class)
+            return known(((PSSLeftShiftExpression) e).m_left)
+                    && known(((PSSLeftShiftExpression) e).m_right);
+        if (e.getClass() == PSSCastExpression.class)
+            return known(((PSSCastExpression) e).m_rhs_expression);
+        if (e.getClass() == PSSInExpression.class)
+            return isPathOrCall(((PSSInExpression) e).m_right)
+                    && known(((PSSInExpression) e).m_left);
+        return false;
+    }
+
+    /**
+     * The first path or call of e, an expression that known accepts, in the order its
+     * fields are read; null when e reads no field. A literal, an open range list and a
+     * value list literal read none, and so does the right side of an 'in' that is one.
+     */
+    private static PSSExpression firstRead (PSSExpression e) {
+        if (isPathOrCall(e))
+            return e;
+        PSSExpression[] ops;
+        if (e.getClass() == PSSCastExpression.class)
+            ops = new PSSExpression[] { ((PSSCastExpression) e).m_rhs_expression };
+        else if (e.getClass() == PSSLeftShiftExpression.class)
+            ops = new PSSExpression[] { ((PSSLeftShiftExpression) e).m_left,
+                    ((PSSLeftShiftExpression) e).m_right };
+        else if (e.getClass() == PSSInExpression.class)
+            ops = new PSSExpression[] { ((PSSInExpression) e).m_left,
+                    ((PSSInExpression) e).m_right };
+        else
+            ops = PSSLiterals.operands(e);
+        if (ops == null)
+            return null;
+        for (PSSExpression op : ops) {
+            PSSExpression first = firstRead(op);
+            if (first != null)
+                return first;
+        }
+        return null;
+    }
+
+    /** True for a path or a call. */
+    private static boolean isPathOrCall (PSSExpression e) {
+        return e instanceof PSSRefPathExpression || e instanceof PSSMemberPathElemExpression
+                || e instanceof PSSFunctionCallExpression;
+    }
+
+    /**
+     * The value of the operand, a path or a call (see isReference), taken from inst, the
+     * instance it resolves to, as its eval takes it: for a path with a part-select, the
+     * part-select of the value (see PSSRefPathExpression.valueOf).
+     */
+    private PSSVal referenced (PSSInst inst, PSSInst scope) {
+        if (m_rhs_expression instanceof PSSRefPathExpression)
+            return ((PSSRefPathExpression) m_rhs_expression).valueOf(inst, scope);
+        return PSSMemberPathElemExpression.valueOf(inst);
     }
 
     /**

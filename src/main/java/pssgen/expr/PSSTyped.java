@@ -1,17 +1,23 @@
 package pssgen.expr;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.List;
 
 import pssgen.inst.PSSInst;
 import pssgen.model.PSSArrayModel;
 import pssgen.model.PSSDataTypeModel;
 import pssgen.model.PSSFloatTypeModel;
+import pssgen.model.PSSFunctionParameter;
+import pssgen.model.PSSIntModel;
 import pssgen.model.PSSListModel;
 import pssgen.model.PSSMapModel;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSSetModel;
 import pssgen.util.PSSException;
 import pssgen.value.PSSIntVal;
+import pssgen.value.PSSListVal;
+import pssgen.value.PSSRangeVal;
 import pssgen.value.PSSVal;
 
 /**
@@ -152,5 +158,268 @@ public final class PSSTyped {
 		PSSVal l = left.evalAt(scope, p);
 		PSSVal r = right.evalAt(scope, p);
 		return PSSTypedArith.compare(rel, l, r, p);
+	}
+
+	/**
+	 * e as the right-hand side of an assignment to the path target (PSS 3.1 Table 23,
+	 * "Assignment operator": the left-hand side type): the declared type of target, as
+	 * assign takes it. For a part-select of target the type step of the target comes
+	 * first: bit[msb-lsb+1] where both bounds are plain (see PSSDeclaredTypes.plainBound),
+	 * which are evaluated for it, an error in one stopping the assignment there (see
+	 * PSSRefPathExpression.partSelectTargetType), else no type. Then the type of e is
+	 * found, so that a static constant that a bound has read is read for it too, and then
+	 * e is evaluated at that type widened to the target type, or at its own type where
+	 * the target has none. No instance of the path of target is read or created; only its
+	 * declarations are looked up.
+	 *
+	 * @param e      the right-hand side
+	 * @param scope  the instance the assignment is executed in
+	 * @param target the left-hand side
+	 * @return the value
+	 */
+	public static PSSVal assignPath(PSSExpression e, PSSInst scope, PSSRefPathExpression target) {
+		if (target.getBitSliceFrom() == null)
+			return assign(e, scope, target.declaredType(scope));
+		PSSExprType part = target.partSelectTargetType(scope);
+		return e.evalAt(scope, e.selfType(scope).assignTo(part));
+	}
+
+	/**
+	 * The type at which x op= e is evaluated, x op= e being x = x op (e) (PSS 3.1 Section
+	 * 8.3) with x as its target (Section 8.7.2): for '+=', '-=', '&=' and '|=' the larger
+	 * type of x and e (Table 22), which is not narrower than x; for '<<=' and '>>=' the
+	 * type of x. NONE for any other operator and when x or e is not of an integer type.
+	 * Nothing is evaluated.
+	 *
+	 * @param op    the assignment operator
+	 * @param x     the type of x (its selfType)
+	 * @param e     e
+	 * @param scope the instance the assignment is executed in
+	 * @return the type
+	 */
+	public static PSSExprType compoundType(String op, PSSExprType x, PSSExpression e,
+			PSSInst scope) {
+		switch (op) {
+			case "+=":
+			case "-=":
+			case "&=":
+			case "|=":
+				return PSSExprType.larger(x, e.selfType(scope));
+			case "<<=":
+			case ">>=":
+				return x.isInt() && e.selfType(scope).isInt() ? x : PSSExprType.NONE;
+			default:
+				return PSSExprType.NONE;
+		}
+	}
+
+	/**
+	 * e of x op= e, evaluated at p, the type compoundType gives: the shift amount of
+	 * '<<=' and '>>=' as a self-determined expression (PSS 3.1 Table 22), any other e at
+	 * p.
+	 *
+	 * @param op    the assignment operator
+	 * @param e     e
+	 * @param scope the instance the assignment is executed in
+	 * @param p     an integer type
+	 * @return the value
+	 */
+	public static PSSVal compoundOperand(String op, PSSExpression e, PSSInst scope, PSSExprType p) {
+		return op.equals("<<=") || op.equals(">>=") ? value(e, scope) : e.evalAt(scope, p);
+	}
+
+	/**
+	 * x op e at p, the type compoundType gives: left, the value of x, converted from the
+	 * type of x to p as an operand (PSS 3.1 Section 8.7.1), then the operation at p, with
+	 * right, the value compoundOperand gives. The value is not converted to the type of
+	 * x: the store does that.
+	 *
+	 * @param op        the assignment operator, one compoundType gives a type for
+	 * @param left      the value of x
+	 * @param left_type the type of x
+	 * @param right     the value of e
+	 * @param p         an integer type
+	 * @return the value
+	 */
+	public static PSSVal compound(String op, PSSVal left, PSSExprType left_type, PSSVal right,
+			PSSExprType p) {
+		PSSVal l = convert(left, left_type, p);
+		switch (op) {
+			case "+=":
+				return PSSTypedArith.apply(PSSTypedArith.Op.ADD, l, right, p);
+			case "-=":
+				return PSSTypedArith.apply(PSSTypedArith.Op.SUB, l, right, p);
+			case "&=":
+				return PSSTypedArith.apply(PSSTypedArith.Op.AND, l, right, p);
+			case "|=":
+				return PSSTypedArith.apply(PSSTypedArith.Op.OR, l, right, p);
+			default:
+				BigInteger n = right instanceof PSSIntVal ? right.toBigInteger()
+						: BigInteger.valueOf(right.toInt());
+				return op.equals("<<=") ? PSSTypedArith.shiftLeft(l, n, p)
+						: PSSTypedArith.shiftRight(l, n, p);
+		}
+	}
+
+	/**
+	 * Whether the value sel of a match expression of type t matches the choice range, an
+	 * open range list (PSS 3.1 Sections 20.7.10 and 11.4.6). The caller evaluates the
+	 * selector at its own type; sel and every item and bound are then compared at their
+	 * common type (Table 22, the row of 'in' over a range list): each item and bound is
+	 * evaluated at that type, in order, and sel is converted to it. Null when t, or the
+	 * type of an item or bound, is not an integer type, or the choice is no open range
+	 * list; nothing is then evaluated.
+	 *
+	 * @param sel   the value of the match expression
+	 * @param t     the type of the match expression
+	 * @param range the choice
+	 * @param scope the instance the match is evaluated in
+	 * @return whether sel matches, or null
+	 */
+	public static Boolean matches(PSSVal sel, PSSExprType t, PSSExpression range, PSSInst scope) {
+		if (!t.isInt() || range.getClass() != PSSOpenRangeListExpression.class)
+			return null;
+		List<PSSOpenRangeValueExpression> items = ((PSSOpenRangeListExpression) range).getList();
+		List<PSSExprType> types = new ArrayList<PSSExprType>();
+		types.add(t);
+		for (PSSOpenRangeValueExpression item : items) {
+			types.add(item.m_begin.selfType(scope));
+			if (item.m_end != null)
+				types.add(item.m_end.selfType(scope));
+		}
+		PSSExprType c = PSSExprType.common(types);
+		if (!c.isInt())
+			return null;
+		PSSListVal list = new PSSListVal(null);
+		for (PSSOpenRangeValueExpression item : items) {
+			PSSVal begin = item.m_begin.evalAt(scope, c);
+			if (item.m_end == null)
+				list.add(begin);
+			else
+				list.add(new PSSRangeVal(begin.toBigInteger(),
+						item.m_end.evalAt(scope, c).toBigInteger()));
+		}
+		return list.InRange(convert(sel, t, c)).toBool();
+	}
+
+	/**
+	 * The collection a foreach statement iterates: of a value list literal of integers
+	 * without a context type (PSS 3.1 Section 4.8.2) each element is evaluated as a
+	 * self-determined expression and its value converted to their common type (Table 22,
+	 * as for 'in'); any other collection is evaluated as a self-determined expression.
+	 *
+	 * @param coll  the collection expression
+	 * @param scope the instance the foreach is executed in
+	 * @return the value
+	 */
+	public static PSSVal iterated(PSSExpression coll, PSSInst scope) {
+		PSSExprType c = literalType(coll, scope);
+		return c != null ? coll.evalAt(scope, c) : value(coll, scope);
+	}
+
+	/**
+	 * The type of the iterator of a foreach statement over coll, when it is an integer
+	 * type: the common type of the elements of a value list literal (see iterated), the
+	 * declared element type of a list, array or set, the declared value type of a map
+	 * (PSS 3.1 Section 20.7.8). Null for any other element type and when the declared
+	 * type is not found. Nothing is evaluated.
+	 *
+	 * @param coll  the collection expression
+	 * @param scope the instance the foreach is executed in
+	 * @return the type, or null
+	 */
+	public static PSSIntModel iteratorType(PSSExpression coll, PSSInst scope) {
+		PSSExprType c = literalType(coll, scope);
+		if (c != null)
+			return c.model();
+		PSSModel t = PSSDeclaredTypes.declared(coll.declaredType(scope));
+		PSSModel elem = t instanceof PSSMapModel ? ((PSSMapModel) t).getValueType()
+				: elementType(t);
+		return PSSExprType.forModel(elem).model();
+	}
+
+	/**
+	 * The type of the index of a foreach statement over coll, when it is an integer type:
+	 * int for a list, an array and a value list literal (PSS 3.1 Section 20.7.8 d) 1)),
+	 * the declared key type of a map. Null for any other key type and when the declared
+	 * type is not found. Nothing is evaluated.
+	 *
+	 * @param coll  the collection expression
+	 * @param scope the instance the foreach is executed in
+	 * @return the type, or null
+	 */
+	public static PSSIntModel indexType(PSSExpression coll, PSSInst scope) {
+		if (coll.getClass() == PSSAggregateExpression.class)
+			return PSSExprType.INT65.model();
+		PSSModel t = PSSDeclaredTypes.declared(coll.declaredType(scope));
+		if (t instanceof PSSListModel || t instanceof PSSArrayModel)
+			return PSSExprType.INT65.model();
+		return t instanceof PSSMapModel
+				? PSSExprType.forModel(((PSSMapModel) t).getKeyType()).model() : null;
+	}
+
+	/**
+	 * The common type of the elements of coll when coll is a value list literal whose
+	 * elements all have an integer type; null otherwise.
+	 */
+	private static PSSExprType literalType(PSSExpression coll, PSSInst scope) {
+		if (coll.getClass() != PSSAggregateExpression.class)
+			return null;
+		List<PSSExprType> types = new ArrayList<PSSExprType>();
+		for (PSSExpression item : ((PSSAggregateExpression) coll).getList())
+			types.add(item.selfType(scope));
+		PSSExprType c = PSSExprType.common(types);
+		return c.isInt() ? c : null;
+	}
+
+	/**
+	 * The value of the enum item value e (PSS 3.1 Section 8.3, an assignment-like context):
+	 * e evaluated as the source of an assignment to int (Section 8.7.2), so that an operand
+	 * narrower than int is extended to it. The value is not converted to int: PSSGen
+	 * accepts no base type, and Section 7.5.1 c) limits the item values to the values of
+	 * the base type only when one is specified, so an item keeps the value it is assigned
+	 * (see the sample test_enum_wide_items). e is evaluated without an instance.
+	 *
+	 * @param e the value expression of the item
+	 * @return the value
+	 */
+	public static PSSVal enumItem(PSSExpression e) {
+		return assign(e, null, PSSExprType.INT65.model());
+	}
+
+	/**
+	 * The arguments of the built-in method name of a receiver of type owner, outside a
+	 * constraint (PSS 3.1 Table 23, "Function call parameters"), in order: each as the
+	 * source of an assignment to its parameter type in Section 7.9 (see
+	 * PSSDeclaredTypes.parameter), an argument without one, and every argument when owner
+	 * is null (a receiver without a type), as a self-determined expression.
+	 *
+	 * @param owner the declared type of the receiver, or null
+	 * @param name  the method
+	 * @param args  the arguments
+	 * @param scope the instance the call is evaluated in
+	 * @return the values
+	 */
+	static List<PSSVal> methodArguments(PSSModel owner, String name, List<PSSExpression> args,
+			PSSInst scope) {
+		owner = PSSDeclaredTypes.declared(owner);
+		List<PSSVal> vals = new ArrayList<PSSVal>();
+		for (int i = 0; i < args.size(); i++) {
+			PSSModel t = PSSDeclaredTypes.parameter(owner, name, i, args.size());
+			vals.add(t == null ? value(args.get(i), scope) : assign(args.get(i), scope, t));
+		}
+		return vals;
+	}
+
+	/**
+	 * An actual argument of a call of a user function, outside a constraint (PSS 3.1
+	 * Table 23, "Function call parameters"): the source of an assignment to the declared
+	 * type of its parameter; for a parameter without a declared data type (a generic
+	 * parameter, among others), or an argument without a parameter, a self-determined
+	 * expression.
+	 */
+	static PSSVal argument(PSSExpression arg, PSSFunctionParameter param, PSSInst scope) {
+		return param != null && param.isPlainDataType() ? assign(arg, scope, param.getDataType())
+				: value(arg, scope);
 	}
 }

@@ -274,4 +274,8 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
             m_array.get(i).rename(id + "[" + i + "]");
     }
 
+    @Override
+    public boolean holdsValuesAsGiven() {
+        return m_as_given;
+    }
 };

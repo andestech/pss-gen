@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSPathReads;
+import pssgen.expr.PSSTyped;
 import pssgen.model.PSSArrayModel;
 import pssgen.model.PSSDataInstModel;
 import pssgen.model.PSSModel;
@@ -82,7 +83,10 @@ public class PSSStaticConstInst extends PSSInst {
 			// The value joins the scope only after its initializer is evaluated, so that a
 			// name in the initializer never finds the constant being declared.
 			PSSExpression init = m_decl.getInitExp();
-			PSSVal init_val = init == null ? null : PSSExpression.expecting(init, value).eval(context);
+			// PSS 3.1 Section 8.3: the initializer is the source of an assignment to the
+			// declared type
+			PSSVal init_val = init == null ? null
+				: PSSTyped.assign(PSSExpression.expecting(init, value), context, declaredType());
 			context.addInst(value);
 			if (init_val != null)
 				value.assign(init_val);

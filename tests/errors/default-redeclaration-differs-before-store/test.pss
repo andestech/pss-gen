@@ -1,0 +1,18 @@
+// PSS 3.1 20.2.4 c): a default parameter value given again in the redeclaration of a
+// function is equal to the original one. Each default is evaluated as the source of an
+// assignment to the bit[8] parameter (Table 23, 8.7.2), and PSSGen compares these values
+// before the store converts them: 256 and 0 differ, although the store would give the
+// parameter 0 from either.
+function bit[8] f(bit[8] y = 256);
+function bit[8] f(bit[8] y = 0) {
+    return y;
+}
+component pss_top {
+    action root_a {
+        bit[8] r = 0;
+        exec post_solve {
+            r = f();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

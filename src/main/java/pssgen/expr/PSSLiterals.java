@@ -1,5 +1,7 @@
 package pssgen.expr;
 
+import java.util.function.Predicate;
+
 /**
  * The test of an expression built of literals and operators only, such as the size of
  * the array type {@code array<int, 2 + 1>}, as opposed to one that names something, such
@@ -32,78 +34,134 @@ public final class PSSLiterals {
      * @return true when x is built of literals and operators only
      */
     public static boolean only(PSSExpression x) {
+        return only(x, e -> false);
+    }
+
+    /**
+     * As only(x), where a node that leaf accepts is also on the list, with no operands.
+     *
+     * @param x    the expression
+     * @param leaf the test of the further kinds of leaf
+     * @return true when x is built of literals, operators and leaves leaf accepts only
+     */
+    static boolean only(PSSExpression x, Predicate<PSSExpression> leaf) {
         if (x == null)
             return false;
+        if (leaf.test(x))
+            return true;
         Class<?> k = x.getClass();
         if (k == PSSPrimaryExpression.class)
             return true;
-        if (k == PSSUnaryMinusExpression.class)
-            return only(((PSSUnaryMinusExpression) x).m_exp);
-        if (k == PSSBitwiseNotExpression.class)
-            return only(((PSSBitwiseNotExpression) x).m_exp);
-        if (k == PSSLogicalNotExpression.class)
-            return only(((PSSLogicalNotExpression) x).m_exp);
         if (k == PSSCastExpression.class)
             return ((PSSCastExpression) x).m_rhs_expression != null
                     && ((PSSCastExpression) x).m_rhs_expression.getClass() == PSSPrimaryExpression.class;
-        if (k == PSSAddExpression.class)
-            return both(((PSSAddExpression) x).m_left, ((PSSAddExpression) x).m_right);
-        if (k == PSSSubExpression.class)
-            return both(((PSSSubExpression) x).m_left, ((PSSSubExpression) x).m_right);
-        if (k == PSSMulExpression.class)
-            return both(((PSSMulExpression) x).m_left, ((PSSMulExpression) x).m_right);
-        if (k == PSSDivExpression.class)
-            return both(((PSSDivExpression) x).m_left, ((PSSDivExpression) x).m_right);
-        if (k == PSSModExpression.class)
-            return both(((PSSModExpression) x).m_left, ((PSSModExpression) x).m_right);
-        if (k == PSSRightShiftExpression.class)
-            return both(((PSSRightShiftExpression) x).m_left, ((PSSRightShiftExpression) x).m_right);
-        if (k == PSSBitwiseAndExpression.class)
-            return both(((PSSBitwiseAndExpression) x).m_left, ((PSSBitwiseAndExpression) x).m_right);
-        if (k == PSSBitwiseOrExpression.class)
-            return both(((PSSBitwiseOrExpression) x).m_left, ((PSSBitwiseOrExpression) x).m_right);
-        if (k == PSSBitwiseXorExpression.class)
-            return both(((PSSBitwiseXorExpression) x).m_left, ((PSSBitwiseXorExpression) x).m_right);
-        if (k == PSSLogicalAndExpression.class)
-            return both(((PSSLogicalAndExpression) x).m_left, ((PSSLogicalAndExpression) x).m_right);
-        if (k == PSSLogicalOrExpression.class)
-            return both(((PSSLogicalOrExpression) x).m_left, ((PSSLogicalOrExpression) x).m_right);
-        if (k == PSSLessThanExpression.class)
-            return both(((PSSLessThanExpression) x).m_left, ((PSSLessThanExpression) x).m_right);
-        if (k == PSSLessEqualExpression.class)
-            return both(((PSSLessEqualExpression) x).m_left, ((PSSLessEqualExpression) x).m_right);
-        if (k == PSSGreaterThanExpression.class)
-            return both(((PSSGreaterThanExpression) x).m_left, ((PSSGreaterThanExpression) x).m_right);
-        if (k == PSSGreaterEqualExpression.class)
-            return both(((PSSGreaterEqualExpression) x).m_left, ((PSSGreaterEqualExpression) x).m_right);
-        if (k == PSSEqualExpression.class)
-            return both(((PSSEqualExpression) x).m_left, ((PSSEqualExpression) x).m_right);
-        if (k == PSSNotEqualExpression.class)
-            return both(((PSSNotEqualExpression) x).m_left, ((PSSNotEqualExpression) x).m_right);
         if (k == PSSInExpression.class) {
             PSSExpression right = ((PSSInExpression) x).m_right;
             return right != null && (right.getClass() == PSSOpenRangeListExpression.class
-                    || right.getClass() == PSSAggregateExpression.class) && both(((PSSInExpression) x).m_left, right);
+                    || right.getClass() == PSSAggregateExpression.class)
+                    && only(((PSSInExpression) x).m_left, leaf) && only(right, leaf);
         }
         if (k == PSSOpenRangeListExpression.class) {
             for (PSSOpenRangeValueExpression v : ((PSSOpenRangeListExpression) x).getList()) {
-                if (v == null || v.getClass() != PSSOpenRangeValueExpression.class || !only(v.m_begin)
-                        || (v.m_end != null && !only(v.m_end)))
+                if (v == null || v.getClass() != PSSOpenRangeValueExpression.class
+                        || !only(v.m_begin, leaf) || (v.m_end != null && !only(v.m_end, leaf)))
                     return false;
             }
             return true;
         }
         if (k == PSSAggregateExpression.class) {
             for (PSSExpression e : ((PSSAggregateExpression) x).getList()) {
-                if (!only(e))
+                if (!only(e, leaf))
                     return false;
             }
             return true;
         }
-        return false;
+        PSSExpression[] ops = operands(x);
+        if (ops == null)
+            return false;
+        for (PSSExpression op : ops) {
+            if (!only(op, leaf))
+                return false;
+        }
+        return true;
     }
 
-    private static boolean both(PSSExpression left, PSSExpression right) {
-        return only(left) && only(right);
+    /**
+     * The operands of x, left to right, when x is one of the unary and binary operators
+     * that only lists; null for any other node. Each of these operators reads the fields
+     * of its operands in this order (getInsts).
+     *
+     * @param x the expression
+     * @return the operands, or null
+     */
+    static PSSExpression[] operands(PSSExpression x) {
+        Class<?> k = x.getClass();
+        if (k == PSSUnaryMinusExpression.class)
+            return new PSSExpression[] { ((PSSUnaryMinusExpression) x).m_exp };
+        if (k == PSSBitwiseNotExpression.class)
+            return new PSSExpression[] { ((PSSBitwiseNotExpression) x).m_exp };
+        if (k == PSSLogicalNotExpression.class)
+            return new PSSExpression[] { ((PSSLogicalNotExpression) x).m_exp };
+        if (k == PSSAddExpression.class)
+            return pair(((PSSAddExpression) x).m_left, ((PSSAddExpression) x).m_right);
+        if (k == PSSSubExpression.class)
+            return pair(((PSSSubExpression) x).m_left, ((PSSSubExpression) x).m_right);
+        if (k == PSSMulExpression.class)
+            return pair(((PSSMulExpression) x).m_left, ((PSSMulExpression) x).m_right);
+        if (k == PSSDivExpression.class)
+            return pair(((PSSDivExpression) x).m_left, ((PSSDivExpression) x).m_right);
+        if (k == PSSModExpression.class)
+            return pair(((PSSModExpression) x).m_left, ((PSSModExpression) x).m_right);
+        if (k == PSSRightShiftExpression.class) {
+            PSSRightShiftExpression b = (PSSRightShiftExpression) x;
+            return pair(b.m_left, b.m_right);
+        }
+        if (k == PSSBitwiseAndExpression.class) {
+            PSSBitwiseAndExpression b = (PSSBitwiseAndExpression) x;
+            return pair(b.m_left, b.m_right);
+        }
+        if (k == PSSBitwiseOrExpression.class) {
+            PSSBitwiseOrExpression b = (PSSBitwiseOrExpression) x;
+            return pair(b.m_left, b.m_right);
+        }
+        if (k == PSSBitwiseXorExpression.class) {
+            PSSBitwiseXorExpression b = (PSSBitwiseXorExpression) x;
+            return pair(b.m_left, b.m_right);
+        }
+        if (k == PSSLogicalAndExpression.class) {
+            PSSLogicalAndExpression b = (PSSLogicalAndExpression) x;
+            return pair(b.m_left, b.m_right);
+        }
+        if (k == PSSLogicalOrExpression.class) {
+            PSSLogicalOrExpression b = (PSSLogicalOrExpression) x;
+            return pair(b.m_left, b.m_right);
+        }
+        if (k == PSSLessThanExpression.class) {
+            PSSLessThanExpression b = (PSSLessThanExpression) x;
+            return pair(b.m_left, b.m_right);
+        }
+        if (k == PSSLessEqualExpression.class) {
+            PSSLessEqualExpression b = (PSSLessEqualExpression) x;
+            return pair(b.m_left, b.m_right);
+        }
+        if (k == PSSGreaterThanExpression.class) {
+            PSSGreaterThanExpression b = (PSSGreaterThanExpression) x;
+            return pair(b.m_left, b.m_right);
+        }
+        if (k == PSSGreaterEqualExpression.class) {
+            PSSGreaterEqualExpression b = (PSSGreaterEqualExpression) x;
+            return pair(b.m_left, b.m_right);
+        }
+        if (k == PSSEqualExpression.class)
+            return pair(((PSSEqualExpression) x).m_left, ((PSSEqualExpression) x).m_right);
+        if (k == PSSNotEqualExpression.class) {
+            PSSNotEqualExpression b = (PSSNotEqualExpression) x;
+            return pair(b.m_left, b.m_right);
+        }
+        return null;
+    }
+
+    private static PSSExpression[] pair(PSSExpression left, PSSExpression right) {
+        return new PSSExpression[] { left, right };
     }
 }
