@@ -72,6 +72,18 @@ public class PSSNotEqualExpression extends PSSExpression {
 		return map;
 	}
 
+	/** PSS 3.1 Table 22: bool. */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.BOOL;
+	}
+
+	/** See PSSEqualExpression.equalityAt. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return PSSEqualExpression.equalityAt(this, m_left, m_right, false, scope);
+	}
+
 	@Override
 	public ArrayList<PSSInst> getInsts(PSSInst var) {
 		var ret = new ArrayList<PSSInst>();

@@ -454,4 +454,18 @@ public class PSSModel {
 	public final String getHierarchyId() {
 		return m_hierarchy_id;
 	}
+
+	/**
+	 * The declared type of the field of this name that this type declares. For a data
+	 * field it is the type as written, so a named type is not resolved; a field declared
+	 * with array dimensions has an array type. A field of another kind has the type
+	 * declaration it names (see PSSActionModel.fieldType: a flow object reference, comp).
+	 * Nothing is evaluated.
+	 *
+	 * @param id the name of the field
+	 * @return the type, or null when this type declares no field of this name
+	 */
+	public PSSModel fieldType(String id) {
+		return null;
+	}
 }

@@ -976,4 +976,107 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 	public final void setIndex(PSSExpression m_index) {
 		this.m_index = m_index;
 	}
+
+    /**
+     * PSS 3.1 Table 21: the declared type of the path from this element, the first one
+     * (see declaredType); NONE for an element after the first.
+     */
+    @Override
+    public PSSExprType selfType(PSSInst scope) {
+        return m_parent != null ? PSSExprType.NONE : PSSExprType.forModel(declaredType(null, scope));
+    }
+
+    /** The value of the path converted to p as an operand of its declared type. */
+    @Override
+    public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+        return PSSTyped.convert(eval(scope), selfType(scope), p);
+    }
+
+    @Override
+    PSSModel declaredType(PSSInst scope) {
+        return declaredType(null, scope);
+    }
+
+    /**
+     * The declared type of the value of the path from this element, the first one, found
+     * through the declarations. The first name is looked up where the path is written, as
+     * eval looks it up, with the static constants unevaluated
+     * (PSSStaticConstInst.unevaluated), and gives the declared type of the instance it
+     * names (PSSDeclaredTypes.of); a call gives the return type of the function that eval
+     * would call. Each later element is a field, a component function or a built-in
+     * method of the type of the element before it, and a subscript gives the element
+     * type of a list or array, the value type of a map, or bit for an integer. No
+     * subscript, argument or call is evaluated, no reference is followed to what it
+     * refers to, and no instance is created.
+     *
+     * @param pkg the package that qualifies the path, or null
+     * @param ctx the instance where the path is used, or null
+     * @return the type, a named type resolved and a reference type taken as the type it
+     *         refers to; null for an element after the first, for a ctx that is null or
+     *         a reference, for a path with a slice, when a type is not found, and when
+     *         the lookup raises an error
+     */
+    PSSModel declaredType(PSSModel pkg, PSSInst ctx) {
+        if (m_parent != null || ctx == null || ctx instanceof PSSRefInst || ctx instanceof PSSFlowRefInst)
+            return null;
+        return PSSDeclaredTypes.lookup(() -> declaredPath(pkg, ctx));
+    }
+
+    /** The walk of declaredType. */
+    private PSSModel declaredPath(PSSModel pkg, PSSInst ctx) {
+        PSSModel t;
+        if (m_function_parameter_list == null)
+            t = PSSDeclaredTypes.of(pkg == null ? ctx.findInstance(m_id, m_context) : pkg.findStaticInst(m_id, ctx.runOrNull()));
+        else
+            t = PSSDeclaredTypes.returnType(declaredFunction(pkg, ctx));
+        for (PSSMemberPathElemExpression e = this; ; e = e.m_child) {
+            t = PSSDeclaredTypes.declared(t);
+            if (t == null || e.m_slice != null)
+                return null;
+            if (e.m_index != null)
+                t = PSSDeclaredTypes.declared(PSSDeclaredTypes.indexed(t));
+            if (t == null || e.m_child == null)
+                return t;
+            t = e.m_child.memberType(t);
+        }
+    }
+
+    /**
+     * The function that a call as the first element names, found as getInstOne finds it:
+     * in the package pkg; else in the component of the calling action, in the component
+     * of ctx, in the package of the enclosing function, or in the scope of the static
+     * constant being evaluated.
+     */
+    private PSSModel declaredFunction(PSSModel pkg, PSSInst ctx) {
+        if (pkg != null)
+            return pkg.findDeclaration(m_id);
+        PSSActionInst action = callingAction(ctx);
+        PSSModel action_type = action == null ? null : action.getTypeDecl();
+        if (action_type != null && action_type.getParent() != null)
+            return action_type.getParent().findFunction(m_id);
+        PSSInst ci = ctx.getComponentInst();
+        if (ci != null)
+            return ci.getTypeModel() == null ? null : ci.getTypeModel().findDeclaration(m_id);
+        PSSInst f = ctx;
+        while (f != null && !(f instanceof PSSFunctionInst))
+            f = f.getParent();
+        if (f != null)
+            return f.getTypeModel() == null || f.getTypeModel().getParent() == null ? null
+                    : f.getTypeModel().getParent().findDeclaration(m_id);
+        PSSNamespaceInst scope = constScope(ctx);
+        return scope == null || scope.getTypeModel() == null ? null : scope.getTypeModel().findFunction(m_id);
+    }
+
+    /**
+     * The type of this element, an element after the first, of a value of type owner: a
+     * field of owner; for a call, a function of owner when owner is a component type,
+     * else a built-in method (PSSDeclaredTypes.builtin).
+     */
+    private PSSModel memberType(PSSModel owner) {
+        if (m_function_parameter_list == null)
+            return owner.fieldType(m_id);
+        if (owner instanceof PSSComponentModel)
+            return PSSDeclaredTypes.returnType(owner.findDeclaration(m_id));
+        return PSSDeclaredTypes.builtin(owner, m_id);
+    }
 }

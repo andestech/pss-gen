@@ -117,4 +117,14 @@ public class PSSComponentModel extends PSSModel {
 	public final ArrayList<PSSExecBlock> getExecList() {
 		return m_exec_list;
 	}
+
+	@Override
+	public PSSModel fieldType(String id) {
+		for (int i = 0; i < m_data_list.size(); i++) {
+			PSSModel t = m_data_list.get(i).m_data_decl.fieldType(id);
+			if (t != null)
+				return t;
+		}
+		return null;
+	}
 }

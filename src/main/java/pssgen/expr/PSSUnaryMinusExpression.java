@@ -24,6 +24,21 @@ public class PSSUnaryMinusExpression extends PSSExpression {
 		return val.UnaryMinus();
 	}
 
+	/** PSS 3.1 Table 22: the type of the operand, when it is an integer type. */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		PSSExprType t = m_exp.selfType(scope);
+		return t.isInt() ? t : PSSExprType.NONE;
+	}
+
+	/** The operand at p, negated at p; eval when this or p is not an integer type. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		if (!p.isInt() || !selfType(scope).isInt())
+			return eval(scope);
+		return PSSTypedArith.negate(m_exp.evalAt(scope, p), p);
+	}
+
 	@Override
 	public ArrayList<PSSInst> getInsts(PSSInst var) {
 		var ret = new ArrayList<PSSInst>();

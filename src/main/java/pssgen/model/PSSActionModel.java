@@ -420,6 +420,28 @@ public class PSSActionModel extends PSSModel {
 		return false;
 	}
 
+	/**
+	 * A data field, whose type is as written (see PSSModel.fieldType); then a flow
+	 * object reference, whose type is the declaration of the flow object type it names,
+	 * found by name; then the built-in field comp, whose type is the component type of
+	 * this action (PSS 3.1 Section 9.1.5).
+	 */
+	@Override
+	public PSSModel fieldType(String id) {
+		for (PSSAttrField field : m_attrfield) {
+			PSSModel t = field.m_data_decl.fieldType(id);
+			if (t != null)
+				return t;
+		}
+		for (PSSFlowRefModel ref : m_flowref) {
+			if (ref.getId().equals(id))
+				return findDeclaration(ref.getType());
+		}
+		if (id.equals("comp") && getParent() instanceof PSSComponentModel)
+			return getParent();
+		return null;
+	}
+
 	public final ArrayList<PSSFlowRefModel> getFlowref() {
 		return m_flowref;
 	}

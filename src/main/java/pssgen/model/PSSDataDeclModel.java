@@ -41,6 +41,22 @@ public class PSSDataDeclModel extends PSSModel {
 		return false;
 	}
 
+	/**
+	 * The declared type of the field of this name, as written; an array type for a field
+	 * declared with dimensions. Nothing is evaluated.
+	 *
+	 * @return the type, or null when this declaration declares no field of this name
+	 */
+	@Override
+	public PSSModel fieldType(String id) {
+		for (int i=0; i<m_inst_list.size(); i++) {
+			PSSDataInstModel d_inst = m_inst_list.get(i);
+			if (d_inst.getId().equals(id))
+				return d_inst.getDimExp() == null ? m_type : new PSSArrayModel(m_type, d_inst.getDimExp());
+		}
+		return null;
+	}
+
 	public void eval(PSSInst parent_inst, boolean rand) {
 		eval(parent_inst, rand, false, false);
 	}

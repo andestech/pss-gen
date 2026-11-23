@@ -116,4 +116,39 @@ public class PSSFunctionCallExpression extends PSSExpression {
 		return getText();
 	}
 
+	/**
+	 * PSS 3.1 Table 21: the return type of the function the call names (see
+	 * PSSMemberPathElemExpression.declaredType); NONE for a null scope.
+	 */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.forModel(declaredType(scope));
+	}
+
+	/** The value of the call converted to p as an operand of its return type. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return PSSTyped.convert(eval(scope), selfType(scope), p);
+	}
+
+	/**
+	 * The declared type of the value of the call. The package is found as eval finds it;
+	 * a package that is not found gives null.
+	 */
+	@Override
+	PSSModel declaredType(PSSInst scope) {
+		if (scope == null)
+			return null;
+		if (m_package == null)
+			return m_path.declaredType(null, scope);
+		if (scope.getTypeModel() == null)
+			return null;
+		PSSModel pkg;
+		try {
+			pkg = pssgen.inst.PSSStaticConstInst.unevaluated(() -> findPackage(scope));
+		} catch (pssgen.util.PSSException e) {
+			return null;
+		}
+		return pkg == null ? null : m_path.declaredType(pkg, scope);
+	}
 }

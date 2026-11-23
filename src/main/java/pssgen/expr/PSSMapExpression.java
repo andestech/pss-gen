@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 
 import pssgen.inst.PSSInst;
+import pssgen.model.PSSModel;
 import pssgen.value.PSSMapVal;
 import pssgen.value.PSSVal;
 
@@ -46,6 +47,38 @@ public class PSSMapExpression extends PSSExpression {
 			PSSVal key = k.eval(var);
 			PSSVal val = v.eval(var);
 			res.insert(key, val);
+		}
+		return res;
+	}
+
+	/**
+	 * The map literal without a context type (PSS 3.1 Section 4.8.3): each key, then its
+	 * value, as a self-determined expression, in source order. p is not used: the
+	 * selfType of a literal is NONE.
+	 */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		PSSMapVal res = new PSSMapVal(null);
+		for (Map.Entry<PSSExpression, PSSExpression> e : map.entrySet()) {
+			PSSVal key = PSSTyped.value(e.getKey(), scope);
+			PSSVal val = PSSTyped.value(e.getValue(), scope);
+			res.insert(key, val);
+		}
+		return res;
+	}
+
+	/**
+	 * The map literal with the context type map of key to value (PSS 3.1 Sections 4.8.3,
+	 * 8.7.2): each key, then its value, in source order, as the source of an assignment
+	 * to a key of type key and to a value of type value. The values are not converted to
+	 * those types: the store does that.
+	 */
+	public PSSMapVal evalAt(PSSInst scope, PSSModel key, PSSModel value) {
+		PSSMapVal res = new PSSMapVal(null);
+		for (Map.Entry<PSSExpression, PSSExpression> e : map.entrySet()) {
+			PSSVal k = PSSTyped.assign(e.getKey(), scope, key);
+			PSSVal v = PSSTyped.assign(e.getValue(), scope, value);
+			res.insert(k, v);
 		}
 		return res;
 	}

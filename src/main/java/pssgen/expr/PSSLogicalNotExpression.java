@@ -46,6 +46,18 @@ public class PSSLogicalNotExpression extends PSSExpression {
 		return super.deduceDomain(var);
 	}
 
+	/** PSS 3.1 Table 22: bool. */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.BOOL;
+	}
+
+	/** The operand as a self-determined expression, negated. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return PSSTyped.value(m_exp, scope).LogicalNot();
+	}
+
 	@Override
 	public ArrayList<PSSInst> getInsts(PSSInst var) {
 		var ret = new ArrayList<PSSInst>();

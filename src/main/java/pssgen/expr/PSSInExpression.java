@@ -10,6 +10,7 @@ import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSICollection;
 import pssgen.value.PSSListVal;
+import pssgen.value.PSSRangeVal;
 import pssgen.value.PSSVal;
 
 public class PSSInExpression extends PSSExpression {
@@ -129,6 +130,90 @@ public class PSSInExpression extends PSSExpression {
 				"The right-hand side of 'in' shall be [open_range_list] or a collection: '"
 				+ PSSEqualExpression.operandText(m_left) + " in " + PSSEqualExpression.operandText(m_right) + "'");
 		return val;
+	}
+
+	/** PSS 3.1 Table 22: bool. */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.BOOL;
+	}
+
+	/**
+	 * 'in' at the types of PSS 3.1 Table 22.
+	 * <ul>
+	 * <li>Over [open_range_list] or a value list literal (Table 22, "right-hand side is a
+	 * value list literal or a range list"; Section 4.8.2): the left side and every item,
+	 * value and bound at their common type, the largest bit size, signed only when all
+	 * are; the left side first, then the items in order, each converted to that type,
+	 * then compared. When the left side or an item is not of an integer type (a nested
+	 * literal, a string, an enum), which is known before any operand is evaluated, the
+	 * node evaluates as eval does.</li>
+	 * <li>A left side of an integer type over a collection whose declared type is a list,
+	 * array or set of an integer type: the left side at the larger type of it and the
+	 * element type, then the collection, whose elements are converted to that type.</li>
+	 * <li>Any other 'in', a map literal on the right among them (Table 23), evaluates as
+	 * eval does.</li>
+	 * </ul>
+	 * The left side of a typed 'in' is checked before it is evaluated, as eval checks it
+	 * (checkLeft). It is of an integer type, so it is no comp and the elements need no
+	 * check.
+	 */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		PSSExprType left = m_left.selfType(scope);
+		if (m_right instanceof PSSOpenRangeListExpression) {
+			List<PSSOpenRangeValueExpression> items = ((PSSOpenRangeListExpression) m_right).getList();
+			List<PSSExprType> types = new ArrayList<PSSExprType>();
+			types.add(left);
+			for (PSSOpenRangeValueExpression item : items) {
+				types.add(item.m_begin.selfType(scope));
+				if (item.m_end != null)
+					types.add(item.m_end.selfType(scope));
+			}
+			PSSExprType c = PSSExprType.common(types);
+			if (!c.isInt())
+				return eval(scope);
+			checkLeft(scope);
+			PSSVal leftVal = m_left.evalAt(scope, c);
+			PSSListVal list = new PSSListVal(null);
+			for (PSSOpenRangeValueExpression item : items) {
+				PSSVal begin = item.m_begin.evalAt(scope, c);
+				if (item.m_end == null)
+					list.add(begin);
+				else
+					list.add(new PSSRangeVal(begin.toBigInteger(), item.m_end.evalAt(scope, c).toBigInteger()));
+			}
+			return list.InRange(leftVal);
+		}
+		if (m_right.getClass() == PSSAggregateExpression.class) {
+			List<PSSExpression> items = ((PSSAggregateExpression) m_right).getList();
+			List<PSSExprType> types = new ArrayList<PSSExprType>();
+			types.add(left);
+			for (PSSExpression item : items)
+				types.add(item.selfType(scope));
+			PSSExprType c = PSSExprType.common(types);
+			if (!c.isInt())
+				return eval(scope);
+			checkLeft(scope);
+			PSSVal leftVal = m_left.evalAt(scope, c);
+			PSSListVal list = new PSSListVal(null);
+			for (PSSExpression item : items)
+				list.add(item.evalAt(scope, c));
+			return list.InRange(leftVal);
+		}
+		PSSExprType elem = PSSExprType.forModel(PSSTyped.elementType(m_right.declaredType(scope)));
+		PSSExprType c = PSSExprType.larger(left, elem);
+		if (!c.isInt())
+			return eval(scope);
+		checkLeft(scope);
+		PSSVal leftVal = m_left.evalAt(scope, c);
+		List<PSSVal> values = right(scope, null).getValList();
+		PSSListVal list = new PSSListVal(null);
+		if (values != null) {
+			for (PSSVal v : values)
+				list.add(PSSTyped.convert(v, elem, c));
+		}
+		return list.InRange(leftVal);
 	}
 
 	@Override

@@ -1,7 +1,10 @@
 package pssgen.inst;
 
+import java.util.function.Supplier;
+
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSPathReads;
+import pssgen.model.PSSArrayModel;
 import pssgen.model.PSSDataInstModel;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSException;
@@ -53,6 +56,8 @@ public class PSSStaticConstInst extends PSSInst {
 
 	@Override
 	public PSSInst resolveStatic(PSSRun run) {
+		if (s_unevaluated > 0)
+			return this;
 		if (m_value != null && m_value_run == run)
 			return m_value;
 		PSSPathReads.creating(null);
@@ -93,5 +98,30 @@ public class PSSStaticConstInst extends PSSInst {
 		m_value = value;
 		m_value_run = run;
 		return m_value;
+	}
+
+	/** the depth of the calls of unevaluated() in progress */
+	private static int s_unevaluated;
+
+	/**
+	 * Runs body with the static constants unevaluated: while it runs, resolveStatic
+	 * returns the constant itself and evaluates no initializer, so a lookup by name finds
+	 * the declaration of a constant without creating its value or running a function.
+	 *
+	 * @param body the lookup
+	 * @return what body returns
+	 */
+	public static <T> T unevaluated(Supplier<T> body) {
+		s_unevaluated++;
+		try {
+			return body.get();
+		} finally {
+			s_unevaluated--;
+		}
+	}
+
+	/** The declared type of this constant: an array type when it has dimensions. */
+	public PSSModel declaredType() {
+		return m_decl.getDimExp() == null ? m_data_type : new PSSArrayModel(m_data_type, m_decl.getDimExp());
 	}
 }

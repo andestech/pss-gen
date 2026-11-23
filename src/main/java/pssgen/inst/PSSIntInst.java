@@ -161,4 +161,23 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 		System.out.println(indent + getId() + " <" + getType() + ">" + "\"" + m_val.getText() + "\"");
 	}
 
+	/** The bit size this instance is declared with. */
+	public int getWidth() {
+		return m_width;
+	}
+
+	/** True when this instance is declared signed. */
+	public boolean isSigned() {
+		return m_sign;
+	}
+
+	/**
+	 * True when a store keeps the value as given (see holdValuesAsGiven) instead of
+	 * converting it to the width and signedness of this instance, so the value held may
+	 * lie outside them.
+	 */
+	public boolean holdsValuesAsGiven() {
+		return m_as_given;
+	}
+
 }

@@ -115,6 +115,16 @@ public class PSSStructModel extends PSSModel implements PSSIAggregate {
 		return false;
 	}
 
+	@Override
+	public PSSModel fieldType(String id) {
+		for (PSSAttrField field : m_attrfield) {
+			PSSModel t = field.m_data_decl.fieldType(id);
+			if (t != null)
+				return t;
+		}
+		return null;
+	}
+
 	public final ArrayList<PSSAttrField> getAttrfield() {
 		return m_attrfield;
 	}

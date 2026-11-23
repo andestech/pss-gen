@@ -3,6 +3,7 @@ package pssgen.expr;
 import java.util.*;
 
 import pssgen.inst.PSSInst;
+import pssgen.model.PSSModel;
 import pssgen.value.PSSListVal;
 import pssgen.value.PSSVal;
 
@@ -43,6 +44,42 @@ public class PSSAggregateExpression extends PSSExpression {
 			result.add(item_val);
 		}
 
+		return result;
+	}
+
+	/**
+	 * The value list literal without a context type (PSS 3.1 Section 4.8.2): each element
+	 * as a self-determined expression, in order; with an integer type p, each element of
+	 * an integer type is then converted to p as an operand of its own type. The selfType
+	 * of a literal is NONE.
+	 *
+	 * @param scope the instance the literal is evaluated in
+	 * @param p     the type the elements are converted to, or NONE
+	 * @return the list of the values
+	 */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		PSSListVal result = PSSListVal.ofLiteral();
+		for (PSSExpression item : m_list) {
+			PSSExprType t = item.selfType(scope);
+			result.add(PSSTyped.convert(item.evalAt(scope, t), t, p));
+		}
+		return result;
+	}
+
+	/**
+	 * The value list literal with the context type list, array or set of elem (PSS 3.1
+	 * Sections 4.8.2, 8.7.2): each element, in order, as the source of an assignment to
+	 * an element of type elem. The values are not converted to elem: the store does that.
+	 *
+	 * @param scope the instance the literal is evaluated in
+	 * @param elem  the element type
+	 * @return the list of the values
+	 */
+	public PSSVal evalAt(PSSInst scope, PSSModel elem) {
+		PSSListVal result = PSSListVal.ofLiteral();
+		for (PSSExpression item : m_list)
+			result.add(PSSTyped.assign(item, scope, elem));
 		return result;
 	}
 

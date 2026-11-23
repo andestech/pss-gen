@@ -64,6 +64,54 @@ public class PSSExpression {
 	}
 
 	/**
+	 * The type of this expression as a self-determined expression (PSS 3.1 Section
+	 * 8.7.1, Tables 21 and 22). It is decided from the expression and the declarations:
+	 * it reads no value of an instance and evaluates no operand, subscript, argument or
+	 * call. The one thing it evaluates is a bound of a part-select that is built of
+	 * literals (see PSSDeclaredTypes.partSelect), which reads no instance. It has no side
+	 * effect. A kind of expression that does not override this has NONE.
+	 *
+	 * @param scope the instance the expression is evaluated in; a path or call has
+	 *              NONE when it is null
+	 * @return the type
+	 */
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.NONE;
+	}
+
+	/**
+	 * Evaluates this expression at the type p of its context (PSS 3.1 Section 8.7.1). A
+	 * leaf (literal, path, call) is its value converted to p as an operand of its type
+	 * (PSSTyped.convert: the value eval gives, unless it is an integer and both types are
+	 * integer types). Every other override states how it evaluates its operands and, if
+	 * it ever evaluates as eval does instead, when: see PSSTyped.arith (arithmetic and
+	 * bitwise operators), PSSTyped.shift, PSSTyped.relation,
+	 * PSSEqualExpression.equalityAt, the unary '-' and '~', PSSInExpression.evalAt and
+	 * PSSCastExpression.evalAt, and the logical operators and the value list and map
+	 * literals, which never do. A kind of expression that does not override this
+	 * evaluates as eval does.
+	 *
+	 * @param scope the instance the expression is evaluated in
+	 * @param p     the type of the expression in its context, NONE for none
+	 * @return the value
+	 */
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return eval(scope);
+	}
+
+	/**
+	 * The declared type of the value of this expression, when it is a path or a call:
+	 * found through the declarations without evaluating a subscript, an argument or a
+	 * call (see PSSMemberPathElemExpression.declaredType).
+	 *
+	 * @param scope the instance the expression is evaluated in, or null
+	 * @return the type, or null when this is no path or call, or the type is not found
+	 */
+	PSSModel declaredType(PSSInst scope) {
+		return null;
+	}
+
+	/**
 	 * Returns all instances from left to right (if exist) expression.
 	 *
 	 * @param var

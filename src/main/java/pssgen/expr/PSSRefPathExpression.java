@@ -246,4 +246,51 @@ public class PSSRefPathExpression extends PSSExpression {
 	public final PSSExpression getBitSliceTo() {
 		return m_bit_slice_to;
 	}
+
+	/**
+	 * PSS 3.1 Table 21: the declared type of the path (see
+	 * PSSMemberPathElemExpression.declaredType); for a part-select, bit[msb-lsb+1] (see
+	 * PSSDeclaredTypes.partSelect); NONE for a null scope.
+	 */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		if (scope == null)
+			return PSSExprType.NONE;
+		if (m_bit_slice_from == null)
+			return PSSExprType.forModel(declaredType(scope));
+		return PSSDeclaredTypes.partSelect(PSSExprType.forModel(pathType(scope)), m_bit_slice_to, m_bit_slice_from,
+				scope);
+	}
+
+	/** The value of the path converted to p as an operand of its type. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return PSSTyped.convert(eval(scope), selfType(scope), p);
+	}
+
+	/** The declared type of the path; null for a part-select. */
+	@Override
+	PSSModel declaredType(PSSInst scope) {
+		return m_bit_slice_from == null ? pathType(scope) : null;
+	}
+
+	/**
+	 * The declared type of the path without its part-select. The qualifier is found as
+	 * eval finds it; a qualifier that names nothing qualifies nothing, as in eval.
+	 */
+	private PSSModel pathType(PSSInst scope) {
+		if (scope == null)
+			return null;
+		PSSModel pkg = null;
+		if (m_type_identifier_elems != null && !m_type_identifier_elems.equals("")) {
+			if (scope.getTypeModel() == null)
+				return null;
+			try {
+				pkg = pssgen.inst.PSSStaticConstInst.unevaluated(() -> findQualifier(scope));
+			} catch (PSSException e) {
+				return null;
+			}
+		}
+		return m_ref_path.declaredType(pkg, scope);
+	}
 }

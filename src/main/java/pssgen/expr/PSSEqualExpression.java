@@ -318,6 +318,47 @@ public class PSSEqualExpression extends PSSExpression {
 		return map;
 	}
 
+	/** PSS 3.1 Table 22: bool. */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.BOOL;
+	}
+
+	/** See equalityAt. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return equalityAt(this, m_left, m_right, true, scope);
+	}
+
+	/**
+	 * '==' (equal) or '!=' at the types of PSS 3.1 Table 22: two Boolean operands each as
+	 * a self-determined expression, two operands of integer types at the larger type of
+	 * the two; the left operand first. Any other pair evaluates as eval does. An error
+	 * raised while an operand is evaluated is reported as eval reports it. Neither
+	 * operand is a string, a value list literal or a component reference, so the checks
+	 * of eval have nothing to report.
+	 */
+	static PSSVal equalityAt(PSSExpression node, PSSExpression left, PSSExpression right, boolean equal,
+			PSSInst scope) {
+		PSSExprType l = left.selfType(scope);
+		PSSExprType r = right.selfType(scope);
+		PSSExprType p = PSSExprType.larger(l, r);
+		boolean bools = l.isBool() && r.isBool();
+		if (!bools && !p.isInt())
+			return node.eval(scope);
+		PSSVal leftVal;
+		PSSVal rightVal;
+		try {
+			leftVal = bools ? PSSTyped.value(left, scope) : left.evalAt(scope, p);
+			rightVal = bools ? PSSTyped.value(right, scope) : right.evalAt(scope, p);
+		} catch (PSSException e) {
+			throw flowRefCompared(e, left, right, node.getText());
+		}
+		if (bools)
+			return equal ? leftVal.Equal(rightVal) : leftVal.NotEqual(rightVal);
+		return PSSTypedArith.compare(equal ? PSSTypedArith.Rel.EQ : PSSTypedArith.Rel.NE, leftVal, rightVal, p);
+	}
+
 	@Override
 	public ArrayList<PSSInst> getInsts(PSSInst var) {
 		var ret = new ArrayList<PSSInst>();
