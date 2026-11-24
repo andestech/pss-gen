@@ -1,0 +1,7 @@
+// A template type parameter of the type category numeric (PSS 3.1 Section 10.3.2).
+struct s_t <numeric N> {
+    N v;
+}
+component pss_top {
+    action root_a { }
+}

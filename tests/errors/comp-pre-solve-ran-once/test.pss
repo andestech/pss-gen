@@ -1,0 +1,31 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: pre_solve runs once per traversal, with the first candidate of
+// the order, and n keeps the tag it copied when that candidate is given up. With s2 first,
+// n is 5, 'v == n * 10; v < 25' fails with every candidate, and the error says that
+// pre_solve ran with s2 and read comp, although s1 or s3 would have solved with their own.
+component sub_c {
+    int tag = 0;
+    action A {
+        int n;
+        rand bit[8] v;
+        exec pre_solve {
+            n = comp.tag;
+        }
+        constraint v < 25;
+        constraint v == n * 10;
+        exec body ASM = """A tag={{comp.tag}} n={{n}} v={{v}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2, s3;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 5;
+        s3.tag = 2;
+    }
+    action root_a {
+        activity {
+            do sub_c::A;
+        }
+    }
+}

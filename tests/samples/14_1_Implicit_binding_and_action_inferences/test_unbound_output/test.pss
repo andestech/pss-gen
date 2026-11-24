@@ -1,0 +1,38 @@
+// PSS 3.1 14.1 a): an action is inferred for an input that is not bound, or for an
+// output of stream kind; 9.3.1.1 d): a buffer object may be the input of zero actions.
+// The buffer output of send_a gets an object of its own, and no consumer is inferred
+// for it, although display_a inputs the type. The output of note_a, a type no action
+// inputs, needs no consumer either.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+        constraint v == 7;
+    }
+
+    buffer note_buf {
+        rand bit[8] n;
+        constraint n == 9;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action note_a {
+        output note_buf o;
+        exec body ASM = """note {{o.n}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a;
+            do note_a;
+        }
+    }
+}

@@ -26,17 +26,25 @@ public class PSSException extends RuntimeException {
     /** for a PSS-ERROR: true when its text already names the static constant being evaluated */
     private final boolean m_names_const;
 
+    /** for a PSS-ERROR: true when it rejects the values that the solver has drawn only (see failedDraw) */
+    private final boolean m_failed_draw;
+
+    /** what the failure is about, e.g. the variable whose domain became empty; null when not known */
+    private Object m_subject;
+
     private PSSException(String id, String msg, String report, long time, int status) {
-        this(id, msg, report, time, status, false);
+        this(id, msg, report, time, status, false, false);
     }
 
-    private PSSException(String id, String msg, String report, long time, int status, boolean names_const) {
+    private PSSException(String id, String msg, String report, long time, int status, boolean names_const,
+            boolean failed_draw) {
         super(msg);
         m_id = id;
         m_report = report;
         m_time = time;
         m_status = status;
         m_names_const = names_const;
+        m_failed_draw = failed_draw;
     }
 
     private PSSException(Throwable cause) {
@@ -46,6 +54,7 @@ public class PSSException extends RuntimeException {
         m_time = -1;
         m_status = 1;
         m_names_const = false;
+        m_failed_draw = false;
     }
 
     /** The exception to throw for a failure that is reported by printing report. */
@@ -66,7 +75,22 @@ public class PSSException extends RuntimeException {
      * whose text already names the constant.
      */
     public static RuntimeException errorInConst(String id, String msg, long time) {
-        return new PSSException(id, msg, null, time, 1, true);
+        return new PSSException(id, msg, null, time, 1, true, false);
+    }
+
+    /**
+     * The exception for a PSS-ERROR raised at time that follows from the values the
+     * solver has drawn for its random fields only: the solver takes it as a constraint
+     * that does not hold for this draw and draws again. Raised anywhere else, it is
+     * reported as error() reports it.
+     */
+    public static RuntimeException failedDraw(String id, String msg, long time) {
+        return new PSSException(id, msg, null, time, 1, false, true);
+    }
+
+    /** True when e is the exception of failedDraw(). */
+    public static boolean isFailedDraw(RuntimeException e) {
+        return e instanceof PSSException && ((PSSException) e).m_failed_draw;
     }
 
     /**
@@ -80,9 +104,49 @@ public class PSSException extends RuntimeException {
         if (m_time < 0 || m_names_const)
             return this;
         PSSException e = new PSSException(m_id, getMessage() + " (while evaluating static const '" + decl + "')", null,
-            m_time, m_status, true);
+            m_time, m_status, true, m_failed_draw);
+        e.m_subject = m_subject;
         e.setStackTrace(getStackTrace());
         return e;
+    }
+
+    /**
+     * Returns this failure with detail appended to its text, the ID and the time
+     * staying the same: for a PSS-ERROR to its message, for a Fatal to its report too.
+     *
+     * @param detail the text to append
+     * @return the failure
+     */
+    public PSSException withDetail(String detail) {
+        String report = m_report;
+        if (report != null) {
+            String eol = System.lineSeparator();
+            report = (report.endsWith(eol) ? report.substring(0, report.length() - eol.length()) : report)
+                + detail + eol;
+        }
+        PSSException e = new PSSException(m_id, getMessage() + detail, report, m_time, m_status, m_names_const,
+            m_failed_draw);
+        e.m_subject = m_subject;
+        e.setStackTrace(getStackTrace());
+        return e;
+    }
+
+    /**
+     * Records what this failure is about, which its text names by a path that may not
+     * tell it apart, e.g. the variable whose domain became empty.
+     *
+     * @param subject the object; null leaves the record as it is
+     * @return this failure
+     */
+    public PSSException withSubject(Object subject) {
+        if (subject != null)
+            m_subject = subject;
+        return this;
+    }
+
+    /** @return what this failure is about (see withSubject), or null when not known */
+    public Object getSubject() {
+        return m_subject;
     }
 
     /** The exception that ends a run that was asked to stop (-help) after printing report. */

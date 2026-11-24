@@ -1,0 +1,39 @@
+// PSS 3.1 11.9: the bind statement binds c.i to the output of p, but the select branch
+// of p has weight 0 and is never taken. PSSGen deviates here from 14.1 a) and 9.3.1.1
+// d), by which the object has no producing action in the scenario and c.i would need
+// an output to read: an input that a bind statement binds to an output counts as bound
+// whether or not the action of that output takes part, so no action is inferred and
+// the solve of c gives the values of the object. The values are those of -seed 1.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action other_a {
+        exec body ASM = """other""";
+    }
+
+    action root_a {
+        send_a p;
+        display_a c;
+        other_a d;
+        activity {
+            select {
+                [0]: p;
+                [1]: d;
+            }
+            c;
+            bind p.o c.i;
+        }
+    }
+}

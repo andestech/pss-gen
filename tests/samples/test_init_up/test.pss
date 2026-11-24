@@ -11,7 +11,7 @@ component pss_top {
 		rand int base_addr;	
 	}
 
-	region region1;
+	mutable region region1;
 
 	exec init_up{
 		label_global = "noncacheable_region";	

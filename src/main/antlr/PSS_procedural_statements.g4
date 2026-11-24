@@ -20,6 +20,12 @@ procedural_stmt
 	| procedural_match_stmt
 	| procedural_break_stmt
 	| procedural_continue_stmt
+	| procedural_randomization_stmt
+	| procedural_compile_if
+	| procedural_yield_stmt
+	| exec_super_stmt
+	| annotation_usage procedural_stmt
+	| stmt_terminator
 ;
 
 procedural_sequence_block_stmt
@@ -31,7 +37,7 @@ procedural_data_declaration
 ;
 
 procedural_data_instantiation
-	: identifier array_dim? ('=' expression)?
+	: identifier array_dim* ('=' expression)?
 ;
 
 procedural_assignment_stmt
@@ -83,6 +89,23 @@ procedural_break_stmt
 
 procedural_continue_stmt
 	: 'continue' ';'
+;
+
+procedural_randomization_stmt
+	: 'randomize' procedural_randomization_target procedural_randomization_term
+;
+
+procedural_randomization_target
+	: hierarchical_id (',' hierarchical_id)*
+;
+
+procedural_randomization_term
+	: 'with' constraint_set
+	| ';'
+;
+
+procedural_yield_stmt
+	: 'yield' ';'
 ;
 
 

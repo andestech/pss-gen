@@ -8,7 +8,6 @@ import pssgen.inst.PSSInst;
 import pssgen.proc.PSSExecBlock;
 import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
-import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
 
@@ -81,7 +80,7 @@ public class PSSModel {
 		if (own != null)
 			return own;
 		// the static constants and enum items of the packages this model imports, after
-		// its own (PSS 3.0 Sections 21.3 b) 4) and c) 2); 21.1.3: a local declaration
+		// its own (PSS 3.1 Sections 18.3 b) 4) and c) 2); 18.1.3: a local declaration
 		// takes precedence over a wildcard import; a name declared in two
 		// wildcard-imported packages is imported from neither)
 		PSSInst imported = null;
@@ -143,7 +142,7 @@ public class PSSModel {
 		return null;
 	}
 
-	public void addExecBlock(PSSExecBlock block, PSSLog log) {
+	public void addExecBlock(PSSExecBlock block) {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::addExecBlock is not implemented");
 	}
 
@@ -261,13 +260,24 @@ public class PSSModel {
 			id = tokens[0];
 			child_id = tokens[1];
 		}
+		// PSS 3.1 Section 18.3 c) 1), 2) i): the members of the scope come before a
+		// package alias of the same name, which a later source unit may add.
+		PSSModel alias = null;
 		for (int i = 0; i < children.size(); i++) {
 			PSSModel child = children.get(i);
 
-			if (child instanceof PSSImportStmtModel)
+			// Once an alias has matched, the search goes on for members only: an import
+			// after it is not resolved, as it would not be if the alias were returned
+			// at once.
+			if (child instanceof PSSImportStmtModel && alias == null)
 				((PSSImportStmtModel) child).findPackage();
 
 			if (child.m_id.equals(id)) {
+				if (child instanceof PSSImportStmtModel) {
+					if (alias == null)
+						alias = child;
+					continue;
+				}
 				if (child_id.length() == 0) {
 					return child;
 				} else {
@@ -275,7 +285,9 @@ public class PSSModel {
 				}
 			}
 		}
-		// PSS 3.0 Section 21.3 b): the members of the scope come before the members of
+		if (alias != null)
+			return child_id.length() == 0 ? alias : alias.findDeclaration(child_id);
+		// PSS 3.1 Section 18.3 b): the members of the scope come before the members of
 		// the packages it imports.
 		for (int i = 0; i < children.size(); i++) {
 			PSSModel child = children.get(i);
@@ -291,8 +303,8 @@ public class PSSModel {
 	}
 
 	/**
-	 * Finds the function an unqualified call names, from this scope outward. PSS 3.0
-	 * Section 21.3 b), c): the members of each scope, then the packages it imports;
+	 * Finds the function an unqualified call names, from this scope outward. PSS 3.1
+	 * Section 18.3 b), c): the members of each scope, then the packages it imports;
 	 * a member of another kind with the same name (e.g. an action) is passed over.
 	 *
 	 * @param id the function name
@@ -339,11 +351,16 @@ public class PSSModel {
 			return m_parent.findDeclaration(hierarchy_id);
 	}
 
-	public PSSInferredActionList getInferredAction(boolean output, String flow_data_type) {
+	/**
+	 * The action types, declared here or in a scope above, with an output of
+	 * flow_data_type: the producers that can be inferred for an input of that type (PSS
+	 * 3.1 Section 14.1 a)).
+	 */
+	public PSSInferredActionList getInferredAction(PSSModel flow_data_type) {
 		PSSInferredActionList list = new PSSInferredActionList();
 		for (int i = 0; i < children.size(); i++) {
 			PSSModel child = children.get(i);
-			PSSFlowRefModel ref = child.getFlowRef(output, flow_data_type);
+			PSSFlowRefModel ref = child.getFlowRef(true, flow_data_type);
 
 			if (ref != null) {
 				PSSInferredAction infa = new PSSInferredAction((PSSActionModel) child, ref);
@@ -351,7 +368,7 @@ public class PSSModel {
 			}
 		}
 		if (m_parent != null) {
-			PSSInferredActionList parent_list = m_parent.getInferredAction(output, flow_data_type);
+			PSSInferredActionList parent_list = m_parent.getInferredAction(flow_data_type);
 			list.addAll(parent_list);
 		}
 		return list;
@@ -381,8 +398,19 @@ public class PSSModel {
 			return m_parent.findPackageDeclaration(id);
 	}
 
-	public PSSFlowRefModel getFlowRef(boolean output, String flow_data_type) {
+	public PSSFlowRefModel getFlowRef(boolean output, PSSModel flow_data_type) {
 		return null;
+	}
+
+	/**
+	 * Tells whether this type declares a field of this name, whether or not an instance
+	 * of it holds the field yet.
+	 *
+	 * @param id the name of the field
+	 * @return true if it does
+	 */
+	public boolean declaresField(String id) {
+		return false;
 	}
 
 	public String getId() {
@@ -425,5 +453,19 @@ public class PSSModel {
 
 	public final String getHierarchyId() {
 		return m_hierarchy_id;
+	}
+
+	/**
+	 * The declared type of the field of this name that this type declares. For a data
+	 * field it is the type as written, so a named type is not resolved; a field declared
+	 * with array dimensions has an array type. A field of another kind has the type
+	 * declaration it names (see PSSActionModel.fieldType: a flow object reference, comp).
+	 * Nothing is evaluated.
+	 *
+	 * @param id the name of the field
+	 * @return the type, or null when this type declares no field of this name
+	 */
+	public PSSModel fieldType(String id) {
+		return null;
 	}
 }

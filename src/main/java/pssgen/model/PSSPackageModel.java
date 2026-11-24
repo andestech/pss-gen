@@ -12,7 +12,7 @@ public class PSSPackageModel extends PSSModel {
 
 	/**
 	 * Declares the items of the enums of this package, so that a reference to them
-	 * from a component outside the package finds them (PSS 3.0 Section 21.1.3).
+	 * from a component outside the package finds them (PSS 3.1 Section 18.1.3).
 	 */
 	@Override
 	public void declEnumItem(PSSInst inst) {

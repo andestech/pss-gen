@@ -1,0 +1,8 @@
+// PSS 3.1 7.2.1 (Syntax 9): a two-bound width is an error whatever its lower bound; the
+// single-bound width it names has msb - lsb + 1 bits.
+component pss_top {
+    action root_a {
+        rand bit[8:1] v;
+        exec body ASM = """v={{v}}""";
+    }
+}

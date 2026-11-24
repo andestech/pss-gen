@@ -1,0 +1,42 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/24
+@brief          Test a domain bound whose type is not an integer type.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.2.1 : Syntax <br>
+> Section 8.7.1 : Rules for expression types <br>
+
+The test pins a deviation of PSSGen from the LRM (docs/SUPPORT.md, the bit size and
+signedness of an expression). 7.2.1 d) with 8.7.1 evaluates the bound
+p::mk()[0] + 8'd100 as a self-determined expression: both operands are bit[8], so the sum
+is 300 kept to 8 bits, 44. PSSGen evaluates a subscript of a function result on integers of
+unlimited size, so the bound has no integer type in PSSGen and is evaluated on integers of
+unlimited size as well: 200 + 100 is 300, the only value of the domain, and y is 300.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+package p {
+	pure function list<bit[8]> mk() {
+		list<bit[8]> r = {200};
+		return r;
+	}
+}
+
+component pss_top {
+	action root_a {
+		rand bit[9] in [p::mk()[0] + 8'd100] y;
+
+		exec body ASM = """y={{y}}""";
+	}
+}
+
+/**@}*/

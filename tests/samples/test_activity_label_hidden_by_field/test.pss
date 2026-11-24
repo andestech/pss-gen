@@ -1,0 +1,25 @@
+// PSS 3.1 13.1.4: in an in-line constraint, the fields of the traversed action come before
+// the names of the containing action, so 'L' in the in-line constraint of 'do B' is the field
+// L of B, not the label L of the 'do A' traversal (11.3.1.1 c)). Likewise 'x' in the in-line
+// constraint of 'do A' is the field x of A, not the label x of the 'do C' traversal.
+component pss_top {
+    action A {
+        rand bit[4] x;
+        exec body ASM = """A {{x}}""";
+    }
+    action B {
+        rand bit[4] L;
+        exec body ASM = """B {{L}}""";
+    }
+    action C {
+        exec body ASM = """C""";
+    }
+    action root_a {
+        activity {
+            L: do A with { x == 2; };
+            do B with { L == 3; };
+            x: do C;
+            do A with { x == 6; };
+        }
+    }
+}

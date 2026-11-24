@@ -1,0 +1,53 @@
+// PSS 3.1 7.13: annotation types are declared in a package scope, and an annotation
+// is applied to the model element that follows it (Examples 31 and 32, without the
+// last annotation of Example 32, which is an error). PSSGen disregards annotations:
+// the output is that of the same model without them.
+annotation desc_s {
+    string desc;
+}
+
+package doc_pkg {
+    annotation desc_c : desc_s {
+        @desc_s {.desc = "an annotated attribute"}
+        static const int level = 1;
+        list<string> tags;
+    }
+}
+
+@desc_s {.desc = "a function"}
+function int twice(int v) {
+    @desc_s
+    return 2 * v;
+}
+
+component pss_top {
+    @doc_pkg::desc_c {.desc = "a field", .tags = {"a", "b"}}
+    int base = 3;
+
+    @desc_s {.desc = "Configures the IP"}
+    action config {
+        @doc_pkg::desc_c {.desc = "Scope annotation"};
+        @desc_s {.desc = "a random field"}
+        rand bit[4] x;
+        @desc_s {.desc = "a constraint"}
+        constraint {
+            @desc_s {.desc = "a constraint item"}
+            x == 3;
+        }
+        int y;
+        exec post_solve {
+            @desc_s
+            { y = twice(x); }
+            @desc_s {.desc = "an assignment"}
+            y += comp.base;
+        }
+        exec body ASM = """config: x = {{x}} y = {{y}}""";
+    }
+
+    action root_a {
+        activity {
+            @desc_s {.desc = "a traversal"}
+            do config;
+        }
+    }
+}

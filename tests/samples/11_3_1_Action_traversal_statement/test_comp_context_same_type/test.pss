@@ -1,0 +1,28 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: the subtree searched for the context of a traversed action
+// includes the context of the traversing action itself. outer is constrained to c2, and
+// inner, of the same component type, finds c2 as its only candidate.
+component c_c {
+    int tag = 0;
+    action inner {
+        exec body ASM = """inner tag={{comp.tag}}""";
+    }
+    action outer {
+        activity {
+            do inner;
+        }
+        exec body ASM = """outer tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    c_c c1, c2;
+    exec init_down {
+        c1.tag = 1;
+        c2.tag = 2;
+    }
+    action root_a {
+        activity {
+            do c_c::outer with { comp == this.comp.c2; };
+        }
+    }
+}

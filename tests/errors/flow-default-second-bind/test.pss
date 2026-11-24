@@ -1,0 +1,32 @@
+// PSS 3.1 13.1.11 h): references whose default constraints contradict cannot refer to
+// one object. The two bind statements make p.o, c1.i and c2.i one object (11.9). The
+// defaults of c1.i (v == 3) and c2.i (v == 5) contradict; the second bind statement,
+// which bound c2.i, made the two references one object and is the error.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons {{i.v}}""";
+    }
+
+    action root_a {
+        prod_a p;
+        cons_a c1;
+        cons_a c2;
+        activity {
+            bind p.o c1.i;
+            bind p.o c2.i;
+            p;
+            c1 with { default i.v == 3; };
+            c2 with { default i.v == 5; };
+        }
+    }
+}

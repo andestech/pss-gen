@@ -1,10 +1,17 @@
 package pssgen.inst;
 
 import java.util.List;
+import java.util.Map;
 
+import pssgen.model.PSSArrayModel;
+import pssgen.model.PSSIntModel;
+import pssgen.model.PSSListModel;
+import pssgen.model.PSSMapModel;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSRefModel;
 import pssgen.util.PSSMessage;
+import pssgen.value.PSSListVal;
+import pssgen.value.PSSMapVal;
 import pssgen.value.PSSRefVal;
 import pssgen.value.PSSVal;
 
@@ -133,13 +140,165 @@ public class PSSRefInst extends PSSInst {
                                 + " (" + val.getTypeModel().getId() + ") are incompatible.");
             m_ref = r;
         } else {
-            // Create a new reference
-            PSSModel m = val.getTypeModel();
+            // Create a new reference. A reference of a declared list, array or map type of
+            // integers in which no array type has a named size (typedTemporary), such as the
+            // parameter or the return value of a function, holds a temporary of that type,
+            // which converts the elements as an assignment does and stops on an array value
+            // of another size (PSS 3.1 Sections 4.8.2, 8.3 and 8.4.3). A named size, as in
+            // array<int, N>, is not evaluated, so a type with one gets no temporary of its
+            // own. Then, and when the declared type does not accept the type the value
+            // carries, the temporary takes the type of the value and holds the value as given.
+            PSSModel declared = getTypeModel().getPlainTypeModel();
+            boolean typed = typedTemporary(declared) && declared.isCompatible(val.getTypeModel());
+            if (typed && holdsArray(declared))
+                checkSizes(declared, val, null, val);
+            PSSModel m = typed ? declared : val.getTypeModel();
             PSSInst inst = m.declInst("", false);
             inst.setOwner(this);
+            if (!typed)
+                inst.holdValuesAsGiven();
             inst.assign(val);
             m_ref = new PSSRefVal(new PSSRefModel(m), inst);
         }
     }
 
+    /**
+     * Returns {@code true} when a value given to a reference of type m is held in a
+     * temporary of type m: m is a list, array or map type of integers (see holdsIntegers),
+     * and no array type in it has a named size. A named size is not evaluated (see
+     * PSSArrayModel.hasNamedSize): an instance of such a type cannot be made, nor a value
+     * checked against its size, so the value is held as given instead.
+     *
+     * @param m the declared type of a reference
+     * @return {@code true} when the temporary has type m
+     */
+    static boolean typedTemporary(PSSModel m) {
+        return m instanceof PSSIAggregate && holdsIntegers(m) && !hasNamedSize(m);
+    }
+
+    /**
+     * Returns {@code true} for a list, array or map type whose elements, keys and values
+     * are integers or collections of integers, the types whose temporary converts the
+     * value. A set type does not accept the value list literal it is given.
+     */
+    private static boolean holdsIntegers(PSSModel m) {
+        if (m instanceof PSSIntModel)
+            return true;
+        if (m instanceof PSSListModel)
+            return holdsIntegers(((PSSListModel) m).getElementTypeModel());
+        if (m instanceof PSSArrayModel)
+            return holdsIntegers(((PSSArrayModel) m).getElementTypeModel());
+        if (m instanceof PSSMapModel)
+            return holdsIntegers(((PSSMapModel) m).getKeyType())
+                    && holdsIntegers(((PSSMapModel) m).getValueType());
+        return false;
+    }
+
+    /** Returns {@code true} when m is, or has as an element, key or value type, an array type of a named size. */
+    private static boolean hasNamedSize(PSSModel m) {
+        if (m instanceof PSSArrayModel)
+            return ((PSSArrayModel) m).hasNamedSize() || hasNamedSize(((PSSArrayModel) m).getElementTypeModel());
+        if (m instanceof PSSListModel)
+            return hasNamedSize(((PSSListModel) m).getElementTypeModel());
+        if (m instanceof PSSMapModel)
+            return hasNamedSize(((PSSMapModel) m).getKeyType()) || hasNamedSize(((PSSMapModel) m).getValueType());
+        return false;
+    }
+
+    /** Returns {@code true} when m is, or has as an element, key or value type, an array type, whose size a value is checked against. */
+    static boolean holdsArray(PSSModel m) {
+        if (m instanceof PSSArrayModel)
+            return true;
+        if (m instanceof PSSListModel)
+            return holdsArray(((PSSListModel) m).getElementTypeModel());
+        if (m instanceof PSSMapModel)
+            return holdsArray(((PSSMapModel) m).getKeyType()) || holdsArray(((PSSMapModel) m).getValueType());
+        return false;
+    }
+
+    /**
+     * Where a part is in the whole value given, for a message: element index of the
+     * value at outer, a key of it, or the value of key key of it. Its text is made only
+     * for a message.
+     */
+    private static final class Part {
+        final Part outer;
+        final int index;
+        final PSSVal key;
+        final boolean is_key;
+
+        Part(Part outer, int index, PSSVal key, boolean is_key) {
+            this.outer = outer;
+            this.index = index;
+            this.key = key;
+            this.is_key = is_key;
+        }
+
+        String text() {
+            String s = is_key ? "a key" : key != null ? "the value of key " + key.getText() : "element " + index;
+            return outer == null ? s : s + " of " + outer.text();
+        }
+    }
+
+    /**
+     * Stops when the value given to a parameter or returned as a value of a collection
+     * type, or an element, key or value in it, is the value of a list or an array with
+     * another number of elements than the array type it is given to: a value list literal
+     * has the number of elements of its array type (PSS 3.1 Section 4.8.2), and an array
+     * is assigned only from an array of the same size (Section 8.3). The parts of the value
+     * are visited only where their type holds an array type.
+     *
+     * @param type the type the value is given to
+     * @param val  the value
+     * @param part where the value is in the whole value, or null for the whole value
+     * @param all  the whole value
+     */
+    private void checkSizes(PSSModel type, PSSVal val, Part part, PSSVal all) {
+        PSSVal v = PSSRefVal.deref(val);
+        if (v instanceof PSSListVal) {
+            PSSListVal l = (PSSListVal) v;
+            PSSModel elem;
+            if (type instanceof PSSArrayModel) {
+                PSSArrayModel a = (PSSArrayModel) type;
+                if (l.size() != a.getArraySize())
+                    sizeError(a, l, part, all);
+                elem = a.getElementTypeModel();
+            } else if (type instanceof PSSListModel) {
+                elem = ((PSSListModel) type).getElementTypeModel();
+            } else {
+                return;
+            }
+            if (!holdsArray(elem))
+                return;
+            List<PSSVal> elems = l.getValList();
+            for (int i = 0; i < elems.size(); i++)
+                checkSizes(elem, elems.get(i), new Part(part, i, null, false), all);
+        } else if (v instanceof PSSMapVal && type instanceof PSSMapModel) {
+            PSSModel kt = ((PSSMapModel) type).getKeyType();
+            PSSModel vt = ((PSSMapModel) type).getValueType();
+            boolean keys = holdsArray(kt);
+            boolean values = holdsArray(vt);
+            if (!keys && !values)
+                return;
+            for (Map.Entry<PSSVal, PSSVal> e : ((PSSMapVal) v).entriesInOrder()) {
+                if (keys)
+                    checkSizes(kt, e.getKey(), new Part(part, 0, e.getKey(), true), all);
+                if (values)
+                    checkSizes(vt, e.getValue(), new Part(part, 0, e.getKey(), false), all);
+            }
+        }
+    }
+
+    private void sizeError(PSSArrayModel type, PSSListVal v, Part part, PSSVal all) {
+        PSSInst f = getContainer();
+        String where = f instanceof PSSFunctionInst ? ((PSSFunctionInst) f).where() : "";
+        String what = getId().endsWith(":return>") ? "returned by" : "given to parameter '" + getId() + "' of";
+        String value = (v.isLiteral() ? "The value " : v.isArray() ? "The array value " : "The list value ")
+                + v.getText();
+        if (part != null)
+            value += " (" + part.text() + " of " + PSSRefVal.deref(all).getText() + ")";
+        PSSMessage.Error(v.isLiteral() ? "PSS 3.1 Section 4.8.2" : "PSS 3.1 Section 8.3",
+                where + value + " " + what + " '" + (f == null ? "" : f.toString()) + "' has " + v.size()
+                        + " elements; a value of type " + type.getText() + " has " + type.getArraySize());
+    }
 }

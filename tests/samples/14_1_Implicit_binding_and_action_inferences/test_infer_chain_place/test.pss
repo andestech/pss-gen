@@ -1,0 +1,44 @@
+// PSS 3.1 14.1 a) and b) 1): an action inferred for an input is scheduled before the
+// action that inputs its output; PSSGen traverses it right in front of that action, and
+// the actions inferred for its own inputs right in front of it. read_a needs a
+// cooked_buf, which only cook_a outputs; cook_a needs a raw_buf, which only fetch_a
+// outputs: fetch_a and cook_a are traversed between note_a and read_a, in that order.
+// The second read_a reads the output of the first cook_a, which nothing solves again.
+component pss_top {
+    buffer raw_buf {
+        rand bit[8] r;
+    }
+
+    buffer cooked_buf {
+        rand bit[8] c;
+    }
+
+    action note_a {
+        exec body ASM = """note""";
+    }
+
+    action fetch_a {
+        output raw_buf o;
+        exec body ASM = """fetch""";
+    }
+
+    action cook_a {
+        input raw_buf i;
+        output cooked_buf o;
+        exec body ASM = """cook""";
+    }
+
+    action read_a {
+        input cooked_buf i;
+        exec body ASM = """read""";
+    }
+
+    action root_a {
+        activity {
+            do note_a;
+            do read_a;
+            do note_a;
+            do read_a;
+        }
+    }
+}

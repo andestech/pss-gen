@@ -398,9 +398,10 @@ the regression tests pin them, and a change to them is a change of PSSGen's beha
 
 `pss_top.<field>` and `pss_top.<sub>.<field>` name a field of the root component and of a
 component instantiated in it; `pss_top.root_a.<field>` and `pss_top.root_a.<handle>.<field>`
-name a field of the root action and of a sub-action handle of it. They can be read and
-assigned in every exec block and function, and read in constraints, activities, templates and
-field initializers, from any action, also one of a component that is never instantiated:
+name a field of the root action and of a sub-action handle of it. They can be read in every
+exec block and function, in constraints, activities, templates and field initializers, and
+assigned in the exec blocks and functions where the field may be written (see below), from any
+action, also one of a component that is never instantiated:
 
 ```pss
 function int seen() { return pss_top.count; }
@@ -417,21 +418,77 @@ component lib_c {
 }
 
 component pss_top {
-    int count = 0;
+    mutable int count = 0;
     action root_a {
         activity { do lib_c::step_a; do lib_c::step_a; }
     }
 }
 ```
 
-The LRM reads a root component field so in its own example (PSS 3.0 Section 7.9.3), but it
-does not let an action write one: "Component data fields are considered immutable once
-construction of the component tree is complete. Actions can read the value of these fields,
-but cannot modify their value." (PSS 3.0 Section 9.4.1 e)). It has no absolute path to an
-action instance at all. In PSSGen these paths are the way to share mutable state between
-actions that do not traverse one another. A description meant for other LRM tools keeps such
-state in flow or state objects instead; PSSGen does not run pools. The paths work when the
-root component is named `pss_top`, and a field or local named `pss_top` comes first.
+The LRM reads a root component field so in its own example (PSS 3.1 Section 7.9.3), and it lets
+an action write one only when the field is declared `mutable`: "Component data fields are
+considered immutable once construction of the component tree is complete. Actions can read the
+value of these fields, but cannot modify their value. Fields declared as mutable are an
+exception and may be modified after the construction of the component tree" (PSS 3.1 Section
+9.1.4.1 e)). PSSGen checks both rules, whatever path the write takes: a write to a field without
+`mutable` after the `init_down` and `init_up` blocks of the whole tree have run is an error, and
+so is a write to a `mutable` field from a target exec block (PSS 3.1 Section 9.1.6). The fields
+of the root action, written as `pss_top.root_a.<field>`, are action fields, which `mutable`
+does not apply to. The LRM has no absolute path to an action instance at all. In PSSGen these
+paths are the way to share mutable state between actions that do not traverse one another. A
+description meant for other LRM tools keeps such state in flow or state objects instead; PSSGen
+does not run pools. The paths work when the root component is named `pss_top`, and a field or
+local named `pss_top` comes first.
+
+### Actions of components that are not instantiated
+
+An action may be traversed although the subtree its component context is chosen from has no
+instance of its component type. Components then serve as namespaces of actions:
+
+```pss
+component util {
+    action step_a { exec body ASM = """ # step"""; }
+}
+
+component pss_top {
+    action root_a { activity { do util::step_a; } }
+}
+```
+
+The LRM makes such a traversal illegal: "Only actions defined in the scope of instantiated
+components can legally participate in a scenario" (PSS 3.1 Section 9.1.5). The component
+context of a traversed action is chosen among the instances of its type in the subtree of the
+context of the action that traverses it (PSS 3.1 Section 11.3.1.1 f)). When that subtree has
+none, PSSGen runs the action on the first instance of the type that a walk of the component
+fields from the root finds, in declaration order, a walk that does not enter component arrays;
+when it finds none, on the first array element of the type in the tree, in declaration and
+index order; and when the tree has no instance of the type, on the root component instance, as
+`step_a` above does. No random value is drawn and no message is written. Its `comp` is that instance,
+and an unqualified call of a component function in the action runs on it. A constraint on its
+`comp` sees only that instance.
+
+## PSS 3.1 deviations
+
+PSSGen reads the constructs below in another way than PSS 3.1 does. It writes no message
+where one of them is used, apart from the two cases the last two rows name, and no option
+turns one on. [docs/SUPPORT.md](docs/SUPPORT.md) has an entry for each, with the tests that
+pin it.
+
+| Construct (PSS 3.1 section) | PSS 3.1 | PSSGen |
+|---|---|---|
+| `int` without a width, a number without a size (4.6.1, 7.2, 8.7.1) | 32 bits; a number that needs more has the bits it needs | 65 bits, or the bits the number needs; see [`int` is 65 bits](#int-is-65-bits) |
+| Expression in a constraint (8.7) | has the bit size and signedness of its operands | solved on signed integers of unlimited size; see [Constraints are solved on integers of unlimited size](#constraints-are-solved-on-integers-of-unlimited-size) |
+| `{{e}}` of an enum field in an `ASM` target template (4.7.1.1) | prints the name of the item | prints the integer value; every other language prints the name |
+| `{{{x}}}` in a target template (4.7.1.1) | no rule for a run of braces | a mustache opens at the last `{{`: prints `{`, the value and `}` |
+| Compound action with an `exec body` (9.2.1) | illegal | accepted; see [A compound action may have an `exec body`](#a-compound-action-may-have-an-exec-body) |
+| Static constant of a component read as `comp.<name>` (9.1.4.1 f)) | illegal | accepted |
+| `;` after an in-line `with { ... }` (11.3.1, B.9) | an empty statement, so `if (c) a with {...}; else ...` is illegal | part of the traversal |
+| Access modifiers `public`, `protected`, `private` (17.4) | limit the access to an attribute | read and not enforced |
+| `import` in a package declaration statement (18.1.3) | limited to that statement | applies to every statement of the package |
+| `import` in the global scope of a file (18.1.3) | limited to that file | applies to every file of the run |
+| Constant referenced in the initializer of another constant before its declaration (18.2 c)) | illegal | accepted |
+| Aggregate constant or literal passed to a parameter without `const` (20.2.3) | illegal | accepted; a write to the constant in the function is an error |
+| `float32` or `float64` field (7.3) | a supported type | not supported, and reported only when the type that holds the field is instantiated |
 
 ## Known limitations
 
@@ -440,24 +497,53 @@ accepts with a deviation, and the message it stops with for the others.
 
 ### `int` is 65 bits
 
-The LRM makes `int` 32 bits signed (PSS 3.0 Section 7.2, Table 5). PSSGen makes it 65 bits
-signed, so a plain `int` holds any 64-bit value, signed or unsigned, and a signed field keeps a
-value stored into it even when the value does not fit its width:
+The LRM makes `int` 32 bits signed (PSS 3.1 Section 7.2, Table 6). PSSGen makes it 65 bits
+signed, so a plain `int` holds any 64-bit value, signed or unsigned, and a value stored into
+an `int` wraps at 65 bits, not at 32:
 
 ```pss
 int     c = (1 << 63) - 1;  // 9223372036854775807; the LRM gives -1
 int     b = 'd4294967295;   // 4294967295; the LRM gives -1
-int[8]  a = 255;            // 255; the LRM gives -1
+int     s = 1 << 64;        // -18446744073709551616; the LRM gives 0
 ```
 
-A description that relies on the 32-bit range of `int`, or on a signed field wrapping, gets
-other values from PSSGen. Use `bit[32]` for a 32-bit unsigned value, and mask a value
-explicitly where the wrap matters.
+A field with a width wraps to it as the LRM says: `int[8] a = 255` holds -1. A description
+that relies on the 32-bit range of `int`, or on an `int` wrapping at 32 bits, gets other
+values from PSSGen. Use `bit[32]` for a 32-bit unsigned value and `int[32]` for a 32-bit
+signed value where the wrap matters.
+
+A number without a size, such as `0xFFFFFFFF` or `1`, has 65 bits too, where the LRM gives
+it 32, the least it allows (PSS 3.1 Section 4.6.1; Section 8.7.1, Table 21), so an expression with such an operand
+does not wrap at 32 bits: `(0xFFFFFFFF + 1) == 0` and `-1 == 0xFFFFFFFF` are false in PSSGen
+and true by the LRM.
+
+### Constraints are solved on integers of unlimited size
+
+PSS 3.1 Section 8.7 gives every expression a bit size and a signedness, and PSSGen follows it
+in exec blocks, functions, initializers and activity expressions. In a constraint it does
+not: both solvers work on signed integers of unlimited size, so an operation does not wrap
+at the size of its operands, and a comparison is not unsigned because one operand is:
+
+```pss
+bit[4]      n4 = 15;
+rand bit[4] a;
+rand bit[8] g;
+
+constraint {
+    if ((n4 + 4'h1) == 4'h0) a == 1; else a == 2;   // a is 2; by the LRM the sum is 0 at 4 bits, a is 1
+}
+constraint g == 8'sh80;   // [OVERCONSTRAINT]: no bit[8] value is -128; by the LRM g is 128
+```
+
+The type of the field still limits the values it can take. Code that a constraint reads but
+that is not part of it (a field initializer, a field an exec block has set, the body of a
+function it calls) is evaluated by Section 8.7. Where the wrap matters, compute the value
+there and constrain the field to it.
 
 ### A compound action may have an `exec body`
 
 The LRM forbids a compound action, one with an `activity`, to specify a `body` exec block
-(PSS 3.0 Section 10.1). PSSGen accepts it and does not report it: the body's output comes
+(PSS 3.1 Section 9.2.1). PSSGen accepts it and does not report it: the body's output comes
 before the output of the actions its activity traverses.
 
 ```pss
@@ -474,17 +560,21 @@ activity traverses first.
 
 ### An activity expression behind a traversal that waits for a flow object
 
-PSS 3.0 Sections 12.3.1 and 16.4.8 evaluate an activity expression at its point in the flow,
+PSS 3.1 Sections 11.3.1 and 13.4.8 evaluate an activity expression at its point in the flow,
 after the traversals in front of it. PSSGen solves those traversals when it reaches a
 `foreach`, `repeat`, `if`, `match` or `select` whose expression is not a literal, but only up
 to the first one with a flow object input or output that is still unbound, which a `bind`
-statement further on, or action inference after the whole activity, binds. An expression
-behind that traversal reads values as they were before it, since neither it nor any
-traversal after it is solved yet:
+statement further on binds, or which, once the whole activity is evaluated, reads an
+earlier output or gets an inferred action. An input that `bind` statements or equality
+constraints bind to other inputs only waits the same way: its object gets its producer once
+the activity is evaluated. So does an input that equality constraints only bind to the
+output of an action traversed after it, which is not produced yet. An expression behind
+that traversal reads values as they were before it, since neither it nor any traversal
+after it is solved yet:
 
 ```pss
 activity {
-    do cons_a;               // input inferred after the activity
+    do cons_a;               // input decided after the activity
     p;
     c;
     bind p.o c.i;
@@ -494,7 +584,8 @@ activity {
 
 A read of a handle field there stops with `[PSSMemberPathElemExpression] ... is not defined.`
 Put the traversals that the expression reads, with the `bind` statements of their flow
-objects, before the traversal that waits for a flow object.
+objects, before the traversal that waits for a flow object, and bind an input that waits for
+a producer to the output of a traversal in front of it.
 
 ### `repeat (index : count)` and `this`
 

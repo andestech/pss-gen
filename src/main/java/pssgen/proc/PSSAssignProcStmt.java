@@ -1,11 +1,14 @@
 package pssgen.proc;
 
 import pssgen.expr.PSSAggregateExpression;
+import pssgen.expr.PSSExprType;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSRefPathExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSConstWrite;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
+import pssgen.inst.PSSListInst;
 import pssgen.model.PSSExecKind;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSIntVal;
@@ -28,7 +31,9 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 		// Report warning when assign value to a random variable in pre_solve block
 		if (exec_kind == PSSExecKind.pre_solve) {
 			PSSInst leftInst = m_ref.getInst(inst);
-			if (leftInst.isRandomable()) {
+			// Assigning a whole rand list sets its size, which the solve keeps (PSS 3.1
+			// Section 7.9.3.4); only its element values are drawn again.
+			if (leftInst.isRandomable() && !(leftInst instanceof PSSListInst)) {
 				inst.run().log().Warning("Assign to random variable in pre_solve block is meaningless: "
 						+ m_ref.getText() + m_op + m_expression.getText());
 			}
@@ -38,12 +43,31 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 	}
 
 	public void eval(PSSInst inst) {
-		PSSVal rightVal = (m_op.equals("=") ? PSSExpression.expecting(m_expression, m_ref, inst) : m_expression).eval(inst);
+		// PSS 3.1 Sections 8.3 and 8.7.2: the right-hand side is the source of an
+		// assignment to the left-hand side; x op= e is x = x op (e), evaluated at the type
+		// compound_type, which, with the type of x, is known before anything is evaluated.
+		// e is evaluated first (in x = e after the bounds that type a part-select x, see
+		// assignPath), then x is resolved and read, then the result is stored at x's type.
+		PSSExprType left_type = m_op.equals("=") ? PSSExprType.NONE : m_ref.selfType(inst);
+		PSSExprType compound_type = m_op.equals("=") ? PSSExprType.NONE
+				: PSSTyped.compoundType(m_op, left_type, m_expression, inst);
+		PSSVal rightVal;
+		if (m_op.equals("="))
+			rightVal = PSSTyped.assignPath(PSSExpression.expecting(m_expression, m_ref, inst), inst,
+					m_ref);
+		else if (compound_type.isInt())
+			rightVal = PSSTyped.compoundOperand(m_op, m_expression, inst, compound_type);
+		else
+			rightVal = m_expression.eval(inst);
 		PSSInst leftInst = m_ref.getInst(inst);
 
-		if (leftInst.constOf() != null)
+		if (PSSConstWrite.reports(leftInst, inst))
 			PSSConstWrite.checkAssign(leftInst, m_ref.writtenText() + " " + m_op + " " + PSSExpression.writtenText(m_expression), inst,
 				m_ref.firstInstance(inst));
+		if (leftInst instanceof PSSRepeatProcStmt.Index)
+			PSSMessage.Error("PSS 3.1 Section 20.7.6.1 (c)", "The index variable '" + leftInst.getId()
+				+ "' of a repeat statement is read-only and shall not be changed within the loop body: '"
+				+ m_ref.writtenText() + " " + m_op + " " + PSSExpression.writtenText(m_expression) + "'");
 		if (leftInst.isReadOnly())
 			PSSMessage.Error("", m_ref.getText() + " is read-only");
 
@@ -67,6 +91,12 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 			} else {
 				leftVal = m_ref.eval(inst);
 			}
+		}
+
+		if (compound_type.isInt()) {
+			m_ref.assign(inst,
+					PSSTyped.compound(m_op, leftVal, left_type, rightVal, compound_type));
+			return;
 		}
 
 		switch(m_op) {

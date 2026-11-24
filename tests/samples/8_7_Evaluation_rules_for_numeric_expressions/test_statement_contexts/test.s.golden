@@ -1,0 +1,17 @@
+
+fi=0 sc=0 dpv=0 ca=1 wk=1 rw=2 rc=0
+ms=1 mi=1 fdn=2 fan=2 ldn=2 fe=0 fn=0 fx=1
+cs=1 co=1 cn=3 sl=1 sr=128 xb=0 fu=0 cw=2 cg=16
+fl=1 fa4=1 fs=1 fv=1 fk=1 fau=0 flu=0
+mb=1 mc=1
+
+sub_g0
+sub_m0
+sub_in
+sub_e0
+sub_ineg
+sub_it
+sub_it
+sub_it
+sub_it
+sub_it

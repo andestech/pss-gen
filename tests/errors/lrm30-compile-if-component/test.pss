@@ -1,0 +1,10 @@
+// A compile if in a component, with an else branch.
+component pss_top {
+    static const int N = 2;
+    compile if (N > 1) {
+        bit[4] c = 1;
+    } else {
+        bit[4] c = 2;
+    }
+    action root_a { }
+}

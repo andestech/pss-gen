@@ -1,0 +1,13 @@
+// An atomic block in an activity.
+component pss_top {
+    action a { }
+    action b { }
+    action root_a {
+        activity {
+            atomic {
+                do a;
+                do b;
+            }
+        }
+    }
+}

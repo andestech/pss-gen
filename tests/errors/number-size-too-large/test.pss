@@ -1,0 +1,11 @@
+// PSS 3.1 4.6.1: the size constant of a based number specifies its size in bits. PSSGen
+// takes sizes up to 16777216 (docs/SUPPORT.md) and reports a larger one where it is written.
+component pss_top {
+    action root_a {
+        bit[8] f;
+        exec post_solve {
+            f = 16777217'h1;
+        }
+        exec body ASM = """f={{f}}""";
+    }
+}

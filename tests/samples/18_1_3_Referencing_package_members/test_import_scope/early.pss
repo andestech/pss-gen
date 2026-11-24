@@ -1,0 +1,11 @@
+// No import in this file, which is read before test.pss: G is found by the global-scope
+// import of test.pss, and K by the import in the statement of user_pkg there.
+package user_pkg {
+	function int k_early() {
+		return K + 3;
+	}
+}
+
+function int g_early() {
+	return G + 2;
+}

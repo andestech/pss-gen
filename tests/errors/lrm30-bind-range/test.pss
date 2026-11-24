@@ -1,0 +1,15 @@
+// A pool bound to a range of a component instance array, reported with the pool.
+buffer data_b {
+    rand bit[8] v;
+}
+component mem_c {
+    action write_a {
+        input data_b src;
+    }
+}
+component pss_top {
+    mem_c mem[4];
+    pool data_b data_p;
+    bind data_p mem[0..2].*;
+    action root_a { }
+}

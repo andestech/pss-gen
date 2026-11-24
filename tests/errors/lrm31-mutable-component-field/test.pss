@@ -1,0 +1,11 @@
+// PSS 3.1 9.1.6 b): the mutable qualifier is not applied to a component instance field; the
+// fields of sub_c are mutable only by their own qualifier. sub_c is declared after the field.
+component pss_top {
+    mutable sub_c sub;
+    action root_a {
+        exec body ASM = """k={{comp.sub.k}}""";
+    }
+}
+component sub_c {
+    mutable int k = 1;
+}

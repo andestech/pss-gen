@@ -1,0 +1,31 @@
+// PSS 3.1 13.1.11 h): the consumer has a default constraint on v of its input and a
+// regular constraint that contradicts it; the producer has no default constraint on
+// v. The default applies through the reference of the consumer, so it holds when the
+// producer is solved, and the consumer then finds v at the default value.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf msg;
+        exec body ASM = """send = {{msg.v}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        constraint default msg.v == 7;
+        constraint msg.v == 5;
+        exec body ASM = """disp = {{msg.v}}""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        activity {
+            send;
+            disp;
+            bind send.msg disp.msg;
+        }
+    }
+}

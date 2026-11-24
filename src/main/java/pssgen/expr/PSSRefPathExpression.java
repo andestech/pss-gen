@@ -1,9 +1,14 @@
 package pssgen.expr;
 
 import java.util.ArrayList;
+import java.util.List;
 
+import pssgen.inst.PSSActionInst;
+import pssgen.inst.PSSComponentRefInst;
+import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.model.PSSModel;
+import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSBoolVal;
 import pssgen.value.PSSIntVal;
@@ -87,6 +92,28 @@ public class PSSRefPathExpression extends PSSExpression {
 	}
 
 	@Override
+	public PSSInst fieldInst(PSSInst var) {
+		if (m_bit_slice_from != null || !m_ref_path.isCallFree())
+			return null;
+		return getInst(var);
+	}
+
+	@Override
+	public PSSComponentRefInst compOperand(PSSInst var) {
+		if ((m_type_identifier_elems != null && !m_type_identifier_elems.isEmpty()) || m_bit_slice_from != null
+				|| !m_ref_path.endsInComp())
+			return null;
+		PSSInst inst = getInst(var);
+		return inst instanceof PSSComponentRefInst && inst.getParent() instanceof PSSActionInst
+				? (PSSComponentRefInst) inst : null;
+	}
+
+	@Override
+	public String where() {
+		return m_ref_path.where();
+	}
+
+	@Override
 	public PSSInst getInst(PSSInst var) {
 		PSSInst inst = null;
 		if (m_type_identifier_elems != null && !m_type_identifier_elems.equals("")) {
@@ -98,12 +125,34 @@ public class PSSRefPathExpression extends PSSExpression {
 		return inst;
 	}
 
+	/**
+	 * The names of the path, from the first, when it is a plain path: no type qualifier,
+	 * slice, index or call.
+	 *
+	 * @return the names, or null when it is not a plain path
+	 */
+	public List<String> plainIds() {
+		if ((m_type_identifier_elems != null && !m_type_identifier_elems.isEmpty()) || m_bit_slice_from != null
+				|| m_ref_path.m_parent != null || !m_ref_path.isPlainPath())
+			return null;
+		List<String> ids = new ArrayList<String>();
+		for (PSSMemberPathElemExpression e = m_ref_path; e != null; e = e.m_child)
+			ids.add(e.m_id);
+		return ids;
+	}
+
 	@Override
 	public PSSVal eval(PSSInst var) {
-		PSSVal res = evalOriVal(var);
+		PSSVal res;
+		try {
+			res = evalOriVal(var);
+		} catch (PSSException e) {
+			RuntimeException located = PSSFlowRefInst.usedAsValue(e, where(), getText());
+			throw located != null ? located : e;
+		}
 		if (m_bit_slice_from != null && m_bit_slice_to != null) {
-			int msb = m_bit_slice_to.eval(var).toInt();
-			int lsb = m_bit_slice_from.eval(var).toInt();
+			int msb = bound(m_bit_slice_to, var);
+			int lsb = bound(m_bit_slice_from, var);
 			res = res.extract(msb, lsb, var.run().log());
 		}
 		return res;
@@ -114,8 +163,8 @@ public class PSSRefPathExpression extends PSSExpression {
 
 		if (val instanceof PSSIntVal || val instanceof PSSBoolVal) {
 			if (m_bit_slice_from != null && m_bit_slice_to != null) {
-				int msb = m_bit_slice_to.eval(var).toInt();
-				int lsb = m_bit_slice_from.eval(var).toInt();
+				int msb = bound(m_bit_slice_to, var);
+				int lsb = bound(m_bit_slice_from, var);
 
 				PSSVal ori_val = evalOriVal(var);
 				PSSVal invert_mask = new PSSIntVal(ori_val.extract(msb, lsb, var.run().log()).toBigInteger(), msb + 1, false);
@@ -163,7 +212,7 @@ public class PSSRefPathExpression extends PSSExpression {
 		return (m_type_identifier_elems == null || m_type_identifier_elems.equals("") ? ""
 				: (m_type_identifier_elems + "::")) + m_ref_path.getText()
 				+ (m_bit_slice_from == null || m_bit_slice_to == null ? ""
-						: "[" + m_bit_slice_from.getText() + ":" + m_bit_slice_to.getText());
+						: "[" + m_bit_slice_to.getText() + ":" + m_bit_slice_from.getText() + "]");
 	}
 
 	@Override
@@ -196,5 +245,104 @@ public class PSSRefPathExpression extends PSSExpression {
 
 	public final PSSExpression getBitSliceTo() {
 		return m_bit_slice_to;
+	}
+
+	/**
+	 * PSS 3.1 Table 21: the declared type of the path (see
+	 * PSSMemberPathElemExpression.declaredType); for a part-select, bit[msb-lsb+1] (see
+	 * PSSDeclaredTypes.partSelect); NONE for a null scope.
+	 */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		if (scope == null)
+			return PSSExprType.NONE;
+		if (m_bit_slice_from == null)
+			return PSSExprType.forModel(declaredType(scope));
+		return PSSDeclaredTypes.partSelect(PSSExprType.forModel(pathType(scope)), m_bit_slice_to, m_bit_slice_from,
+				scope);
+	}
+
+	/** The value of the path converted to p as an operand of its type. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return PSSTyped.convert(eval(scope), selfType(scope), p);
+	}
+
+	/**
+	 * The value eval gives for this path, taken from inst, the instance getInst gives for
+	 * it, so that the path is not resolved again: the value of inst, a reference followed
+	 * (see PSSMemberPathElemExpression.valueOf), with the part-select taken as eval takes
+	 * it.
+	 *
+	 * @param inst the instance getInst gives
+	 * @param var  the instance the path is evaluated in
+	 * @return the value
+	 */
+	PSSVal valueOf(PSSInst inst, PSSInst var) {
+		PSSVal res = PSSMemberPathElemExpression.valueOf(inst);
+		if (m_bit_slice_from != null && m_bit_slice_to != null) {
+			int msb = bound(m_bit_slice_to, var);
+			int lsb = bound(m_bit_slice_from, var);
+			res = res.extract(msb, lsb, var.run().log());
+		}
+		return res;
+	}
+
+	/**
+	 * A bound of the part-select, as a Java int: outside a constraint, evaluated as a
+	 * self-determined expression (PSS 3.1 Section 8.7.1); in a constraint, which is solved
+	 * over unbounded integers (docs/SUPPORT.md), as eval evaluates it.
+	 */
+	private int bound(PSSExpression b, PSSInst var) {
+		if (m_ref_path.inConstraint())
+			return b.eval(var).toInt();
+		return PSSTyped.value(b, var).toInt();
+	}
+
+	/** The declared type of the path; null for a part-select. */
+	@Override
+	PSSModel declaredType(PSSInst scope) {
+		return m_bit_slice_from == null ? pathType(scope) : null;
+	}
+
+	/**
+	 * The declared type of the path without its part-select. The qualifier is found as
+	 * eval finds it; a qualifier that names nothing qualifies nothing, as in eval.
+	 */
+	private PSSModel pathType(PSSInst scope) {
+		if (scope == null)
+			return null;
+		PSSModel pkg = null;
+		if (m_type_identifier_elems != null && !m_type_identifier_elems.equals("")) {
+			if (scope.getTypeModel() == null)
+				return null;
+			try {
+				pkg = pssgen.inst.PSSStaticConstInst.unevaluated(() -> findQualifier(scope));
+			} catch (PSSException e) {
+				return null;
+			}
+		}
+		return m_ref_path.declaredType(pkg, scope);
+	}
+
+	/**
+	 * The type of this part-select as the target of an assignment executed in scope (PSS
+	 * 3.1 Table 23): where the path has an integer type and both bounds are built of
+	 * literals, operators and plain paths (see PSSDeclaredTypes.plainBound), the bounds
+	 * are evaluated here, msb first, as the store evaluates them (see bound), each cut to
+	 * a Java int (its low 32 bits) as the store cuts it, and the type is bit[msb-lsb+1]
+	 * (see PSSDeclaredTypes.partSelectTarget). An error in a bound is not caught: it stops
+	 * the assignment before its source is evaluated. NONE, with no bound evaluated, for a
+	 * null scope, a path of another type and a bound that plainBound rejects. The type of
+	 * the path without the part-select is found as selfType finds it.
+	 */
+	PSSExprType partSelectTargetType(PSSInst scope) {
+		PSSExprType path = scope == null ? PSSExprType.NONE : PSSExprType.forModel(pathType(scope));
+		if (!path.isInt() || !PSSDeclaredTypes.plainBound(m_bit_slice_to)
+				|| !PSSDeclaredTypes.plainBound(m_bit_slice_from))
+			return PSSExprType.NONE;
+		int msb = bound(m_bit_slice_to, scope);
+		int lsb = bound(m_bit_slice_from, scope);
+		return PSSDeclaredTypes.partSelectTarget(path, msb, lsb);
 	}
 }

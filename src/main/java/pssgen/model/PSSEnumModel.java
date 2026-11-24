@@ -4,6 +4,7 @@ import java.math.BigInteger;
 import java.util.*;
 
 import pssgen.inst.PSSEnumInst;
+import pssgen.inst.PSSEnumItemInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.value.PSSIntVal;
@@ -11,7 +12,7 @@ import pssgen.value.PSSVal;
 
 public class PSSEnumModel extends PSSModel {
 
-	/** PSS 3.0 Section 7.5: each item has the integer value of its constant expression */
+	/** PSS 3.1 Section 7.5: each item has the integer value of its constant expression */
 	private LinkedHashMap<String, BigInteger> m_items;
 
 	private BigInteger m_default_val;
@@ -67,8 +68,9 @@ public class PSSEnumModel extends PSSModel {
 
 	/**
 	 * The width of a field of this type: 32 bits (signed) when every item fits, else the
-	 * width of {@code int}, so that an item keeps its value (PSS 3.0 Section 7.5.1 e): the
-	 * values of the items are distinct).
+	 * width of {@code int}. PSS 3.1 Section 7.5.1 c) limits the item values only when a
+	 * base type is specified, so PSSGen does not limit them otherwise: a field and an item
+	 * hold an item value as given whatever this width.
 	 */
 	public int fieldWidth() {
 		BigInteger min = BigInteger.ONE.shiftLeft(31).negate();
@@ -93,13 +95,13 @@ public class PSSEnumModel extends PSSModel {
 			return;
 		m_items_declared = true;
 		m_items.forEach((key, v) -> {
-			PSSIntInst item = new PSSIntInst(key, false, PSSIntModel.DEFAULT_INT_SIZE, true);
+			PSSIntInst item = new PSSEnumItemInst(key, PSSIntModel.DEFAULT_INT_SIZE);
 			PSSIntVal val = new PSSIntVal(v);
 			item.assign(val);
 
 			// Enum items can be declared in a package or a component. Enum items are
 			// considered static constant members of the enumeration type in which they are
-			// declared (PSS 3.0 Section 7.5.1).
+			// declared (PSS 3.1 Section 7.5.1).
 			addStaticInst(item);
 		});
 	}

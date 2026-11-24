@@ -2,8 +2,10 @@ package pssgen.proc;
 
 import java.util.ArrayList;
 
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSScope;
+import pssgen.model.PSSArrayModel;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSVal;
@@ -31,7 +33,10 @@ public class PSSDataDeclProcStmt extends PSSProcStmt {
             // Declare Procedural Data Inst
             PSSInst child_inst = item.declProcDataInst(inst, m_type, false);
             if (item.m_init_exp != null) {
-                PSSVal init_val = item.m_init_exp.eval(inst);
+                // PSS 3.1 Section 8.3: the initializer is the source of an assignment to
+                // the declared type
+                PSSModel type = item.m_dim == null ? m_type : new PSSArrayModel(m_type, item.m_dim);
+                PSSVal init_val = PSSTyped.assign(item.m_init_exp, inst, type);
                 child_inst.assign(init_val);
             }
             inst.addInst(child_inst);

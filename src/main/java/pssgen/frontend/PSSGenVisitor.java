@@ -1,5 +1,6 @@
 package pssgen.frontend;
 
+import java.math.BigInteger;
 import java.util.*;
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.*;
@@ -10,6 +11,7 @@ import pssgen.activity.PSSForeachActivity;
 import pssgen.activity.PSSIfElseActivity;
 import pssgen.activity.PSSMatchActivity;
 import pssgen.activity.PSSRepeatActivity;
+import pssgen.activity.PSSRepeatWhileActivity;
 import pssgen.activity.PSSScheduleActivity;
 import pssgen.activity.PSSSelectActivity;
 import pssgen.activity.PSSSelectBranchActivity;
@@ -24,6 +26,7 @@ import pssgen.expr.PSSBitwiseOrExpression;
 import pssgen.expr.PSSBitwiseXorExpression;
 import pssgen.expr.PSSCastExpression;
 import pssgen.expr.PSSDivExpression;
+import pssgen.expr.PSSDomainBoundExpression;
 import pssgen.expr.PSSEqualExpression;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSFunctionCallExpression;
@@ -50,6 +53,7 @@ import pssgen.expr.PSSSubExpression;
 import pssgen.expr.PSSUnaryMinusExpression;
 import pssgen.inst.PSSScope;
 import pssgen.model.PSSActionModel;
+import pssgen.model.PSSAnnotationModel;
 import pssgen.model.PSSArrayModel;
 import pssgen.model.PSSAttrField;
 import pssgen.model.PSSBoolModel;
@@ -60,6 +64,7 @@ import pssgen.model.PSSDataInstModel;
 import pssgen.model.PSSDataTypeModel;
 import pssgen.model.PSSEnumModel;
 import pssgen.model.PSSExecKind;
+import pssgen.model.PSSFloatTypeModel;
 import pssgen.model.PSSFlowRefModel;
 import pssgen.model.PSSFunctionModel;
 import pssgen.model.PSSFunctionParameter;
@@ -86,6 +91,7 @@ import pssgen.proc.PSSBreakProcStmt;
 import pssgen.proc.PSSContinueProcStmt;
 import pssgen.proc.PSSDataDeclProcStmt;
 import pssgen.proc.PSSDataInstProcStmt;
+import pssgen.proc.PSSEmptyProcStmt;
 import pssgen.proc.PSSExecBlock;
 import pssgen.proc.PSSForeachProcStmt;
 import pssgen.proc.PSSIfElseProcStmt;
@@ -104,7 +110,6 @@ import pssgen.solver.PSSExpressionConstraint;
 import pssgen.solver.PSSForeachConstraint;
 import pssgen.solver.PSSIfConstraint;
 import pssgen.solver.PSSUniqueConstraint;
-import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSBoolVal;
 import pssgen.value.PSSNumber;
@@ -164,6 +169,23 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 	}
 
+	/** A package alias, 'import p as a;' (PSS 3.1 Section 18.1.4). */
+	private static final class Alias {
+		final String name;
+		/** the source unit that declares it */
+		final String file;
+		/** its lexical scope, see m_import_scope */
+		final ParseTree scope;
+		final PSSParser.Import_stmtContext ctx;
+
+		Alias(String name, ParseTree scope, PSSParser.Import_stmtContext ctx) {
+			this.name = name;
+			this.file = ctx.getStart().getTokenSource().getSourceName();
+			this.scope = scope;
+			this.ctx = ctx;
+		}
+	}
+
 	/** the model that declarations are added to: the package, component, action, struct or enum being built */
 	private PSSModel root;
 	// The type models of every bool and every string declaration of this visitor's
@@ -171,40 +193,86 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	// shared value types (PSSBoolModel.getInstance(), ...) are not used here.
 	private final PSSBoolModel m_bool_type = new PSSBoolModel();
 	private final PSSStringModel m_string_type = new PSSStringModel();
-	/** the run's messages */
-	private final PSSLog m_log;
 	/** where the names being built are written; set around each construct that decides it */
 	private PSSScope.Context m_context;
+	/** true while the statements of a pre_solve exec block are built */
+	private boolean m_in_pre_solve;
 	/** The field names declared so far in each type, for the uniqueness check. */
 	private final Map<PSSModel, Set<String>> m_field_ids = new IdentityHashMap<PSSModel, Set<String>>();
+	/**
+	 * The activities of the action being built; their labels are checked when the
+	 * action is complete, as a field may be declared after its activity.
+	 */
+	private List<PSSParser.Activity_declarationContext> m_activities = new ArrayList<PSSParser.Activity_declarationContext>();
+	/**
+	 * The package aliases declared so far, per namespace (PSS 3.1 Section 18.1.4): the
+	 * alias names, each with the source file and the lexical scope that declares it.
+	 */
+	private final Map<PSSModel, List<Alias>> m_aliases = new IdentityHashMap<PSSModel, List<Alias>>();
+	/**
+	 * The lexical scope of the import statements being visited: the package declaration
+	 * statement or component declaration around them, or the tree of a file at its top level.
+	 */
+	private ParseTree m_import_scope;
+	/**
+	 * The checks of the annotation rules that resolve type names, in source order;
+	 * checkAnnotations runs them once every declaration is known.
+	 */
+	private final List<Runnable> m_annotation_checks = new ArrayList<Runnable>();
+	/**
+	 * The checks of the labels at the top level of activities that have the name of a
+	 * field, in source order; checkLabelNames runs them once every declaration is known.
+	 */
+	private final List<Runnable> m_label_checks = new ArrayList<Runnable>();
+	/**
+	 * The checks of the element types of template arrays, in source order;
+	 * checkArrayElementTypes runs them once every declaration is known.
+	 */
+	private final List<Runnable> m_array_checks = new ArrayList<Runnable>();
+	/**
+	 * The checks of the types of the component data fields declared mutable, in source
+	 * order; checkMutableFields runs them once every declaration is known.
+	 */
+	private final List<Runnable> m_mutable_checks = new ArrayList<Runnable>();
+	/** The names of the annotation types declared so far, without their package path. */
+	private final Set<String> m_annotation_ids = new HashSet<String>();
 
 	/**
 	 * Constructs a visitor that adds declarations to root.
 	 *
-	 * @param log  the run's messages
 	 * @param root the model that top-level declarations are added to
 	 */
-	public PSSGenVisitor(PSSLog log, PSSModel root) {
-		this(log, root, PSSScope.Context.DECLARATION);
+	public PSSGenVisitor(PSSModel root) {
+		this(root, PSSScope.Context.DECLARATION);
 	}
 
 	/**
 	 * Constructs a visitor whose names, outside the constructs that decide their
 	 * context, are written in a given context.
 	 *
-	 * @param log     the run's messages
 	 * @param root    the model that top-level declarations are added to
 	 * @param context the context of names outside those constructs
 	 */
-	public PSSGenVisitor(PSSLog log, PSSModel root, PSSScope.Context context) {
-		m_log = log;
+	public PSSGenVisitor(PSSModel root, PSSScope.Context context) {
 		this.root = root;
 		m_context = context;
 	}
 
+	/** The top level of a source unit is the lexical scope of its import statements. */
+	@Override
+	public Object visitModel(PSSParser.ModelContext ctx) {
+		ParseTree outer_scope = m_import_scope;
+		m_import_scope = ctx;
+		try {
+			return visitChildren(ctx);
+		} finally {
+			m_import_scope = outer_scope;
+		}
+	}
+
 	@Override
 	public Object visitPackage_declaration(PSSParser.Package_declarationContext ctx) {
-		// PSS 3.0 Section 21.1.1.1 a): several package statements of one name declare the
+		// PSS 3.1 Section 18.1.1.1 a): several package statements of one name declare the
 		// members of one package; 'package outer::inner' declares inner inside outer.
 		PSSModel outer = root;
 		PSSPackageModel node = null;
@@ -216,14 +284,25 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 					node = (PSSPackageModel) c;
 			}
 			if (node == null) {
+				// PSS 3.1 Section 18.1.4: a later source unit may add a package of the
+				// name of an alias, the source unit of the alias may not.
+				for (Alias a : m_aliases.getOrDefault(root, Collections.emptyList()))
+					if (a.name.equals(id) && a.file.equals(ctx.getStart().getTokenSource().getSourceName()))
+						rejectAliasOfPackage(a);
 				node = new PSSPackageModel(id);
 				root.addChild(node);
 			}
 			root = node;
 		}
 
-		for (int i = 0; i < ctx.package_body_item().size(); i++) {
-			visit(ctx.package_body_item(i));
+		ParseTree outer_scope = m_import_scope;
+		m_import_scope = ctx;
+		try {
+			for (int i = 0; i < ctx.package_body_item().size(); i++) {
+				visit(ctx.package_body_item(i));
+			}
+		} finally {
+			m_import_scope = outer_scope;
 		}
 
 		root = outer;
@@ -237,12 +316,38 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		String type_id = ctx.package_import_pattern().type_identifier().getText();
 
 		PSSParser.Package_import_qualifierContext q = ctx.package_import_pattern().package_import_qualifier();
-		// PSS 3.0 Section 21.1.4: 'import p as pp' names package p pp in this scope.
+		// PSS 3.1 Section 18.1.4: 'import p as pp' names package p pp in this scope.
 		String alias = q != null && q.package_import_alias() != null ? q.package_import_alias().package_identifier().getText() : "";
+		if (!alias.isEmpty())
+			declareAlias(new Alias(alias, m_import_scope, ctx));
 		PSSImportStmtModel node = new PSSImportStmtModel(type_id, q != null && q.package_import_wildcard() != null, alias);
 		root.addChild(node);
 
 		return node;
+	}
+
+	/**
+	 * PSS 3.1 Section 18.1.4: a package alias does not have the name of a package that
+	 * a previous or the current source unit adds to the same namespace, nor the name
+	 * of another alias of its lexical scope.
+	 */
+	private void declareAlias(Alias alias) {
+		for (PSSModel c : root.getChildren())
+			if (c instanceof PSSPackageModel && c.getId().equals(alias.name))
+				rejectAliasOfPackage(alias);
+		List<Alias> aliases = m_aliases.computeIfAbsent(root, r -> new ArrayList<Alias>());
+		for (Alias a : aliases)
+			if (a.name.equals(alias.name) && a.scope == alias.scope)
+				PSSMessage.Error("PSS 3.1 Section 18.1.4", PSSUnsupportedScan.located(alias.ctx,
+					"two package aliases of one scope shall not have the same name '" + alias.name + "': '"
+						+ alias.ctx.getText() + "'"));
+		aliases.add(alias);
+	}
+
+	private static void rejectAliasOfPackage(Alias alias) {
+		PSSMessage.Error("PSS 3.1 Section 18.1.4", PSSUnsupportedScan.located(alias.ctx,
+			"a package alias shall not have the name of a package of its namespace, '" + alias.name + "': '"
+				+ alias.ctx.getText() + "'"));
 	}
 
 	@Override
@@ -253,6 +358,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitComponent_declaration(PSSParser.Component_declarationContext ctx) {
+		rejectTemplate(ctx, ctx.template_param_decl_list());
 		if (ctx.component_super_spec() != null)
 			visit(ctx.component_super_spec());
 		String id = ctx.component_identifier().getText();
@@ -262,8 +368,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		root.addChild(node);
 		root = node;
 
-		for (int i = 0; i < ctx.component_body_item().size(); i++) {
-			visit(ctx.component_body_item(i));
+		ParseTree outer_scope = m_import_scope;
+		m_import_scope = ctx;
+		try {
+			for (int i = 0; i < ctx.component_body_item().size(); i++) {
+				visit(ctx.component_body_item(i));
+			}
+		} finally {
+			m_import_scope = outer_scope;
 		}
 
 		root = node.getParent();
@@ -285,23 +397,53 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitComponent_data_declaration(PSSParser.Component_data_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 
 		PSSDataDeclModel decl = (PSSDataDeclModel) visit(ctx.data_declaration());
-		// PSS 3.0 Section 21.3: a static const is a static member of the component type;
+		// PSS 3.1 Section 18.3: a static const is a static member of the component type;
 		// it also stays readable through an instance.
-		for (int i = 0; i < ctx.getChildCount(); i++) {
-			if (ctx.getChild(i).getText().equals("static"))
-				decl.declStatic(root);
-		}
+		PSSParser.Component_data_decl_qualifierContext qualifier = ctx.component_data_decl_qualifier();
+		if (qualifier != null && qualifier.getChild(0).getText().equals("static"))
+			decl.declStatic(root);
+		boolean mutable = qualifier != null && qualifier.getText().equals("mutable");
+		if (mutable)
+			mutableComponentField(ctx, decl);
 
-		PSSComponentDataDeclModel data_decl = new PSSComponentDataDeclModel(decl);
+		PSSComponentDataDeclModel data_decl = new PSSComponentDataDeclModel(decl, mutable);
 		root.addComponentDataDecl(data_decl);
 
 		return data_decl;
 	}
 
+	/**
+	 * Stops when ctx, a component data declaration with the qualifier mutable, declares
+	 * component instances: PSS 3.1 Section 9.1.6 b) does not apply mutable to a component
+	 * field, whose own fields are mutable only by their own qualifier. The type may be
+	 * declared after the field (PSS 3.1 Section 18.2), so checkMutableFields resolves it.
+	 */
+	private void mutableComponentField(PSSParser.Component_data_declarationContext ctx, PSSDataDeclModel decl) {
+		if (!(decl.getType() instanceof PSSDataTypeModel))
+			return;
+		PSSDataTypeModel type = (PSSDataTypeModel) decl.getType();
+		m_mutable_checks.add(() -> {
+			if (type.resolve() instanceof PSSComponentModel)
+				PSSMessage.Error("PSS 3.1 Section 9.1.6", PSSUnsupportedScan.located(ctx,
+					"The mutable qualifier is not applied to a component instance field: '" + ctx.getText() + "'"));
+		});
+	}
+
+	/**
+	 * Runs the checks of the component data declarations with the qualifier mutable,
+	 * once every declaration of the model is known, and stops at the first that fails.
+	 */
+	public void checkMutableFields() {
+		for (Runnable check : m_mutable_checks)
+			check.run();
+	}
+
 	@Override
 	public Object visitEnum_declaration(PSSParser.Enum_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		String enum_id = ctx.enum_identifier().getText();
 		PSSEnumModel node = new PSSEnumModel(enum_id);
 		root.addChild(node);
@@ -323,7 +465,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		if (ctx.constant_expression() != null) {
 			PSSExpression expression = (PSSExpression) visit(ctx.constant_expression());
-			PSSVal val = expression.eval(null);
+			PSSVal val = pssgen.expr.PSSTyped.enumItem(expression);
 			enum_model.addEnumItem(id, val);
 		} else {
 			enum_model.addEnumItem(id);
@@ -352,19 +494,39 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitType_category(PSSParser.Type_categoryContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		return PSSTypeCategory.valueOf(ctx.getText());
 	}
 
 	@Override
+	public Object visitRef_type_category(PSSParser.Ref_type_categoryContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return PSSTypeCategory.valueOf(ctx.getText());
+	}
+
+	/** Returns the struct category; numeric is reported. */
+	@Override
+	public Object visitPlain_type_category(PSSParser.Plain_type_categoryContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return PSSTypeCategory.STRUCT;
+	}
+
+	/** The category of a 'ref' parameter: ref_type_category, or struct for 'ref' 'struct'. */
+	private PSSTypeCategory refCategory(PSSParser.Ref_type_categoryContext category) {
+		return category == null ? PSSTypeCategory.STRUCT : (PSSTypeCategory) visit(category);
+	}
+
+	@Override
 	public Object visitFunction_parameter(PSSParser.Function_parameterContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		PSSFunctionParameter param = null;
 		String id = ctx.identifier().getText();
 		if (ctx.type != null) {
 			param = PSSFunctionParameter.newTypeParameter(id);
 		} else if (ctx.ref != null) {
-			PSSTypeCategory category = (PSSTypeCategory) visit(ctx.type_category());
-			param = PSSFunctionParameter.newRefParameter(category, id);
-		} else if (ctx.struct != null) {
+			param = PSSFunctionParameter.newRefParameter(refCategory(ctx.ref_type_category()), id);
+		} else if (ctx.plain_type_category() != null) {
+			visit(ctx.plain_type_category());
 			param = PSSFunctionParameter.newStructParameter(id);
 		} else {
 			PSSFunctionParameterDir dir = null;
@@ -387,9 +549,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		if (ctx.type != null) {
 			param = PSSFunctionParameter.newVariadicTypeParameter(id);
 		} else if (ctx.ref != null) {
-			PSSTypeCategory category = (PSSTypeCategory) visit(ctx.type_category());
-			param = PSSFunctionParameter.newVariadicRefParameter(category, id);
-		} else if (ctx.struct != null) {
+			param = PSSFunctionParameter.newVariadicRefParameter(refCategory(ctx.ref_type_category()), id);
+		} else if (ctx.plain_type_category() != null) {
+			visit(ctx.plain_type_category());
 			param = PSSFunctionParameter.newVariadicStructParameter(id);
 		} else {
 			PSSModel data_type = ((TypeSpec) visit(ctx.data_type())).model;
@@ -423,11 +585,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitFunction_decl(PSSParser.Function_declContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		boolean pure = ctx.pure != null;
 		PSSFunctionPrototype prototype = (PSSFunctionPrototype) visit(ctx.function_prototype());
 		PSSFunctionModel f = new PSSFunctionModel(pure, prototype);
 
-		// Check 22.2 (shadowed function declaration) and 22.2.4 (c)
+		// Check 20.2 (shadowed function declaration) and 20.2.4 (c)
 		PSSModel m = root.findDeclaration(prototype.getID());
 		if (m instanceof PSSFunctionModel) {
 			PSSFunctionModel fm = (PSSFunctionModel) m;
@@ -444,6 +607,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitProcedural_function(PSSParser.Procedural_functionContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		PSSPlatformQualifier qualifier = null;
 		if (ctx.platform_qualifier() != null)
 			qualifier = PSSPlatformQualifier.valueOf(ctx.platform_qualifier().getText());
@@ -475,10 +639,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else {
 			if (root == fm.getParent()) {
 				// Both functions are in the same model
+				// PSS 3.1 Section 20.2: a model holds one definition of a function.
 				if (fm.getStatements() == null) {
+					fm.getPrototype().checkDefaults(prototype);
 					fm.define(stmts);
 				} else {
-					PSSMessage.Error("", "Function " + prototype.getID() + " is already defined.");
+					PSSMessage.Error("PSS 3.1 Section 20.2", "Function " + prototype.getID() + " is already defined.");
 				}
 			} else {
 				// Shadowing function fm
@@ -504,6 +670,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitAction_declaration(PSSParser.Action_declarationContext ctx) {
+		rejectTemplate(ctx, ctx.template_param_decl_list());
 		if (ctx.action_super_spec() != null)
 			visit(ctx.action_super_spec());
 		String id = ctx.action_identifier().getText();
@@ -512,9 +679,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		root.addChild(node);
 		root = node;
 
+		List<PSSParser.Activity_declarationContext> outer_activities = m_activities;
+		m_activities = new ArrayList<PSSParser.Activity_declarationContext>();
 		for (int i = 0; i < ctx.action_body_item().size(); i++) {
 			visit(ctx.action_body_item(i));
 		}
+		checkActivityLabels(node, m_activities);
+		m_activities = outer_activities;
 
 		root = node.getParent();
 
@@ -523,12 +694,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitFlow_ref_field_declaration(PSSParser.Flow_ref_field_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		String direction = ctx.input_or_output().getText();
 		String type = ctx.flow_object_type().getText();
 		for (int i = 0; i < ctx.object_ref_field().size(); i++) {
-			declareFieldId(ctx, ctx.object_ref_field(i).identifier().getText());
+			declareFieldId(ctx.object_ref_field(i).identifier().getText());
 			String id = ctx.object_ref_field(i).getText();
 			PSSFlowRefModel node = new PSSFlowRefModel(id, direction.equals("output"), type);
+			node.setSource(PSSUnsupportedScan.located(ctx, ""), ctx.getText());
 			root.addFlowRef(node);
 		}
 		return null;
@@ -536,13 +709,15 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitResource_ref_field_declaration(PSSParser.Resource_ref_field_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
 		for (int i = 0; i < ctx.object_ref_field().size(); i++)
-			declareFieldId(ctx, ctx.object_ref_field(i).identifier().getText());
+			declareFieldId(ctx.object_ref_field(i).identifier().getText());
 		return visitChildren(ctx);
 	}
 
 	@Override
 	public Object visitStruct_declaration(PSSParser.Struct_declarationContext ctx) {
+		rejectTemplate(ctx, ctx.template_param_decl_list());
 		if (ctx.struct_super_spec() != null)
 			visit(ctx.struct_super_spec());
 		PSSStructKind kind = (PSSStructKind) visit(ctx.struct_kind());
@@ -563,38 +738,66 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitExec_block(PSSParser.Exec_blockContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		rejectExecInit(ctx.exec_kind(), ctx);
+		rejectExecForm(ctx.exec_kind(), ctx);
 		PSSExecKind kind = PSSExecKind.valueOf(ctx.exec_kind().getText());
 
 		PSSExecBlock block = new PSSExecBlock(kind);
 
 		PSSScope.Context outer = m_context;
 		m_context = PSSScope.Context.EXEC_BLOCK;
+		m_in_pre_solve = kind == PSSExecKind.pre_solve;
 		try {
-			for (int i = 0; i < ctx.exec_stmt().size(); i++) {
-				PSSProcStmt stmt = (PSSProcStmt) visit(ctx.exec_stmt(i));
+			for (int i = 0; i < ctx.procedural_stmt().size(); i++) {
+				PSSProcStmt stmt = (PSSProcStmt) visit(ctx.procedural_stmt(i));
 				block.addStmt(stmt);
 			}
 		} finally {
 			m_context = outer;
+			m_in_pre_solve = false;
 		}
 
-		root.addExecBlock(block, m_log);
+		// The scan does not report a procedural exec body of an action, so that a construct
+		// in it keeps its own scan message; the body is reported after its statements, so
+		// that an error the visitor raises in them comes first.
+		if (kind == PSSExecKind.body && root instanceof PSSActionModel)
+			PSSMessage.Error("UNSUPPORTED", PSSUnsupportedScan.lrmMessage(ctx, PSSUnsupportedScan.PROCEDURAL_BODY));
+		root.addExecBlock(block);
 
 		return block;
 
 	}
 
-	@Override
-	public Object visitExec_stmt(PSSParser.Exec_stmtContext ctx) {
-
-		if (ctx.procedural_stmt() != null) {
-			return visit(ctx.procedural_stmt());
-		} else {
-			return visit(ctx.exec_super_stmt());
-		}
+	/**
+	 * Stops with a PSS-ERROR when kind is init, which the grammar matches only for this
+	 * message: PSS 3.1 has no exec init (Section 20.1.1).
+	 */
+	private static void rejectExecInit(PSSParser.Exec_kindContext kind, ParserRuleContext block) {
+		if (kind.ID() != null)
+			PSSMessage.Error("PSS 3.1 Section 20.1.1", PSSUnsupportedScan.located(block,
+				"exec init is not a PSS 3.1 exec kind; use exec init_up: '" + block.getText() + "'"));
 	}
 
-	// Type inheritance (LRM 3.0 20.1) is not modeled: a derived type would silently miss
+	/**
+	 * Stops with a PSS-ERROR when block, in any type, has a form that its kind may not
+	 * take: header and declaration blocks are only target templates (PSS 3.1 Section
+	 * 20.1.2), and a target template is only of a target exec kind, never of a solve exec
+	 * kind (Section 20.5).
+	 */
+	private static void rejectExecForm(PSSParser.Exec_kindContext kind, ParserRuleContext block) {
+		if (!PSSUnsupportedScan.isIllegalExecForm(kind.getText(), block))
+			return;
+		if (!(block instanceof PSSParser.Target_code_exec_blockContext))
+			PSSMessage.Error("PSS 3.1 Section 20.1.2", PSSUnsupportedScan.located(block,
+				"exec header and declaration blocks shall only be specified as target code templates: '"
+				+ block.getText() + "'"));
+		PSSMessage.Error("PSS 3.1 Section 20.5", PSSUnsupportedScan.located(block,
+				"A target-template exec block shall be of a target exec kind (body, run_start, run_end, header, "
+				+ "declaration): '" + block.getText() + "'"));
+	}
+
+	// Type inheritance (LRM 3.1 17.1) is not modeled: a derived type would silently miss
 	// the fields, constraints, exec blocks and activity of its base type.
 	@Override
 	public Object visitComponent_super_spec(PSSParser.Component_super_specContext ctx) {
@@ -623,8 +826,24 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitExec_super_stmt(PSSParser.Exec_super_stmtContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		if (PSSUnsupportedScan.inFunctionBody(ctx))
+			PSSMessage.Error("PSS 3.1 Section 20.1.4.2", PSSUnsupportedScan.located(ctx,
+				"The \"super;\" statement shall not be allowed in function bodies: '" + ctx.getText() + "'"));
+		PSSUnsupportedScan.rejectLrm(ctx);
 		return null;
+	}
+
+	// An annotation (PSS 3.1 Section 7.13) is disregarded: the statement it precedes
+	// stands for both.
+	@Override
+	public Object visitProcedural_stmt(PSSParser.Procedural_stmtContext ctx) {
+		if (ctx.procedural_stmt() != null) {
+			visit(ctx.annotation_usage());
+			return visit(ctx.procedural_stmt());
+		}
+		if (ctx.stmt_terminator() != null)
+			return new PSSEmptyProcStmt();
+		return visitChildren(ctx);
 	}
 
 	@Override
@@ -660,6 +879,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
 			return null;
 		} else {
+			rejectTemplateInstances(ctx.type_identifier().type_identifier_elem());
+			annotationAsDataType(ctx.type_identifier());
 			String text = ctx.type_identifier().getText();
 			return new TypeSpec(new PSSDataTypeModel(root, text));
 		}
@@ -676,10 +897,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			return visit(ctx.string_type());
 		} else if (ctx.bool_type() != null) {
 			return visit(ctx.bool_type());
+		} else if (ctx.float_type() != null) {
+			return new TypeSpec(new PSSFloatTypeModel(root, ctx.getText(),
+				PSSUnsupportedScan.lrmMessage(ctx, PSSUnsupportedScan.FLOAT_TYPE)));
 		} else {
 			if (ctx.enum_type().domain_open_range_list() != null) {
 				PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.enum_type().getText() + "'");
 			}
+			annotationAsDataType(ctx.enum_type().enum_type_identifier().type_identifier());
 			String text = ctx.enum_type().getText();
 			return new TypeSpec(new PSSDataTypeModel(root, text));
 		}
@@ -691,6 +916,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSModel data_model = elem.model;
 
 		PSSExpression size_exp = (PSSExpression) visit(ctx.array_size_expression());
+		if (data_model instanceof PSSDataTypeModel)
+			templateArrayElement(ctx, (PSSDataTypeModel) data_model);
 
 		TypeSpec type = new TypeSpec(new PSSArrayModel(data_model, size_exp));
 		if (elem.hasDomain())
@@ -738,13 +965,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		Integer width;
 		boolean sign = integer_atom_type.equals("int");
 
+		if (ctx.number() != null)
+			rejectTwoBoundWidth(ctx);
+		PSSUnsupportedScan.rejectLrm(ctx);
 		// bit[7] // [constant_expression]
-		// bit[3:0] // [constant_expression (':' number)? ]
-		if (ctx.number() != null) {
-			int lsb = Integer.valueOf(ctx.number().getText());
-			int msb = Integer.valueOf(ctx.constant_expression().getText());
-			width = msb - lsb + 1;
-		} else if (ctx.constant_expression() != null) {
+		if (ctx.constant_expression() != null) {
 			width = Integer.valueOf(ctx.constant_expression().getText());
 		} else {
 			if (sign) {
@@ -758,14 +983,97 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		// in [0..2]	// constant_expression..constant_expression
 		// in [0..]		// constant_expression..
 		// in [..2]		// ..constant_expression
+		BigInteger initial = null;
 		if (ctx.domain_open_range_list() != null) {
 			domain = (TypeSpec) visit(ctx.domain_open_range_list());
+			// PSS 3.1 Section 7.2.1 d): the default value of a domain without 0, from the
+			// items as written, before an open end becomes the bound of the type
+			initial = PSSDomainBoundExpression.smallestWithoutZero(domain.ranges,
+				domain.open_ended, width, sign);
 			if ((domain.ranges != null ? 1 : 0) + domain.open_ended.size() > 1)
 				domain = closedDomain(ctx.domain_open_range_list(), width, sign);
 		}
 
-		PSSIntModel model = new PSSIntModel(width, sign);
-		return domain == null ? new TypeSpec(model) : new TypeSpec(model, domain.ranges, domain.open_ended);
+		if (domain == null)
+			return new TypeSpec(new PSSIntModel(width, sign));
+		PSSIntModel model = new PSSIntModel(width, sign, initial);
+		return new TypeSpec(model, domain.ranges, domain.open_ended);
+	}
+
+	/**
+	 * Stops with a PSS-ERROR on the two-bound width of type, bit[msb:lsb], which PSS 3.1
+	 * removed (Section 7.2.1, Syntax 9). The message names the single-bound width to
+	 * write, singleBoundWidth, and quotes the construct that holds the type.
+	 */
+	private static void rejectTwoBoundWidth(PSSParser.Integer_typeContext type) {
+		String atom = type.integer_atom_type().getText();
+		String msb = type.constant_expression().getText();
+		String lsb = type.number().getText();
+		ParserRuleContext owner = typeOwner(type);
+		PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
+			"The two-bound width '" + atom + "[" + msb + ":" + lsb + "]' was removed in PSS 3.1; write the single-bound width '"
+			+ atom + "[" + singleBoundWidth(type.constant_expression().expression(), type.number()) + "]': '"
+			+ owner.getText() + "'"));
+	}
+
+	/**
+	 * The single-bound width of the two-bound width [msb:lsb], as text: |msb - lsb| + 1 as
+	 * a decimal number when both bounds are integer numbers; with lsb 0, E for an msb
+	 * written E-1 and E+1 for any other msb E; else E-lsb+1. E is parenthesized when its
+	 * operator binds less tightly than '+' (PSS 3.1 Section 8.4.1, Table 11).
+	 */
+	static String singleBoundWidth(PSSParser.ExpressionContext msb, PSSParser.NumberContext lsb) {
+		String e = msb.getText();
+		BigInteger hi = numberValue(msb);
+		PSSVal lsb_val = integerNumber(lsb);
+		BigInteger lo = lsb_val == null ? null : lsb_val.toBigInteger();
+		if (hi != null && lo != null)
+			return hi.subtract(lo).abs().add(BigInteger.ONE).toString();
+		boolean zero = lo != null && lo.signum() == 0;
+		if (zero && msb.binary_operator_precedence5() != null && msb.binary_operator_precedence5().getText().equals("-")
+				&& BigInteger.ONE.equals(numberValue(msb.expression(1))))
+			return msb.expression(0).getText();
+		if (bindsLessThanAdd(msb))
+			e = "(" + e + ")";
+		return zero ? e + "+1" : e + "-" + lsb.getText() + "+1";
+	}
+
+	/** The value of e when it is an integer number, else null. */
+	private static BigInteger numberValue(PSSParser.ExpressionContext e) {
+		if (e.unary_operator() != null || e.primary() == null || e.primary().number() == null)
+			return null;
+		PSSVal val = integerNumber(e.primary().number());
+		return val == null ? null : val.toBigInteger();
+	}
+
+	/**
+	 * True when the top-level operator of e binds less tightly than '+': a shift,
+	 * relational, 'in', equality, bitwise, logical or conditional operator.
+	 */
+	private static boolean bindsLessThanAdd(PSSParser.ExpressionContext e) {
+		return e.binary_operator_precedence6() != null || e.binary_operator_precedence7() != null
+			|| e.getChildCount() > 2 && (e.getChild(1).getText().equals("in") || e.getChild(1).getText().equals("?"))
+			|| e.binary_operator_precedence8() != null || e.binary_operator_precedence9() != null
+			|| e.binary_operator_precedence10() != null || e.binary_operator_precedence11() != null
+			|| e.binary_operator_precedence12() != null || e.binary_operator_precedence13() != null;
+	}
+
+	/**
+	 * The construct that holds type, for a message: the nearest enclosing rule that is not
+	 * part of a data type, e.g. a cast or a function prototype, and for a data
+	 * declaration the field declaration around it with its qualifiers ('rand', 'const').
+	 */
+	private static ParserRuleContext typeOwner(ParserRuleContext type) {
+		ParserRuleContext c = type.getParent();
+		while (c instanceof PSSParser.Data_typeContext || c instanceof PSSParser.Scalar_data_typeContext
+				|| c instanceof PSSParser.Casting_typeContext || c instanceof PSSParser.Collection_typeContext
+				|| c instanceof PSSParser.Array_typeContext || c instanceof PSSParser.List_typeContext
+				|| c instanceof PSSParser.Map_typeContext || c instanceof PSSParser.Set_typeContext
+				|| c instanceof PSSParser.Function_return_typeContext)
+			c = c.getParent();
+		if (c instanceof PSSParser.Data_declarationContext && c.getParent() != null)
+			c = c.getParent();
+		return c;
 	}
 
 	/** Returns the domain of an integer type, as a {@link TypeSpec} without a model. */
@@ -789,7 +1097,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * PSS 3.0 Section 7.2.1 d): a domain is the union of its items. For a domain that
+	 * PSS 3.1 Section 7.2.1 d): a domain is the union of its items. For a domain that
 	 * mixes an open-ended item with other items, each open-ended item becomes the closed
 	 * range up to the bound of the type, so that a single 'in' holds the whole union.
 	 */
@@ -801,7 +1109,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			if (item instanceof PSSOpenRangeValueExpression) {
 				open_range_list.addOpenRangeValueExpression((PSSOpenRangeValueExpression) item);
 			} else {
-				PSSExpression bound = (PSSExpression) visit(value.constant_expression(0));
+				PSSExpression bound = bound(value.constant_expression(0));
 				if (item instanceof PSSLessEqualExpression)
 					open_range_list.addOpenRangeValueExpression(
 						new PSSOpenRangeValueExpression(new PSSPrimaryExpression(type_range.getMin()), bound));
@@ -814,7 +1122,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * PSS 3.0 Section 7.2.1 Syntax 9: an item of a domain is a single value, a range, or
+	 * PSS 3.1 Section 7.2.1 Syntax 9: an item of a domain is a single value, a range, or
 	 * a range that is open at one end. A single value and a range are returned as a
 	 * {@link PSSOpenRangeValueExpression}, an open-ended item as a comparison without a
 	 * left operand.
@@ -822,7 +1130,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitDomain_open_range_value(PSSParser.Domain_open_range_valueContext ctx) {
 		if (ctx.RANGE().size() == 0 && ctx.constant_expression().size() == 1) {	// constant_expression
-			return new PSSOpenRangeValueExpression((PSSExpression) visit(ctx.constant_expression(0)));
+			return new PSSOpenRangeValueExpression(bound(ctx.constant_expression(0)));
 		}
 		if (ctx.RANGE().size() != 1 || ctx.constant_expression().size() == 0) {
 			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
@@ -834,16 +1142,24 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		int range_position		= range_node.getSymbol().getTokenIndex();
 
 		if (ctx.constant_expression().size() == 2) {	// constant_expression '..' constant_expression
-			PSSExpression begin = (PSSExpression) visit(ctx.constant_expression(0));
-			PSSExpression end = (PSSExpression) visit(ctx.constant_expression(1));
+			PSSExpression begin = bound(ctx.constant_expression(0));
+			PSSExpression end = bound(ctx.constant_expression(1));
 			return new PSSOpenRangeValueExpression(begin, end);
 		} else if (range_position < exp_position) {	// '..' constant_expression
-			PSSExpression end = (PSSExpression) visit(ctx.constant_expression(0));
+			PSSExpression end = bound(ctx.constant_expression(0));
 			return new PSSLessEqualExpression(null, end);
 		} else {	// constant_expression '..'
-			PSSExpression begin = (PSSExpression) visit(ctx.constant_expression(0));
+			PSSExpression begin = bound(ctx.constant_expression(0));
 			return new PSSGreaterEqualExpression(null, begin);
 		}
+	}
+
+	/**
+	 * PSS 3.1 Section 7.2.1 d): a value or range bound of a domain, evaluated as a
+	 * self-determined expression (see PSSDomainBoundExpression.of).
+	 */
+	private PSSExpression bound(PSSParser.Constant_expressionContext ctx) {
+		return PSSDomainBoundExpression.of((PSSExpression) visit(ctx));
 	}
 
 	@Override
@@ -868,10 +1184,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSParser.Procedural_data_instantiationContext ctx_data_inst = ctx.procedural_data_instantiation(i);
 
 			String id = ctx_data_inst.identifier().getText();
+			PSSUnsupportedScan.rejectLrm(ctx_data_inst);
 
             PSSExpression array_dim = null;
-            if (ctx_data_inst.array_dim() != null) {
-                array_dim = (PSSExpression) visit(ctx_data_inst.array_dim().constant_expression());
+            if (!ctx_data_inst.array_dim().isEmpty()) {
+                array_dim = (PSSExpression) visit(ctx_data_inst.array_dim(0).constant_expression());
             }
 
 			PSSExpression expression = null;
@@ -934,6 +1251,20 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return new PSSWhileProcStmt(cond, stmt);
 	}
 
+	/**
+	 * The index identifier that the last path element of collection took as its last
+	 * bracket group (PSSUnsupportedScan.foreachIndex), or null. The visitor of that
+	 * element keeps only the first bracket group as its index.
+	 */
+	private static String foreachIndex(PSSParser.ExpressionContext collection) {
+		for (ParseTree t : Trees.findAllRuleNodes(collection, PSSParser.RULE_member_path_elem)) {
+			PSSParser.ExpressionContext index = PSSUnsupportedScan.foreachIndex((PSSParser.Member_path_elemContext) t);
+			if (index != null)
+				return index.getText();
+		}
+		return null;
+	}
+
 	private String separate_index(PSSExpression exp) {
 		if (!(exp instanceof PSSRefPathExpression))
 			return null;
@@ -976,6 +1307,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			index_id = ctx.index_identifier().getText();
 		stmt = (PSSProcStmt) visit(ctx.procedural_stmt());
 
+		if (index_id == null)
+			index_id = foreachIndex(ctx.expression());
 		/* try to separate index_identifier due to grammar ambiguity */
 		if (index_id == null)
 			index_id = separate_index(exp);
@@ -1029,25 +1362,77 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitTarget_code_exec_block(PSSParser.Target_code_exec_blockContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		rejectExecInit(ctx.exec_kind(), ctx);
+		rejectExecForm(ctx.exec_kind(), ctx);
+		if (ctx.exec_block_tag() != null)
+			PSSUnsupportedScan.rejectLrm(ctx.exec_block_tag());
 		String language = ctx.language_identifier().getText();
 		PSSExecKind exec_kind = PSSExecKind.valueOf(ctx.exec_kind().getText());
-		String code = ctx.string_literal().QUOTED_STRING() != null ? quotedString(ctx.string_literal().getText())
-				: ctx.string_literal().getText();
+		// Only an action keeps target templates. In a component or a struct the scan
+		// reports every other target exec kind that PSS 3.1 Section 20.1.2 allows there,
+		// and the type rejects any kind it does not allow as it rejects the procedural
+		// block of that kind.
+		if (!(root instanceof PSSActionModel)) {
+			root.addExecBlock(new PSSExecBlock(exec_kind));
+			PSSMessage.Fatal("Target-template exec " + exec_kind + " is not implemented outside an action: '"
+					+ ctx.getText() + "'");
+		}
+		String code;
+		if (ctx.string_literal().QUOTED_STRING() != null) {
+			code = quotedString(ctx.string_literal().getText());
+			rejectQuotedTemplateMustache(ctx.string_literal().QUOTED_STRING().getSymbol(), code);
+		} else {
+			String text = ctx.string_literal().getText();
+			code = text.substring(3, text.length() - 3);
+		}
 		PSSTargetCode node = new PSSTargetCode(root, exec_kind, language, code, PSSTemplateRefParser.INSTANCE);
 
 		((PSSActionModel) root).addTargetCode(node);
 		return node;
 	}
 
+	/**
+	 * Stops when code, the value of the quoted-string target template token, holds '{{'.
+	 * PSS 3.1 Section 20.5 inserts a quoted template verbatim, as only a triple-quoted
+	 * string has special elements (Section 4.7.1), while Example 308 of Section 20.5.4
+	 * expands a mustache in one; such a template is reported rather than copied with its
+	 * braces. As in a triple-quoted string (PSSUnsupportedScan), the mustache ends at the
+	 * first '}}' after the first '{{' and opens at the last '{{' before that '}}'; with no
+	 * such '}}' the text starts at the last '{{' of the first run of braces. The location is
+	 * that of the characters, as written, that give that '{{', and the text runs from
+	 * there to the '}}' that ends the mustache or to the end of the string.
+	 */
+	private static void rejectQuotedTemplateMustache(Token token, String code) {
+		int at = code.indexOf("{{");
+		if (at < 0)
+			return;
+		int close = code.indexOf("}}", at + 2);
+		if (close >= 0)
+			at = code.lastIndexOf("{{", close - 2);
+		else
+			while (at + 2 < code.length() && code.charAt(at + 2) == '{')
+				at++;
+		String body = token.getText().substring(1, token.getText().length() - 1);
+		int from = rawIndex(body, at);
+		int to = close < 0 ? body.length() : rawIndex(body, close + 2);
+		PSSMessage.Error("UNSUPPORTED", new PSSUnsupportedScan.Finding(token.getTokenSource().getSourceName(),
+				token.getLine(), token.getCharPositionInLine() + 1 + from, null,
+				PSSMessage.unsupported(PSSUnsupportedScan.QUOTED_TEMPLATE_MUSTACHE, body.substring(from, to))).toString());
+	}
+
 	@Override
 	public Object visitActivity_declaration(PSSParser.Activity_declarationContext ctx) {
 		PSSScope.Context outer = m_context;
 		m_context = PSSScope.Context.ACTIVITY;
+		m_activities.add(ctx);
 		try {
 			for (int i = 0; i < ctx.activity_declaration_body_stmt().size(); i++) {
-				if (isEmptyStmt(ctx.activity_declaration_body_stmt(i).activity_stmt()))
+				// 'L: ;' has no activity_stmt
+				PSSParser.Activity_stmtContext item = ctx.activity_declaration_body_stmt(i).activity_stmt();
+				if (item == null || isEmptyStmt(item))
 					continue;
-				PSSActivity stmt = (PSSActivity) visit(ctx.activity_declaration_body_stmt(i));
+				PSSActivity stmt = (PSSActivity) visit(item);
 				if (stmt != null) {
 					((PSSActionModel) root).addActivityStmt(stmt);
 				}
@@ -1060,22 +1445,29 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitActivity_action_traversal_stmt(PSSParser.Activity_action_traversal_stmtContext ctx) {
+		if (ctx.action_initializer_list() != null)
+			visit(ctx.action_initializer_list());
 		String handle_id = "";
 		String type_id = "";
+		String array_traversal = null;
 
 		if (ctx.identifier() != null) { // anonymous
 			handle_id = ctx.identifier().getText();
+			array_traversal = PSSUnsupportedScan.lrmMessage(ctx, PSSUnsupportedScan.HANDLE_ARRAY_TRAVERSAL);
 		} else {
 			type_id = ctx.type_identifier().getText();
 		}
 
-		PSSTraversalActivity node = new PSSTraversalActivity(handle_id, type_id);
-		if (ctx.inline_constraints_or_empty().constraint_set() != null) {
+		PSSTraversalActivity node = new PSSTraversalActivity(handle_id, type_id, !ctx.expression().isEmpty(),
+				array_traversal);
+		PSSParser.Inline_constraints_or_emptyContext inline = ctx.inline_constraints_or_empty();
+		if (inline.constraint_block() != null || inline.constraint_body_item() != null) {
 			ConstraintSet set;
 			PSSScope.Context outer = m_context;
 			m_context = PSSScope.Context.INLINE_CONSTRAINT;
 			try {
-				set = constraintSet(ctx.inline_constraints_or_empty().constraint_set());
+				set = inline.constraint_block() != null ? constraintBlock(inline.constraint_block())
+						: (ConstraintSet) visit(inline.constraint_body_item());
 			} finally {
 				m_context = outer;
 			}
@@ -1098,6 +1490,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	public Object visitConstraint_declaration(PSSParser.Constraint_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		if (ctx.generic_constraint_declaration() != null)
+			return visit(ctx.generic_constraint_declaration());
 		ConstraintSet set;
 		PSSScope.Context outer = m_context;
 		m_context = PSSScope.Context.MEMBER_CONSTRAINT;
@@ -1111,9 +1506,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			m_context = outer;
 		}
 
+		// PSS 3.1 Section 13.1.11 g) forbids default constraints under generic constraints,
+		// of which a dynamic constraint is the deprecated form (13.1.1). rejectLrm stops on
+		// every dynamic constraint above; the check holds once they are modelled.
 		if (ctx.getChild(0).getText().equals("dynamic") && !set.defaults.isEmpty()) {
-			PSSMessage.Error("PSS 3.0 Section 16.1.10",
-				"default and default disable constraints may not be used under dynamic constraints");
+			PSSMessage.Error("PSS 3.1 Section 13.1.11",
+				"default and default disable constraints may not be used under generic constraints");
 		}
 
 		for (PSSConstraint item : set.constraints) {
@@ -1141,8 +1539,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return set;
 	}
 
+	// An annotation (PSS 3.1 Section 7.13) is disregarded: the item it precedes stands
+	// for both.
 	@Override
 	public Object visitConstraint_body_item(PSSParser.Constraint_body_itemContext ctx) {
+		if (ctx.constraint_body_item() != null) {
+			visit(ctx.annotation_usage());
+			return visit(ctx.constraint_body_item());
+		}
 		ConstraintSet set = new ConstraintSet();
 		if        (ctx.expression_constraint_item() != null) {
 			set.constraints.add((PSSConstraint) visit(ctx.expression_constraint_item()));
@@ -1162,10 +1566,17 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSExpression id = (PSSExpression) visit(ctx.hierarchical_id());
 			PSSEqualExpression equal_exp = new PSSEqualExpression(id, const_exp);
 			PSSExpressionConstraint item = new PSSExpressionConstraint(equal_exp);
+			item.setWhere(PSSUnsupportedScan.located(ctx, ""));
 			set.defaults.add(item);
 		} else if (ctx.hierarchical_id() != null) {
 			// Syntax: 'default' 'disable' hierarchical_id ';'
-			set.defaults.add(new PSSDefaultDisableConstraint((PSSExpression) visit(ctx.hierarchical_id())));
+			PSSDefaultDisableConstraint item = new PSSDefaultDisableConstraint((PSSExpression) visit(ctx.hierarchical_id()));
+			item.setWhere(PSSUnsupportedScan.located(ctx, ""));
+			set.defaults.add(item);
+		} else if (ctx.dist_directive() != null) {
+			visit(ctx.dist_directive());
+		} else if (ctx.soft_constraint_item() != null) {
+			visit(ctx.soft_constraint_item());
 		}
 		return set;
 	}
@@ -1174,7 +1585,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitExpression_constraint_item(PSSParser.Expression_constraint_itemContext ctx) {
 		PSSExpression exp = (PSSExpression) visit(ctx.expression());
 
-		return new PSSExpressionConstraint(exp);
+		PSSExpressionConstraint item = new PSSExpressionConstraint(exp);
+		item.setWhere(PSSUnsupportedScan.located(ctx, ""));
+		return item;
 	}
 
 	/** Returns the foreach constraint, and the default constraints written in its body. */
@@ -1188,6 +1601,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		exp = (PSSExpression) visit(ctx.expression());
 		if (ctx.index_identifier() != null)
 			index_id = ctx.index_identifier().getText();
+		if (index_id == null)
+			index_id = foreachIndex(ctx.expression());
 		/* try to separate index_identifier due to grammar ambiguity */
 		if (index_id == null)
 			index_id = separate_index(exp);
@@ -1241,13 +1656,53 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitUnique_constraint_item(PSSParser.Unique_constraint_itemContext ctx) {
+		PSSParser.Unique_constraint_argumentContext arg = ctx.unique_constraint_argument();
+		if (arg.hierarchical_id() != null)
+			return uniqueElements(arg.hierarchical_id());
+
 		PSSUniqueConstraint constraint = new PSSUniqueConstraint();
 
-		for (int i = 0; i < ctx.hierarchical_id_list().hierarchical_id().size(); i++) {
-			constraint.add((PSSMemberPathElemExpression) visit(ctx.hierarchical_id_list().hierarchical_id(i)));
+		for (int i = 0; i < arg.hierarchical_id_list().hierarchical_id().size(); i++) {
+			constraint.add((PSSMemberPathElemExpression) visit(arg.hierarchical_id_list().hierarchical_id(i)));
 		}
 
 		return constraint;
+	}
+
+	/**
+	 * PSS 3.1 Section 13.1.10, the form without braces: one array or list, whose last
+	 * path element may end in the slice that selects the elements. Whether the operand
+	 * is an array or a list is known only when the constraint is evaluated.
+	 */
+	private PSSUniqueConstraint uniqueElements(PSSParser.Hierarchical_idContext operand) {
+		PSSMemberPathElemExpression collection = (PSSMemberPathElemExpression) visit(operand);
+		List<PSSParser.Member_path_elemContext> elems = operand.member_path_elem();
+		PSSParser.Slice_boundsContext slice = elems.get(elems.size() - 1).slice_bounds();
+		PSSExpression from = null;
+		PSSExpression to = null;
+		if (slice != null) {
+			// slice_bounds: expression '..' expression? | '..' expression
+			boolean has_from = slice.getChild(0) instanceof PSSParser.ExpressionContext;
+			int k = 0;
+			if (has_from)
+				from = (PSSExpression) visit(slice.expression(k++));
+			if (k < slice.expression().size())
+				to = (PSSExpression) visit(slice.expression(k));
+		}
+		return new PSSUniqueConstraint(collection, from, to, PSSUnsupportedScan.located(operand, ""),
+				operand.getText());
+	}
+
+	/**
+	 * True when elem ends the operand of a unique constraint without braces, where a
+	 * slice selects the elements that are unique (PSS 3.1 Section 13.1.10.1).
+	 */
+	private static boolean isUniqueOperandEnd(PSSParser.Member_path_elemContext elem) {
+		if (!(elem.getParent() instanceof PSSParser.Hierarchical_idContext))
+			return false;
+		PSSParser.Hierarchical_idContext id = (PSSParser.Hierarchical_idContext) elem.getParent();
+		List<PSSParser.Member_path_elemContext> elems = id.member_path_elem();
+		return elems.get(elems.size() - 1) == elem && id.getParent() instanceof PSSParser.Unique_constraint_argumentContext;
 	}
 
 	private ParserRuleContext getBinaryOperator(PSSParser.ExpressionContext ctx) {
@@ -1346,9 +1801,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSExpression left = (PSSExpression) visit(ctx.expression(0));
 			PSSExpression right = (PSSExpression) visit(ctx.open_range_list());
 			return new PSSInExpression(left, right, bareIdentifier(ctx.expression(0)));
-		} else if (ctx.collection_expression() != null) {
+		} else if (isInCollection(ctx)) {
 			PSSExpression left = (PSSExpression) visit(ctx.expression(0));
-			PSSExpression right = (PSSExpression) visit(ctx.collection_expression());
+			PSSExpression right = (PSSExpression) visit(ctx.expression(1));
 			return new PSSInExpression(left, right, bareIdentifier(ctx.expression(0)));
 		} else {
 			PSSMessage.Error("VISITOR-0001", "visitExpression is not fully implemented yet");
@@ -1360,28 +1815,17 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitPrimary(PSSParser.PrimaryContext ctx) {
 
 		if (ctx.string_literal() != null) {
-			String text = ctx.string_literal().QUOTED_STRING() != null ? quotedString(ctx.getText())
-					: ctx.getText().replace("\"", "");
-			return new PSSPrimaryExpression(new PSSStringVal(text));
-		} else if (ctx.number() != null) {
+			if (ctx.string_literal().QUOTED_STRING() != null)
+				return new PSSPrimaryExpression(new PSSStringVal(quotedString(ctx.getText())));
+			// The characters of a triple-quoted string are its value as written, double
+			// quotes included (PSS 3.1 Section 4.7). A string expression that holds a
+			// special element never gets here: the scan reports it (PSSUnsupportedScan).
 			String text = ctx.getText();
-			if (ctx.number().BIN_NUMBER() != null) {
-				return new PSSPrimaryExpression(PSSNumber.newBinNumber(text));
-			} else if (ctx.number().OCT_NUMBER() != null) {
-				return new PSSPrimaryExpression(PSSNumber.newOctNumber(text));
-			} else if (ctx.number().DEC_NUMBER() != null) {
-				return new PSSPrimaryExpression(PSSNumber.newDecNumber(text));
-			} else if (ctx.number().HEX_NUMBER() != null) {
-				return new PSSPrimaryExpression(PSSNumber.newHexNumber(text));
-			} else if (ctx.number().based_bin_number() != null) {
-				return new PSSPrimaryExpression(PSSNumber.newBasedBinNumber(text));
-			} else if (ctx.number().based_oct_number() != null) {
-				return new PSSPrimaryExpression(PSSNumber.newBasedOctNumber(text));
-			} else if (ctx.number().based_dec_number() != null) {
-				return new PSSPrimaryExpression(PSSNumber.newBasedDecNumber(text));
-			} else {
-				return new PSSPrimaryExpression(PSSNumber.newBasedHexNumber(text));
-			}
+			return new PSSPrimaryExpression(new PSSStringVal(text.substring(3, text.length() - 3)));
+		} else if (ctx.number() != null) {
+			if (ctx.number().floating_point_number() != null)
+				return visit(ctx.number().floating_point_number());
+			return new PSSPrimaryExpression(integerNumber(ctx.number()));
 		} else if (ctx.bool_literal() != null) {
 			String text = ctx.getText();
 			return new PSSPrimaryExpression(PSSBoolVal.literal(text));
@@ -1399,14 +1843,45 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 	}
 
-	@Override
-	public Object visitCollection_expression(PSSParser.Collection_expressionContext ctx) {
-		return visit(ctx.expression());
+	/** The value of number, an integer number (PSS 3.1 Section 4.6.1), or null for a floating-point number. */
+	private static PSSVal integerNumber(PSSParser.NumberContext number) {
+		String text = number.getText();
+		if (number.BIN_NUMBER() != null)
+			return PSSNumber.newBinNumber(text);
+		if (number.OCT_NUMBER() != null)
+			return PSSNumber.newOctNumber(text);
+		if (number.DEC_NUMBER() != null)
+			return PSSNumber.newDecNumber(text);
+		if (number.HEX_NUMBER() != null)
+			return PSSNumber.newHexNumber(text);
+		BigInteger size = PSSNumber.sizeOf(text);
+		if (size != null && size.compareTo(BigInteger.valueOf(PSSNumber.MAX_SIZE)) > 0)
+			PSSMessage.Error("PSS 3.1 Section 4.6.1", PSSUnsupportedScan.located(number, "The size " + size
+				+ " of the number '" + text + "' is larger than " + PSSNumber.MAX_SIZE + ", the largest size PSSGen takes"));
+		if (number.based_bin_number() != null)
+			return PSSNumber.newBasedBinNumber(text);
+		if (number.based_oct_number() != null)
+			return PSSNumber.newBasedOctNumber(text);
+		if (number.based_dec_number() != null)
+			return PSSNumber.newBasedDecNumber(text);
+		if (number.based_hex_number() != null)
+			return PSSNumber.newBasedHexNumber(text);
+		return null;
+	}
+
+	/**
+	 * True when ctx is 'expression in expression', whose right operand is the collection
+	 * (PSS 3.1 Section 8.5.9).
+	 */
+	private static boolean isInCollection(PSSParser.ExpressionContext ctx) {
+		return ctx.getChildCount() == 3 && ctx.getChild(1) instanceof TerminalNode
+			&& ctx.getChild(1).getText().equals("in");
 	}
 
 	@Override
 	public Object visitMember_path_elem(PSSParser.Member_path_elemContext ctx) {
-		String id = ctx.identifier().getText();
+		PSSUnsupportedScan.rejectLrm(ctx);
+		String id = ctx.path_identifier().getText();
 		List<PSSExpression> args = null;
 		PSSExpression index = null;
 		if (ctx.function_parameter_list() != null) {
@@ -1415,11 +1890,129 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				args.add((PSSExpression) visit(ctx.function_parameter_list().expression(i)));
 			}
 		}
-		if (ctx.expression() != null) {
-			index = (PSSExpression) visit(ctx.expression());
+		if (!ctx.expression().isEmpty()) {
+			index = (PSSExpression) visit(ctx.expression(0));
 		}
 
-		return new PSSMemberPathElemExpression(id, args, index, m_context);
+		PSSMemberPathElemExpression elem = new PSSMemberPathElemExpression(id, args, index, m_context);
+		// Whether a slice, a method call or the built-in attribute uid is implemented
+		// depends on what it applies to, which is known only when the path is evaluated;
+		// its message needs the source. A slice that does not end a reference path, or
+		// that is the target of an assignment, is no legal PSS 3.1 wherever it is
+		// written, also in a statement that is never evaluated. Whether a name in a
+		// pre_solve block is a handle-type field, which pre_solve cannot access, and
+		// whether the first name of a path that names nothing else is the label of a
+		// 'do' traversal, are known only then as well.
+		ParserRuleContext path = pathOf(ctx);
+		if (ctx.slice_bounds() != null || (args != null && PSSMemberPathElemExpression.isCollectionMethod(id))
+				|| (args == null && id.equals(PSSMemberPathElemExpression.UID)) || m_in_pre_solve
+				|| (args == null && path.getStart() == ctx.getStart())) {
+			String where = PSSUnsupportedScan.located(path, "");
+			String source = sourceUpTo(path, ctx.getStop());
+			// The slice that ends the operand of unique belongs to the constraint
+			// (uniqueElements), and the path names the whole array or list.
+			if (ctx.slice_bounds() != null && !isUniqueOperandEnd(ctx)) {
+				PSSParser.Ref_pathContext sliced = slicedRefPath(ctx);
+				if (sliced == null)
+					PSSMemberPathElemExpression.rejectMisplacedSlice(where, source);
+				if (sliced.getParent() instanceof PSSParser.Procedural_assignment_stmtContext)
+					PSSMemberPathElemExpression.rejectAssignedSlice(where, source);
+				elem.setSlice(sliceUse(sliced));
+			}
+			elem.setSource(where, source);
+		}
+		// A call on a member path; the last element of a function_ref_path is added by the
+		// PSSFunctionCallExpression that visitFunction_ref_path builds, and gets its call
+		// site there.
+		if (args != null)
+			elem.setCallSite(PSSUnsupportedScan.located(path, ""));
+		return elem;
+	}
+
+	/** The reference path, call or hierarchical id that elem is an element of. */
+	private static ParserRuleContext pathOf(PSSParser.Member_path_elemContext elem) {
+		ParserRuleContext p = elem;
+		while (p.getParent() instanceof PSSParser.Hierarchical_idContext
+				|| p.getParent() instanceof PSSParser.Static_ref_pathContext
+				|| p.getParent() instanceof PSSParser.Ref_pathContext
+				|| p.getParent() instanceof PSSParser.Function_ref_pathContext
+				|| p.getParent() instanceof PSSParser.Function_callContext)
+			p = p.getParent();
+		return p;
+	}
+
+	/** The text of the tokens of path up to stop, without white space, as getText() gives it. */
+	private static String sourceUpTo(ParseTree path, Token stop) {
+		StringBuilder sb = new StringBuilder();
+		appendUpTo(path, stop.getTokenIndex(), sb);
+		return sb.toString();
+	}
+
+	private static void appendUpTo(ParseTree t, int stop, StringBuilder sb) {
+		if (t instanceof TerminalNode) {
+			Token token = ((TerminalNode) t).getSymbol();
+			if (token.getTokenIndex() <= stop && token.getType() != Token.EOF)
+				sb.append(token.getText());
+			return;
+		}
+		for (int i = 0; i < t.getChildCount(); i++)
+			appendUpTo(t.getChild(i), stop, sb);
+	}
+
+	/**
+	 * The reference path that elem, which carries a slice, ends, or null. PSS 3.1 B.18
+	 * has a slice only at the end of a ref_path, with no bit slice after it; the
+	 * hierarchical ids of other statements (a bind, 'unique { ... }', a default
+	 * constraint, ...), the elements before a '.' and those of a function call take
+	 * none (B.19).
+	 */
+	private static PSSParser.Ref_pathContext slicedRefPath(PSSParser.Member_path_elemContext elem) {
+		ParserRuleContext p = elem.getParent();
+		if (p instanceof PSSParser.Hierarchical_idContext) {
+			List<PSSParser.Member_path_elemContext> elems = ((PSSParser.Hierarchical_idContext) p).member_path_elem();
+			if (elems.get(elems.size() - 1) != elem)
+				return null;
+			p = p.getParent();
+		} else if (p instanceof PSSParser.Static_ref_pathContext) {
+			p = p.getParent();
+			if (p instanceof PSSParser.Ref_pathContext && ((PSSParser.Ref_pathContext) p).hierarchical_id() != null)
+				return null;
+		}
+		if (!(p instanceof PSSParser.Ref_pathContext) || ((PSSParser.Ref_pathContext) p).bit_slice() != null)
+			return null;
+		return (PSSParser.Ref_pathContext) p;
+	}
+
+	/**
+	 * Stops on a slice in a path under ctx, whose paths are read as text and are
+	 * hierarchical ids, which take no slice (PSS 3.1 B.19).
+	 */
+	private static void rejectSlices(ParserRuleContext ctx) {
+		for (ParseTree t : Trees.findAllRuleNodes(ctx, PSSParser.RULE_member_path_elem)) {
+			PSSParser.Member_path_elemContext elem = (PSSParser.Member_path_elemContext) t;
+			if (elem.slice_bounds() != null) {
+				ParserRuleContext path = pathOf(elem);
+				PSSMemberPathElemExpression.rejectMisplacedSlice(PSSUnsupportedScan.located(path, ""),
+						sourceUpTo(path, elem.getStop()));
+			}
+		}
+	}
+
+	/**
+	 * Where path, which ends in a slice, is used: PSS 3.1 has array slices only on the
+	 * collection of 'in' (Section 8.5.9) and on the operand of 'unique' without braces
+	 * (Section 13.1.10.1), which is a hierarchical id and never reaches here.
+	 */
+	private static PSSMemberPathElemExpression.SliceUse sliceUse(PSSParser.Ref_pathContext path) {
+		if (!(path.getParent() instanceof PSSParser.PrimaryContext))
+			return PSSMemberPathElemExpression.SliceUse.OTHER;
+		ParserRuleContext e = path.getParent().getParent();
+		if (!(e instanceof PSSParser.ExpressionContext) || ((PSSParser.ExpressionContext) e).unary_operator() != null)
+			return PSSMemberPathElemExpression.SliceUse.OTHER;
+		if (e.getParent() instanceof PSSParser.ExpressionContext && e.getParent().getChild(2) == e
+				&& isInCollection((PSSParser.ExpressionContext) e.getParent()))
+			return PSSMemberPathElemExpression.SliceUse.IN_COLLECTION;
+		return PSSMemberPathElemExpression.SliceUse.OTHER;
 	}
 
 	@Override
@@ -1443,13 +2036,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSMessage.Fatal("super in ref_path is not implemented");
 
 		String type_identifier_elem = null;
+		rejectTemplateInstances(ctx.static_ref_path().type_identifier_elem());
 		if (ctx.static_ref_path().type_identifier_elem() != null) {
 			List<String> strs = new ArrayList<String>();
 			for (int i = 0; i < ctx.static_ref_path().type_identifier_elem().size(); i++) {
 				strs.add(ctx.static_ref_path().type_identifier_elem(i).getText() + "::");
 			}
 			type_identifier_elem = String.join("", strs);
-			// A leading '::' starts the qualifier at the outermost namespace (PSS 3.0 Section 21.3).
+			// A leading '::' starts the qualifier at the outermost namespace (PSS 3.1 Section 18.3).
 			if (ctx.static_ref_path().getChild(0).getText().equals("::"))
 				type_identifier_elem = "::" + type_identifier_elem;
 		}
@@ -1498,9 +2092,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitCast_expression(PSSParser.Cast_expressionContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		// A float cast is reported here and not by the scan: a source written for PSS 2.0
+		// may hold one, read as a cast to a type named float32, where it is never visited.
+		if (ctx.casting_type().float_type() != null)
+			PSSMessage.Error("UNSUPPORTED", PSSUnsupportedScan.lrmMessage(ctx, PSSUnsupportedScan.FLOAT_CAST));
 		PSSModel cast_type = ((TypeSpec) visit(ctx.casting_type())).model;
 		PSSExpression rhs_exp = (PSSExpression) visit(ctx.primary());
-		return new PSSCastExpression(cast_type, rhs_exp);
+		return new PSSCastExpression(cast_type, rhs_exp, PSSUnsupportedScan.located(ctx, ""), ctx.getText());
 	}
 
 	@Override
@@ -1546,11 +2145,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitFunction_call(PSSParser.Function_callContext ctx) {
+		rejectTemplateInstances(ctx.type_identifier_elem());
 		PSSFunctionCallExpression call = (PSSFunctionCallExpression) visit(ctx.function_ref_path());
 		List<String> pkg = new ArrayList<String>();
 		for (PSSParser.Type_identifier_elemContext elem : ctx.type_identifier_elem())
 			pkg.add(elem.getText());
-		// A leading '::' starts the qualifier at the outermost namespace (PSS 3.0 Section 21.3).
+		// A leading '::' starts the qualifier at the outermost namespace (PSS 3.1 Section 18.3).
 		String root_prefix = ctx.getChild(0).getText().equals("::") ? "::" : "";
 		if (!pkg.isEmpty())
 			call.setPackage(root_prefix + String.join("::", pkg));
@@ -1577,22 +2177,32 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			args.add((PSSExpression) visitExpression(args_ctx.get(i)));
 		}
 
-		return new PSSFunctionCallExpression(path, id, args, m_context);
+		PSSFunctionCallExpression call = new PSSFunctionCallExpression(path, id, args, m_context);
+		ParserRuleContext where = ctx.getParent() instanceof PSSParser.Function_callContext
+				? (ParserRuleContext) ctx.getParent() : ctx;
+		if (PSSMemberPathElemExpression.isCollectionMethod(id))
+			call.setSource(PSSUnsupportedScan.located(where, ""), where.getText());
+		call.setCallSite(PSSUnsupportedScan.located(where, ""));
+		return call;
 	}
 
 	@Override
 	public Object visitActivity_bind_stmt(PSSParser.Activity_bind_stmtContext ctx) {
+		rejectSlices(ctx);
 		String id = ctx.hierarchical_id().getText();
 
 		PSSBindActivity node = new PSSBindActivity(id);
+		node.setSource(PSSUnsupportedScan.located(ctx, ""), ctx.getText());
 
-		// FIXME
-		// activity_bind_item_or_list
-		// : hierarchical_id
-		// | '{' hierarchical_id_list '}'
-		// ;
-		String item = ctx.activity_bind_item_or_list().getText();
-		node.addBindItem(item);
+		// PSS 3.1 Section 11.9: each item of a list is an operand of its own, as a single
+		// item is
+		PSSParser.Activity_bind_item_or_listContext items = ctx.activity_bind_item_or_list();
+		if (items.hierarchical_id_list() != null) {
+			for (PSSParser.Hierarchical_idContext item : items.hierarchical_id_list().hierarchical_id())
+				node.addBindItem(item.getText());
+		} else {
+			node.addBindItem(items.hierarchical_id().getText());
+		}
 
 		return node;
 	}
@@ -1626,6 +2236,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSActivity stmt = (PSSActivity) visit(ctx.activity_stmt());
 
+		// 'repeat activity_stmt while ( expression ) ;' has its body before the expression
+		if (ctx.getChild(1) == ctx.activity_stmt())
+			return new PSSRepeatWhileActivity(count, stmt);
 		return new PSSRepeatActivity(count, stmt, index_id);
 	}
 
@@ -1673,6 +2286,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			index_id = ctx.index_identifier().getText();
 		stmt = (PSSActivity) visit(ctx.activity_stmt());
 
+		if (index_id == null)
+			index_id = foreachIndex(ctx.expression());
 		/* try to separate index_identifier due to grammar ambiguity */
 		if (index_id == null)
 			index_id = separate_index(exp);
@@ -1693,9 +2308,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			branches++;
 		}
 
-		// PSS 3.0 Section 12.4.4: a select has at least two branches.
+		// PSS 3.1 Section 11.4.4: a select has at least two branches.
 		if (branches < 2) {
-			PSSMessage.Error("PSS 3.0 Section 12.4.4", "the select at line " + ctx.getStart().getLine() + " has " + branches
+			PSSMessage.Error("PSS 3.1 Section 11.4.4", "the select at line " + ctx.getStart().getLine() + " has " + branches
 					+ " branch" + (branches == 1 ? "" : "es") + " once its redundant ';' are ignored; a select shall have at least two branches");
 		}
 
@@ -1748,24 +2363,106 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	// Every activity statement builds exactly one activity node: the empty statement
-	// ';' (PSS 3.0 B.9) builds an empty sequence, so that it can be the body of an if,
+	// ';' (PSS 3.1 B.9) builds an empty sequence, so that it can be the body of an if,
 	// a repeat, a foreach, a guarded or weighted select branch or a match choice; the
-	// other alternatives that would build none are rejected here.
+	// other alternatives that would build none are rejected here. An annotation (PSS 3.1
+	// Section 7.13) is disregarded: the statement it precedes stands for both.
 	@Override
 	public Object visitActivity_stmt(PSSParser.Activity_stmtContext ctx) {
+		if (ctx.activity_stmt() != null) {
+			visit(ctx.annotation_usage());
+			return visit(ctx.activity_stmt());
+		}
 		if (isEmptyStmt(ctx)) {
 			return new PSSSequenceActivity();
 		}
-		if (ctx.labeled_activity_stmt() == null && ctx.activity_bind_stmt() == null) {
+		if (ctx.labeled_activity_stmt() == null && ctx.activity_bind_stmt() == null
+				&& ctx.activity_super_stmt() == null) {
 			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
 		}
+		// PSS 3.1 Section 11.3.1.1: only the traversal of an action type takes a label,
+		// which then names its action handle (c)).
+		if (ctx.label_identifier() != null && ctx.labeled_activity_stmt().activity_action_traversal_stmt() != null
+				&& ctx.labeled_activity_stmt().activity_action_traversal_stmt().identifier() != null)
+			PSSMessage.Error("PSS 3.1 Section 11.3.1.1", PSSUnsupportedScan.located(ctx,
+				"a traversal of an action handle shall not be labeled; a label names the action of a 'do' traversal: '"
+					+ ctx.getText() + "'"));
 		return visitChildren(ctx);
+	}
+
+	/**
+	 * PSS 3.1 Section 11.8.2: a label is unique in its named sub-activity, the nearest
+	 * labeled statement around it, and differs from the names of the local variables
+	 * there, named action handles included. Labels at the top level of the activities,
+	 * 'L: ;' among them, share the scope of the action, so a label there differs from
+	 * the action handles that are fields of the action: 'L.x' from the action's scope
+	 * would name both (Example 123). A data field is no action handle and may share a
+	 * label's name. The type of a field may be declared later, so checkLabelNames checks
+	 * these labels once every declaration is known. The label of a 'do' traversal names
+	 * an action handle (11.3.1.1 c)), the label of another statement a sub-activity that
+	 * a path goes through (11.8.3); the action records these labels, so that a path that
+	 * starts at one is reported as unsupported where name resolution finds nothing else.
+	 */
+	private void checkActivityLabels(PSSActionModel action, List<PSSParser.Activity_declarationContext> activities) {
+		Map<String, ParserRuleContext> top = new LinkedHashMap<String, ParserRuleContext>();
+		Map<String, Boolean> labels = new HashMap<String, Boolean>();
+		for (PSSParser.Activity_declarationContext activity : activities)
+			collectLabels(activity, top, labels);
+		if (!labels.isEmpty())
+			action.setActivityLabels(labels);
+		for (Map.Entry<String, ParserRuleContext> e : top.entrySet()) {
+			String label = e.getKey();
+			ParserRuleContext stmt = e.getValue();
+			if (action.declaresField(label))
+				m_label_checks.add(() -> {
+					if (action.declaresActionHandle(label))
+						PSSMessage.Error("PSS 3.1 Section 11.8.2", PSSUnsupportedScan.located(stmt, "the label '" + label
+							+ "' is the name of an action handle of action '" + action.getId() + "': '" + stmt.getText() + "'"));
+				});
+		}
+	}
+
+	/**
+	 * Checks the labels under t and adds them to scope, the labels of its named
+	 * sub-activity, and to labels, mapped to true for a 'do' traversal and to false for
+	 * a named sub-activity; a label used for both is the label of a 'do' traversal.
+	 */
+	private static void collectLabels(ParseTree t, Map<String, ParserRuleContext> scope, Map<String, Boolean> labels) {
+		PSSParser.Label_identifierContext label_ctx = null;
+		if (t instanceof PSSParser.Activity_stmtContext)
+			label_ctx = ((PSSParser.Activity_stmtContext) t).label_identifier();
+		else if (t instanceof PSSParser.Activity_declaration_body_stmtContext)
+			label_ctx = ((PSSParser.Activity_declaration_body_stmtContext) t).label_identifier();
+		if (label_ctx != null) {
+			ParserRuleContext stmt = (ParserRuleContext) t;
+			String label = label_ctx.getText();
+			if (scope.containsKey(label))
+				PSSMessage.Error("PSS 3.1 Section 11.8.2", PSSUnsupportedScan.located(stmt, "the label '" + label
+					+ "' is used twice in one named sub-activity: '" + stmt.getText() + "'"));
+			scope.put(label, stmt);
+			// 'L: ;' labels nothing
+			if (!(t instanceof PSSParser.Activity_stmtContext))
+				return;
+			PSSParser.Labeled_activity_stmtContext labeled = ((PSSParser.Activity_stmtContext) t).labeled_activity_stmt();
+			if (labeled.activity_action_traversal_stmt() != null) {
+				labels.put(label, true);
+				return;
+			}
+			labels.merge(label, false, Boolean::logicalOr);
+			collectLabels(labeled, new HashMap<String, ParserRuleContext>(), labels);
+			return;
+		}
+		for (int i = 0; i < t.getChildCount(); i++)
+			collectLabels(t.getChild(i), scope, labels);
 	}
 
 	// A block leaves its empty statements out instead of adding their node: the number
 	// of elements of a schedule decides how many random numbers its order draws, and a
-	// ';' shall not change the scenario of a seed.
+	// ';' shall not change the scenario of a seed. A standalone annotation '@a;' is an
+	// empty statement too.
 	private static boolean isEmptyStmt(PSSParser.Activity_stmtContext ctx) {
+		while (ctx.activity_stmt() != null)
+			ctx = ctx.activity_stmt();
 		return ctx.stmt_terminator() != null;
 	}
 
@@ -1787,12 +2484,447 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return null;
 	}
 
+	// The PSS 3.1 constructs that PSSUnsupportedScan reports wherever they appear.
+	// The scan walks every source tree before it is visited, so these stubs report
+	// such a construct in a tree parsed elsewhere, as a floating-point constant in a
+	// template reference, and keep the visitor from modelling any of them.
+	@Override
+	public Object visitFloating_point_number(PSSParser.Floating_point_numberContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitActivity_atomic_block_stmt(PSSParser.Activity_atomic_block_stmtContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitDist_directive(PSSParser.Dist_directiveContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitGeneric_constraint_declaration(PSSParser.Generic_constraint_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitSoft_constraint_item(PSSParser.Soft_constraint_itemContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitOverride_action_declaration(PSSParser.Override_action_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitExport_function(PSSParser.Export_functionContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitTarget_file_exec_block(PSSParser.Target_file_exec_blockContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitTarget_template_function(PSSParser.Target_template_functionContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitAction_initializer_list(PSSParser.Action_initializer_listContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitAction_handle_array_instance(PSSParser.Action_handle_array_instanceContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	/**
+	 * Declares an annotation type (PSS 3.1 Section 7.13). PSSGen recognizes no annotation
+	 * type and disregards every annotation, so only the rules of the declaration are
+	 * checked: its super type is an annotation type and its attributes are of plain-data
+	 * type. Both name types that may be declared later, so checkAnnotations checks them.
+	 */
+	@Override
+	public Object visitAnnotation_declaration(PSSParser.Annotation_declarationContext ctx) {
+		rejectTemplate(ctx, ctx.template_param_decl_list());
+		String id = ctx.identifier().getText();
+		PSSAnnotationModel node = new PSSAnnotationModel(id);
+		root.addChild(node);
+		m_annotation_ids.add(id);
+
+		PSSModel scope = root;
+		if (ctx.annotation_super_spec() != null) {
+			PSSParser.Type_identifierContext type = ctx.annotation_super_spec().type_identifier();
+			m_annotation_checks.add(() -> {
+				if (!(scope.findDeclaration(type.getText()) instanceof PSSAnnotationModel))
+					PSSMessage.Error("PSS 3.1 Section 7.13", PSSUnsupportedScan.located(type,
+						"the super type '" + type.getText() + "' of annotation '" + id + "' shall be an annotation type"));
+			});
+		}
+		annotationBody(id, ctx.annotation_body_item());
+		return node;
+	}
+
+	/**
+	 * Checks the attributes among the items of annotation type id. A compile assert is
+	 * visited as in the other scopes, so that what the visitor rejects in its expression
+	 * is rejected here too.
+	 */
+	private void annotationBody(String id, List<PSSParser.Annotation_body_itemContext> items) {
+		for (PSSParser.Annotation_body_itemContext item : items) {
+			PSSParser.Annotation_body_itemContext annotated = item;
+			while (annotated.annotation_body_item() != null) {
+				visit(annotated.annotation_usage());
+				annotated = annotated.annotation_body_item();
+			}
+			if (annotated.annotation_attr_field() != null)
+				annotationAttribute(id, annotated.annotation_attr_field());
+			else if (annotated.compile_assert_stmt() != null)
+				visit(annotated.compile_assert_stmt());
+			else if (annotated.annotation_body_compile_if() != null)
+				visit(annotated.annotation_body_compile_if());
+		}
+	}
+
+	/**
+	 * Checks that an attribute of annotation type id is of plain-data type or a
+	 * collection thereof (PSS 3.1 Section 7.13, a) of the list after Syntax 19).
+	 */
+	private void annotationAttribute(String id, PSSParser.Annotation_attr_fieldContext field) {
+		PSSParser.Data_declarationContext decl = field.data_declaration();
+		rejectTwoBoundWidths(decl.data_type());
+		List<String> names = new ArrayList<String>();
+		boolean reference = !plainDataNames(decl.data_type(), names);
+		PSSModel scope = root;
+		m_annotation_checks.add(() -> {
+			boolean plain = !reference;
+			for (String name : names)
+				plain &= namesPlainData(scope.findDeclaration(name));
+			if (!plain)
+				PSSMessage.Error("PSS 3.1 Section 7.13", PSSUnsupportedScan.located(field,
+					"annotation attribute '" + decl.data_instantiation(0).identifier().getText() + "' of '" + id
+					+ "' shall be of plain-data type"));
+		});
+	}
+
+	/**
+	 * Stops at the first two-bound width in t, a type that is not visited: the two-bound
+	 * width is an error wherever it is written (PSS 3.1 Section 7.2.1).
+	 */
+	private static void rejectTwoBoundWidths(ParseTree t) {
+		if (t instanceof PSSParser.Integer_typeContext && ((PSSParser.Integer_typeContext) t).number() != null)
+			rejectTwoBoundWidth((PSSParser.Integer_typeContext) t);
+		for (int i = 0; i < t.getChildCount(); i++)
+			rejectTwoBoundWidths(t.getChild(i));
+	}
+
+	/**
+	 * Adds to names the names of the types that type is made of, the element, key and
+	 * value types of a collection included, and returns false when one of them is a
+	 * reference type, which is no plain-data type whatever it refers to.
+	 */
+	private static boolean plainDataNames(PSSParser.Data_typeContext type, List<String> names) {
+		if (type.reference_type() != null)
+			return false;
+		if (type.type_identifier() != null) {
+			names.add(type.type_identifier().getText());
+		} else if (type.scalar_data_type() != null) {
+			if (type.scalar_data_type().enum_type() != null)
+				names.add(type.scalar_data_type().enum_type().enum_type_identifier().getText());
+		} else {
+			ParserRuleContext collection = (ParserRuleContext) type.collection_type().getChild(0);
+			for (PSSParser.Data_typeContext element : collection.getRuleContexts(PSSParser.Data_typeContext.class)) {
+				if (!plainDataNames(element, names))
+					return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * True when a type name resolves to a plain-data type (PSS 3.1 Section 7.1), a struct
+	 * or an enum type. A name that resolves to nothing is left to the uses of the type,
+	 * as for any field.
+	 */
+	private static boolean namesPlainData(PSSModel type) {
+		if (type instanceof PSSStructModel)
+			return ((PSSStructModel) type).getStructKind().isStruct();
+		return type == null || type instanceof PSSEnumModel;
+	}
+
+	/**
+	 * Stops when type, written where a data type stands, names an annotation type, which
+	 * is no data type (PSS 3.1 Section 7.13). The name is resolved in checkAnnotations:
+	 * a nearer data type of that name may be declared after the use (PSS 3.1 Section
+	 * 18.2), and a type that is never used is reported too.
+	 */
+	private void annotationAsDataType(PSSParser.Type_identifierContext type) {
+		PSSModel scope = root;
+		m_annotation_checks.add(() -> {
+			if (namesAnnotation(scope, type))
+				PSSMessage.Error("PSS 3.1 Section 7.13",
+					PSSUnsupportedScan.located(type, PSSAnnotationModel.notADataType(type.getText())));
+		});
+	}
+
+	/**
+	 * True when type, resolved in scope, is an annotation type. Only a name that ends in
+	 * the name of a declared annotation type is resolved, so that a model without
+	 * annotations resolves no type name before its uses do.
+	 */
+	private boolean namesAnnotation(PSSModel scope, PSSParser.Type_identifierContext type) {
+		List<PSSParser.Type_identifier_elemContext> elems = type.type_identifier_elem();
+		if (!m_annotation_ids.contains(elems.get(elems.size() - 1).identifier().getText()))
+			return false;
+		return scope.findDeclaration(type.getText()) instanceof PSSAnnotationModel;
+	}
+
+	/**
+	 * Runs the checks of the annotation declarations of the model, once every
+	 * declaration of it is known, and stops at the first that fails.
+	 */
+	public void checkAnnotations() {
+		for (Runnable check : m_annotation_checks)
+			check.run();
+	}
+
+	/**
+	 * Stops when elem, the element type of the template array ctx, is a component,
+	 * action, or flow or resource object type, for which PSS 3.1 Section 7.9.2 does not
+	 * allow the template array syntax. A flow or resource object array may be a field of
+	 * a flow or resource object. The message names the declaration to write instead
+	 * where one is legal, arrayHint. The name is resolved in checkArrayElementTypes, as
+	 * the type may be declared after the use (PSS 3.1 Section 18.2).
+	 */
+	private void templateArrayElement(PSSParser.Array_typeContext ctx, PSSDataTypeModel elem) {
+		PSSModel scope = root;
+		boolean in_object = scope instanceof PSSStructModel && ((PSSStructModel) scope).getStructKind().isObject();
+		m_array_checks.add(() -> {
+			PSSModel type = elem.resolve();
+			String kind;
+			if (type instanceof PSSComponentModel)
+				kind = "component";
+			else if (type instanceof PSSActionModel)
+				kind = "action";
+			else if (type instanceof PSSStructModel && ((PSSStructModel) type).getStructKind().isObject() && !in_object)
+				kind = ((PSSStructModel) type).getStructKind().toString();
+			else
+				return;
+			String t = ctx.data_type().getText();
+			String hint = arrayHint(ctx, scope, kind, t);
+			PSSMessage.Error("PSS 3.1 Section 7.9.2", PSSUnsupportedScan.located(ctx, "the template array syntax cannot be used for "
+				+ kind + " type '" + t + "'" + (hint == null ? "" : "; " + hint)));
+		});
+	}
+
+	/**
+	 * The declaration that replaces the template array ctx of element type t, a type of
+	 * the given kind, declared in scope, or null where PSS 3.1 allows none. A field takes
+	 * the square array syntax for a component array in a component (Section 9.1.4), an
+	 * action handle array in an action (Section 11.3.1.1), and an input or output flow
+	 * object array or a lock or share resource object array in an action (Sections 9.3.4,
+	 * 9.4.2). A field of a component or action may hold component references instead, and
+	 * a procedural variable, a function parameter or return type references of any kind
+	 * (Section 7.10.1 a)); a field of a struct or of a flow or resource object holds none.
+	 */
+	private static String arrayHint(PSSParser.Array_typeContext ctx, PSSModel scope, String kind, String t) {
+		String n = ctx.array_size_expression().getText();
+		String ref = "write the reference type 'array<ref " + t + "," + n + ">'";
+		ParserRuleContext decl = ctx.getParent();
+		while (decl instanceof PSSParser.Data_typeContext || decl instanceof PSSParser.Collection_typeContext
+				|| decl instanceof PSSParser.Array_typeContext || decl instanceof PSSParser.List_typeContext
+				|| decl instanceof PSSParser.Map_typeContext || decl instanceof PSSParser.Set_typeContext)
+			decl = decl.getParent();
+		if (!(decl instanceof PSSParser.Data_declarationContext))
+			return ref;
+		ParserRuleContext field = decl.getParent();
+		boolean plain = field instanceof PSSParser.Attr_fieldContext
+				&& ((PSSParser.Attr_fieldContext) field).rand_or_static_const() == null
+			|| field instanceof PSSParser.Component_data_declarationContext
+				&& ((PSSParser.Component_data_declarationContext) field).component_data_decl_qualifier() == null;
+		if (!plain)
+			return null;
+		boolean in_component = scope instanceof PSSComponentModel;
+		boolean in_action = scope instanceof PSSActionModel;
+		if (ctx.getParent().getParent().getParent() == decl) {
+			String name = ((PSSParser.Data_declarationContext) decl).data_instantiation(0).identifier().getText();
+			String square = t + " " + name + "[" + n + "]";
+			if (kind.equals("component") && in_component || kind.equals("action") && in_action)
+				return "declare '" + square + "'";
+			if (kind.equals("resource") && in_action)
+				return "declare 'lock " + square + "' or 'share " + square + "'";
+			if (!kind.equals("component") && !kind.equals("action") && in_action)
+				return "declare 'input " + square + "' or 'output " + square + "'";
+		}
+		return kind.equals("component") && (in_component || in_action) ? ref : null;
+	}
+
+	/**
+	 * Runs the checks of the template array element types of the model, once every
+	 * declaration of it is known, and stops at the first that fails.
+	 */
+	public void checkArrayElementTypes() {
+		for (Runnable check : m_array_checks)
+			check.run();
+	}
+
+	/**
+	 * Runs the checks of the activity labels that have the name of a field of their
+	 * action, once every declaration of the model is known, and stops at the first that
+	 * fails (PSS 3.1 Section 11.8.2).
+	 */
+	public void checkLabelNames() {
+		for (Runnable check : m_label_checks)
+			check.run();
+	}
+
+	/**
+	 * Annotation usages are disregarded (PSS 3.1 Section 7.13), but a two-bound width in
+	 * one of their parameters is an error as anywhere else (Section 7.2.1).
+	 */
+	@Override
+	public Object visitAnnotation_usage(PSSParser.Annotation_usageContext ctx) {
+		rejectTwoBoundWidths(ctx);
+		return null;
+	}
+
+	/**
+	 * Stops on a template type declaration (PSS 3.1 Section 10.2). A parameter of the
+	 * monitor or numeric category is reported on its own, as the scan does, when the
+	 * list is visited.
+	 */
+	private void rejectTemplate(ParserRuleContext decl, PSSParser.Template_param_decl_listContext list) {
+		if (list == null)
+			return;
+		PSSUnsupportedScan.rejectLrm(decl);
+		visit(list);
+	}
+
+	/** Stops on a template type instantiation (PSS 3.1 Section 10.4) among elems. */
+	private static void rejectTemplateInstances(List<PSSParser.Type_identifier_elemContext> elems) {
+		for (PSSParser.Type_identifier_elemContext elem : elems)
+			PSSUnsupportedScan.rejectLrm(elem);
+	}
+
+	@Override
+	public Object visitAbstract_monitor_declaration(PSSParser.Abstract_monitor_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitMonitor_declaration(PSSParser.Monitor_declarationContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitCover_stmt(PSSParser.Cover_stmtContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitProcedural_randomization_stmt(PSSParser.Procedural_randomization_stmtContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitProcedural_yield_stmt(PSSParser.Procedural_yield_stmtContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	// Only the branch that the condition of a compile if selects may be read (PSS 3.1
+	// Section 19.1.2). PSSGen does not evaluate the condition, so every compile if is
+	// reported.
+	@Override
+	public Object visitPackage_body_compile_if(PSSParser.Package_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitAction_body_compile_if(PSSParser.Action_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitComponent_body_compile_if(PSSParser.Component_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitStruct_body_compile_if(PSSParser.Struct_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitMonitor_body_compile_if(PSSParser.Monitor_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitProcedural_compile_if(PSSParser.Procedural_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitConstraint_body_compile_if(PSSParser.Constraint_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitCovergroup_body_compile_if(PSSParser.Covergroup_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitOverride_compile_if(PSSParser.Override_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
+	@Override
+	public Object visitAnnotation_body_compile_if(PSSParser.Annotation_body_compile_ifContext ctx) {
+		PSSUnsupportedScan.rejectLrm(ctx);
+		return null;
+	}
+
 	@Override
 	public Object visitAttr_field(PSSParser.Attr_fieldContext ctx) {
 		boolean rand = ctx.rand_or_static_const() != null && ctx.rand_or_static_const().getText().equals("rand");
+		if (rand && !randomizable(ctx.data_declaration().data_type()))
+			PSSMessage.Error("PSS 3.1 Section 7.1", PSSUnsupportedScan.located(ctx,
+					"A field of a non-randomizable type shall not be declared rand; maps and sets, and arrays and lists"
+							+ " of them, are not randomizable (PSS 3.1 Section 7.9.1): '" + ctx.getText() + "'"));
 
 		PSSDataDeclModel decl = (PSSDataDeclModel) visit(ctx.data_declaration());
-		// PSS 3.0 Section 21.3: a static const is a static member of the type; it also
+		// PSS 3.1 Section 18.3: a static const is a static member of the type; it also
 		// stays readable through an instance, as a field that is not random.
 		if (ctx.rand_or_static_const() != null && !rand)
 			decl.declStatic(root);
@@ -1802,7 +2934,20 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return attrfield;
 	}
 
-	/** PSS 3.0 Section 21.1.1.1 b): a const field of a package is a static constant. */
+	/**
+	 * PSS 3.1 Section 7.9.1: maps and sets are non-randomizable, and so is an array or list
+	 * of them. A type named by a type identifier, such as a typedef, is taken as written.
+	 */
+	private static boolean randomizable(PSSParser.Data_typeContext t) {
+		PSSParser.Collection_typeContext c = t.collection_type();
+		if (c == null)
+			return true;
+		if (c.map_type() != null || c.set_type() != null)
+			return false;
+		return randomizable(c.array_type() != null ? c.array_type().data_type() : c.list_type().data_type());
+	}
+
+	/** PSS 3.1 Section 18.1.1.1 b): a const field of a package is a static constant. */
 	@Override
 	public Object visitConst_field_declaration(PSSParser.Const_field_declarationContext ctx) {
 		PSSDataDeclModel decl = (PSSDataDeclModel) visit(ctx.data_declaration());
@@ -1823,10 +2968,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSParser.Data_instantiationContext data_inst = ctx.data_instantiation(i);
 
 			String id = data_inst.identifier().getText();
-			declareFieldId(ctx, id);
+			// The scan reports every field of more than one dimension before the model is
+			// built, a component instance array with a label of its own; this check, which
+			// does not know the component types, gives any such field the array label.
+			PSSUnsupportedScan.rejectLrm(data_inst);
+			declareFieldId(id);
 			PSSExpression array_dim = null;
-			if (data_inst.array_dim() != null) {
-				array_dim = (PSSExpression) visit(data_inst.array_dim().constant_expression());
+			if (!data_inst.array_dim().isEmpty()) {
+				array_dim = (PSSExpression) visit(data_inst.array_dim(0).constant_expression());
 			}
 
 			PSSExpression const_expression = null;
@@ -1835,7 +2984,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			}
 
 			if (domain && array_dim == null) {
-				// PSS 3.0 Section 7.2.1 e): the domain belongs to the type, so it constrains
+				// PSS 3.1 Section 7.2.1 d): the domain belongs to the type, so it constrains
 				// every field declared with it. Each field gets its own domain items, as an
 				// open-ended item holds the field it constrains.
 				TypeSpec field_type = i == 0 ? type : (TypeSpec) visit(ctx.data_type());
@@ -1889,29 +3038,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * PSS 3.0 Section 4.2: in a given namespace, identifiers shall be unique; data fields,
-	 * flow-object and resource-object references of a type share its namespace. Both
-	 * branches of a compile if are visited, so a field declared in each is not a second
-	 * declaration.
+	 * PSS 3.1 Section 4.2: in a given namespace, identifiers shall be unique; data fields,
+	 * flow-object and resource-object references of a type share its namespace.
 	 */
-	private void declareFieldId(ParserRuleContext ctx, String id) {
-		if (!inCompileIf(ctx) && !m_field_ids.computeIfAbsent(root, r -> new HashSet<String>()).add(id))
-			PSSMessage.Error("PSS 3.0 Section 4.2", "'" + id + "' is declared more than once in '" + root.getId() + "'");
-	}
-
-	/** True when ctx is inside a branch of a compile if of the type that declares it. */
-	private static boolean inCompileIf(ParserRuleContext ctx) {
-		for (ParserRuleContext p = ctx.getParent(); p != null; p = p.getParent()) {
-			if (p instanceof PSSParser.Action_declarationContext || p instanceof PSSParser.Struct_declarationContext
-					|| p instanceof PSSParser.Component_declarationContext || p instanceof PSSParser.Package_declarationContext)
-				return false;
-			if (p instanceof PSSParser.Package_body_compile_if_itemContext
-					|| p instanceof PSSParser.Action_body_compile_if_itemContext
-					|| p instanceof PSSParser.Component_body_compile_if_itemContext
-					|| p instanceof PSSParser.Struct_body_compile_if_itemContext)
-				return true;
-		}
-		return false;
+	private void declareFieldId(String id) {
+		if (!m_field_ids.computeIfAbsent(root, r -> new HashSet<String>()).add(id))
+			PSSMessage.Error("PSS 3.1 Section 4.2", "'" + id + "' is declared more than once in '" + root.getId() + "'");
 	}
 
 	/** The identifier when ctx is a name, in parentheses or not, without qualifier, path, index or call; else null. */
@@ -1926,7 +3058,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * PSS 3.0 Section 4.7: the characters of a quoted string literal, each escape
+	 * PSS 3.1 Section 4.7: the characters of a quoted string literal, each escape
 	 * sequence of Table 4 converted to the one character it stands for.
 	 *
 	 * @param text the literal with its quotes
@@ -1957,11 +3089,23 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 					sb.append((char) Integer.parseInt(body.substring(i, i + 3), 8));
 					i += 2;
 				} else {
-					PSSMessage.Error("PSS 3.0 Section 4.7", "illegal escape sequence '\\" + e + "' in string literal " + text);
+					PSSMessage.Error("PSS 3.1 Section 4.7", "illegal escape sequence '\\" + e + "' in string literal " + text);
 				}
 			}
 		}
 		return sb.toString();
+	}
+
+	/**
+	 * The index in body, the text of a valid quoted string literal without its quotes, of
+	 * the character or escape sequence that gives character k of the string (quotedString);
+	 * the length of body when k is the length of the string.
+	 */
+	private static int rawIndex(String body, int k) {
+		int i = 0;
+		for (int n = 0; n < k; n++)
+			i += body.charAt(i) != '\\' ? 1 : "'\"?\\abfnrtv".indexOf(body.charAt(i + 1)) >= 0 ? 2 : 4;
+		return i;
 	}
 
 	private static boolean isOctal(char c) {

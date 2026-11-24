@@ -1,0 +1,23 @@
+// PSS 3.1 18.1.4, Example 260: a package alias shall not have the name of a package
+// already added to the same namespace; P already has a package named foo.
+package P {
+    package foo {
+        const int k = 6;
+    }
+    package bar {
+        const int k = 7;
+    }
+}
+package P {
+    import bar as foo;
+    const int z = 1;
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = P::z;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

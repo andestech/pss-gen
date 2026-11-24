@@ -12,6 +12,7 @@ public final class PSSLog {
 	private boolean m_printInfoEn = false;	// Control of Info function
 	private boolean m_printDebugEn = false;	// Control of Debug function
 	private boolean m_printRandEn = false;	// Control of print random sequence
+	private boolean m_warningsMuted = false;	// see muteWarnings
 
 	public PSSLog(PrintStream out) {
 		m_out = out;
@@ -49,7 +50,19 @@ public final class PSSLog {
 		double elapsedSeconds = (System.currentTimeMillis() - m_startTime) / 1000.0;
 		if (true == m_printInfoEn) m_out.printf("[%.3fs] PSS-INFO: %s\n", elapsedSeconds, msg);
 	}
+	/**
+	 * Mutes or unmutes Warning, for an evaluation whose result only classifies a draw
+	 * already rejected: its warnings would repeat those of the draws that reach it.
+	 *
+	 * @return whether Warning was muted before
+	 */
+	public boolean muteWarnings(boolean mute) {
+		boolean was = m_warningsMuted;
+		m_warningsMuted = mute;
+		return was;
+	}
 	public void Warning(String msg){
+		if (m_warningsMuted) return;
 		double elapsedSeconds = (System.currentTimeMillis() - m_startTime) / 1000.0;
 		m_out.printf("[%.3fs] PSS-WARNING: %s\n", elapsedSeconds, msg);
 	}

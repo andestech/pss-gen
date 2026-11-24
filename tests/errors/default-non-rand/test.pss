@@ -1,4 +1,4 @@
-// PSS 3.0 16.1.10 c): a default constraint on a non-rand attribute is an error,
+// PSS 3.1 13.1.11 c): a default constraint on a non-rand attribute is an error,
 // also when the attribute already has the value.
 component pss_top {
     action root_a {

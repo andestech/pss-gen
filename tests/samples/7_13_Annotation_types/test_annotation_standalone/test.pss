@@ -1,0 +1,59 @@
+// PSS 3.1 7.13: a standalone annotation, ended by ';', is attached to a lexical
+// location. One stands in each body list that PSSGen builds a model of: the unnamed
+// global package, a package, an annotation type, a component, an action, a struct,
+// procedural code, an activity and a constraint. PSSGen disregards annotations: the
+// output is that of the same model without them.
+@mark_s;
+
+annotation mark_s {
+    @mark_s;
+    int id;
+}
+
+package util_pkg {
+    @mark_s;
+    function int inc(int v) {
+        @mark_s;
+        return v + 1;
+    }
+}
+
+component pss_top {
+    @mark_s;
+
+    struct s_t {
+        @mark_s;
+        rand bit[4] f;
+    }
+
+    action sub_a {
+        rand bit[4] v;
+        exec body ASM = """sub: v = {{v}}""";
+    }
+
+    action root_a {
+        @mark_s;
+        rand s_t s;
+        int n;
+        constraint {
+            @mark_s;
+            s.f == 6;
+        }
+        activity {
+            @mark_s;
+            do sub_a with {
+                @mark_s;
+                v == 4;
+            };
+            schedule {
+                @mark_s;
+                do sub_a with { v == 1; };
+            }
+        }
+        exec post_solve {
+            @mark_s;
+            n = util_pkg::inc(s.f);
+        }
+        exec body ASM = """root: s.f = {{s.f}} n = {{n}}""";
+    }
+}

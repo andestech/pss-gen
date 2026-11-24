@@ -39,12 +39,41 @@ public class PSSFunctionCallExpression extends PSSExpression {
 
 
 	/**
+	 * Records the source of the call, for the message of a method that PSSGen does not
+	 * implement.
+	 *
+	 * @param where the location of the call, as "file:line:col: ", or empty
+	 * @param text  the text of the call, without white space
+	 */
+	public void setSource(String where, String text) {
+		PSSMemberPathElemExpression leaf = m_path;
+		while (leaf.getChild() != null)
+			leaf = leaf.getChild();
+		leaf.setSource(where, text);
+	}
+
+	/**
+	 * Records the location of the call, for the messages about its parameters and its
+	 * returned value.
+	 *
+	 * @param where the location of the call, as "file:line:col: ", or empty
+	 */
+	public void setCallSite(String where) {
+		PSSMemberPathElemExpression leaf = m_path;
+		while (leaf.getChild() != null)
+			leaf = leaf.getChild();
+		leaf.setCallSite(where);
+	}
+
+	/**
 	 * Sets the package that qualifies the call, as in {@code p::f()}.
 	 *
 	 * @param pkg the qualifying type identifiers joined by {@code ::}
 	 */
 	public void setPackage(String pkg) {
 		m_package = pkg;
+		if (pkg != null)
+			m_path.setQualified();
 	}
 
 	/** The package model of the qualifier. */
@@ -89,4 +118,39 @@ public class PSSFunctionCallExpression extends PSSExpression {
 		return getText();
 	}
 
+	/**
+	 * PSS 3.1 Table 21: the return type of the function the call names (see
+	 * PSSMemberPathElemExpression.declaredType); NONE for a null scope.
+	 */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.forModel(declaredType(scope));
+	}
+
+	/** The value of the call converted to p as an operand of its return type. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return PSSTyped.convert(eval(scope), selfType(scope), p);
+	}
+
+	/**
+	 * The declared type of the value of the call. The package is found as eval finds it;
+	 * a package that is not found gives null.
+	 */
+	@Override
+	PSSModel declaredType(PSSInst scope) {
+		if (scope == null)
+			return null;
+		if (m_package == null)
+			return m_path.declaredType(null, scope);
+		if (scope.getTypeModel() == null)
+			return null;
+		PSSModel pkg;
+		try {
+			pkg = pssgen.inst.PSSStaticConstInst.unevaluated(() -> findPackage(scope));
+		} catch (pssgen.util.PSSException e) {
+			return null;
+		}
+		return pkg == null ? null : m_path.declaredType(pkg, scope);
+	}
 }

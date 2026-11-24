@@ -40,6 +40,40 @@ class PSSRandomTest {
 	}
 
 	@Test
+	void everyDrawIsJavaUtilRandom() {
+		for (long seed : new long[] { 0, 1, -1, 1234, Long.MAX_VALUE, Long.MIN_VALUE }) {
+			random.initRandom(seed);
+			java.util.Random ref = new java.util.Random(seed);
+			for (int i = 0; i < 200; i++) {
+				assertEquals(ref.nextInt(), random.nextInt());
+				assertEquals(ref.nextInt(1000), random.nextInt(0, 999));
+				assertEquals(new BigInteger(70, ref), random.nextBigInteger(70, false));
+			}
+			List<Integer> a = new ArrayList<>(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9));
+			List<Integer> b = new ArrayList<>(a);
+			Collections.shuffle(a, ref);
+			Collections.shuffle(b, random.getRandomObj());
+			assertEquals(a, b);
+		}
+	}
+
+	@Test
+	void restoreRepeatsTheDraws() {
+		random.initRandom(11);
+		random.nextInt();
+		long at = random.state();
+		List<Integer> first = new ArrayList<>();
+		for (int i = 0; i < 50; i++)
+			first.add(random.nextInt(0, 1 << 20));
+		random.nextBigInteger(100, true);
+		random.restore(at);
+		List<Integer> again = new ArrayList<>();
+		for (int i = 0; i < 50; i++)
+			again.add(random.nextInt(0, 1 << 20));
+		assertEquals(first, again);
+	}
+
+	@Test
 	void nextIntIsInclusive() {
 		random.initRandom(1);
 		boolean lo = false, hi = false;

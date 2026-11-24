@@ -1,0 +1,65 @@
+// PSS 3.1 14.1 b) and 13.1.4: an input that no bind statement names reads an available
+// output only when the values of that output satisfy its constraints. Each op_a is
+// solved with the values of its cfg_a and its own g before its activity traverses
+// leaf_a, so the in-line constraints of leaf_a compare the output with values that are
+// already decided. The six cfg_a and op_a give (f, g) = (1, 1), (1, 2), (2, 1), (1, 1),
+// (2, 2), (2, 1): leaf_a of p4 reads the output of the send_a inferred for p1, and that
+// of p6 the output of the one inferred for p3, as their values are drawn again; the
+// other leaf_a get an inferred send_a. Each leaf line shows the values of the cfg line
+// and the op line in front of it.
+component pss_top {
+    buffer cfg_buf {
+        rand bit[8] f;
+    }
+
+    buffer msg_buf {
+        rand bit[8] f;
+        rand bit[8] g;
+    }
+
+    action cfg_a {
+        output cfg_buf o;
+        constraint o.f in [1..2];
+        exec body ASM = """cfg {{o.f}}""";
+    }
+
+    action send_a {
+        output msg_buf o;
+    }
+
+    action leaf_a {
+        input msg_buf args;
+        exec body ASM = """leaf {{args.f}} {{args.g}}""";
+    }
+
+    action show_a {
+        rand bit[8] v;
+        exec body ASM = """op {{v}}""";
+    }
+
+    action op_a {
+        input cfg_buf args;
+        rand bit[8] g;
+        constraint g in [1..2];
+        activity {
+            do show_a with { v == this.g; };
+            do leaf_a with {
+                args.f == this.args.f;
+                args.g == this.g;
+            };
+        }
+    }
+
+    action root_a {
+        cfg_a c1, c2, c3, c4, c5, c6;
+        op_a p1, p2, p3, p4, p5, p6;
+        activity {
+            c1 with { o.f == 1; }; p1 with { g == 1; }; bind c1.o p1.args;
+            c2 with { o.f == 1; }; p2 with { g == 2; }; bind c2.o p2.args;
+            c3 with { o.f == 2; }; p3 with { g == 1; }; bind c3.o p3.args;
+            c4 with { o.f == 1; }; p4 with { g == 1; }; bind c4.o p4.args;
+            c5 with { o.f == 2; }; p5 with { g == 2; }; bind c5.o p5.args;
+            c6 with { o.f == 2; }; p6 with { g == 1; }; bind c6.o p6.args;
+        }
+    }
+}

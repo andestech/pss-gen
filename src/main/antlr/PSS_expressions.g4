@@ -18,7 +18,9 @@ expression
 	| <assoc=left> expression binary_operator_precedence6 expression
 	| <assoc=left> expression binary_operator_precedence7 expression
 	| <assoc=left> expression 'in' '[' open_range_list ']'	// in_expression
-	| <assoc=left> expression 'in' collection_expression 	// in_expression
+	// The collection of 'in' is an operand of this rule, not a rule of its own, so that
+	// the operators of a lower precedence take the result of 'in' (PSS 3.1 Section 8.4.1).
+	| <assoc=left> expression 'in' expression	// in_expression, collection_expression
 	| <assoc=left> expression binary_operator_precedence8 expression
 	| <assoc=left> expression binary_operator_precedence9 expression
 	| <assoc=left> expression binary_operator_precedence10 expression
@@ -53,7 +55,7 @@ binary_operator_precedence5
 ;
 
 // The right shift is two adjacent '>' tokens, so that '>>' can also close two nested
-// type parameter lists, as in map<int, list<int>> (PSS 3.0 Section 7.9.1).
+// type parameter lists, as in map<int, list<int>> (PSS 3.1 Section 7.9.1).
 binary_operator_precedence6
     : '<<'
 	| '>' '>' {_input.LT(-2).getStopIndex() + 1 == _input.LT(-1).getStartIndex()}?<fail={"requires the two '>' of '>>' to be adjacent"}>
@@ -109,10 +111,6 @@ open_range_value
 	: expression (RANGE expression)?
 ;
 
-collection_expression
-	: expression
-;
-
 primary
 	: number
 	| aggregate_literal
@@ -144,6 +142,13 @@ static_ref_path
 
 bit_slice
 	: '[' constant_expression ':' constant_expression ']'
+;
+
+// string_slice (PSS 3.1 Section 8.6.3) and array_slice (Section 8.5.9) without the
+// one-expression form, which member_path_elem reads as an index.
+slice_bounds
+	: expression RANGE expression?
+	| RANGE expression
 ;
 
 function_call

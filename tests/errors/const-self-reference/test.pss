@@ -1,4 +1,4 @@
-// PSS 3.0 21.2 b): a constant is referenced in the initializer of another constant only
+// PSS 3.1 18.2 c): a constant is referenced in the initializer of another constant only
 // after its declaration, so never in its own.
 static const int C = C + 1;
 component pss_top {

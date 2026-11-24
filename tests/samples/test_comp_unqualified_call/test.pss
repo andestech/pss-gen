@@ -1,4 +1,4 @@
-// PSS 3.0 21.3 b) 5), 22.2.1.1 d): an unqualified call in an action names a function of the
+// PSS 3.1 18.3 b) 5), 20.2.1.1 d): an unqualified call in an action names a function of the
 // action's own component, called on comp, also when an action of another component traverses
 // it. A member of another kind with that name, such as an action, is passed over, so a
 // wrapper action calls the global function it is named after.

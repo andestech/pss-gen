@@ -1,14 +1,14 @@
 component pss_top {
 
     action bit_a {
-        rand bit [2:0] bit_val;
+        rand bit [3] bit_val;
         
         exec body ASM  =
         """bit_val = {{bit_val}}
         """;
     }
     action root_a {
-        rand bit [2:0] bit_arr[8];
+        rand bit [3] bit_arr[8];
 
         constraint {
             bit_arr[0] == 0;

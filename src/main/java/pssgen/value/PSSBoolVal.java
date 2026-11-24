@@ -264,9 +264,9 @@ public class PSSBoolVal extends PSSVal {
 		return Div(rhs_int);
 	}
 	protected PSSVal Div (BigInteger rhs) {
-		// PSS 3.0 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
+		// PSS 3.1 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
 		if (rhs.signum() == 0)
-			PSSMessage.Error("PSS 3.0 Section 8.5.1", "division by zero: " + getText() + " / 0");
+			PSSMessage.Error("PSS 3.1 Section 8.5.1", "division by zero: " + getText() + " / 0");
 		BigInteger lhs_int = toBigInteger();
 		BigInteger result  = lhs_int.divide(rhs);
 		if (result.testBit(0)) {
@@ -287,9 +287,9 @@ public class PSSBoolVal extends PSSVal {
 		return Mod(rhs_int);
 	}
 	protected PSSVal Mod (BigInteger rhs) {
-		// PSS 3.0 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
+		// PSS 3.1 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
 		if (rhs.signum() == 0)
-			PSSMessage.Error("PSS 3.0 Section 8.5.1", "modulus by zero: " + getText() + " % 0");
+			PSSMessage.Error("PSS 3.1 Section 8.5.1", "modulus by zero: " + getText() + " % 0");
 		BigInteger lhs_int = toBigInteger();
 		BigInteger result  = lhs_int.remainder(rhs);
 		if (result.testBit(0)) {

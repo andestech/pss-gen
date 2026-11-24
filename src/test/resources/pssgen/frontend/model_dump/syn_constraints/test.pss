@@ -28,7 +28,7 @@ component pss_top {
             unique { x, y };
             x in [1, 3..5];
         }
-        dynamic constraint dc {
+        constraint dc {
             y > 2;
         }
         activity {

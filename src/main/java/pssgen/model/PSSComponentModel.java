@@ -5,7 +5,6 @@ import java.util.*;
 import pssgen.inst.PSSComponentInst;
 import pssgen.inst.PSSInst;
 import pssgen.proc.PSSExecBlock;
-import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
 
@@ -33,22 +32,23 @@ public class PSSComponentModel extends PSSModel {
 		m_data_list.add(data_decl);
 	}
 
-	public void addExecBlock(PSSExecBlock block, PSSLog log) {
+	@Override
+	public boolean declaresField(String id) {
+		return m_data_list.declares(id);
+	}
+
+	public void addExecBlock(PSSExecBlock block) {
 		PSSExecKind kind = block.getKind();
 		if (kind.equals(PSSExecKind.init_up) || kind.equals(PSSExecKind.init_down)) {
 			m_exec_list.add(block);
 			block.setParent(this);
-		} else if (kind.equals(PSSExecKind.header) || kind.equals(PSSExecKind.declaration)
-				|| kind.equals(PSSExecKind.body)) {
+		} else if (kind.equals(PSSExecKind.body)) {
 			PSSMessage.Error("ACTION", kind + " is only valid in action");
 		} else if (kind.equals(PSSExecKind.pre_solve) || kind.equals(PSSExecKind.post_solve)) {
 			PSSMessage.Error("ACTION", kind + " is only valid in action");
-		} else if (kind.equals(PSSExecKind.run_start) || kind.equals(PSSExecKind.run_end)) {
-			PSSMessage.Error("ACTION", kind + " is only valid in action");
-		} else if (kind.equals(PSSExecKind.init)) {
-			log.Warning("The exec kind " + kind + " is deprecated. Use " + PSSExecKind.init_up + " instead.");
-			m_exec_list.add(block);
-			block.setParent(this);
+		} else {
+			// The other kinds are reported before the model is built.
+			PSSMessage.Fatal("exec " + kind + " is not implemented in a component");
 		}
 	}
 
@@ -74,7 +74,7 @@ public class PSSComponentModel extends PSSModel {
 			comp.setRun(run);
 
 		// The enum items are declared first: a data field initializer may name one
-		// (PSS 3.0 Sections 7.5.1 h), i)).
+		// (PSS 3.1 Sections 7.5.1 h), i)).
 		declEnumInst(comp);
 		m_data_list.declInst(comp);
 
@@ -116,5 +116,15 @@ public class PSSComponentModel extends PSSModel {
 
 	public final ArrayList<PSSExecBlock> getExecList() {
 		return m_exec_list;
+	}
+
+	@Override
+	public PSSModel fieldType(String id) {
+		for (int i = 0; i < m_data_list.size(); i++) {
+			PSSModel t = m_data_list.get(i).m_data_decl.fieldType(id);
+			if (t != null)
+				return t;
+		}
+		return null;
 	}
 }

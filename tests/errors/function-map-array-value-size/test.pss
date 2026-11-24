@@ -1,0 +1,14 @@
+// PSS 3.1 4.8.2: a value list literal in the context of an array has the number of elements
+// of the array, also as a value in a map literal given to a parameter of a map type with that
+// array type as value type; 8.4.3: the parameter type is the expected type of the actual.
+component pss_top {
+    function int f(map<int, array<int, 2>> m) {
+        return m.size();
+    }
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = comp.f({5: {1, 2}, 6: {3, 4, 5}});
+        }
+    }
+}

@@ -30,6 +30,18 @@ public class PSSDivExpression extends PSSExpression {
 		return leftVal.Div(rightVal);
 	}
 
+	/** PSS 3.1 Table 22: the larger type of the operands. */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.larger(m_left.selfType(scope), m_right.selfType(scope));
+	}
+
+	/** Both operands at p, then their quotient wrapped to p; see PSSTyped.arith. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return PSSTyped.arith(this, m_left, m_right, PSSTypedArith.Op.DIV, scope, p);
+	}
+
 	@Override
 	public ArrayList<PSSInst> getInsts(PSSInst var) {
 		var ret = new ArrayList<PSSInst>();

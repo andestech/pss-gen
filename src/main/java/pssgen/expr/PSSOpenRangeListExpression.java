@@ -34,8 +34,8 @@ public class PSSOpenRangeListExpression extends PSSExpression {
 	}
 
 	/**
-	 * Evaluates the list where its expected type is the type of expected (PSS 3.0 Section
-	 * 21.3 a)): the left side of 'in', or the expression of a match.
+	 * Evaluates the list where its expected type is the type of expected (PSS 3.1 Section
+	 * 18.3 a)): the left side of 'in', or the expression of a match.
 	 *
 	 * @param var      the instance the list is evaluated in
 	 * @param expected the field whose type is expected, or null

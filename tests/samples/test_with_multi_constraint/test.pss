@@ -19,8 +19,8 @@ component pss_top {
 		""";
 	}
 	action multi_bit_a {
-		rand bit [4:0] bit_val1;
-		rand bit [4:0] bit_val2;
+		rand bit [5] bit_val1;
+		rand bit [5] bit_val2;
 		constraint bit_val1 in [1..31];
 		constraint bit_val2 in [1..31];
 		exec body ASM  =

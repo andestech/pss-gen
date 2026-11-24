@@ -1,0 +1,36 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5, 13.4.12: a component context with which the constraints
+// can be met is never replaced. 'v == comp.tag' holds for every candidate, so pre_solve,
+// which copies comp.tag, post_solve and the body read the same instance on every line, and
+// v equals that tag.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        int pre_t = 0;
+        int post_t = 0;
+        rand bit[8] v;
+        constraint v == comp.tag;
+        exec pre_solve {
+            pre_t = comp.tag;
+        }
+        exec post_solve {
+            post_t = comp.tag;
+        }
+        exec body ASM = """sub_a pre={{pre_t}} post={{post_t}} body={{comp.tag}} v={{v}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2, s3;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+        s3.tag = 3;
+    }
+    action root_a {
+        activity {
+            repeat (8) {
+                do sub_c::sub_a;
+            }
+        }
+    }
+}

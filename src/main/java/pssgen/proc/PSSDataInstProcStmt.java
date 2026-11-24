@@ -1,6 +1,7 @@
 package pssgen.proc;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSInst;
 import pssgen.model.PSSModel;
@@ -25,7 +26,8 @@ public class PSSDataInstProcStmt extends PSSProcStmt {
         if (m_dim == null) {
             data_inst = type.declInst(m_id, rand);
         } else {
-            PSSVal dim_val = m_dim.eval(parent_inst);
+            // the size, a self-determined expression (PSS 3.1 Section 8.7.1)
+            PSSVal dim_val = PSSTyped.value(m_dim, parent_inst);
             data_inst = PSSArrayInst.ofElementDataType(m_id, type, dim_val.toInt(), rand);
         }
 

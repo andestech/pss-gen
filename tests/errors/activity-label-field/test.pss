@@ -1,0 +1,19 @@
+// PSS 3.1 11.8.2: an activity statement label shall not conflict with local variable
+// names, including named action handles; at the top level of the activity the label and
+// the action handle 'a' share the scope of the action, where 'a.x' would name both
+// (Example 123). The type of 'a' is declared after the action.
+component pss_top {
+    action root_a {
+        A a;
+        activity {
+            a;
+            a: {
+                do A;
+            }
+        }
+    }
+    action A {
+        rand bit[4] x;
+        exec body ASM = """A""";
+    }
+}

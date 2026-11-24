@@ -1,0 +1,15 @@
+// Mustache expressions in triple-quoted string expressions (PSS 3.1 Section 4.7.1, Examples 1
+// and 2 of Section 4.7.2): a static const initializer, an assignment and a function argument.
+function void f1(string val) { }
+component pss_top {
+    static const int C1 = 2;
+    static const string C2 = """C1={{C1}}""";
+    action root_a {
+        int a = 5;
+        string v;
+        exec post_solve {
+            v = """a={{a}}""";
+            f1("""a={{a}}""");
+        }
+    }
+}

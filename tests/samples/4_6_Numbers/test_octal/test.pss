@@ -6,7 +6,7 @@
 @data           2023/07/06
 @brief          Test integer constants with octal format and assigned to int and bit types.
 @version
-Portable Test and Stimulus Standard Version 3.0 <br>
+Portable Test and Stimulus Standard Version 3.1 <br>
 > Section 4.6 : Numbers <br>
 > Section 7.2 : Integer types <br>
 

@@ -1,0 +1,25 @@
+// PSS 3.1 13.4.12: pre_solve cannot access handle-type fields, such as an input, or their
+// children: they are null handles until the solve is complete.
+buffer b_t {
+    rand int v;
+}
+component pss_top {
+    action P {
+        output b_t o;
+        constraint o.v == 3;
+    }
+    action C {
+        input b_t i;
+        int r = 0;
+        exec pre_solve {
+            r = i.v;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+    action root_a {
+        activity {
+            do P;
+            do C;
+        }
+    }
+}

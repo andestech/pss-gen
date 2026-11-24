@@ -1,0 +1,30 @@
+// PSS 3.1 14.1, Example 191: the equality constraint c2 requires that gd1.src_data and
+// gd2.src_data are the same object (8.5.3: two references are equal when they refer to
+// the same entity), so a single load_data is inferred, for both inputs. Example 191
+// traverses gd1 and gd2 in parallel, which PSSGen does not support, so here they are
+// traversed in sequence; its constraint c1 is left out (see SUPPORT.md). The values are
+// those of -seed 1.
+component pss_top {
+    buffer data_buff_s {
+        rand bit[4] val;
+    }
+
+    action load_data {
+        output data_buff_s out_data;
+        exec body ASM = """load {{out_data.val}}""";
+    }
+
+    action get_data {
+        input data_buff_s src_data;
+        exec body ASM = """get {{src_data.val}}""";
+    }
+
+    action root_a {
+        get_data gd1, gd2;
+        constraint c2 { gd1.src_data == gd2.src_data; }
+        activity {
+            gd1;
+            gd2;
+        }
+    }
+}

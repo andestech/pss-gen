@@ -3,7 +3,9 @@ package pssgen.activity;
 import java.util.*;
 
 import pssgen.inst.PSSActionInst;
+import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
 import pssgen.model.PSSActionModel;
 import pssgen.solver.PSSConstraint;
@@ -17,15 +19,38 @@ public class PSSTraversalActivity extends PSSActivity {
 	String m_handle_id;
 	String m_type_id;
 	PSSActionInst m_handle_var;
+	/** True when the handle is followed by an index; not part of the model. */
+	private transient boolean m_indexed;
+	/**
+	 * The message that stops a traversal of an action handle array, with the location
+	 * and text of the statement; not part of the model.
+	 */
+	private transient String m_array_traversal;
 
-	public PSSTraversalActivity(String handle_id, String type_id) {
+	/**
+	 * A traversal of the handle handle_id, or of the action type type_id when handle_id
+	 * is empty. PSSGen does not traverse an action handle array (PSS 3.1 Section 11.3.2),
+	 * as a whole, through a foreach iterator or by element; whether a handle names one is
+	 * known only when the traversal is evaluated, so a traversal of a handle carries the
+	 * message that stops the run then.
+	 *
+	 * @param handle_id the handle name, or empty
+	 * @param type_id the action type name, or empty
+	 * @param indexed true when the handle is followed by an index
+	 * @param array_traversal the message for a traversal of an action handle array, with
+	 *        the location of the statement; null for an action type
+	 */
+	public PSSTraversalActivity(String handle_id, String type_id, boolean indexed, String array_traversal) {
 		super();
 		m_handle_id = handle_id;
 		m_type_id = type_id;
+		m_indexed = indexed;
+		m_array_traversal = array_traversal;
 		m_constraint = new PSSConstraintList();
 		m_default_constraint = new PSSConstraintList();
 		m_handle_var = null;
 	}
+
 	public PSSConstraint addConstraint(PSSConstraint node) {
 		m_constraint.add(node);
 		node.setParent(this);
@@ -61,11 +86,16 @@ public class PSSTraversalActivity extends PSSActivity {
 
 	public void evalNamedActivity(PSSInst inst) {
 		// Find child action inst
-		m_handle_var = (PSSActionInst) inst.findInstance(m_handle_id, PSSScope.Context.TRAVERSAL_HANDLE);
+		PSSInst handle = inst.findInstance(m_handle_id, PSSScope.Context.TRAVERSAL_HANDLE);
+		// An index is legal only on an action handle array, so an indexed handle that names
+		// no array gets the same message.
+		if (handle != null && (m_indexed || isHandleArray(handle)))
+			PSSMessage.Error("UNSUPPORTED", m_array_traversal);
+		m_handle_var = (PSSActionInst) handle;
 		if (m_handle_var == null) {
 			String hidden = inst.hiddenByTraversal(m_handle_id, PSSScope.Context.TRAVERSAL_HANDLE);
 			if (hidden != null)
-				PSSMessage.Error("PSS 3.0 Section 21.3", hidden);
+				PSSMessage.Error("PSS 3.1 Section 18.3", hidden);
 			PSSMessage.Error("TRAVERSAL", "Cannot action handle '" + m_handle_id + "'");
 		}
 		m_handle_var = m_handle_var.recordTraversal();
@@ -75,6 +105,18 @@ public class PSSTraversalActivity extends PSSActivity {
 		m_handle_var.addDefaultConstraint(m_default_constraint);
 
 		inst.addSequentialTraversal(m_handle_var);
+	}
+
+	/**
+	 * True when handle is an array of action handles, or a foreach iterator that refers
+	 * to an element of one: an action handle array, whole or by element.
+	 */
+	private static boolean isHandleArray(PSSInst handle) {
+		if (handle instanceof PSSArrayInst) {
+			List<PSSInst> elems = ((PSSArrayInst) handle).elements();
+			return !elems.isEmpty() && elems.get(0) instanceof PSSActionInst;
+		}
+		return handle instanceof PSSRefInst && ((PSSRefInst) handle).referenceOrNull() instanceof PSSActionInst;
 	}
 
 	//public void executeActivity(PSSActionInst inst) {

@@ -1,0 +1,33 @@
+// PSS 3.1 14.1: the tool executes a valid completion of the model. display_a first reads
+// the most recent output, that of the second send_a (v == 150): no constraint that reads
+// only decided values rules it out, as the foreach constraint also reads its own array
+// arr. Its solve finds no arr[j] < 10 with arr[j] == v + j, so display_a reads the
+// output of the first send_a instead (v == 3), and its solve gives arr == {3, 4}.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] arr[2];
+        constraint foreach (arr[j]) {
+            arr[j] < 10;
+            arr[j] == i.v + j;
+        }
+        exec body ASM = """display {{i.v}} {{arr[0]}} {{arr[1]}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 3; };
+            do send_a with { o.v == 150; };
+            do display_a;
+        }
+    }
+}

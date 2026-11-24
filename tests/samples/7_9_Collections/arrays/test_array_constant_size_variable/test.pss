@@ -1,0 +1,26 @@
+// PSS 3.1 20.3.2: "Parameters of aggregate data types are passed as a handle to the
+// instance in the caller." An array variable is given to a function parameter whose array
+// type has a size that names a static constant: with N = 3, f(v) reads the variable v of
+// three elements, and gives 793.
+// PSSGen does not evaluate a size that names a constant here (docs/SUPPORT.md), so it does
+// not compare it with the size of the variable: f(u) passes u, of two elements, and gives 782,
+// where 8.3 assigns an array only from an array of the same size.
+package p {
+    static const int N = 3;
+    function int f(array<int, N> a) {
+        return a[0] * 100 + a[a.size() - 1] * 10 + a.size();
+    }
+}
+component pss_top {
+    action root_a {
+        array<int, 3> v = {7, 8, 9};
+        array<int, 2> u = {7, 8};
+        int rv = 0;
+        int ru = 0;
+        exec post_solve {
+            rv = p::f(v);
+            ru = p::f(u);
+        }
+        exec body ASM = """rv={{rv}} ru={{ru}}""";
+    }
+}

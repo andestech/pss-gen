@@ -21,7 +21,7 @@ import pssgen.cli.PSSGenMain;
 
 /**
  * When the sub-actions of an activity are solved relative to the expressions of its
- * control statements (PSS 3.0 Section 12.3.1.1 a), 16.4.8), and that their exec body
+ * control statements (PSS 3.1 Section 11.3.1.1 a), 13.4.8), and that their exec body
  * blocks are emitted in the order they were solved in.
  */
 class ActivityOrderTest {
@@ -52,7 +52,7 @@ class ActivityOrderTest {
 	}
 
 	@Test
-	void subActionsSolvedForAReadKeepTheirPlaceWhenInferenceReordersTheRest() throws Exception {
+	void subActionsSolvedForAReadKeepTheirPlaceInFrontOfAnInferredProducer() throws Exception {
 		for (int seed = 1; seed <= 12; seed++) {
 			String[] r = run("read_before_inferred", seed);
 			assertEquals("0", r[0], r[1]);
@@ -63,7 +63,8 @@ class ActivityOrderTest {
 					solved.add(m.group(1));
 			}
 			assertEquals(String.join("\n", solved) + "\n", r[2], "seed " + seed + "\n" + r[1]);
-			assertTrue(r[2].startsWith("leaf_a\n"), "seed " + seed + "\n" + r[2]);
+			// the producer inferred for cons_a is traversed right in front of it
+			assertEquals("leaf_a\nmark_a\nprod_a\ncons_a\n", r[2], "seed " + seed + "\n" + r[1]);
 		}
 	}
 

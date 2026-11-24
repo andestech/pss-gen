@@ -1,0 +1,10 @@
+// An array of flow object references (PSS 3.1 Section 9.3.4): an action that produces
+// two buffer objects.
+buffer data_buff_s {
+    rand bit[32] addr;
+}
+component pss_top {
+    action root_a {
+        output data_buff_s bufs[2];
+    }
+}

@@ -1,0 +1,47 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: the choice of the component context satisfies the
+// constraints that involve comp. The candidates of sub_a are s1 and s2, never o, of another
+// type, nor pss_top. 'comp != this.comp.s1' leaves s2, and 'this.comp.s1 == comp', with
+// comp on the right, leaves s1. The member constraint of sub_a reads a field through comp
+// (the form of Example 52), so v is 0 on s1 and 5 on s2.
+component other_c {
+    int tag = 0;
+}
+
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        rand bit[8] v;
+        constraint {
+            if (comp.tag == 1) {
+                v == 0;
+            } else {
+                v == 5;
+            }
+        }
+        exec body ASM = """sub_a v={{v}} tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    int tag = 9;
+    sub_c s1, s2;
+    other_c o;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+        o.tag = 3;
+    }
+    action root_a {
+        activity {
+            repeat (4) {
+                do sub_c::sub_a with { comp != this.comp.s1; };
+            }
+            repeat (2) {
+                do sub_c::sub_a with { this.comp.s1 == comp; };
+            }
+            repeat (6) {
+                do sub_c::sub_a;
+            }
+        }
+    }
+}

@@ -341,6 +341,7 @@
                     m_id: "label_global"
                     m_static_insts: ArrayList[0]
               m_type: @5
+            m_mutable: false
             m_static: false
           - #80 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -365,6 +366,7 @@
                     m_id: "align_global"
                     m_static_insts: ArrayList[0]
               m_type: @35
+            m_mutable: false
             m_static: false
           - #85 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -389,6 +391,7 @@
                     m_id: "size_global"
                     m_static_insts: ArrayList[0]
               m_type: @36
+            m_mutable: false
             m_static: false
           - #90 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -413,6 +416,7 @@
                     m_id: "region1"
                     m_static_insts: ArrayList[0]
               m_type: @37
+            m_mutable: true
             m_static: false
       m_exec_list: #95 ArrayList[1]
         - #96 PSSExecBlock

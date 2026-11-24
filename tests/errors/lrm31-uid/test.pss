@@ -1,0 +1,9 @@
+// The built-in attribute uid of a modeling element (PSS 3.1 Section 9).
+component pss_top {
+    action root_a {
+        bit[32] id;
+        exec post_solve {
+            id = comp.uid;
+        }
+    }
+}

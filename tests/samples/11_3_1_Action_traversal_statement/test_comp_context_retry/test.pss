@@ -1,0 +1,33 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: the component context is chosen when the traversal starts,
+// before pre_solve, and the solve keeps it while a solution exists with it.
+// pre_solve copies comp.tag into t; the constraint on a and b names no comp and needs
+// retries, which draw no new context, so t equals the tag the body reads on every line.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        int t = 0;
+        rand bit[4] a;
+        rand bit[4] b;
+        constraint { a + b == 13; a > b; }
+        exec pre_solve {
+            t = comp.tag;
+        }
+        exec body ASM = """sub_a t={{t}} tag={{comp.tag}} a={{a}} b={{b}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2, s3;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+        s3.tag = 3;
+    }
+    action root_a {
+        activity {
+            repeat (8) {
+                do sub_c::sub_a;
+            }
+        }
+    }
+}

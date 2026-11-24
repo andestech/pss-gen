@@ -1,0 +1,8 @@
+// An annotation attribute declared rand: PSS 3.1 Section 7.13, Syntax 19, allows only
+// static const before the data declaration of an attribute.
+annotation desc_s {
+    rand int level;
+}
+component pss_top {
+    action root_a { }
+}

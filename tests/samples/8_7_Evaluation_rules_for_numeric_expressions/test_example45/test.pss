@@ -1,0 +1,90 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test Example 45, type propagation with in, in exec code and an activity guard.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 8.5.9 : Set membership operator <br>
+> Section 8.7.3 : Examples <br>
+
+Example 45: with bit[2] x = 3, y = 2 and list<int> my_list = {4, 5, 6}, x + y is evaluated
+at the bit size of the list elements, which is 65 bits here (int, as in the header of
+test_example43), so it is 5 and (x + y) in my_list holds (in_l). With
+int[3] a = 1, b = 3, c = -4, d = 2, the three additions of (x + y) in [a+b..c+d] are
+evaluated at bit[3], the larger bit size, unsigned as x and y are: x + y is 5, a + b is 4,
+and c + d is 6, the value -4 of c being 4 as a bit[3]; so 3'd5 in [3'd4..3'd6] holds
+(in_r). f_l and f_r are the same two tests in a function, and the activity guard on the
+range does sub_in. With bit[4] x4 = 15, y4 = 1 and list<bit[4]> l40 = {0}, x4 + y4 is
+evaluated at bit[4], the larger bit size of x4 + y4 and the elements: 16 keeps the 4 bits
+0000, 0, which is in l40 (in_n; on integers of unlimited size 16 would not be).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+function bool in_range(bit[2] x, bit[2] y, int[3] a, int[3] b, int[3] c, int[3] d) {
+	return (x + y) in [a + b..c + d];
+}
+
+function bool in_list(bit[2] x, bit[2] y, list<int> l) {
+	return (x + y) in l;
+}
+
+component pss_top {
+	action sub_in {
+		exec body ASM = """sub_in""";
+	}
+
+	action sub_out {
+		exec body ASM = """sub_out""";
+	}
+
+	action root_a {
+		bit[2]    x = 3;
+		bit[2]    y = 2;
+		list<int> my_list = {4, 5, 6};
+		int[3]    a = 1;
+		int[3]    b = 3;
+		int[3]    c = -4;
+		int[3]    d = 2;
+		bit       in_l;
+		bit       in_r;
+		bit       f_l;
+		bit       f_r;
+		bit[4]    x4 = 15;
+		bit[4]    y4 = 1;
+		list<bit[4]> l40 = {0};
+		bit       in_n;
+
+		exec post_solve {
+			if ((x + y) in my_list)
+				in_l = 1;
+			if ((x + y) in [a + b..c + d])
+				in_r = 1;
+			if (in_list(x, y, my_list))
+				f_l = 1;
+			if (in_range(x, y, a, b, c, d))
+				f_r = 1;
+			if ((x4 + y4) in l40)
+				in_n = 1;
+		}
+
+		activity {
+			if ((x + y) in [a + b..c + d])
+				do sub_in;
+			else
+				do sub_out;
+		}
+
+		exec body ASM = """in_l={{in_l}} in_r={{in_r}} f_l={{f_l}} f_r={{f_r}} in_n={{in_n}}""";
+	}
+}
+
+/**@}*/

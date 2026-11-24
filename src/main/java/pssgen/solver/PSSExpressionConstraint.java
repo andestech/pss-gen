@@ -2,6 +2,7 @@ package pssgen.solver;
 
 import java.util.*;
 
+import pssgen.expr.PSSEqualExpression;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSRelation;
 import pssgen.inst.PSSInst;
@@ -35,7 +36,7 @@ public class PSSExpressionConstraint extends PSSConstraint {
 	}
 
 	/**
-	 * PSS 3.0 Section 16.1.10 f): a default constraint may be conditioned on a constant
+	 * PSS 3.1 Section 13.1.11 f): a default constraint may be conditioned on a constant
 	 * expression; it applies only where all its conditions hold.
 	 *
 	 * @param var the instance the constraint belongs to
@@ -51,8 +52,63 @@ public class PSSExpressionConstraint extends PSSConstraint {
 		return true;
 	}
 
+	/** @return whether this default constraint is written under an if constraint */
+	boolean hasConditions() {
+		return m_guards != null;
+	}
+
 	public PSSExpression getExpression() {
 		return m_expression;
+	}
+
+	/** "file:line:col: " of the constraint as written, or "" when it has none */
+	private transient String m_where = "";
+
+	/**
+	 * Sets the location of this constraint, which a message that names it gives.
+	 *
+	 * @param where "file:line:col: " of the constraint, or "" for one parsed from no file
+	 */
+	public void setWhere(String where) {
+		m_where = where;
+	}
+
+	/** @return "file:line:col: " of the constraint as written, or "" when it has none */
+	public String where() {
+		return m_where == null ? "" : m_where;
+	}
+
+	/**
+	 * The default constraint as a message names it: its text, followed by its location
+	 * in parentheses when it has one.
+	 *
+	 * @return the text
+	 */
+	public String defaultText() {
+		String text = "'" + (this instanceof PSSDefaultDisableConstraint ? getText()
+			: "default " + attribute().getText() + " == " + defaultValue().getText()) + "'";
+		if (m_where == null || m_where.isEmpty())
+			return text;
+		return text + " (" + m_where.replaceFirst(":\\s*$", "") + ")";
+	}
+
+	/**
+	 * For a default value constraint, 'default hierarchical_id == constant_expression':
+	 * the hierarchical_id.
+	 *
+	 * @return the attribute the constraint names
+	 */
+	public PSSExpression attribute() {
+		return ((PSSEqualExpression) m_expression).getLeft();
+	}
+
+	/**
+	 * For a default value constraint: the constant expression.
+	 *
+	 * @return the value the constraint gives its attribute
+	 */
+	public PSSExpression defaultValue() {
+		return ((PSSEqualExpression) m_expression).getRight();
 	}
 
 	@Override

@@ -1,0 +1,9 @@
+// An override action (PSS 3.1 Section 9.2.2, Example 57). It needs a base component,
+// whose base type specification is reported with it.
+component base_c {
+    action base_a { }
+}
+component pss_top : base_c {
+    override action base_a { }
+    action root_a { }
+}

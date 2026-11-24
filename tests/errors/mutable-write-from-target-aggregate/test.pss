@@ -1,0 +1,18 @@
+// PSS 3.1 9.1.6 a): mutable propagates to the fields of a struct field, and 20.3.2 passes the
+// struct by handle, so note(), called from the body template, modifies mutable data.
+struct stats_s {
+    int n;
+}
+function void note(stats_s st) {
+    st.n += 1;
+}
+component pss_top {
+    mutable stats_s stats;
+    function int count() {
+        note(stats);
+        return stats.n;
+    }
+    action root_a {
+        exec body ASM = """n={{comp.count()}}""";
+    }
+}

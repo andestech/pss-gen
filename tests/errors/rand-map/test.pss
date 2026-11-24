@@ -1,0 +1,6 @@
+// PSS 3.1 7.1, 7.9.1: a map is not randomizable and shall not be declared rand.
+component pss_top {
+    action root_a {
+        rand map<bit[4], bit[4]> m;
+    }
+}

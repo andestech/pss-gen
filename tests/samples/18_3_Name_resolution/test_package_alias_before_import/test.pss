@@ -1,0 +1,26 @@
+// PSS 3.1 18.3 c) 2) i): a qualified name whose first name is a package alias names the
+// aliased package, so foo::k in package P is bar::k. The imports after the alias are not
+// needed for that name; the qualified import of a nested package, Q::foo (Syntax 88),
+// stays unused here.
+package bar {
+    const int k = 2;
+}
+package Q {
+    package foo {
+        const int k = 3;
+    }
+}
+package P {
+    import bar as foo;
+    import Q::foo as qf;
+    const int a = foo::k;
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = P::a;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

@@ -1,0 +1,31 @@
+// PSS 3.1 9.3.1.1 f): "An action may not have the same buffer object declared as both
+// an input and an output." No single bind statement names both references of p, but
+// both name c.i, so 11.9 makes p.o, c.i and p.i one object. The second bind statement
+// is the error.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        input data_b i;
+        output data_b o;
+        exec body ASM = """prod {{i.v}} {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons {{i.v}}""";
+    }
+
+    action root_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            bind p.o c.i;
+            bind c.i p.i;
+            p;
+            c;
+        }
+    }
+}

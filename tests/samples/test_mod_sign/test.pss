@@ -1,4 +1,4 @@
-// PSS 3.0 8.5.1: the result of a modulus operation takes the sign of the first operand.
+// PSS 3.1 8.5.1: the result of a modulus operation takes the sign of the first operand.
 component pss_top {
     action root_a {
         int pp = 0;

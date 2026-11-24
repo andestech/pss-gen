@@ -1,6 +1,11 @@
 package pssgen.inst;
 
+import java.util.function.Supplier;
+
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSPathReads;
+import pssgen.expr.PSSTyped;
+import pssgen.model.PSSArrayModel;
 import pssgen.model.PSSDataInstModel;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSException;
@@ -9,15 +14,15 @@ import pssgen.util.PSSRun;
 import pssgen.value.PSSVal;
 
 /**
- * A static constant of a type or package (PSS 3.0 Sections 7.1.1, 21.1.1.1 b)). Its
- * initializer is a constant expression (PSS 3.0 Section 8.2) that may name enum items and
+ * A static constant of a type or package (PSS 3.1 Sections 7.1.1, 18.1.1.1 b)). Its
+ * initializer is a constant expression (PSS 3.1 Section 8.2) that may name enum items and
  * other static constants, which exist only once the model is instantiated, and may call
  * pure functions, which run in a run; so the constant takes its value when it is first
  * looked up in a run, once per run.
  * <p>
  * The initializer is evaluated in a scope of its own, which holds no instance of the
  * component tree: a compile-time expression depends only on types and static constants
- * (PSS 3.0 Section 23.1.2), so its value does not depend on where or when it is first
+ * (PSS 3.1 Section 19.1.2), so its value does not depend on where or when it is first
  * read.
  */
 public class PSSStaticConstInst extends PSSInst {
@@ -52,14 +57,17 @@ public class PSSStaticConstInst extends PSSInst {
 
 	@Override
 	public PSSInst resolveStatic(PSSRun run) {
+		if (s_unevaluated > 0)
+			return this;
 		if (m_value != null && m_value_run == run)
 			return m_value;
+		PSSPathReads.creating(null);
 		String text = m_decl.getText();
 		if (m_evaluating) {
-			// PSS 3.0 Section 21.2 b): a constant is referenced in the initializer of
+			// PSS 3.1 Section 18.2 c): a constant is referenced in the initializer of
 			// another constant only after its declaration, so never in its own.
 			String chain = run == null ? null : run.constChain(constName());
-			PSSMessage.ErrorInConst("PSS 3.0 Section 21.2", "A constant cannot depend on itself: "
+			PSSMessage.ErrorInConst("PSS 3.1 Section 18.2", "A constant cannot depend on itself: "
 				+ (chain != null ? chain : "'" + text + "' -> " + constName()));
 		}
 		m_evaluating = true;
@@ -75,7 +83,10 @@ public class PSSStaticConstInst extends PSSInst {
 			// The value joins the scope only after its initializer is evaluated, so that a
 			// name in the initializer never finds the constant being declared.
 			PSSExpression init = m_decl.getInitExp();
-			PSSVal init_val = init == null ? null : PSSExpression.expecting(init, value).eval(context);
+			// PSS 3.1 Section 8.3: the initializer is the source of an assignment to the
+			// declared type
+			PSSVal init_val = init == null ? null
+				: PSSTyped.assign(PSSExpression.expecting(init, value), context, declaredType());
 			context.addInst(value);
 			if (init_val != null)
 				value.assign(init_val);
@@ -91,5 +102,30 @@ public class PSSStaticConstInst extends PSSInst {
 		m_value = value;
 		m_value_run = run;
 		return m_value;
+	}
+
+	/** the depth of the calls of unevaluated() in progress */
+	private static int s_unevaluated;
+
+	/**
+	 * Runs body with the static constants unevaluated: while it runs, resolveStatic
+	 * returns the constant itself and evaluates no initializer, so a lookup by name finds
+	 * the declaration of a constant without creating its value or running a function.
+	 *
+	 * @param body the lookup
+	 * @return what body returns
+	 */
+	public static <T> T unevaluated(Supplier<T> body) {
+		s_unevaluated++;
+		try {
+			return body.get();
+		} finally {
+			s_unevaluated--;
+		}
+	}
+
+	/** The declared type of this constant: an array type when it has dimensions. */
+	public PSSModel declaredType() {
+		return m_decl.getDimExp() == null ? m_data_type : new PSSArrayModel(m_data_type, m_decl.getDimExp());
 	}
 }

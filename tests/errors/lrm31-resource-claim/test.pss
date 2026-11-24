@@ -1,0 +1,7 @@
+// A resource claim (PSS 3.1 Section 9.4.2): an action that locks a resource object.
+resource channel_r { }
+component pss_top {
+    action root_a {
+        lock channel_r chan;
+    }
+}

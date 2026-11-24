@@ -6,11 +6,11 @@
 @data           2026/11/10
 @brief          Test the precedence of `in` with a collection on its right-hand side.
 @version
-Portable Test and Stimulus Standard Version 3.0 <br>
+Portable Test and Stimulus Standard Version 3.1 <br>
 > Section 8.4.1 : Operator precedence and associativity <br>
 
 `in` has the precedence of the relational operators, so `==`, `&&` and `||` after the collection
-take the result of `in` as their left operand. The constraint is the one of LRM 3.0 Section 8.5.9
+take the result of `in` as their left operand. The constraint is the one of LRM 3.1 Section 8.5.9
 with its two operands exchanged; 3 is its only solution.
 
 ---------------------------------------------------------------------------------------------------

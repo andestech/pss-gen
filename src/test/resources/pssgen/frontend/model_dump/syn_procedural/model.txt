@@ -538,7 +538,7 @@
                   m_parent: @117
                   m_static_insts: ArrayList[0]
                   m_expression: #134 PSSMapExpression
-                    map: #135 HashMap[2]
+                    map: #135 LinkedHashMap[2]
                       key: #136 PSSPrimaryExpression
                         m_val: #137 PSSIntVal
                           m_type: #138 PSSIntModel
@@ -782,10 +782,10 @@
                                 m_val: #212 PSSIntVal
                                   m_type: #213 PSSIntModel
                                     children: ArrayList[0]
-                                    m_hierarchy_id: "int[65]"
-                                    m_id: "int[65]"
+                                    m_hierarchy_id: "bit[65]"
+                                    m_id: "bit[65]"
                                     m_static_insts: ArrayList[0]
-                                    m_sign: true
+                                    m_sign: false
                                     m_width: 65
                                   m_val: 7
                             m_right: #214 PSSPrimaryExpression
@@ -812,10 +812,10 @@
                           m_val: #221 PSSIntVal
                             m_type: #222 PSSIntModel
                               children: ArrayList[0]
-                              m_hierarchy_id: "int[65]"
-                              m_id: "int[65]"
+                              m_hierarchy_id: "bit[65]"
+                              m_id: "bit[65]"
                               m_static_insts: ArrayList[0]
-                              m_sign: true
+                              m_sign: false
                               m_width: 65
                             m_val: 9
                       m_right: #223 PSSPrimaryExpression

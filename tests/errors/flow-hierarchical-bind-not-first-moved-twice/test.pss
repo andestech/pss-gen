@@ -1,0 +1,54 @@
+// PSS 3.1 11.10: "The compound action's input/output shall be the first argument to
+// the bind statement." The first traversal of w takes no branch of the if statement, the
+// second one evaluates its bind statements. The first of them names the input of the
+// compound second and binds that input of both traversals of w; the last one makes its
+// object and the object of a2.o and c.i one object. The error is the one of the first.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action sub_a {
+        input data_b din;
+        exec body ASM = """sub {{din.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons {{i.v}}""";
+    }
+
+    action compound_a {
+        input data_b data_in;
+        rand bool b;
+        sub_a a1;
+        prod_a a2;
+        cons_a c;
+        activity {
+            if (b) {
+                a1;
+                bind a1.din data_in;
+                a2;
+                c;
+                bind a2.o c.i;
+                bind a1.din c.i;
+            }
+        }
+    }
+
+    action root_a {
+        prod_a p;
+        compound_a w;
+        activity {
+            bind p.o w.data_in;
+            p;
+            w with { b == false; };
+            w with { b == true; };
+        }
+    }
+}

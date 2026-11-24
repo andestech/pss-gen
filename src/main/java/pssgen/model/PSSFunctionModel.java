@@ -14,10 +14,10 @@ import pssgen.value.PSSVal;
  */
 public class PSSFunctionModel extends PSSModel {
 
-    /** the function availability (optional, see PSS 3.0 Section 22.3.1) */
+    /** the function availability (optional, see PSS 3.1 Section 20.3.1) */
     PSSPlatformQualifier m_platform_qualifier;
 
-    /** indicates if this function is pure (see PSS 3.0 Section 22.2.6) */
+    /** indicates if this function is pure (see PSS 3.1 Section 20.2.6) */
     boolean m_pure;
 
     /** the prototype of this function */
@@ -47,9 +47,9 @@ public class PSSFunctionModel extends PSSModel {
         m_stmts = stmts;
         m_is_defined = m_stmts != null;
 
-        // PSS 3.0 Section 22.2.6 (a): a pure function returns a value and has no output
+        // PSS 3.1 Section 20.2.6 (a): a pure function returns a value and has no output
         // or inout parameter; it may have no parameter at all. A parameter without a
-        // direction is an input (PSS 3.0 Section 22.3.2).
+        // direction is an input (PSS 3.1 Section 20.3.2).
         if (pure) {
             boolean legal = !prototype.getReturnType().isVoid();
             for (PSSFunctionParameter param : prototype.getParameters()) {
@@ -58,15 +58,15 @@ public class PSSFunctionModel extends PSSModel {
                     legal = false;
             }
             if (!legal)
-                PSSMessage.Error("PSS 3.0 Section 22.2.6 (a)",
+                PSSMessage.Error("PSS 3.1 Section 20.2.6 (a)",
                         "Only non-void functions with no output or inout parameters may be declared pure.");
         }
 
-        // Check PSS 3.0 Sectio 22.2.2
+        // Check PSS 3.1 Sectio 20.2.2
         if (isNative() || isTargetTemplate()) {
             for (PSSFunctionParameter param : prototype.getParameters()) {
                 if (param.getDirection() != null)
-                    PSSMessage.Error("PSS 3.0 Section 22.2.2",
+                    PSSMessage.Error("PSS 3.1 Section 20.2.2",
                             "In the declaration of native functions and target-template functions, direction modifiers shall not be used.");
             }
         }
@@ -198,11 +198,11 @@ public class PSSFunctionModel extends PSSModel {
     public void redeclare(PSSFunctionModel m) {
         m_prototype.redeclare(m.m_prototype);
 
-        // PSS 3.0 Section 22.2.6 (b)
+        // PSS 3.1 Section 20.2.6 (b)
         if (m_pure)
             m.m_pure = true;
         else if (m.m_pure) {
-            PSSMessage.Error("PSS 3.0 Section 22.2.6",
+            PSSMessage.Error("PSS 3.1 Section 20.2.6",
                     "A non-pure function shall not be declared as pure in derived types.");
         }
     }

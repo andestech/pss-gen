@@ -1,0 +1,12 @@
+// PSS 3.1 7.12.1 a): a numeric, Boolean or enumeration value is cast to such a type, and a
+// reference value to a compatible reference type; a string value cannot be cast.
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            string s = "12";
+            r = (int) s;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

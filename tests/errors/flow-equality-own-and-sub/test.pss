@@ -1,0 +1,33 @@
+// PSS 3.1 8.5.3 and 11.10: an equality between the input of a compound action and the
+// input of one of its sub-actions would bind them hierarchically, which PSSGen does not
+// implement, so it is reported as unsupported.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action comp_a {
+        input msg_buf i;
+        display_a c;
+        constraint c.i == i;
+        activity {
+            c;
+        }
+    }
+
+    action root_a {
+        activity {
+            do comp_a;
+        }
+    }
+}

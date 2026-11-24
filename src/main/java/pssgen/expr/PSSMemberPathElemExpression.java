@@ -4,16 +4,21 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import pssgen.inst.PSSActionInst;
+import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSComponentInst;
 import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSConstWrite;
+import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSListInst;
 import pssgen.inst.PSSMapInst;
 import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
+import pssgen.inst.PSSStringInst;
+import pssgen.inst.PSSStructInst;
 import pssgen.model.PSSComponentModel;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSFunctionModel;
@@ -21,8 +26,10 @@ import pssgen.model.PSSFunctionParameter;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSPlatformQualifier;
 import pssgen.model.PSSRefModel;
+import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
+import pssgen.value.PSSIntVal;
 import pssgen.value.PSSRefVal;
 import pssgen.value.PSSVal;
 
@@ -51,6 +58,51 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     /** where the path is written, which decides how its first element is resolved */
     private final PSSScope.Context m_context;
 
+    /** Where a path that ends in a slice {@code [a..b]} is used. */
+    public enum SliceUse {
+        /** the collection of 'in', which may be an array slice (PSS 3.1 Section 8.5.9) */
+        IN_COLLECTION,
+        /** any other end of a reference path, where only a string may be sliced (PSS 3.1 Section 8.6.3) */
+        OTHER
+    }
+
+    /** where the slice {@code [a..b]} that ends this element is used; null without one */
+    private SliceUse m_slice;
+
+    /**
+     * The location of the path in the source, as the prefix "file:line:col: " of a
+     * message, empty for a path parsed from no file, and its text up to this element,
+     * for the message of a slice or of a method that PSSGen does not implement; null
+     * when none was recorded. They are not part of the model.
+     */
+    private transient String m_where;
+    private transient String m_source;
+
+    /**
+     * The location of the call that this element makes, as the prefix "file:line:col: " of
+     * the messages about its parameters and its returned value; null when none was
+     * recorded. It is not part of the model.
+     */
+    private transient String m_call_where;
+
+    /** the string methods of PSS 3.1 Section 7.6.3 that PSSGen does not implement */
+    private static final Set<String> STRING_METHODS = Set.of("size", "find", "find_last", "find_all", "lower",
+            "upper", "split", "chars");
+
+    /** the array and list methods of PSS 3.1 Sections 7.9.2.2 and 7.9.3.2 that PSSGen does not implement */
+    private static final Set<String> COLLECTION_METHODS = Set.of("join", "str_from_chars");
+
+    /** the built-in attribute of every modeling element (PSS 3.1 Section 9), which PSSGen does not implement */
+    public static final String UID = "uid";
+
+    /** the action handle that the label of a 'do' traversal names, which PSSGen does not implement */
+    private static final String LABELED_TRAVERSAL_HANDLE =
+            "action handle named by the label of a do traversal (PSS 3.1 Section 11.3.1.1)";
+
+    /** a path through the label of a named sub-activity, which PSSGen does not implement */
+    private static final String NAMED_SUB_ACTIVITY_REFERENCE =
+            "hierarchical reference using a named sub-activity (PSS 3.1 Section 11.8.3)";
+
     /**
      * Constructs this expression.
      *
@@ -75,6 +127,160 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      */
     public PSSMemberPathElemExpression(String id, PSSScope.Context context) {
         this(id, null, null, context);
+    }
+
+    /**
+     * Tells whether a call of a method of this name may be one of a string, array or
+     * list method that PSSGen does not implement, whose message needs the source of the
+     * call.
+     *
+     * @param name the name of the method
+     * @return true if it may be
+     */
+    public static boolean isCollectionMethod(String name) {
+        return STRING_METHODS.contains(name) || COLLECTION_METHODS.contains(name);
+    }
+
+    /**
+     * Marks this element as ending in a slice {@code [a..b]}, which is reported when
+     * the path is evaluated.
+     *
+     * @param use where the path is used
+     */
+    public void setSlice(SliceUse use) {
+        m_slice = use;
+    }
+
+    /**
+     * Records the source of the path up to this element, for its messages.
+     *
+     * @param where the location of the path, as "file:line:col: ", or empty
+     * @param text  the text of the path up to this element, without white space
+     */
+    public void setSource(String where, String text) {
+        m_where = where;
+        m_source = text;
+    }
+
+    /**
+     * Records the location of the call that this element makes.
+     *
+     * @param where the location of the call, as "file:line:col: ", or empty
+     */
+    public void setCallSite(String where) {
+        m_call_where = where;
+    }
+
+    /** text after the location of the path, when one was recorded */
+    private String located(String text) {
+        return (m_where == null ? "" : m_where) + text;
+    }
+
+    /**
+     * text after the location of this element, or else of the path it is in, when one
+     * was recorded
+     */
+    private String pathLocated(String text) {
+        return m_where != null ? m_where + text : root().located(text);
+    }
+
+    /** Whether this path is written in a member, default or in-line constraint. */
+    boolean inConstraint() {
+        return m_context == PSSScope.Context.MEMBER_CONSTRAINT || m_context == PSSScope.Context.INLINE_CONSTRAINT;
+    }
+
+    /**
+     * PSS 3.1 Section 7.9.3.4: the size of a rand list may be read in a constraint only
+     * within an iterative constraint on the list. Each iteration of a foreach constraint
+     * evaluates its body in a scope of its own inside the scope of the constraint, so the
+     * scopes from ctx outward hold every foreach the path is in.
+     */
+    private static boolean iteratedAt(PSSInst ctx, PSSInst coll) {
+        for (PSSInst s = ctx; s != null; s = s.getParent()) {
+            if (s instanceof PSSNamespaceInst && ((PSSNamespaceInst) s).iterated() == coll)
+                return true;
+        }
+        return false;
+    }
+
+    /** the source of the path up to this element, or its text when none was recorded */
+    private String source() {
+        return m_source != null ? m_source : textUpToHere();
+    }
+
+    /**
+     * Stops on a slice of inst, the instance this element names without its slice:
+     * PSSGen implements none. A string slice and an array or list slice where PSS 3.1
+     * has one are reported as unsupported; a slice of anything else is an error.
+     */
+    private void rejectSlice(PSSInst inst) {
+        if (inst instanceof PSSStringInst)
+            PSSMessage.Error("UNSUPPORTED", located(PSSMessage.unsupported("string slice (PSS 3.1 Section 8.6.3)",
+                    source())));
+        if ((inst instanceof PSSArrayInst || inst instanceof PSSListInst) && m_slice == SliceUse.IN_COLLECTION)
+            PSSMessage.Error("UNSUPPORTED", located(PSSMessage.unsupported("array slice (PSS 3.1 Section 8.5.9)",
+                    source())));
+        rejectMisplacedSlice(located(""), source());
+    }
+
+    /**
+     * Stops on a slice {@code [a..b]} that PSS 3.1 does not allow where it is written.
+     *
+     * @param where  the location of the path, as "file:line:col: ", or empty
+     * @param source the text of the path up to the slice, without white space
+     */
+    public static void rejectMisplacedSlice(String where, String source) {
+        PSSMessage.Error("PSS 3.1 Section 8.6.3", where + "a slice '[a..b]' applies only to a string, or to an array"
+                + " or list as the collection of 'in' or the operand of 'unique': '" + source + "'");
+    }
+
+    /**
+     * Stops on a slice {@code [a..b]} that is the target of an assignment: PSS 3.1 has
+     * no sub-string there (Section 7.6.2) and no array slice outside 'in' and 'unique'.
+     *
+     * @param where  the location of the path, as "file:line:col: ", or empty
+     * @param source the text of the path up to the slice, without white space
+     */
+    public static void rejectAssignedSlice(String where, String source) {
+        PSSMessage.Error("PSS 3.1 Section 7.6.2", where + "a slice '[a..b]' shall not be the target of an"
+                + " assignment: '" + source + "'");
+    }
+
+    /**
+     * Stops when this element names the built-in attribute uid of parent, a modeling
+     * element whose type declares no field of that name; returns otherwise. A field
+     * named uid of a struct or of a plain data type is no built-in attribute, and a
+     * declared field uid that an instance does not hold yet, such as that of an action
+     * handle not yet traversed, is a user field: their absence stays the error of an
+     * undefined name.
+     */
+    private void rejectUid(PSSInst parent) {
+        if (!m_id.equals(UID) || m_function_parameter_list != null)
+            return;
+        PSSInst element = parent instanceof PSSComponentRefInst ? ((PSSComponentRefInst) parent).getReference() : parent;
+        boolean modeling = element instanceof PSSActionInst || element instanceof PSSComponentInst
+                || element instanceof PSSFlowRefInst
+                || (element instanceof PSSStructInst
+                        && ((PSSStructInst) element).getTypeModel().getStructKind().isObject());
+        if (modeling && !element.getTypeModel().declaresField(UID))
+            PSSMessage.Error("UNSUPPORTED", located(PSSMessage.unsupported("built-in attribute uid (PSS 3.1 Section 9)",
+                    source())));
+    }
+
+    /**
+     * Stops when this element calls a method of PSS 3.1 that PSSGen does not implement
+     * on var; returns otherwise.
+     */
+    private void rejectMethod(PSSInst var) {
+        String label = null;
+        if (var instanceof PSSStringInst && STRING_METHODS.contains(m_id))
+            label = "string method '" + m_id + "' (PSS 3.1 Section 7.6.3)";
+        else if (var instanceof PSSArrayInst && COLLECTION_METHODS.contains(m_id))
+            label = "array method '" + m_id + "' (PSS 3.1 Section 7.9.2.2)";
+        else if (var instanceof PSSListInst && COLLECTION_METHODS.contains(m_id))
+            label = "list method '" + m_id + "' (PSS 3.1 Section 7.9.3.2)";
+        if (label != null)
+            PSSMessage.Error("UNSUPPORTED", located(PSSMessage.unsupported(label, source())));
     }
 
 	@Override
@@ -159,12 +365,25 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     private PSSInst evalMethod(PSSInst ctx, PSSInst var, String name, List<PSSExpression> args)
             throws NoSuchMethodException {
         /* Evaluate arguments */
-        List<PSSVal> vals = args.stream().map(a -> a.eval(ctx)).collect(Collectors.toList());
+        List<PSSVal> vals = arguments(ctx, name, args);
 
-        if (Boolean.TRUE.equals(var.methodMutates(name)) && var.constOf() != null)
+        // PSS 3.1 Section 7.9.1: a constraint reads collections, it does not change them
+        if (inConstraint() && Boolean.TRUE.equals(var.methodMutates(name)))
+            PSSMessage.Error("PSS 3.1 Section 7.9.1", pathLocated(
+                    "A method that modifies a collection shall not be used in a constraint: '" + textUpToHere() + "'"));
+        if (inConstraint() && name.equals("size") && var instanceof PSSListInst && ((PSSListInst) var).isRandomized()
+                && !iteratedAt(ctx, var)) {
+            String list = root().writtenText(m_parent);
+            PSSMessage.Error("PSS 3.1 Section 7.9.3.4", pathLocated("The size of rand list '" + list
+                    + "' is not random; size() may be used in a constraint only inside a foreach constraint on '"
+                    + list + "': '" + textUpToHere() + "'"));
+        }
+
+        if (Boolean.TRUE.equals(var.methodMutates(name)) && PSSConstWrite.reports(var, ctx))
             PSSConstWrite.checkModify(var, textUpToHere(), ctx, root().firstInstance(ctx));
 
-        /* Invoke method */
+        /* Invoke method: it reads its receiver */
+        PSSPathReads.seen(var);
         PSSInst res = var.evalMethod(name, vals);
 
         return res;
@@ -186,8 +405,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 
     /**
      * The action whose definition holds a call evaluated at inst: the nearest action,
-     * or, in an in-line constraint, the action that traverses it (PSS 3.0 Section
-     * 16.1.3); null in a function body.
+     * or, in an in-line constraint, the action that traverses it (PSS 3.1 Section
+     * 13.1.4); null in a function body.
      */
     private PSSActionInst callingAction(PSSInst inst) {
         while (inst != null && !(inst instanceof PSSActionInst) && !(inst instanceof PSSFunctionInst))
@@ -220,26 +439,91 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     }
 
     /**
-     * Checks a call made while a static constant is evaluated. PSS 3.0 Section 8.2: a
+     * Checks a call made while a static constant is evaluated. PSS 3.1 Section 8.2: a
      * constant expression calls pure functions with constant arguments; the purity of
      * the function the initializer names is checked, as the LRM declares it per
-     * function (PSS 3.0 Section 22.2.6). A constant has no component instance to call
+     * function (PSS 3.1 Section 20.2.6). A constant has no component instance to call
      * a component function on, and it is evaluated at elaboration, where no target
-     * function is available (PSS 3.0 Sections 22.3.1, 23.1.2).
+     * function is available (PSS 3.1 Sections 20.3.1, 19.1.2).
      */
     private void checkConstCall(PSSRun run, PSSFunctionModel fm) {
         PSSModel owner = fm.getParent();
         if (owner instanceof PSSComponentModel)
-            PSSMessage.ErrorInConst("PSS 3.0 Section 8.2", "A constant expression cannot call a component function: '"
+            PSSMessage.ErrorInConst("PSS 3.1 Section 8.2", "A constant expression cannot call a component function: '"
                     + run.constText() + "' calls '" + owner.getHierarchyId() + "::" + m_id
                     + "', which needs a component instance");
         if (fm.getPlatformQualifier() == PSSPlatformQualifier.target)
-            PSSMessage.ErrorInConst("PSS 3.0 Section 22.3.1", "A constant expression cannot call a target function: '"
+            PSSMessage.ErrorInConst("PSS 3.1 Section 20.3.1", "A constant expression cannot call a target function: '"
                     + run.constText() + "' calls '" + m_id
-                    + "'; static const initializers are evaluated at elaboration (PSS 3.0 Section 23.1.2)");
+                    + "'; static const initializers are evaluated at elaboration (PSS 3.1 Section 19.1.2)");
         if (run.inConstInitializer() && !fm.isPure())
-            PSSMessage.ErrorInConst("PSS 3.0 Section 8.2", "A constant expression calls only pure functions: '"
-                    + run.constText() + "' calls '" + m_id + "', which is not declared pure (PSS 3.0 Section 22.2.6)");
+            PSSMessage.ErrorInConst("PSS 3.1 Section 8.2", "A constant expression calls only pure functions: '"
+                    + run.constText() + "' calls '" + m_id + "', which is not declared pure (PSS 3.1 Section 20.2.6)");
+    }
+
+    /**
+     * PSS 3.1 Section 13.4.12: pre_solve cannot access handle-type fields, inputs,
+     * outputs and action handles, nor their children: they are null handles until the
+     * solve is complete.
+     *
+     * @param ctx    the instance where the path is used
+     * @param parent what the elements of the path before this one name, or null for
+     *               the first element; only a path through the action itself,
+     *               'this.i', reaches its handles from there
+     * @param inst   what this element names
+     */
+    private void rejectPreSolveHandle(PSSInst ctx, PSSInst parent, PSSInst inst) {
+        PSSRun run = ctx.runOrNull();
+        if (run == null || !run.inPreSolve())
+            return;
+        PSSInst action = ctx;
+        while (action != null && !(action instanceof PSSActionInst))
+            action = action.getParent();
+        if (parent != null && parent != action)
+            return;
+        String kind = null;
+        if (inst instanceof PSSFlowRefInst) {
+            kind = ((PSSFlowRefInst) inst).isOutput() ? "the output" : "the input";
+        } else if (inst instanceof PSSActionInst) {
+            if (action != null && inst.getParent() == action)
+                kind = "the action handle";
+        }
+        if (kind != null)
+            PSSMessage.Error("PSS 3.1 Section 13.4.12", located("pre_solve cannot access " + kind + " '" + m_id
+                    + "', a handle-type field that is null until the solve"));
+    }
+
+    /**
+     * Stops when this element reads comp of an action handle, parent, that is not
+     * traversed yet: PSS 3.1 Section 11.3.1.1 f) chooses the component context of an
+     * action when it is traversed, so before that comp has no value. An activity
+     * expression reads the handle after the activity has traversed it, and the handle
+     * is solved on that read (Section 13.4.8), as for its other fields. An in-line
+     * constraint is evaluated at its traversal, where a sub-action it names "shall
+     * have already been traversed in the activity" (Section 13.1.4, Example 142). A
+     * member constraint of the traversing action on the handle's comp (Section 13.4.5,
+     * Example 241) needs the choice made in the traversing action's solve, which
+     * PSSGen does not do; any other read comes before the traversal, where Section
+     * 11.3.1.1 a) leaves the handle uninitialized.
+     */
+    private void rejectUntraversedComp(PSSInst parent) {
+        if (!(parent instanceof PSSActionInst) || parent.isTraversed())
+            return;
+        if (m_context == PSSScope.Context.ACTIVITY && parent.getParent() instanceof PSSActionInst
+                && ((PSSActionInst) parent.getParent()).traverseRecorded((PSSActionInst) parent))
+            return;
+        String handle = root().writtenText(m_parent);
+        if (m_context == PSSScope.Context.INLINE_CONSTRAINT)
+            PSSMessage.Error("PSS 3.1 Section 13.1.4", pathLocated("A sub-action named in an in-line constraint, other"
+                    + " than the one traversed, shall have already been traversed in the activity: '"
+                    + textUpToHere() + "' is read before '" + handle + "' is traversed"));
+        if (m_context == PSSScope.Context.MEMBER_CONSTRAINT)
+            PSSMessage.Error("UNSUPPORTED", pathLocated(PSSMessage.unsupported("constraint on the comp of action handle '"
+                    + handle + "' before '" + handle + "' is traversed, where its component context is chosen"
+                    + " (PSS 3.1 Sections 11.3.1.1 f), 13.4.5)", textUpToHere())));
+        PSSMessage.Error("PSS 3.1 Section 11.3.1.1 (a)", pathLocated("An action handle is uninitialized until it is"
+                + " first traversed, where its component context is chosen (PSS 3.1 Section 11.3.1.1 f)): '"
+                + textUpToHere() + "' is read before '" + handle + "' is traversed"));
     }
 
     /**
@@ -258,7 +542,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         if (m_function_parameter_list == null) {
             if (pkg == null || m_parent != null) {
                 inst = m_parent == null ? ctx.findInstance(m_id, m_context) : parent.findInstanceUnder(m_id);
-                // PSS 3.0 Section 16.4.8: an activity reads a field of a sub-action handle
+                // PSS 3.1 Section 13.4.8: an activity reads a field of a sub-action handle
                 // after the activity has traversed it; the handle is solved on that read.
                 if (inst == null && m_parent != null && m_context == PSSScope.Context.ACTIVITY
                         && parent instanceof PSSActionInst && !parent.isTraversed()
@@ -272,25 +556,41 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 PSSRun run = ctx.runOrNull();
                 if (run != null && run.inConstEvaluation() && INSTANCE_KEYWORDS.contains(m_id)) {
                     String fn = run.constFunction();
-                    PSSMessage.ErrorInConst("PSS 3.0 Section 8.2",
+                    PSSMessage.ErrorInConst("PSS 3.1 Section 8.2",
                             "A constant expression reads only constants, enum items and function arguments: '"
                                     + run.constText() + "' reads '" + getText() + "'"
                                     + (fn != null ? " in '" + fn + "'" : ""));
                 }
+                Boolean label = PSSScope.activityLabel(ctx, m_id, m_context);
+                if (label != null)
+                    PSSMessage.Error("UNSUPPORTED", located(PSSMessage.unsupported(
+                            label ? LABELED_TRAVERSAL_HANDLE : NAMED_SUB_ACTIVITY_REFERENCE,
+                            getLowerHierarchicalID())));
                 String hidden = ctx.hiddenByTraversal(m_id, m_context);
                 if (hidden != null)
-                    PSSMessage.Error("PSS 3.0 Section 21.3", hidden);
+                    PSSMessage.Error("PSS 3.1 Section 18.3", hidden);
             }
+            if (inst != null && pkg == null)
+                rejectPreSolveHandle(ctx, m_parent == null ? null : parent, inst);
+            if (inst == null && m_parent != null)
+                rejectUid(parent);
             if (inst == null && m_parent == null && pkg == null) {
                 String field = PSSScope.componentFieldOfCaller(ctx, m_id);
                 if (field != null)
                     PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; " + field
-                            + ", which a package function names by that path (PSS 3.0 Section 21.3 c))");
+                            + ", which a package function names by that path (PSS 3.1 Section 18.3 c))");
+                String comp = PSSScope.componentOfStruct(ctx, m_id);
+                if (comp != null)
+                    PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; a struct type declared in"
+                            + " component '" + comp + "' shall not reference its non-static member '" + m_id
+                            + "' (PSS 3.1 Section 9.1.4.1 g))");
             }
             if (inst == null)
                 PSSMessage.Error("PSSMemberPathElemExpression", getUpperHierarchicalID() + " is not defined.");
+            if (inst instanceof PSSComponentRefInst && m_parent != null)
+                rejectUntraversedComp(parent);
         } else if (m_parent == null || parent instanceof PSSComponentInst || parent instanceof PSSComponentRefInst) {
-            // PSS 3.0 Section 9.5: comp is the component instance of the action, so
+            // PSS 3.1 Section 9.1.5: comp is the component instance of the action, so
             // comp.f() calls a function of that component.
             if (parent instanceof PSSComponentRefInst)
                 parent = ((PSSComponentRefInst) parent).getReference();
@@ -304,7 +604,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 ci = parent.getComponentInst();
                 PSSActionInst action = m_parent == null ? callingAction(parent) : null;
                 if (action != null && action.getTypeDecl().getParent() != null) {
-                    // PSS 3.0 Section 21.3 b) 5) and 22.2.1.1 d): an unqualified call in an
+                    // PSS 3.1 Section 18.3 b) 5) and 20.2.1.1 d): an unqualified call in an
                     // action names a function of the action's component, called on comp.
                     m = action.getTypeDecl().getParent().findFunction(m_id);
                     PSSInst comp = action.findInstanceUnder("comp");
@@ -313,7 +613,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 } else if (ci != null) {
                     m = ci.getTypeModel().findDeclaration(m_id);
                 } else {
-                    // PSS 3.0 Section 21.3 c): in a function of a package, which runs
+                    // PSS 3.1 Section 18.3 c): in a function of a package, which runs
                     // without a component, a call names a function of that package.
                     PSSInst f = parent;
                     while (f != null && !(f instanceof PSSFunctionInst))
@@ -321,7 +621,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     if (f != null) {
                         m = f.getTypeModel().getParent().findDeclaration(m_id);
                     } else {
-                        // PSS 3.0 Section 8.2: the initializer of a static constant may
+                        // PSS 3.1 Section 8.2: the initializer of a static constant may
                         // call a function of its scope or of the scopes around it.
                         PSSNamespaceInst scope = constScope(parent);
                         m = scope == null ? null : scope.getTypeModel().findFunction(m_id);
@@ -337,7 +637,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 PSSFunctionModel fm = (PSSFunctionModel) m;
                 PSSRun run = ctx.runOrNull();
                 if (run == null && constScope(ctx) != null)
-                    PSSMessage.ErrorInConst("PSS 3.0 Section 8.2",
+                    PSSMessage.ErrorInConst("PSS 3.1 Section 8.2",
                             "A constant expression that calls a function needs a run: '"
                                     + constScope(ctx).getConstDecl() + "' is used before the run starts");
                 if (run != null && run.inConstEvaluation())
@@ -347,7 +647,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 PSSPlatformQualifier pq = fm.getPlatformQualifier();
                 PSSExecKind k = getContextExecKind(ctx);
                 if (pq != null && k != null && !pq.isAvailable(k)) {
-                    PSSMessage.Error("PSS 3.0 Section 22.2.1.3",
+                    PSSMessage.Error("PSS 3.1 Section 20.2.1.3",
                             "The function call " + getUpperHierarchicalID() + "("
                                     + String.join(", ",
                                             m_function_parameter_list.stream().map(p -> p.getText())
@@ -360,23 +660,23 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 List<PSSVal> actuals = new ArrayList<PSSVal>();
                 List<PSSFunctionParameter> params = fm.getPrototype().getParameters();
                 for (int j = 0; j < m_function_parameter_list.size(); j++) {
-                    // PSS 3.0 Section 21.3 a): the expected type of an argument is the type
+                    // PSS 3.1 Section 18.3 a): the expected type of an argument is the type
                     // of its parameter.
                     PSSExpression arg = m_function_parameter_list.get(j);
                     if (j < params.size() && params.get(j).isPlainDataType())
                         arg = expecting(arg, params.get(j).getDataType());
                     PSSInst arg_inst = arg.getInst(ctx);
-                    // PSS 3.0 Section 22.3.2
+                    // PSS 3.1 Section 20.3.2
                     // Parameters of aggregate data types are passed as a handle to the instance in
                     // the caller. Updates to these parameters in the callee will modify the
                     // instances in the caller.
                     if (arg_inst instanceof PSSIAggregate) {
                         actuals.add(new PSSRefVal(new PSSRefModel(arg_inst.getTypeModel()), arg_inst));
                     } else {
-                        actuals.add(arg.eval(ctx));
+                        actuals.add(actual(arg, j < params.size() ? params.get(j) : null, ctx));
                     }
                 }
-                // PSS 3.0 Section 21.3 c): a bare name in a function of a package resolves in
+                // PSS 3.1 Section 18.3 c): a bare name in a function of a package resolves in
                 // the package, so its invocation is no child of the calling component, whose
                 // fields would hide the package's constants. The caller stays its owner, so
                 // the run and the absolute paths from pss_top are found through it.
@@ -385,6 +685,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 PSSFunctionInst fi = fm.declInst(ci, actuals);
                 if (ci == null)
                     fi.setOwner(ctx);
+                fi.setWhere(m_call_where);
                 fi.setExecKind(k);
                 boolean recorded = run != null && run.enterFunction(m_id);
                 try {
@@ -408,15 +709,34 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             try {
                 inst = evalMethod(ctx, parent, m_id, m_function_parameter_list);
             } catch (NoSuchMethodException e) {
+                rejectMethod(parent);
                 PSSMessage.Error("", "Function " + getUpperHierarchicalID() + " is not defined.");
             }
         }
 
         if (m_index != null && inst != null) {
-            PSSVal key = m_index.eval(ctx);
+            PSSVal key = subscript(ctx);
             PSSInst map = inst instanceof PSSRefInst ? ((PSSRefInst) inst).referenceOrNull() : inst;
+            PSSPathReads.creating(map);
             if (map instanceof PSSMapInst && map.constOf() != null && !((PSSMapInst) map).holds(key))
                 PSSConstWrite.missingKey(map, textUpToHere(), ctx);
+            // PSS 3.1 Section 13.4.2: a rand list keeps its size while it is randomized,
+            // so a constraint on an element past its end can never hold. Whether the
+            // index is past the end may follow from the values the solver has drawn, so
+            // the draw fails and the solver draws again; when no draw puts the element
+            // in range, the solver reports this error (PSSSolver.drawPropagated).
+            if (map instanceof PSSListInst && ((PSSListInst) map).isRandomized() && inConstraint()
+                    && key instanceof PSSIntVal) {
+                int n = ((PSSListInst) map).elements().size();
+                int k = key.toInt();
+                if (k < 0 || k >= n) {
+                    String msg = pathLocated("Rand list '"
+                            + (m_parent == null ? "" : root().writtenText(m_parent) + ".") + m_id + "' has " + n
+                            + " elements when it is randomized, so the constrained element does not exist: '"
+                            + textUpToHere() + "'");
+                    throw PSSException.failedDraw("PSS 3.1 Section 13.4.2", msg, System.currentTimeMillis());
+                }
+            }
             inst = inst.indexOf(key);
         }
 
@@ -424,6 +744,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         if (inst instanceof PSSRefInst && !(inst instanceof PSSComponentRefInst)) {
             inst = ((PSSRefInst) inst).toVal().getInst();
         }
+
+        if (m_slice != null && inst != null)
+            rejectSlice(inst);
 
         return inst;
     }
@@ -468,7 +791,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      *
      * @param ctx the instance where the path is used
      */
-    PSSInst firstInstance(PSSInst ctx) {
+    public PSSInst firstInstance(PSSInst ctx) {
         PSSMemberPathElemExpression r = root();
         return r.m_function_parameter_list != null ? null : ctx.findInstance(r.m_id, r.m_context);
     }
@@ -493,6 +816,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     private PSSInst getInst(PSSModel pkg, PSSInst ctx, PSSInst parent) {
         // resolve m_id
         PSSInst inst = getInstOne(pkg, ctx, parent);
+        PSSPathReads.seen(inst);
 
         // resolve descendants
         if (m_child != null)
@@ -552,9 +876,61 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         return eval(null, var);
     }
 
+    /** The index of this element, or null. */
+    PSSExpression index() {
+        return m_index;
+    }
+
+    /** True when this element is a slice '[a..b]'. */
+    boolean sliced() {
+        return m_slice != null;
+    }
+
     @Override
     public String bareName() {
         return m_parent == null && m_child == null && m_index == null && m_function_parameter_list == null ? m_id : null;
+    }
+
+    /** True when no element of the path from this one down calls a method or function. */
+    boolean isCallFree() {
+        for (PSSMemberPathElemExpression e = this; e != null; e = e.m_child) {
+            if (e.m_function_parameter_list != null)
+                return false;
+        }
+        return true;
+    }
+
+    /** whether the path from this element down ends in comp, without an index or a call */
+    private transient Boolean m_ends_in_comp;
+
+    /**
+     * True when the path from this element down ends in the name comp and has no index
+     * or call: the form of a read of the built-in field comp of an action. The test is
+     * on the text only and is computed once.
+     */
+    boolean endsInComp() {
+        if (m_ends_in_comp == null) {
+            PSSMemberPathElemExpression last = this;
+            while (last.m_child != null)
+                last = last.m_child;
+            m_ends_in_comp = isPlainPath() && last.m_id.equals("comp");
+        }
+        return m_ends_in_comp;
+    }
+
+    @Override
+    public PSSComponentRefInst compOperand(PSSInst var) {
+        if (m_parent != null || !endsInComp())
+            return null;
+        PSSInst inst = getInst(var);
+        return inst instanceof PSSComponentRefInst && inst.getParent() instanceof PSSActionInst
+                ? (PSSComponentRefInst) inst : null;
+    }
+
+    @Override
+    public String where() {
+        String w = root().m_where;
+        return w == null ? "" : w;
     }
 
     /** True when no element of the path from this one down has an index or a call. */
@@ -600,4 +976,239 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 	public final void setIndex(PSSExpression m_index) {
 		this.m_index = m_index;
 	}
+
+    /**
+     * PSS 3.1 Table 21: the declared type of the path from this element, the first one
+     * (see declaredType); NONE for an element after the first.
+     */
+    @Override
+    public PSSExprType selfType(PSSInst scope) {
+        return m_parent != null ? PSSExprType.NONE : PSSExprType.forModel(declaredType(null, scope));
+    }
+
+    /** The value of the path converted to p as an operand of its declared type. */
+    @Override
+    public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+        return PSSTyped.convert(eval(scope), selfType(scope), p);
+    }
+
+    @Override
+    PSSModel declaredType(PSSInst scope) {
+        return declaredType(null, scope);
+    }
+
+    /**
+     * The declared type of the value of the path from this element, the first one, found
+     * through the declarations. The first name is looked up where the path is written, as
+     * eval looks it up, with the static constants unevaluated
+     * (PSSStaticConstInst.unevaluated), and gives the declared type of the instance it
+     * names (PSSDeclaredTypes.of); a call gives the return type of the function that eval
+     * would call (PSSDeclaredTypes.returnType). Each later element is a field, a component
+     * function or a built-in method of the type of the element before it, and a subscript
+     * gives the element type of a list or array, the value type of a map, or bit for an
+     * integer. No subscript, argument or call is evaluated, a reference is only looked at
+     * to see whether what it refers to holds values of its type (PSSDeclaredTypes.of),
+     * and no instance is created.
+     *
+     * @param pkg the package that qualifies the path, or null
+     * @param ctx the instance where the path is used, or null
+     * @return the type, a named type resolved and a reference type taken as the type it
+     *         refers to; null for an element after the first, for a ctx that is null or
+     *         a reference, for a path with a slice, when a type is not found, and when
+     *         the lookup raises an error
+     */
+    PSSModel declaredType(PSSModel pkg, PSSInst ctx) {
+        if (m_parent != null || ctx == null || ctx instanceof PSSRefInst || ctx instanceof PSSFlowRefInst)
+            return null;
+        return PSSDeclaredTypes.lookup(() -> declaredPath(pkg, ctx, null));
+    }
+
+    /** The walk of declaredType, from this element down to last, or to the end for null. */
+    private PSSModel declaredPath(PSSModel pkg, PSSInst ctx, PSSMemberPathElemExpression last) {
+        PSSModel t;
+        if (m_function_parameter_list == null)
+            t = PSSDeclaredTypes.of(pkg == null ? ctx.findInstance(m_id, m_context) : pkg.findStaticInst(m_id, ctx.runOrNull()));
+        else
+            t = PSSDeclaredTypes.returnType(declaredFunction(pkg, ctx));
+        for (PSSMemberPathElemExpression e = this; ; e = e.m_child) {
+            t = PSSDeclaredTypes.declared(t);
+            if (t == null || e.m_slice != null)
+                return null;
+            if (e.m_index != null)
+                t = PSSDeclaredTypes.declared(PSSDeclaredTypes.indexed(t));
+            if (t == null || e.m_child == null || e == last)
+                return t;
+            t = e.m_child.memberType(t);
+        }
+    }
+
+    /**
+     * The function that a call as the first element names, found as getInstOne finds it:
+     * in the package pkg; else in the component of the calling action, in the component
+     * of ctx, in the package of the enclosing function, or in the scope of the static
+     * constant being evaluated.
+     */
+    private PSSModel declaredFunction(PSSModel pkg, PSSInst ctx) {
+        if (pkg != null)
+            return searched(pkg, false);
+        PSSActionInst action = callingAction(ctx);
+        PSSModel action_type = action == null ? null : action.getTypeDecl();
+        if (action_type != null && action_type.getParent() != null)
+            return searched(action_type.getParent(), true);
+        PSSInst ci = ctx.getComponentInst();
+        if (ci != null)
+            return ci.getTypeModel() == null ? null : searched(ci.getTypeModel(), false);
+        PSSInst f = ctx;
+        while (f != null && !(f instanceof PSSFunctionInst))
+            f = f.getParent();
+        if (f != null)
+            return f.getTypeModel() == null || f.getTypeModel().getParent() == null ? null
+                    : searched(f.getTypeModel().getParent(), false);
+        PSSNamespaceInst scope = constScope(ctx);
+        return scope == null || scope.getTypeModel() == null ? null
+                : searched(scope.getTypeModel(), true);
+    }
+
+    /**
+     * True for the first element of a call that a package qualifies, as in p::f(), whose
+     * function the elements after it do not see (see receiverType). It is set with the
+     * package of the call and is not part of the model.
+     */
+    private transient boolean m_qualified;
+
+    /**
+     * The last lookup of the function that this element, a call as the first element,
+     * names (see declaredFunction), and the last type of this element as a member (see
+     * memberType). Each is one entry, valid for its key only: a lookup with another key
+     * replaces it, so an element read for two owners (an inherited member, a function
+     * called on two receivers) gives the answer of each. The answers depend on the
+     * declarations only, which do not change while expressions are evaluated. An entry
+     * is an immutable object written by one assignment, and a reader takes the answer
+     * only from an entry whose key matches its own, so whichever entry a reader sees, it
+     * gets the answer for its key or looks it up again. They are not part of the model.
+     */
+    private transient Lookup m_function_lookup;
+    private transient Lookup m_member_lookup;
+
+    /** An entry of m_function_lookup or m_member_lookup: the key and the answer. */
+    private static final class Lookup {
+        final PSSModel key;
+        final boolean function;
+        final PSSModel answer;
+
+        Lookup(PSSModel key, boolean function, PSSModel answer) {
+            this.key = key;
+            this.function = function;
+            this.answer = answer;
+        }
+    }
+
+    /**
+     * The function named m_id that declaredFunction finds in the model m: by findFunction
+     * when function, else by findDeclaration (see m_function_lookup).
+     */
+    private PSSModel searched(PSSModel m, boolean function) {
+        Lookup last = m_function_lookup;
+        if (last != null && last.key == m && last.function == function)
+            return last.answer;
+        PSSModel answer = function ? m.findFunction(m_id) : m.findDeclaration(m_id);
+        m_function_lookup = new Lookup(m, function, answer);
+        return answer;
+    }
+
+    /**
+     * The type of this element, an element after the first, of a value of type owner: a
+     * field of owner; for a call, a function of owner when owner is a component type,
+     * else a built-in method (PSSDeclaredTypes.builtin). See m_member_lookup.
+     */
+    private PSSModel memberType(PSSModel owner) {
+        Lookup last = m_member_lookup;
+        if (last != null && last.key == owner)
+            return last.answer;
+        PSSModel answer;
+        if (m_function_parameter_list == null)
+            answer = owner.fieldType(m_id);
+        else if (owner instanceof PSSComponentModel)
+            answer = PSSDeclaredTypes.returnType(owner.findDeclaration(m_id));
+        else
+            answer = PSSDeclaredTypes.builtin(owner, m_id);
+        m_member_lookup = new Lookup(owner, false, answer);
+        return answer;
+    }
+
+    /*
+     * The arguments, actuals and subscripts of a path. PSS 3.1 Section 8.7 applies in any
+     * context, but constraints are solved over unbounded integers (docs/SUPPORT.md), so
+     * in a constraint each is evaluated as eval evaluates it; elsewhere by PSS 3.1 Section
+     * 8.7.
+     */
+
+    /**
+     * The arguments of the built-in method name, this element: outside a constraint, each
+     * as the source of an assignment to its parameter type in the declared type of the
+     * receiver (PSSTyped.methodArguments, receiverType).
+     */
+    private List<PSSVal> arguments(PSSInst ctx, String name, List<PSSExpression> args) {
+        if (inConstraint())
+            return args.stream().map(a -> a.eval(ctx)).collect(Collectors.toList());
+        if (args.isEmpty())
+            return new ArrayList<PSSVal>();
+        return PSSTyped.methodArguments(receiverType(ctx), name, args, ctx);
+    }
+
+    /**
+     * The declared type of the receiver of this element, a call after the first element:
+     * the type that declaredType gives the path from the first element down to the
+     * element before this one, so null where that path has no type (PSSDeclaredTypes.of,
+     * returnType), as for the target of an assignment to an element of the receiver.
+     * Null too after a call that a package qualifies: the function is found in the
+     * package, which is known only to the call (PSSFunctionCallExpression).
+     */
+    private PSSModel receiverType(PSSInst ctx) {
+        PSSMemberPathElemExpression r = root();
+        if (m_parent == null || r.m_qualified || ctx == null || ctx instanceof PSSRefInst
+                || ctx instanceof PSSFlowRefInst)
+            return null;
+        return PSSDeclaredTypes.lookup(() -> r.declaredPath(null, ctx, m_parent));
+    }
+
+    /** Marks this element, the first one, as the call that a package qualifies. */
+    void setQualified() {
+        m_qualified = true;
+    }
+
+    /**
+     * An actual argument of a user function whose parameter is param (null for an
+     * argument without one): outside a constraint, as PSSTyped.argument types it.
+     */
+    private PSSVal actual(PSSExpression arg, PSSFunctionParameter param, PSSInst ctx) {
+        if (inConstraint())
+            return arg.eval(ctx);
+        return PSSTyped.argument(arg, param, ctx);
+    }
+
+    /**
+     * The subscript of this element: outside a constraint, a self-determined expression
+     * (PSS 3.1 Section 8.7.1; a subscript is no assignment-like context of Table 23).
+     */
+    private PSSVal subscript(PSSInst ctx) {
+        if (inConstraint())
+            return m_index.eval(ctx);
+        return PSSTyped.value(m_index, ctx);
+    }
+
+    /**
+     * The value eval of a path gives, taken from inst, the instance the path resolves to,
+     * so that the path is not resolved again: the value of inst, a reference other than
+     * a component reference followed, as eval follows it.
+     *
+     * @param inst the instance, or null
+     * @return the value, or null for a null inst
+     */
+    static PSSVal valueOf(PSSInst inst) {
+        PSSVal res = inst == null ? null : inst.toVal();
+        if (!(inst instanceof PSSComponentRefInst || inst instanceof PSSComponentInst))
+            res = PSSRefVal.deref(res);
+        return res;
+    }
 }

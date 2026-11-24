@@ -50,6 +50,18 @@ public class PSSGreaterEqualExpression extends PSSExpression {
 		return map;
 	}
 
+	/** PSS 3.1 Table 22: bool. */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.BOOL;
+	}
+
+	/** Both operands at the larger type of the two, then compared; see PSSTyped.relation. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return PSSTyped.relation(this, m_left, m_right, PSSTypedArith.Rel.GE, scope);
+	}
+
 	@Override
 	public ArrayList<PSSInst> getInsts(PSSInst var) {
 		var ret = new ArrayList<PSSInst>();

@@ -542,6 +542,7 @@
                     m_id: "x"
                     m_static_insts: ArrayList[0]
               m_type: @5
+            m_mutable: false
             m_static: false
           - #158 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -566,6 +567,7 @@
                     m_id: "y"
                     m_static_insts: ArrayList[0]
               m_type: @6
+            m_mutable: false
             m_static: false
           - #163 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -590,6 +592,7 @@
                     m_id: "a"
                     m_static_insts: ArrayList[0]
               m_type: @7
+            m_mutable: false
             m_static: false
           - #168 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -614,6 +617,7 @@
                     m_id: "b"
                     m_static_insts: ArrayList[0]
               m_type: @8
+            m_mutable: false
             m_static: false
           - #173 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -638,6 +642,7 @@
                     m_id: "c"
                     m_static_insts: ArrayList[0]
               m_type: @9
+            m_mutable: false
             m_static: false
           - #178 PSSComponentDataDeclModel
             children: ArrayList[0]
@@ -662,6 +667,7 @@
                     m_id: "d"
                     m_static_insts: ArrayList[0]
               m_type: @10
+            m_mutable: false
             m_static: false
       m_exec_list: #183 ArrayList[1]
         - #184 PSSExecBlock

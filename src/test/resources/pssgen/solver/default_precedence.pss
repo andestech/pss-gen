@@ -1,4 +1,4 @@
-// PSS 3.0 16.1.10 b), d) and e): default disable and the precedence of default
+// PSS 3.1 13.1.11 b), d) and e): default disable and the precedence of default
 // constraints, with values that hold for every seed.
 component pss_top {
     struct my_struct {
@@ -54,6 +54,7 @@ component pss_top {
 
     action display_a {
         input msg_buf msg;
+        constraint default disable msg.v;
         constraint msg.v == 9;
         exec body ASM = """disp={{msg.v}},{{msg.w}}""";
     }

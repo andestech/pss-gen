@@ -1,0 +1,29 @@
+// PSS 3.1 9.1.5.1, 11.3.1.1 f), 13.4.5: the subtree of a, the context of x, has no
+// instance of b_c. PSSGen runs y on the first instance of b_c in the tree, b (an
+// extension), and a constraint on its comp sees that instance only, so 'comp == pss_top.b2'
+// cannot hold.
+component b_c {
+    int tag = 0;
+    action y {
+        exec body ASM = """y tag={{comp.tag}}""";
+    }
+}
+
+component a_c {
+    int tag = 0;
+    action x {
+        activity {
+            do b_c::y with { comp == pss_top.b2; };
+        }
+    }
+}
+
+component pss_top {
+    a_c a;
+    b_c b, b2;
+    action root_a {
+        activity {
+            do a_c::x;
+        }
+    }
+}

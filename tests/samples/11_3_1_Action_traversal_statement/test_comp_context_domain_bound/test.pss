@@ -1,0 +1,33 @@
+// The model lies outside the LRM and pins PSSGen behaviour. 7.2.1 Syntax 9 with 8.2 asks
+// for a constant expression as each domain bound, and comp.t is none; PSSGen accepts the
+// bound. 7.2.1 d) makes a domain a constraint when the field is randomized, and f is not
+// random; PSSGen checks the domain of a field that is not random when the action is
+// solved (docs/SUPPORT.md), so the domain acts as the constraint 'f >= comp.t'. That
+// constraint reads comp and no random field, so PSSGen decides it for each candidate of
+// the component context (11.3.1.1 f), 13.4.5) before any field is drawn: f is 7, s2 has
+// t 9 and is left out, and the comp domain is s1 (t 5) and s3 (t 7). Every line has t 5
+// or 7 and f 7.
+component sub_c {
+    bit[8] t = 0;
+    action sub_a {
+        bit[8] in [comp.t..] f = 7;
+        rand bit[8] v;
+        exec body ASM = """sub_a t={{comp.t}} f={{f}} v={{v}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2, s3;
+    exec init_down {
+        s1.t = 5;
+        s2.t = 9;
+        s3.t = 7;
+    }
+    action root_a {
+        activity {
+            repeat (8) {
+                do sub_c::sub_a;
+            }
+        }
+    }
+}

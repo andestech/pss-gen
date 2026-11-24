@@ -32,11 +32,61 @@ public class PSSDataDeclModel extends PSSModel {
 		m_inst_list.add(data_inst);
 	}
 
+	/** true if this declaration declares a field of this name */
+	boolean declares(String id) {
+		for (int i=0; i<m_inst_list.size(); i++) {
+			if (m_inst_list.get(i).getId().equals(id))
+				return true;
+		}
+		return false;
+	}
+
+	/**
+	 * The declared type of the field of this name, as written; an array type for a field
+	 * declared with dimensions. Nothing is evaluated.
+	 *
+	 * @return the type, or null when this declaration declares no field of this name
+	 */
+	@Override
+	public PSSModel fieldType(String id) {
+		for (int i=0; i<m_inst_list.size(); i++) {
+			PSSDataInstModel d_inst = m_inst_list.get(i);
+			if (d_inst.getId().equals(id))
+				return d_inst.getDimExp() == null ? m_type : new PSSArrayModel(m_type, d_inst.getDimExp());
+		}
+		return null;
+	}
+
 	public void eval(PSSInst parent_inst, boolean rand) {
+		eval(parent_inst, rand, false, false);
+	}
+
+	/**
+	 * Adds the fields of this component data declaration to the component parent_inst.
+	 *
+	 * @param parent_inst the component instance
+	 * @param mutable     true for fields declared mutable (PSS 3.1 Section 9.1.6),
+	 *                    which a static constant never is
+	 */
+	public void evalComponentData(PSSInst parent_inst, boolean mutable) {
+		eval(parent_inst, false, true, mutable);
+	}
+
+	/**
+	 * Adds the fields of this declaration to parent_inst.
+	 *
+	 * @param parent_inst the instance that holds the fields
+	 * @param rand        true for random fields
+	 * @param component   true for component data fields (PSS 3.1 Section 9.1.4.1 e))
+	 * @param mutable     true for component data fields declared mutable
+	 */
+	private void eval(PSSInst parent_inst, boolean rand, boolean component, boolean mutable) {
 		for (int i=0; i<m_inst_list.size(); i++) {
 			PSSDataInstModel d_inst = m_inst_list.get(i);
 			if (m_static == null) {
-				d_inst.eval(parent_inst, m_type, rand);
+				PSSInst inst = d_inst.eval(parent_inst, m_type, rand);
+				if (component)
+					inst.setComponentField(mutable);
 				continue;
 			}
 			// The field of an instance that stands for a static constant has the
@@ -53,7 +103,7 @@ public class PSSDataDeclModel extends PSSModel {
 
 	/**
 	 * Declares the fields of this declaration as static constants of a type or package
-	 * (PSS 3.0 Sections 7.1.1, 21.1.1.1 b)), found by name through the static members of
+	 * (PSS 3.1 Sections 7.1.1, 18.1.1.1 b)), found by name through the static members of
 	 * scope.
 	 *
 	 * @param scope the type or package that declares the constants

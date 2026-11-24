@@ -1,0 +1,66 @@
+/*!
+@weakgroup      11_4_2_Repeat_while
+@{
+@file
+@author         Luther Lee
+@data           2026/11/24
+@brief          Test the activity repeat-while statement.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 11.4.2 : Repeat-while <br>
+
+The body of a repeat-while is evaluated once, then again as long as the condition, sampled
+after the body, is true (11.4.2.1 b), c)).
+- A condition that is false gives one iteration, with a block and with a single statement
+  as the body.
+- The condition `h.v != 3` reads the field that the traversal of h in the body has just
+  solved, as Example 105 does: the loop ends after the first traversal whose v is 3, so
+  the last `step` line has v=3 and every line before it another value.
+- A repeat-while inside a repeat (count) starts again for each iteration of the outer loop.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action once_a {
+		exec body ASM = """once""";
+	}
+
+	action step_a {
+		rand bit [2] v;
+
+		exec body ASM = """step v={{v}}""";
+	}
+
+	action inner_a {
+		exec body ASM = """inner""";
+	}
+
+	action root_a {
+		step_a h;
+
+		activity {
+			repeat {
+				do once_a;
+			} while (false);
+
+			repeat do once_a; while (1 > 2);
+
+			repeat {
+				h;
+			} while (h.v != 3);
+
+			repeat (2) {
+				repeat {
+					do inner_a;
+				} while (false);
+			}
+		}
+	}
+}
+
+/**@}*/

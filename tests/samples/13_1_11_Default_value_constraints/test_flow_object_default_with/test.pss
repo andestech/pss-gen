@@ -1,0 +1,52 @@
+// PSS 3.1 13.1.11 h): the default constraints of the with block of a traversal apply
+// through the references of the traversed action. The with blocks of the producer
+// and of the consumer agree on x, and the consumer's gives y, which the producer's
+// post_solve reads. The bind statement is written behind the traversals in pair_a and
+// in front of them in pair_bind_first_a: both are checked, and both agree.
+component pss_top {
+    buffer data_buf {
+        rand bit[8] x;
+        rand bit[8] y;
+    }
+
+    action send_a {
+        output data_buf data;
+        bit[8] k;
+        exec post_solve {
+            k = data.y;
+        }
+        exec body ASM = """send k = {{k}} x = {{data.x}}""";
+    }
+
+    action display_a {
+        input data_buf data;
+        exec body ASM = """  disp = {{data.x}} {{data.y}}""";
+    }
+
+    action pair_a {
+        send_a send;
+        display_a disp;
+        activity {
+            send with { default data.x == 4; };
+            disp with { default data.x == 4; default data.y == 6; };
+            bind send.data disp.data;
+        }
+    }
+
+    action pair_bind_first_a {
+        send_a send;
+        display_a disp;
+        activity {
+            bind send.data disp.data;
+            send with { default data.x == 9; };
+            disp with { default data.x == 9; default data.y == 8; };
+        }
+    }
+
+    action root_a {
+        activity {
+            do pair_a;
+            do pair_bind_first_a;
+        }
+    }
+}

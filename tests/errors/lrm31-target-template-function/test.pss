@@ -1,0 +1,9 @@
+// A target-template function (PSS 3.1 Section 20.6, Example 311) that implements a
+// declared function.
+package thread_ops_asm_pkg {
+    function void do_stw(bit[32] val, bit[32] vaddr);
+    target ASM function void do_stw(bit[32] val, bit[32] vaddr) = """store {{val}}, {{vaddr}}""";
+}
+component pss_top {
+    action root_a { }
+}

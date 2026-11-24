@@ -22,6 +22,13 @@ public class PSSComponentDataDeclListModel extends PSSModel {
 	public PSSComponentDataDeclModel get(int i) {
 		return m_list.get(i);
 	}
+	boolean declares(String id) {
+		for (PSSComponentDataDeclModel item : m_list) {
+			if (item.m_data_decl.declares(id))
+				return true;
+		}
+		return false;
+	}
 	public void declInst(PSSInst parent_inst) {
 		for (int i=0; i<m_list.size(); i++) {
 			PSSComponentDataDeclModel item = m_list.get(i);

@@ -1,0 +1,8 @@
+sub_a t=3 tag=3 a=7 b=6
+sub_a t=1 tag=1 a=9 b=4
+sub_a t=3 tag=3 a=12 b=1
+sub_a t=1 tag=1 a=12 b=1
+sub_a t=1 tag=1 a=13 b=0
+sub_a t=1 tag=1 a=12 b=1
+sub_a t=1 tag=1 a=13 b=0
+sub_a t=1 tag=1 a=7 b=6

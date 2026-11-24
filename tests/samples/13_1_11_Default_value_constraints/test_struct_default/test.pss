@@ -1,0 +1,76 @@
+// PSS 3.1 13.1.11 a) and d) 1): a default constraint of a struct type holds for
+// every rand instance of the struct, and one from a containing context (the
+// containing struct, the action) overrides it.
+component pss_top {
+    struct my_struct {
+        rand bit[8] attr1;
+        constraint default attr1 == 7;
+    }
+
+    struct inner_s {
+        rand bit[8] x;
+        constraint default x == 1;
+        rand bit[8] y;
+        constraint default y == 11;
+    }
+
+    struct middle_s {
+        rand inner_s inner;
+        constraint default inner.x == 2;
+    }
+
+    struct outer_s {
+        rand middle_s middle;
+    }
+
+    // the struct type removes a default that only a containing context sets
+    struct open_s {
+        rand bit[8] attr1;
+        constraint default disable attr1;
+    }
+
+    action root_a {
+        activity {
+            do plain_a;
+            do array_a;
+            do nested_a;
+            do open_a;
+            do non_rand_a;
+        }
+    }
+
+    action plain_a {
+        rand my_struct s1, s2;
+        constraint default s2.attr1 == 9;
+        exec body ASM = """plain: s1 = {{s1.attr1}} s2 = {{s2.attr1}}""";
+    }
+
+    // the elements of a rand array of structs
+    action array_a {
+        rand array<my_struct, 2> arr;
+        constraint default arr[0].attr1 == 9;
+        exec body ASM = """array: arr[0] = {{arr[0].attr1}} arr[1] = {{arr[1].attr1}}""";
+    }
+
+    // three levels: the middle struct overrides the inner one, the action both
+    action nested_a {
+        rand middle_s m;
+        rand outer_s o;
+        constraint default o.middle.inner.x == 3;
+        exec body ASM = """nested: m = {{m.inner.x}} {{m.inner.y}} o = {{o.middle.inner.x}} {{o.middle.inner.y}}""";
+    }
+
+    action open_a {
+        rand open_s s;
+        constraint default s.attr1 == 2;
+        exec body ASM = """open: s = {{s.attr1}}""";
+    }
+
+    // a struct instance that is not rand is not randomized: its type default
+    // does not apply, a default of the action on its rand field does
+    action non_rand_a {
+        my_struct s1, s2;
+        constraint default s2.attr1 == 3;
+        exec body ASM = """non_rand: s1 = {{s1.attr1}} s2 = {{s2.attr1}}""";
+    }
+}

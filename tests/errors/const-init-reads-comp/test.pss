@@ -1,4 +1,4 @@
-// PSS 3.0 8.2, 23.1.2: a constant expression reads no component field; a function it calls
+// PSS 3.1 8.2, 19.1.2: a constant expression reads no component field; a function it calls
 // has no comp.
 pure function int rd(int d) {
     return d + comp.x;

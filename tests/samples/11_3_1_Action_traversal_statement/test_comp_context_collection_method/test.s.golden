@@ -1,0 +1,12 @@
+sum_a tag=2 ra=0,1,1
+set_a tag=3 ra=2,3,0
+list_a tag=2 ra=0,3,2
+lset_a tag=0 rl=0,2,0
+sum_a tag=0 ra=0,0,0
+set_a tag=2 ra=0,2,2
+list_a tag=0 ra=0,0,2
+lset_a tag=3 rl=3,3,2
+sum_a tag=2 ra=0,0,2
+set_a tag=3 ra=0,0,3
+list_a tag=0 ra=0,2,1
+lset_a tag=0 rl=1,0,2

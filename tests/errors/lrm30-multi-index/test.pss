@@ -1,0 +1,10 @@
+// An element of a list of lists, selected with two indexes.
+component pss_top {
+    action root_a {
+        int x;
+        exec post_solve {
+            list<list<int>> ll = {{1, 2}, {3, 4}};
+            x = ll[0][1];
+        }
+    }
+}

@@ -39,6 +39,23 @@ public class PSSNamespaceInst extends PSSInst implements PSSIScope {
 		return m_const_decl;
 	}
 
+	/** the collection a foreach constraint iterates in this scope; null otherwise */
+	private transient PSSInst m_iterated;
+
+	/**
+	 * Makes this the scope of one iteration of a foreach constraint over a collection.
+	 *
+	 * @param coll the collection instance, or null when the foreach names none
+	 */
+	public void setIterated(PSSInst coll) {
+		m_iterated = coll;
+	}
+
+	/** The collection given to {@link #setIterated}, or null. */
+	public PSSInst iterated() {
+		return m_iterated;
+	}
+
 	@Override
 	public void addTraversal(PSSActionInst t) {
 		getParent().addTraversal(t);

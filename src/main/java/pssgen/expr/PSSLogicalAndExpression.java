@@ -4,6 +4,7 @@ import java.util.*;
 
 import pssgen.inst.PSSInst;
 import pssgen.solver.PSSDomainMap;
+import pssgen.value.PSSBoolVal;
 import pssgen.value.PSSVal;
 
 public class PSSLogicalAndExpression extends PSSExpression {
@@ -35,6 +36,25 @@ public class PSSLogicalAndExpression extends PSSExpression {
 		m_left.deduceDomain(var);
 		m_right.deduceDomain(var);
 		return null;
+	}
+
+	/** PSS 3.1 Table 22: bool. */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.BOOL;
+	}
+
+	/**
+	 * Each operand as a self-determined expression, the left first. PSS 3.1 Section
+	 * 8.4.4: a false left operand is the result, and the right operand is then neither
+	 * evaluated nor typed.
+	 */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		PSSVal leftVal = PSSTyped.value(m_left, scope);
+		if (leftVal instanceof PSSBoolVal && !leftVal.toBool())
+			return PSSBoolVal.FALSE;
+		return leftVal.LogicalAnd(PSSTyped.value(m_right, scope));
 	}
 
 	@Override

@@ -1,14 +1,22 @@
 package pssgen.inst;
 
+import pssgen.model.PSSPlatformQualifier;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 
 /**
- * The errors for a write to a static constant. PSS 3.0 Section 21.1.1.1 b) calls the
- * field a static constant, and Section 22.7.3 lists what an assignment in an exec block
- * or a function may set, which a constant is not; Section 22.3.2 passes an aggregate
+ * The errors for a write to a static constant. PSS 3.1 Section 18.1.1.1 b) calls the
+ * field a static constant, and Section 20.7.3 lists what an assignment in an exec block
+ * or a function may set, which a constant is not; Section 20.3.2 passes an aggregate
  * argument by handle, so a write through such a parameter writes the constant too.
  * Section 7.9.4 makes the use of a key a map does not hold illegal, which for a constant
  * map is always a mistake: no write can add the key later.
+ * <p>
+ * Also the errors for a write to component data: a field that is not declared mutable
+ * is not modified once the component tree is constructed (Section 9.1.4.1 e)), and a
+ * mutable one is not modified from a target exec block, directly or indirectly (Section
+ * 9.1.6). Such a write is checked as a write to a constant is, also through a parameter
+ * passed by handle.
  */
 public final class PSSConstWrite {
 
@@ -16,7 +24,22 @@ public final class PSSConstWrite {
 	}
 
 	/**
-	 * Reports an assignment to a static constant, or to an element or a field of one.
+	 * Returns {@code true} if a write to a specified instance is one that
+	 * {@link #checkAssign} or {@link #checkModify} reports. A caller asks before it
+	 * builds the text of the write, which no other write needs: a legal write, to a
+	 * mutable field among them, costs walks up the containers and builds no text.
+	 *
+	 * @param target the instance written
+	 * @param ctx    the instance where the write is evaluated
+	 * @return {@code true} if the write is reported
+	 */
+	public static boolean reports(PSSInst target, PSSInst ctx) {
+		return target.constOf() != null || componentWriteReported(target.componentField(), ctx);
+	}
+
+	/**
+	 * Reports an assignment to a static constant, or to an element or a field of one,
+	 * and an assignment to component data that {@link #reports} reports.
 	 *
 	 * @param target the instance assigned
 	 * @param text   the assignment as written, e.g. "K = 5"
@@ -25,16 +48,19 @@ public final class PSSConstWrite {
 	 */
 	public static void checkAssign(PSSInst target, String text, PSSInst ctx, PSSInst first) {
 		String c = target.constOf();
-		if (c == null)
+		if (c == null) {
+			checkComponentWrite(target, text, ctx);
 			return;
+		}
 		String what = target.isConstValue() ? "static const" : target.getParent() == null
 			? "an element of static const" : "a field of static const";
-		PSSMessage.Error("PSS 3.0 Section 22.7.3", "A static constant is never assigned: '" + text + "' writes " + what
+		PSSMessage.Error("PSS 3.1 Section 20.7.3", "A static constant is never assigned: '" + text + "' writes " + what
 			+ " '" + c + "'" + byHandle(first) + sameNameField(c, ctx));
 	}
 
 	/**
-	 * Reports a call of a method that changes a static constant or a collection in one.
+	 * Reports a call of a method that changes a static constant or a collection in one,
+	 * and one that changes component data that {@link #reports} reports.
 	 *
 	 * @param target the instance the method is called on
 	 * @param text   the call as written, e.g. "L.push_back(2)"
@@ -43,9 +69,11 @@ public final class PSSConstWrite {
 	 */
 	public static void checkModify(PSSInst target, String text, PSSInst ctx, PSSInst first) {
 		String c = target.constOf();
-		if (c == null)
+		if (c == null) {
+			checkComponentWrite(target, text, ctx);
 			return;
-		PSSMessage.Error("PSS 3.0 Section 22.7.3", "A static constant is never modified: '" + text + "' modifies static const '"
+		}
+		PSSMessage.Error("PSS 3.1 Section 20.7.3", "A static constant is never modified: '" + text + "' modifies static const '"
 			+ c + "'" + byHandle(first) + sameNameField(c, ctx));
 	}
 
@@ -58,15 +86,51 @@ public final class PSSConstWrite {
 	 */
 	public static void missingKey(PSSInst map, String text, PSSInst ctx) {
 		String c = map.constOf();
-		PSSMessage.Error("PSS 3.0 Section 7.9.4", "A key that a map does not hold references no element: '" + text
+		PSSMessage.Error("PSS 3.1 Section 7.9.4", "A key that a map does not hold references no element: '" + text
 			+ "' on static const '" + c + "'" + sameNameField(c, ctx));
+	}
+
+	/**
+	 * Reports a write to a component data field that is not declared mutable once the
+	 * component tree is constructed, and one to mutable component data evaluated in a
+	 * target exec block.
+	 *
+	 * @param target the instance written
+	 * @param text   the write as written
+	 * @param ctx    the instance where the write is evaluated
+	 */
+	private static void checkComponentWrite(PSSInst target, String text, PSSInst ctx) {
+		PSSInst field = target.componentField();
+		if (!componentWriteReported(field, ctx))
+			return;
+		if (field.isMutableField())
+			PSSMessage.Error("PSS 3.1 Section 9.1.6", "A mutable component field is not modified from a target exec block: '"
+				+ text + "'");
+		else
+			PSSMessage.Error("PSS 3.1 Section 9.1.4.1 (e)", "The component field '" + field.componentPath()
+				+ "' is not declared mutable and shall not be modified after the component tree is constructed"
+				+ " (PSS 3.1 Section 9.1.6): '" + text + "'");
+	}
+
+	/**
+	 * True when a write to field, a component data field or null for other data, is
+	 * reported: a field without mutable once the component tree is constructed, a
+	 * mutable one in a target exec block.
+	 */
+	private static boolean componentWriteReported(PSSInst field, PSSInst ctx) {
+		if (field == null)
+			return false;
+		if (field.isMutableField())
+			return PSSPlatformQualifier.inTargetExec(ctx);
+		PSSRun run = ctx.runOrNull();
+		return run != null && run.isConstructed();
 	}
 
 	/** ", passed to 'f' by handle (...)" when first is an aggregate parameter of a function. */
 	private static String byHandle(PSSInst first) {
 		if (!(first instanceof PSSRefInst) || !(first.getParent() instanceof PSSFunctionInst))
 			return "";
-		return ", passed to '" + first.getParent().getTypeModel().getId() + "' by handle (PSS 3.0 Section 22.3.2)";
+		return ", passed to '" + first.getParent().getTypeModel().getId() + "' by handle (PSS 3.1 Section 20.3.2)";
 	}
 
 	/**

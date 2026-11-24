@@ -1,0 +1,44 @@
+// PSS 3.1 13.4.2: a random index of a rand list in a constraint takes only the values that
+// select an element. The index fields are wider than the lists, so a draw can give an index
+// past the end; such a value does not satisfy the constraint, and the solver draws again.
+// The elements of ps[x].sl equal the size of ps[x].sl plus 10, which ps[0].sl excludes, so
+// only x == 1 satisfies the constraints; only y == 2 selects an element of l.
+component pss_top {
+    struct s_t {
+        rand list<bit[4]> sl;
+    }
+    action root_a {
+        rand list<s_t> ps;
+        rand list<bit[4]> l = {0, 0, 0};
+        rand bit[8] x;
+        rand bit[8] y;
+        exec pre_solve {
+            s_t t;
+            ps.push_back(t);
+            ps.push_back(t);
+            ps[0].sl.push_back(0);
+            ps[0].sl.push_back(0);
+            ps[1].sl.push_back(0);
+            ps[1].sl.push_back(0);
+            ps[1].sl.push_back(0);
+        }
+        constraint x < 2;
+        constraint foreach (e : ps[x].sl) e == ps[x].sl.size() + 10;
+        constraint foreach (e : ps[0].sl) e != 12;
+        constraint y in [2..3];
+        constraint l[y] == 5;
+        bit ok = 0;
+        exec post_solve {
+            ok = 1;
+            if (x != 1 || y != 2 || l[2] != 5) {
+                ok = 0;
+            }
+            foreach (ps[1].sl[i]) {
+                if (ps[1].sl[i] != 13) {
+                    ok = 0;
+                }
+            }
+        }
+        exec body ASM = """ok={{ok}} x={{x}} y={{y}} l2={{l[2]}} ps1={{ps[1].sl[0]}} {{ps[1].sl[1]}} {{ps[1].sl[2]}}""";
+    }
+}

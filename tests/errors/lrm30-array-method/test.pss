@@ -1,0 +1,10 @@
+// An array method of PSS 3.1 Section 7.9.2.2.
+component pss_top {
+    action root_a {
+        array<bit[8], 2> a = {65, 66};
+        string s;
+        exec post_solve {
+            s = a.str_from_chars();
+        }
+    }
+}

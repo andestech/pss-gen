@@ -1,0 +1,13 @@
+// PSS 3.1 13.4.12: pre_solve may read a plain-data random field and gets its initial
+// value; the solve then selects the value of the field.
+component pss_top {
+    action root_a {
+        rand bit[4] x = 5;
+        int r = 0;
+        constraint x == 9;
+        exec pre_solve {
+            r = x;
+        }
+        exec body ASM = """r={{r}} x={{x}}""";
+    }
+}

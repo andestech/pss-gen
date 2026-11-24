@@ -2,10 +2,13 @@ package pssgen.expr;
 
 import java.util.*;
 
+import pssgen.inst.PSSComponentInst;
+import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSStringInst;
 import pssgen.solver.PSSDomain;
 import pssgen.solver.PSSDomainMap;
+import pssgen.util.PSSException;
 import pssgen.value.PSSStringVal;
 import pssgen.value.PSSVal;
 
@@ -27,28 +30,58 @@ public class PSSNotEqualExpression extends PSSExpression {
 	}
 
 	public PSSVal eval(PSSInst var) {
-		PSSVal result;
-		PSSVal leftVal = expecting(m_left, m_right, var).eval(var);
-		PSSVal rightVal = expecting(m_right, m_left, var).eval(var);
+		PSSVal leftVal;
+		PSSVal rightVal;
+		try {
+			leftVal = expecting(m_left, m_right, var).eval(var);
+			rightVal = expecting(m_right, m_left, var).eval(var);
+		} catch (PSSException e) {
+			throw PSSEqualExpression.flowRefCompared(e, m_left, m_right, getText());
+		}
 		PSSEqualExpression.checkOperands("!=", leftVal instanceof PSSStringVal, rightVal instanceof PSSStringVal,
 			m_left, m_right);
+		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, leftVal, rightVal);
+		PSSEqualExpression.checkCompOperands("!=", m_left, m_right, var, leftVal, rightVal, null);
 
 		return leftVal.NotEqual(rightVal);
 	}
 
 	public PSSDomainMap deduceDomain(PSSInst var) {
 		PSSDomainMap map = new PSSDomainMap();
+		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, var);
 
 		PSSInst leftInst = m_left.getInst(var);
+		if (leftInst instanceof PSSFlowRefInst)
+			throw PSSEqualExpression.flowRefCompared(null, m_left, m_right, getText());
+		if (leftInst instanceof PSSComponentInst || PSSEqualExpression.otherComp(leftInst, var))
+			return PSSEqualExpression.rightCompDomain("!=", m_left, m_right, var);
 		if (leftInst != null) {
-			PSSVal rightVal = expecting(m_right, leftInst).eval(var);
+			PSSVal rightVal;
+			try {
+				rightVal = expecting(m_right, leftInst).eval(var);
+			} catch (PSSException e) {
+				throw PSSEqualExpression.flowRefCompared(e, m_left, m_right, getText());
+			}
 			PSSEqualExpression.checkOperands("!=", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal,
 				m_left, m_right);
+			PSSEqualExpression.checkCompOperands("!=", m_left, m_right, var, null, rightVal, leftInst);
 			PSSDomain left_domain = leftInst.getInitDomain();
 			left_domain = left_domain.reduceDomainNotEqual(rightVal);
 			map.add(leftInst, left_domain);
 		}
 		return map;
+	}
+
+	/** PSS 3.1 Table 22: bool. */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.BOOL;
+	}
+
+	/** See PSSEqualExpression.equalityAt. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return PSSEqualExpression.equalityAt(this, m_left, m_right, false, scope);
 	}
 
 	@Override

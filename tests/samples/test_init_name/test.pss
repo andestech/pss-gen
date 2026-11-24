@@ -1,0 +1,7 @@
+// init is no keyword of PSS 3.1, so it can name a field.
+component pss_top {
+    action root_a {
+        int init = 5;
+        exec body ASM = """init = {{init}}""";
+    }
+}

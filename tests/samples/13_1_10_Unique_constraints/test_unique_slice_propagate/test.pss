@@ -1,0 +1,70 @@
+// PSS 3.1 13.1.10: unique on a slice makes the values of the elements from the left index,
+// when it is not negative, to the right index, when it is below the size, different; the
+// indexes may be random (Example 153). t[-2..1] holds for t[0] and t[1], t[2..7] for t[2]
+// and t[3], u[..1] and u[2..] for the two halves of u; the elements outside a slice are
+// free, as l[0] == l[1] shows. lo and hi are drawn with the elements; with the
+// propagating solver (-solver propagate).
+component pss_top {
+    action root_a {
+        rand bit[1] t[4];
+        rand bit[1] u[4];
+        rand list<bit[1]> l;
+        rand list<bit[2]> r;
+        rand bit[3] lo, hi;
+        rand list<int> my_list;
+        int my_list_size;
+        rand int M, N;
+        bool ok;
+        constraint unique t[-2..1];
+        constraint t[0] == 0;
+        constraint unique t[2..7];
+        constraint t[3] == 1;
+        constraint unique u[..1];
+        constraint unique u[2..];
+        constraint u[0] == 1;
+        constraint u[3] == 0;
+        constraint unique l[1..2];
+        constraint l[1] == 0;
+        constraint l[0] == l[1];
+        constraint lo <= hi;
+        constraint unique r[lo..hi];
+        constraint {
+            M <= N;
+            M < my_list_size;
+            N >= 0;
+        }
+        constraint unique_list_slice {
+            unique my_list[M..N];
+        }
+        exec pre_solve {
+            repeat (3) {
+                l.push_back(0);
+            }
+            repeat (6) {
+                r.push_back(0);
+            }
+            repeat (5) {
+                my_list.push_back(0);
+            }
+            my_list_size = my_list.size();
+        }
+        exec post_solve {
+            ok = true;
+            foreach (r[i]) {
+                foreach (r[j]) {
+                    if (i < j && i >= lo && j <= hi && r[i] == r[j]) {
+                        ok = false;
+                    }
+                }
+            }
+            foreach (my_list[i]) {
+                foreach (my_list[j]) {
+                    if (i < j && i >= M && j <= N && my_list[i] == my_list[j]) {
+                        ok = false;
+                    }
+                }
+            }
+        }
+        exec body ASM = """ok={{ok}} t={{t[0]}}{{t[1]}}{{t[2]}}{{t[3]}} u={{u[0]}}{{u[1]}}{{u[2]}}{{u[3]}} l={{l[0]}}{{l[1]}}{{l[2]}}""";
+    }
+}

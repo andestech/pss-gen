@@ -1,0 +1,32 @@
+// PSS 3.1 7.8.1, Syntax 14, and 7.13: an annotation may precede any item of a struct
+// body, and a standalone annotation, ended by ';', may stand among the items. PSSGen
+// disregards annotations: the output is that of the same model without them.
+annotation note_s {
+    string text;
+}
+
+component pss_top {
+    @note_s {.text = "a struct"}
+    struct pair_s {
+        @note_s {.text = "the first field"}
+        rand bit[4] a;
+        @note_s;
+        @note_s {.text = "two annotations"}
+        @note_s
+        rand bit[4] b;
+        @note_s {.text = "a constraint"}
+        constraint a < b;
+        @note_s {.text = "a non-random field"}
+        bit[4] c = 7;
+        @note_s {.text = "the end of the body"};
+    }
+
+    action root_a {
+        rand pair_s p;
+        constraint {
+            p.a == 2;
+            p.b == 5;
+        }
+        exec body ASM = """pair: a = {{p.a}} b = {{p.b}} c = {{p.c}}""";
+    }
+}

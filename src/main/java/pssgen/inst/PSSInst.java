@@ -40,7 +40,7 @@ public class PSSInst {
 		public PSSInst eval(List<PSSVal> args) {
 			if (m_nargs >= 0 && args.size() != m_nargs) {
 				PSSMessage.Fatal(
-						"Mismatched number of parameters to " + m_id + "." + m_name + " (expected = " + m_nargs
+						"Mismatched number of parameters to " + getId() + "." + m_name + " (expected = " + m_nargs
 								+ ", actual = "
 								+ args.size() + ").");
 			}
@@ -69,6 +69,15 @@ public class PSSInst {
 
 	/** for the value of a static constant: the constant's name (see {@link #constOf()}) */
 	private String m_const_of;
+
+	/**
+	 * true for a field that a component data declaration declares (see
+	 * {@link #componentField()}); run-time state that the component's instantiation sets
+	 */
+	private transient boolean m_component_field;
+
+	/** true for a component data field declared mutable (see {@link #isMutableField()}) */
+	private boolean m_mutable;
 
 	/**
 	 * the instance that holds this one without being its parent: the array, list,
@@ -229,7 +238,22 @@ public class PSSInst {
 		if (m_parent != null) {
 			return m_parent.getHierarchyId() + "." + m_id;
 		} else {
-			return m_id;
+			return getId();
+		}
+	}
+
+	/**
+	 * The name of this instance in an error message: its hierarchical path, in which a
+	 * flow object, an instance without a name of its own, is named by a reference to it
+	 * (see PSSStructInst).
+	 *
+	 * @return the name
+	 */
+	public String getMessageId() {
+		if (m_parent != null) {
+			return m_parent.getMessageId() + "." + m_id;
+		} else {
+			return getId();
 		}
 	}
 
@@ -366,6 +390,19 @@ public class PSSInst {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::assign is not implemented");
 	}
 
+	/**
+	 * Makes this instance hold each value assigned to it as given, without the conversion to
+	 * its type of PSS 3.1 Section 8.7.2. It is for an instance whose type is taken from a
+	 * value rather than from a declaration: a foreach iterator or index declared from the
+	 * element it holds, a parameter of a generic type, or the instance a reference without a
+	 * declared aggregate type creates for a value. Such a type need not be the type of the
+	 * value (a drawn value, an operator result and a cast carry another one), so converting
+	 * to it would change the value. An aggregate passes it on to its elements, keys and
+	 * values; instances that hold no integer ignore it.
+	 */
+	public void holdValuesAsGiven() {
+	}
+
 	public String toTargetCode() {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::toTargetCode is not implemented");
 		return "";
@@ -456,7 +493,7 @@ public class PSSInst {
 
 	/**
 	 * Makes this instance the value of a static constant, which is never written
-	 * (PSS 3.0 Sections 21.1.1.1 b), 22.7.3).
+	 * (PSS 3.1 Sections 18.1.1.1 b), 20.7.3).
 	 *
 	 * @param name the constant's name as messages give it, e.g. "pkg::K"
 	 */
@@ -495,6 +532,76 @@ public class PSSInst {
 	/** True when this instance is the value of a static constant itself, not a part of it. */
 	public boolean isConstValue() {
 		return m_const_of != null;
+	}
+
+	/**
+	 * Makes this instance a field that a component data declaration declares (PSS 3.1
+	 * Section 9.1.4.1 e)).
+	 *
+	 * @param mutable true for a field declared mutable (Section 9.1.6)
+	 */
+	public void setComponentField(boolean mutable) {
+		m_component_field = true;
+		m_mutable = mutable;
+	}
+
+	/**
+	 * Returns the component data field that this instance is, or holds this instance as
+	 * an element or a field at any depth; also through a reference such as an aggregate
+	 * function parameter. The walk ends at a component, so the fields of an action, a
+	 * flow or resource object, a local or a return value are no component data, also
+	 * when the action is a child of a component.
+	 *
+	 * @return the component data field, or null when this instance is no component data
+	 */
+	public PSSInst componentField() {
+		Set<PSSInst> seen = null;
+		for (PSSInst i = this; i != null && !(i instanceof PSSComponentInst);) {
+			if (i.m_component_field)
+				return i;
+			if (i instanceof PSSRefInst) {
+				if (seen == null)
+					seen = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
+				if (!seen.add(i))
+					return null;
+				i = ((PSSRefInst) i).referenceOrNull();
+			} else
+				i = i.getContainer();
+		}
+		return null;
+	}
+
+	/**
+	 * Tells whether this instance is a component data field declared mutable. The
+	 * qualifier propagates to the elements and fields of an aggregate at any depth (PSS
+	 * 3.1 Section 9.1.6 a)), so a part of this instance is mutable when
+	 * {@link #componentField()} returns a mutable field; the fields of a component are
+	 * mutable only by their own qualifier (Section 9.1.6 b), c)).
+	 *
+	 * @return true for a field declared mutable
+	 */
+	public boolean isMutableField() {
+		return m_mutable;
+	}
+
+	/**
+	 * Returns the path of this instance from the root component, e.g. "pss_top.sub.k";
+	 * an element of an array of components is named with its index, "pss_top.t[1].k".
+	 *
+	 * @return the path
+	 */
+	public String componentPath() {
+		StringBuilder path = new StringBuilder(getId());
+		for (PSSInst i = this;;) {
+			PSSInst p = i.m_parent;
+			// The id of an array element holds the array's name and the index.
+			if (p == null && i.m_owner instanceof PSSArrayInst)
+				p = i.m_owner.m_parent;
+			if (p == null)
+				return path.toString();
+			path.insert(0, p.getId() + ".");
+			i = p;
+		}
 	}
 
 	/**
@@ -541,7 +648,27 @@ public class PSSInst {
 	}
 
 	public final String getId() {
+		// an element of a collection: the collection may name its elements when they are read
+		if (m_parent == null && m_owner != null)
+			m_owner.nameElements();
 		return m_id;
+	}
+
+	/**
+	 * Gives this instance a new name. An element of an array or list is named after its
+	 * collection and its index, so a collection renames its own elements with it.
+	 *
+	 * @param id the new name
+	 */
+	void rename(String id) {
+		m_id = id;
+	}
+
+	/**
+	 * Brings the names of the elements this instance holds up to date, before the name of
+	 * one is read; nothing to do for an instance whose elements keep their names.
+	 */
+	void nameElements() {
 	}
 
 	public final PSSInst getParent() {
@@ -584,5 +711,17 @@ public class PSSInst {
 	 */
 	public final PSSInst getContainer() {
 		return m_parent != null ? m_parent : m_owner;
+	}
+
+	/**
+	 * True when this instance was told to hold values as given (see holdValuesAsGiven),
+	 * so a value it holds need not be of its type. An aggregate passes the flag on to the
+	 * elements, keys and values it has and to those it adds, at any depth, so the flag of
+	 * the outer instance is that of every depth. False for an instance that ignores it.
+	 *
+	 * @return whether this instance holds values as given
+	 */
+	public boolean holdsValuesAsGiven() {
+		return false;
 	}
 }

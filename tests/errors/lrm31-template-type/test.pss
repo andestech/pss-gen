@@ -1,0 +1,9 @@
+// A template type declaration (PSS 3.1 Section 10.2) and an instantiation of it (10.4).
+struct s_t <int N = 4> {
+    int v = N;
+}
+component pss_top {
+    action root_a {
+        s_t<8> s;
+    }
+}

@@ -1,0 +1,39 @@
+// PSS 3.1 11.9 and 9.3.1.1 e): the inputs of c1 and c2 are bound to one object, and
+// that object to the output of s, which the activity traverses in front of them. So
+// the object has its producer when c1 is reached, c1 and c2 are solved there, and the
+// repeat count reads the field k of c1. The values are those of -seed 1.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        exec body ASM = """display {{i.v}} {{k}}""";
+    }
+
+    action other_a {
+        exec body ASM = """other""";
+    }
+
+    action root_a {
+        send_a s;
+        display_a c1, c2;
+        activity {
+            s;
+            c1;
+            c2;
+            bind s.o c1.i;
+            bind c1.i c2.i;
+            repeat (c1.k % 2 + 1) {
+                do other_a;
+            }
+        }
+    }
+}

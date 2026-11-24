@@ -19,6 +19,7 @@ import pssgen.model.PSSComponentModel;
 import pssgen.model.PSSModel;
 import pssgen.parser.PSSLexer;
 import pssgen.parser.PSSParser;
+import pssgen.solver.PSSFlowConsumers;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
@@ -123,11 +124,12 @@ public class PSSGenMain {
 	public static PSSModel createModel(PSSRun run, ArrayList<ParseTree> tree_list) {
 		run.log().Info("createModel");
 		PSSModel      model = new PSSModel("");
-		PSSGenVisitor eval  = new PSSGenVisitor(run.log(), model);
+		PSSGenVisitor eval  = new PSSGenVisitor(model);
 
 		run.log().Debug("tree_list.size = " + tree_list.size());
-		// With one such construct the visitor reports it as before; with several, all
-		// of them are reported at once.
+		// With several such constructs, all of them are reported at once. A single one
+		// is left to the visitor, whose message names it, unless it is a PSS 3.1
+		// construct: its PSS-ERROR is the line of the finding.
 		List<PSSUnsupportedScan.Finding> unsupported = PSSUnsupportedScan.scan(tree_list);
 		if (unsupported.size() > 1) {
 			StringBuilder msg = new StringBuilder(unsupported.size() + " unsupported constructs:");
@@ -135,10 +137,16 @@ public class PSSGenMain {
 				msg.append("\n").append(f);
 			}
 			PSSMessage.Error("UNSUPPORTED", msg.toString());
+		} else if (unsupported.size() == 1 && unsupported.get(0).isLrmConstruct()) {
+			PSSMessage.Error("UNSUPPORTED", unsupported.get(0).toString());
 		}
 		for (ParseTree tree_cur : tree_list) {
 			eval.visit(tree_cur);
 		}
+		eval.checkAnnotations();
+		eval.checkLabelNames();
+		eval.checkArrayElementTypes();
+		eval.checkMutableFields();
 
 		return model;
 	}
@@ -154,10 +162,17 @@ public class PSSGenMain {
 		PSSComponentInst  solution   = comp_model.declInst(comp_model.getId(), true, run);
 		solution.init_down();
 		solution.init_up();
+		// The init_up block of one component may write a field of another (PSS 3.1
+		// Section 20.1.3), so the tree is constructed only after the last of them.
+		run.endConstruction();
 
 		PSSActionInst inst = action_model.declInst(true);
 		solution.addInst(inst);
 		action_model.traverse(inst);
+		// PSS 3.1 Section 13.4.3: the scenario is complete, and the flow objects have the
+		// values the output prints; the constraints of the actions that input them are
+		// checked on those values
+		PSSFlowConsumers.of(run).complete();
 
 		return inst;
 	}

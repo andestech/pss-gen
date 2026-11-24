@@ -1,0 +1,10 @@
+// A slice of an array as the collection of 'in'.
+component pss_top {
+    action root_a {
+        int arr[5] = {1, 2, 3, 4, 5};
+        bool b;
+        exec post_solve {
+            b = 3 in arr[1..3];
+        }
+    }
+}

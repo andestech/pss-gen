@@ -1,4 +1,4 @@
-// PSS 3.0 8.2: a constant expression calls only pure functions (22.2.6).
+// PSS 3.1 8.2: a constant expression calls only pure functions (20.2.6).
 function int mk(int w) {
     return w + 1;
 }

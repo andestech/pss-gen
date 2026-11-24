@@ -1,0 +1,8 @@
+// An embedded comment in a target template.
+component pss_top {
+    action root_a {
+        exec body ASM = """
+    nop {# note #}
+""";
+    }
+}

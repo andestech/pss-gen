@@ -1,0 +1,16 @@
+// PSS 3.1 8.6.1: the bounds of a part-select are constant expressions, the first not less
+// than the second. The bound p::B is a constant of type bool, which has no integer value
+// to compare, so x[(p::B):0] stops with an error when it is evaluated.
+package p {
+    static const bool B = true;
+}
+
+component pss_top {
+    action root_a {
+        bit[8] x = 5;
+        int r;
+        exec post_solve {
+            r = x[(p::B):0];
+        }
+    }
+}

@@ -1,0 +1,6 @@
+// An exported function (PSS 3.1 Section 20.4.2, Example 300).
+function void isr(bit[8] c) { }
+export target function isr;
+component pss_top {
+    action root_a { }
+}

@@ -1,0 +1,31 @@
+// PSS 3.1 14.1 b) and 8.5.3: c1.i and c2.i are constrained to refer to one object, and
+// the select statement traverses one of c1 and c2. The other one takes no part in the
+// scenario, so the object has the input of one action only, and that input reads the
+// output of send_a (v == 7) that the activity traverses before it.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        display_a c1, c2;
+        constraint c1.i == c2.i;
+        activity {
+            do send_a with { o.v == 7; };
+            select {
+                c1;
+                c2;
+            }
+        }
+    }
+}

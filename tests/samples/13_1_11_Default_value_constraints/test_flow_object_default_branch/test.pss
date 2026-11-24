@@ -1,0 +1,63 @@
+// PSS 3.1 13.1.11 h): only the references of the actions that take part in the
+// scenario count. In skip_a, the consumer is in the branch that is not taken: its
+// default constraint on x does not hold in the solve of the producer, which selects
+// x == 0. In take_a, the producer and the consumer are in the branch that is taken:
+// the consumer's default constraint on x holds in the solve of the producer, whose
+// post_solve reads it.
+component pss_top {
+    buffer data_buf {
+        rand bit[8] x;
+    }
+
+    action send_zero_a {
+        output data_buf data;
+        constraint data.x == 0;
+        exec body ASM = """send_zero x = {{data.x}}""";
+    }
+
+    action send_a {
+        output data_buf data;
+        bit[8] k;
+        exec post_solve {
+            k = data.x;
+        }
+        exec body ASM = """send k = {{k}} x = {{data.x}}""";
+    }
+
+    action display_a {
+        input data_buf data;
+        constraint default data.x == 1;
+        exec body ASM = """  disp = {{data.x}}""";
+    }
+
+    action skip_a {
+        send_zero_a send;
+        display_a disp;
+        activity {
+            bind send.data disp.data;
+            send;
+            if (false) {
+                disp;
+            }
+        }
+    }
+
+    action take_a {
+        send_a send;
+        display_a disp;
+        activity {
+            bind send.data disp.data;
+            if (true) {
+                send;
+                disp;
+            }
+        }
+    }
+
+    action root_a {
+        activity {
+            do skip_a;
+            do take_a;
+        }
+    }
+}

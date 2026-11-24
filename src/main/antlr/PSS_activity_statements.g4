@@ -5,13 +5,18 @@
 
 grammar PSS_activity_statements;
 
+// PSS 3.1 B.9 lists 'super;' among the activity statements that take no label
+// (Section 11.6). A label on a traversal of a handle, 'L: a;', parses, so that the
+// visitor can report it with its section (11.3.1.1).
 activity_stmt
 	: ( label_identifier ':')? labeled_activity_stmt
 	| activity_data_field
 	| activity_bind_stmt
 	| action_handle_declaration
 	| activity_constraint_stmt
+	| activity_super_stmt
 	| activity_scheduling_constraint
+	| annotation_usage activity_stmt
 	| stmt_terminator
 ;
 
@@ -26,17 +31,34 @@ labeled_activity_stmt
 	| activity_if_else_stmt
 	| activity_match_stmt
 	| activity_replicate_stmt
-	| activity_super_stmt
+	| activity_atomic_block_stmt
 	| symbol_call
 ;
 
 activity_action_traversal_stmt
-	: identifier ('[' expression ']')? inline_constraints_or_empty
-	| 'do' type_identifier inline_constraints_or_empty
+	: identifier ('[' expression ']')* action_initializer_list? inline_constraints_or_empty
+	| 'do' type_identifier action_initializer_list? inline_constraints_or_empty
 ;
 
+// PSS 3.1 Annex B.2 lists these two rules with the action declarations. They sit in
+// this file, which PSS.g4 imports after grammars that already use each of their
+// literals, so that the literals take no new token type and the expected-token lists
+// of syntax errors stay as they are.
+action_initializer_list
+	: '{' action_initializer (',' action_initializer)* '}'
+;
+
+action_initializer
+	: '.' hierarchical_id '=' expression
+;
+
+// PSS 3.1 Annex B.9 ends the in-line constraint with its constraint_set, a block or a
+// single constraint_body_item. The optional ';' keeps the traversal one statement where
+// an empty statement may not follow, as in 'if (c) a with {...}; else b;'. The block
+// comes first: '{ };' also reads as an aggregate literal with its ';', an expression
+// constraint, and the first alternative wins.
 inline_constraints_or_empty
-	: 'with' constraint_set ';'
+	: 'with' (constraint_block | constraint_body_item) ';'?
 	| ';'
 ;
 
@@ -125,6 +147,10 @@ activity_replicate_stmt
 
 activity_super_stmt
 	: 'super' ';'
+;
+
+activity_atomic_block_stmt
+	: 'atomic' '{' activity_stmt* '}'
 ;
 
 activity_bind_stmt

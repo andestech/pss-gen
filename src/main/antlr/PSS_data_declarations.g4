@@ -12,7 +12,7 @@ data_declaration
 ;
 
 data_instantiation
-	: identifier array_dim? ('=' constant_expression)?
+	: identifier array_dim* ('=' constant_expression)?
 ;
 
 array_dim

@@ -1,0 +1,35 @@
+// PSS 3.1 9.3.1.1 d): "A buffer object shall be the output of exactly one action."
+// The first two bind statements make two objects, one with p.o and c1.i, one with q.o
+// and c2.i; the third makes them one object (11.9), which p and q would both output.
+// The message names first the output on the object of c2.i, the first operand.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons {{i.v}}""";
+    }
+
+    action root_a {
+        prod_a p;
+        prod_a q;
+        cons_a c1;
+        cons_a c2;
+        activity {
+            bind p.o c1.i;
+            bind q.o c2.i;
+            bind c2.i c1.i;
+            p;
+            q;
+            c1;
+            c2;
+        }
+    }
+}

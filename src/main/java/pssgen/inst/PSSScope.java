@@ -6,6 +6,10 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
+import pssgen.model.PSSActionModel;
+import pssgen.model.PSSComponentModel;
+import pssgen.model.PSSModel;
+import pssgen.model.PSSStructModel;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
 
@@ -22,7 +26,7 @@ public final class PSSScope {
 
 	/** Where a name is used; the caller of {@link #resolve} says which. */
 	public enum Context {
-		/** a constraint declared in an action, struct or component, or the domain of a field */
+		/** a constraint declared in an action, struct or component */
 		MEMBER_CONSTRAINT,
 		/** an inline {@code with} constraint of a traversal */
 		INLINE_CONSTRAINT,
@@ -34,7 +38,11 @@ public final class PSSScope {
 		TEMPLATE,
 		/** a statement of a function body */
 		FUNCTION_BODY,
-		/** a field initializer, an array size, an enum item value or a parameter default */
+		/**
+		 * a field initializer, the domain of an integer type outside a procedural block
+		 * (in one, the domain takes the context of the block), an array size, an enum
+		 * item value or a parameter default
+		 */
 		DECLARATION,
 		/** a foreach looking up the iterator and index variables it declared */
 		ITERATOR,
@@ -71,7 +79,7 @@ public final class PSSScope {
 		STOP_AT_LOCAL_SCOPE,
 		/**
 		 * from an action that another action traverses, go on to the traversing action,
-		 * once: PSS 3.0 Section 16.1.3 names "the containing action", not the actions
+		 * once: PSS 3.1 Section 13.1.4 names "the containing action", not the actions
 		 * that traverse it in turn
 		 */
 		TRAVERSING_ACTION,
@@ -95,21 +103,21 @@ public final class PSSScope {
 		Set<Step> all = EnumSet.complementOf(EnumSet.of(Step.STOP_AT_LOCAL_SCOPE, Step.THIS_TRAVERSING_ACTION));
 		for (Context c : Context.values())
 			POLICY.put(c, Collections.unmodifiableSet(EnumSet.copyOf(all)));
-		// PSS 3.0 Section 16.1.3: in an in-line constraint, this is the action that
+		// PSS 3.1 Section 13.1.4: in an in-line constraint, this is the action that
 		// contains the traversal; elsewhere it is the action whose definition holds it.
 		Set<Step> inline = EnumSet.copyOf(all);
 		inline.add(Step.THIS_TRAVERSING_ACTION);
 		POLICY.put(Context.INLINE_CONSTRAINT, Collections.unmodifiableSet(inline));
-		// PSS 3.0 Section 21.3 b): a name used in the definition of a type resolves in
+		// PSS 3.1 Section 18.3 b): a name used in the definition of a type resolves in
 		// that type, its super-types, its enclosing types and packages. The action that
 		// traverses an action is none of them; only an in-line constraint of the
-		// traversal also sees the traversing action (PSS 3.0 Section 16.1.3).
+		// traversal also sees the traversing action (PSS 3.1 Section 13.1.4).
 		Set<Step> own_type = EnumSet.copyOf(all);
 		own_type.remove(Step.TRAVERSING_ACTION);
 		for (Context c : EnumSet.of(Context.MEMBER_CONSTRAINT, Context.ACTIVITY, Context.EXEC_BLOCK,
 				Context.TEMPLATE, Context.FUNCTION_BODY, Context.DECLARATION, Context.TRAVERSAL_HANDLE))
 			POLICY.put(c, Collections.unmodifiableSet(EnumSet.copyOf(own_type)));
-		// PSS 3.0 Section 22.7.1: a block is a nested scope, so a local may hide a field
+		// PSS 3.1 Section 20.7.1: a block is a nested scope, so a local may hide a field
 		// of an enclosing type or an enum item; only the block's own names are checked.
 		POLICY.put(Context.LOCAL_REDECLARATION,
 			Collections.unmodifiableSet(EnumSet.complementOf(EnumSet.of(Step.STATIC_ITEMS, Step.KEYWORD_PSS_TOP, Step.THIS_TRAVERSING_ACTION))));
@@ -141,7 +149,7 @@ public final class PSSScope {
 		String[] tokens = path.split("\\.", 2);
 
 		PSSInst inst = null;
-		// The initializer of a static constant reads no instance (PSS 3.0 Section 8.2);
+		// The initializer of a static constant reads no instance (PSS 3.1 Section 8.2);
 		// the caller reports this, naming the constant.
 		PSSRun run = start.runOrNull();
 		boolean in_const = run != null && run.inConstEvaluation();
@@ -156,7 +164,7 @@ public final class PSSScope {
 				PSSMessage.Error("", "The reference \"comp\" should be used in an action.");
 			inst = action.findChild("comp");
 		} else if (steps.contains(Step.KEYWORD_PSS_TOP) && "pss_top".equals(tokens[0])) {
-			// pss_top is no keyword (PSS 3.0 Section 4.2): a field or local of that name
+			// pss_top is no keyword (PSS 3.1 Section 4.2): a field or local of that name
 			// comes first.
 			if (steps.contains(Step.ENCLOSING_SCOPES))
 				inst = enclosingScopes(start, tokens[0], steps, 1);
@@ -180,7 +188,7 @@ public final class PSSScope {
 	}
 
 	/**
-	 * The action {@code this} names. PSS 3.0 Section 16.1.3: in an in-line constraint,
+	 * The action {@code this} names. PSS 3.1 Section 13.1.4: in an in-line constraint,
 	 * fields of the containing action that the traversed sub-action shadows are reached
 	 * with {@code this}, so there it is the action that traverses the nearest one.
 	 */
@@ -249,7 +257,7 @@ public final class PSSScope {
 	 * traversing the user's action declares: a field or handle of that action, or an
 	 * index or iterator of its activity. A model that names it there has to pass the
 	 * value down with an in-line constraint, which is the one place the LRM lets a
-	 * traversal see the containing action (PSS 3.0 Sections 21.3 and 16.1.3).
+	 * traversal see the containing action (PSS 3.1 Sections 18.3 and 13.1.4).
 	 *
 	 * @param start the instance where the name is used
 	 * @param id    the name, a single token
@@ -287,14 +295,14 @@ public final class PSSScope {
 			return msg + "traverse it in the activity of '" + typeName(owner) + "'";
 		if (inline)
 			return msg + "declare a rand field in '" + typeName(user) + "' and set it with an in-line constraint on the traversal of '"
-				+ typeName(user) + "' (PSS 3.0 Section 16.1.3)";
+				+ typeName(user) + "' (PSS 3.1 Section 13.1.4)";
 		return msg + "pass the value to '" + typeName(user) + "' with an in-line constraint on its traversal"
-			+ " (PSS 3.0 Section 16.1.3)";
+			+ " (PSS 3.1 Section 13.1.4)";
 	}
 
 	/**
 	 * Finds the component field that a bare name in a package function may have
-	 * meant. PSS 3.0 Section 21.3 c): a name in a function of a package resolves in
+	 * meant. PSS 3.1 Section 18.3 c): a name in a function of a package resolves in
 	 * the package, not in the component of the action that calls the function, so the
 	 * function names such a field by its path from pss_top.
 	 *
@@ -334,6 +342,65 @@ public final class PSSScope {
 				: "the component field is '" + c.getHierarchyId() + "." + id + "'";
 		}
 		return null;
+	}
+
+	/**
+	 * Finds the component whose non-static data field a bare name in a struct type
+	 * may have meant. PSS 3.1 Section 9.1.4.1 g): a struct type declared in a component
+	 * does not reference the non-static members of that component.
+	 *
+	 * @param start the instance where the name is used
+	 * @param id    the name, a single token
+	 * @return the name of the component that declares the struct type of start's scope
+	 *         and a data field id, or null
+	 */
+	public static String componentOfStruct(PSSInst start, String id) {
+		for (PSSInst i = start; i != null; i = i.getParent()) {
+			if (i instanceof PSSActionInst || i instanceof PSSComponentInst || i instanceof PSSFunctionInst)
+				return null;
+			if (i.getTypeModel() instanceof PSSStructModel) {
+				for (PSSModel m = i.getTypeModel().getParent(); m != null; m = m.getParent())
+					if (m instanceof PSSComponentModel)
+						return m.declaresField(id) ? m.getId() : null;
+				return null;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Tells whether a bare name that names nothing where it is used is a label in the
+	 * activities of the action whose scope that is, or, in an in-line constraint, of the
+	 * action that contains the traversal (PSS 3.1 Sections 11.3.1.1 c), 11.8.3 and
+	 * 13.1.4), and what it labels. The label of a 'do' traversal names an action handle;
+	 * the label of another statement names a sub-activity, through which a path reaches
+	 * the action handles declared in it. The name is looked up as a label only after
+	 * every field, local and iterator, which come first.
+	 *
+	 * @param start the instance where the name is used
+	 * @param id    the name, a single token
+	 * @param c     the context of the use
+	 * @return true for the label of a 'do' traversal, false for the label of a named
+	 *         sub-activity, null when id is no such label
+	 */
+	public static Boolean activityLabel(PSSInst start, String id, Context c) {
+		PSSInst action = start;
+		while (action != null && !(action instanceof PSSActionInst)) {
+			// A function, a struct and a component do not see the names of an action.
+			if (action instanceof PSSFunctionInst || action instanceof PSSComponentInst
+					|| action.getTypeModel() instanceof PSSStructModel)
+				return null;
+			action = action.getParent();
+		}
+		if (action == null)
+			return null;
+		Boolean label = action.getTypeModel() instanceof PSSActionModel
+				? ((PSSActionModel) action.getTypeModel()).activityLabel(id) : null;
+		if (label != null || c != Context.INLINE_CONSTRAINT)
+			return label;
+		PSSInst containing = nearestAction(action.getParent());
+		return containing != null && containing.getTypeModel() instanceof PSSActionModel
+				? ((PSSActionModel) containing.getTypeModel()).activityLabel(id) : null;
 	}
 
 	private static String typeName(PSSInst inst) {

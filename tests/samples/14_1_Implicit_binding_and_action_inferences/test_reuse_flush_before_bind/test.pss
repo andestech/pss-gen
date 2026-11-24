@@ -1,0 +1,52 @@
+// PSS 3.1 14.1 b) and 11.9: while an activity is evaluated, a later bind statement may
+// still name an output that a traversal in front of it completed, and the action it
+// binds then solves the object again. The if statement reads p.o.v, so p and the
+// compound b_a are traversed before the bind statement that names p.o for c: the
+// display_a in b_a does not read p.o, and a send_a is inferred for it. c and c0 read
+// p.o through the bind statements.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+        constraint v in [1..200];
+    }
+
+    action send_a {
+        output msg_buf o;
+        bit[8] seen;
+        exec post_solve {
+            seen = o.v;
+        }
+        exec body ASM = """send {{seen}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        bit[8] seen;
+        exec post_solve {
+            seen = i.v;
+        }
+        exec body ASM = """display {{seen}}""";
+    }
+
+    action b_a {
+        activity {
+            do display_a;
+        }
+    }
+
+    action root_a {
+        send_a p;
+        display_a c0;
+        display_a c;
+        activity {
+            bind p.o c0.i;
+            p;
+            do b_a;
+            if (p.o.v > 0) {
+            }
+            c;
+            c0;
+            bind p.o c.i;
+        }
+    }
+}

@@ -11,6 +11,7 @@ import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSLinear;
 import pssgen.expr.PSSRelation;
 import pssgen.inst.PSSInst;
+import pssgen.util.PSSException;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSVal;
 
@@ -67,7 +68,14 @@ public final class PSSPropagator {
 				PSSConstraint c = list.get(i);
 				if (c instanceof PSSExpressionConstraint) {
 					for (PSSRelation r : PSSRelation.conjuncts(((PSSExpressionConstraint) c).getExpression())) {
-						add(r, scope, isVariable);
+						try {
+							add(r, scope, isVariable);
+						} catch (RuntimeException ex) {
+							// A path that the current values cannot resolve (PSSException.failedDraw)
+							// leaves the comparison to the check of the draw.
+							if (!PSSException.isFailedDraw(ex))
+								throw ex;
+						}
 					}
 				}
 			}

@@ -1,0 +1,23 @@
+// PSS 3.1 11.3.1.1 a) and f), 13.4.12 a): the post_solve of root_a runs before h is
+// traversed, and h has no component context until then.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """sub_a tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1;
+    action root_a {
+        sub_c::sub_a h;
+        int t = 0;
+        exec post_solve {
+            t = h.comp.tag;
+        }
+        activity {
+            h;
+        }
+        exec body ASM = """root t={{t}}""";
+    }
+}

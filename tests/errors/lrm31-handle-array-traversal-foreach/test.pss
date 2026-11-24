@@ -1,0 +1,15 @@
+// The elements of an action handle array traversed through a foreach iterator
+// (PSS 3.1 Sections 11.3.2 and 11.4.3).
+component pss_top {
+    action A {
+        rand bit[8] v;
+    }
+    action root_a {
+        A a_arr[3];
+        activity {
+            foreach (h : a_arr) {
+                h;
+            }
+        }
+    }
+}

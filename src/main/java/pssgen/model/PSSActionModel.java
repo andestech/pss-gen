@@ -3,6 +3,9 @@ package pssgen.model;
 import java.util.*;
 
 import pssgen.activity.PSSActivity;
+import pssgen.activity.PSSFlowObjects;
+import pssgen.activity.PSSFlowEquality;
+import pssgen.activity.PSSTraversalList;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
@@ -11,7 +14,10 @@ import pssgen.proc.PSSTargetCode;
 import pssgen.proc.PSSTargetCodeList;
 import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
+import pssgen.solver.PSSFlowConsumers;
+import pssgen.solver.PSSFlowDefaults;
 import pssgen.solver.PSSSolver;
+import pssgen.util.PSSException;
 import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
 
@@ -24,6 +30,14 @@ public class PSSActionModel extends PSSModel {
 	private PSSConstraintList m_default_constraint;
 	private ArrayList<PSSExecBlock> m_exec_list;
 	private PSSTargetCodeList m_target_code;
+	/**
+	 * The labels in the activities, at every nesting level, each mapped to true when it
+	 * labels a 'do' traversal and names its action handle (PSS 3.1 Section 11.3.1.1 c)),
+	 * and to false when it names a sub-activity, through which a path reaches the action
+	 * handles declared in it (11.8.3). PSSGen implements neither reference; the labels
+	 * serve a message only and are not part of the model.
+	 */
+	private transient Map<String, Boolean> m_labels = Collections.emptyMap();
 
 	public PSSActionModel(String id) {
 		super(id);
@@ -57,6 +71,29 @@ public class PSSActionModel extends PSSModel {
 
 		return inst;
 	}
+
+	/**
+	 * Sets the labels in the activities of this action.
+	 *
+	 * @param labels the labels, at every nesting level, each mapped to true for a 'do'
+	 *               traversal and to false for a named sub-activity
+	 */
+	public void setActivityLabels(Map<String, Boolean> labels) {
+		m_labels = labels;
+	}
+
+	/**
+	 * Tells whether id is a label in the activities of this action, at any nesting level,
+	 * and what it labels.
+	 *
+	 * @param id a name
+	 * @return true for the label of a 'do' traversal, false for the label of a named
+	 *         sub-activity, null when id is no label
+	 */
+	public Boolean activityLabel(String id) {
+		return m_labels.get(id);
+	}
+
 	public void addActivityStmt (PSSActivity node) {
 		m_activity.add(node);
 		node.setParent(this);
@@ -87,18 +124,15 @@ public class PSSActionModel extends PSSModel {
 		m_target_code.add(node);
 		return node;
 	}
-	public void addExecBlock (PSSExecBlock block, PSSLog log) {
+	public void addExecBlock (PSSExecBlock block) {
 		PSSExecKind kind = block.getKind();
 		if (kind.equals(PSSExecKind.header) || kind.equals(PSSExecKind.declaration) || kind.equals(PSSExecKind.body)) {
 		}
 		else if (kind.equals(PSSExecKind.pre_solve) || kind.equals(PSSExecKind.post_solve)) {
 			;
 		}
-		else if (kind.equals(PSSExecKind.init_up) || kind.equals(PSSExecKind.init_down) || kind.equals(PSSExecKind.init)) {
+		else if (kind.equals(PSSExecKind.init_up) || kind.equals(PSSExecKind.init_down)) {
 			PSSMessage.Error("ACTION", kind + " is only valid in component");
-		}
-		else if (kind.equals(PSSExecKind.run_start) || kind.equals(PSSExecKind.run_end)) {
-			PSSMessage.Error("ACTION", kind + " is not yet supported");
 		}
 		m_exec_list.add(block);
 		block.setParent(this);
@@ -117,7 +151,12 @@ public class PSSActionModel extends PSSModel {
 		for (int i = 0; i < m_exec_list.size(); i++) {
 			PSSExecBlock block = m_exec_list.get(i);
 			if (block.getKind().equals(PSSExecKind.pre_solve)) {
-				block.eval(inst);
+				inst.run().enterPreSolve();
+				try {
+					block.eval(inst);
+				} finally {
+					inst.run().leavePreSolve();
+				}
 			}
 		}
 	}
@@ -145,16 +184,58 @@ public class PSSActionModel extends PSSModel {
 	{
 		PSSSolver solver = new PSSSolver(inst);
 
-		// constraint declaration
-		solver.add(inst, m_constraint);
+		// constraint declaration; an equality between flow object references binds them
+		// instead (PSSFlowEquality)
+		solver.add(inst, PSSFlowEquality.withoutApplied((PSSActionInst) inst, m_constraint, true));
 		solver.addDefaultConstraint(inst, m_default_constraint);
 		// inline constraint
-		solver.add(inst, inst.getConstraintList());
+		solver.add(inst, PSSFlowEquality.withoutApplied((PSSActionInst) inst, inst.getConstraintList(), false));
 		solver.addDefaultConstraint(inst, ((PSSActionInst) inst).getDefaultConstraintList());
 
 		return solver;
 	}
 
+
+	/**
+	 * Solves the fields of inst with its component context fixed (PSS 3.1 Section
+	 * 13.4.5): with comp fixed, a reference to it is a constant in the solve. When no
+	 * solution exists, or the solve stops with an error, an input of inst that reads a
+	 * reused output is decided again (see PSSTraversalList.retryInput), and the draws
+	 * start again from where that solve started; when none does,
+	 * the next candidate becomes the context (see PSSComponentRefInst.abandon) after a
+	 * solve with no solution, and the error ends the run. The solve then starts again
+	 * from the state before the first one, with a new solver; pre_solve is not evaluated
+	 * again.
+	 *
+	 * @return the number of draws of the solve that succeeded
+	 */
+	private int solve(PSSActionInst inst, PSSSolver solver) {
+		boolean propagate = inst.run().options().solver().equals("propagate");
+		inst.comp().beginSolve();
+		for (;;) {
+			long drawn = inst.run().random().state();
+			// rand lists take part with the size pre_solve left them (PSS 3.1 Section 7.9.3.4)
+			solver.expandRandomLists();
+			try {
+				inst.comp().keepFeasible(solver);
+				try {
+					return propagate ? solver.solvePropagate() : solver.solveRetryThenPropagate();
+				} catch (PSSException e) {
+					// an error that is not a failure of the solve ends the run, unless an
+					// input reads a reused output: the solve is then tried without it
+					boolean gives_up = PSSSolver.givesUp(e);
+					PSSException failure = gives_up ? solver.withFlowDefaults(e) : e;
+					solver.restoreSavedDomains();
+					if (!PSSTraversalList.retryInput(inst, failure, drawn) && !(gives_up && inst.comp().abandon(failure)))
+						throw failure;
+				}
+			} finally {
+				solver.releaseRandomLists();
+			}
+			solver = createSolver(inst);
+			inst.collectConstraint(solver);
+		}
+	}
 
 	public Integer traverse(PSSActionInst inst) {
 		if (inst.isTraversed()) {
@@ -164,34 +245,67 @@ public class PSSActionModel extends PSSModel {
 
 		PSSLog log = inst.run().log();
 		log.Info("traverse action '" + inst.getType()+ "'");
+		inst.rejectUnsupportedRefs();
 
-		// Create solver
-		PSSSolver solver = createSolver(inst);
+		// PSS 3.1 Section 11.3.1.1 f): the component context is chosen when the action is
+		// traversed. It is chosen first, so the field initializers and pre_solve read the
+		// context that the solve keeps when a solution exists with it (see solve()).
+		inst.chooseContext();
 
 		evalAttrField(inst);
 		inst.setInitialized(true);
+
+		// Create solver; it reads the sub-action handles, which evalAttrField makes, to
+		// tell an equality between their references (PSSFlowEquality)
+		PSSSolver solver = createSolver(inst);
 
 		inst.collectConstraint(solver);
 
 		// pre_solve
 		evalPreSolve(inst);
 
+		// PSS 3.1 Section 13.1.11 h): the solve applies the defaults of every reference
+		// to the flow objects of inst, which hold together only when they agree
+		PSSFlowDefaults.checkReferences(inst);
+
 		// solve
 		log.Info("solve action '" + inst.getType()+ "'");
-		int interation = inst.run().options().solver().equals("propagate") ? solver.solvePropagate() : solver.solveRetryThenPropagate();
+		int interation = solve(inst, solver);
 		log.Debug("solve iteration: " + String.valueOf(interation));
+		// PSS 3.1 Section 13.4.3: the constraints of inst on its inputs, those the solver was
+		// given, are checked on the values of their objects when the scenario is complete
+		PSSFlowConsumers.of(inst.run()).solved(inst, PSSFlowEquality.withoutApplied(inst, m_constraint, true),
+			PSSFlowEquality.withoutApplied(inst, inst.getConstraintList(), false));
 
 		// post_solve
 		evalPostSolve(inst);
+		inst.setSolved();
+		PSSTraversalList.solved(inst);
 
 		// activity
 		evalActivity(inst);
+		inst.activityEvaluated();
+		// every traversal of the sub-action handles is recorded, so the equalities between
+		// their references join the references of each traversal, as a bind does
+		PSSFlowEquality.applySub(inst);
+		// PSS 3.1 Section 13.1.11 h): every traversal statement of the activity has
+		// attached its with block, so the defaults of the references that the bind
+		// statements of the activity make refer to one object are final
+		PSSFlowDefaults.checkBinds(inst);
+		// PSS 3.1 Section 11.10: a bind of a reference of inst itself is an error or not
+		// supported; reported after the comparison above, which 13.1.11 h) requires for
+		// such a bind too
+		inst.reportHierarchicalBind();
 
-		// infer action that use flow object
+		// flow objects for the outputs that no bind statement names
 		inst.inferSubAction();
 
-		// traverse sub-actions
+		// traverse sub-actions; the inputs that no bind statement names are decided when
+		// their action is reached
 		inst.traverseSubAction();
+
+		// its outputs are available to the inputs decided after its traversal
+		PSSFlowObjects.of(inst.run()).completed(inst);
 
 		return 0;
 	}
@@ -200,10 +314,16 @@ public class PSSActionModel extends PSSModel {
 		m_target_code.execute_kind(inst, exec_kind);
 	}
 
-	public PSSFlowRefModel getFlowRef(boolean output, String flow_data_type) {
+	/**
+	 * The first flow object reference of this action of the given direction whose type,
+	 * resolved in the scope of this action, is flow_data_type. A type is compared as a
+	 * declaration, not by its name: the reference may name it qualified, and two types of
+	 * one name may be declared in different scopes.
+	 */
+	public PSSFlowRefModel getFlowRef(boolean output, PSSModel flow_data_type) {
 		for (int i=0; i<m_flowref.size(); i++) {
 			PSSFlowRefModel node = m_flowref.get(i);
-			if (node.hasFlowRef(output, flow_data_type)) {
+			if (node.isOutput() == output && findDeclaration(node.getType()) == flow_data_type) {
 				return node;
 			}
 		}
@@ -255,6 +375,71 @@ public class PSSActionModel extends PSSModel {
 		m_target_code.dump(indent + "\t");
 
 		System.out.println(indent + "}");
+	}
+
+	/** @return true when this action type declares an input flow object reference */
+	public boolean hasInput() {
+		for (PSSFlowRefModel ref : m_flowref) {
+			if (!ref.isOutput())
+				return true;
+		}
+		return false;
+	}
+
+	/** An action instance holds its fields once it is traversed, its flow object references from the start. */
+	@Override
+	public boolean declaresField(String id) {
+		for (PSSAttrField field : m_attrfield) {
+			if (field.m_data_decl.declares(id))
+				return true;
+		}
+		for (PSSFlowRefModel ref : m_flowref) {
+			if (ref.getId().equals(id))
+				return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Tells whether id is a field of this action whose type is an action type, a named
+	 * action handle. It resolves the type of the field, so it is called once every
+	 * declaration of the model is known.
+	 *
+	 * @param id a name
+	 * @return true when id is a field, or an array field, of an action type
+	 */
+	public boolean declaresActionHandle(String id) {
+		for (PSSAttrField field : m_attrfield) {
+			if (field.m_data_decl.declares(id)) {
+				PSSModel type = field.m_data_decl.getType();
+				if (type instanceof PSSDataTypeModel)
+					type = ((PSSDataTypeModel) type).resolve();
+				return type instanceof PSSActionModel;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * A data field, whose type is as written (see PSSModel.fieldType); then a flow
+	 * object reference, whose type is the declaration of the flow object type it names,
+	 * found by name; then the built-in field comp, whose type is the component type of
+	 * this action (PSS 3.1 Section 9.1.5).
+	 */
+	@Override
+	public PSSModel fieldType(String id) {
+		for (PSSAttrField field : m_attrfield) {
+			PSSModel t = field.m_data_decl.fieldType(id);
+			if (t != null)
+				return t;
+		}
+		for (PSSFlowRefModel ref : m_flowref) {
+			if (ref.getId().equals(id))
+				return findDeclaration(ref.getType());
+		}
+		if (id.equals("comp") && getParent() instanceof PSSComponentModel)
+			return getParent();
+		return null;
 	}
 
 	public final ArrayList<PSSFlowRefModel> getFlowref() {

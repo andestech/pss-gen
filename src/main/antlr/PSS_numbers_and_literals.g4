@@ -1,5 +1,5 @@
 //
-// B.19 Numbers and literals
+// B.20 Numbers and literals
 //
 
 grammar PSS_numbers_and_literals;
@@ -14,9 +14,20 @@ number
 	| based_oct_number
 	| based_dec_number
 	| based_hex_number
+	| floating_point_number
+;
+
+floating_point_number
+	: FLOAT_NUMBER
 ;
 
 BIN_NUMBER: '0' [bB] [01] [01_]* ;
+
+// PSS 3.1 Section 4.6.2: a digit on each side of the point, so that 1..5 stays a range.
+FLOAT_NUMBER
+	: [0-9] [0-9_]* '.' [0-9] [0-9_]* ( [eE] [+-]? [0-9] [0-9_]* )?
+	| [0-9] [0-9_]* [eE] [+-]? [0-9] [0-9_]*
+;
 
 OCT_NUMBER: '0' [0-7_]* ;
 

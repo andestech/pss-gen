@@ -1,0 +1,8 @@
+// A super statement in a function body, which PSS 3.1 Section 20.1.4.2 does not allow.
+function int twice(int x) {
+    super;
+    return 2 * x;
+}
+component pss_top {
+    action root_a { }
+}

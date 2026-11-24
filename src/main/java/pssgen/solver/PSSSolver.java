@@ -3,6 +3,7 @@ package pssgen.solver;
 import java.util.*;
 import java.util.LinkedHashMap;
 
+import pssgen.expr.PSSPrimaryExpression;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSBoolInst;
@@ -10,8 +11,10 @@ import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSIScalarInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
+import pssgen.inst.PSSListInst;
 import pssgen.inst.PSSStructInst;
 import pssgen.util.PSSException;
+import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
 
@@ -22,51 +25,58 @@ public class PSSSolver {
 	// on every JVM and every run.
 	private LinkedHashMap<PSSInst, PSSConstraintList> m_inst_list;
 	// The default and default disable constraints in the order they were added: those
-	// of the solved action (its type, then the with block of its traversal) and those
-	// of the struct types of the instances randomized with it.
-	private final List<Default> m_defaults = new ArrayList<Default>();
+	// of the solved action (its type, then the with block of its traversal), those of
+	// the struct types of the instances randomized with it, flow objects included, and
+	// those of the other actions that name an attribute of such a flow object through a
+	// reference to it (see addReferenceDefaults).
+	private final List<PSSDefault> m_defaults = new ArrayList<PSSDefault>();
+	// The flow objects whose other references addReferenceDefaults has visited.
+	private final Set<PSSStructInst> m_flow_objects = Collections.newSetFromMap(new IdentityHashMap<PSSStructInst, Boolean>());
+	// For a reference whose action-level defaults are those of an earlier reference to the
+	// same object, the same context-free constraints (see contextFree): that earlier
+	// reference, whose defaults alone are added and stand for both.
+	private final IdentityHashMap<PSSFlowRefInst, PSSFlowRefInst> m_same_as = new IdentityHashMap<PSSFlowRefInst, PSSFlowRefInst>();
+	// The references to each flow object that take part in the scenario, made with its
+	// defaults (addReferenceDefaults): nothing traverses or binds during a solve, and a
+	// solve after a restart has a solver of its own.
+	private final IdentityHashMap<PSSStructInst, ObjectRefs> m_object_refs = new IdentityHashMap<PSSStructInst, ObjectRefs>();
 	// The domain each field had before the solver first narrowed it, for
 	// solveRetryThenPropagate to start each further attempt from the state before
 	// solve(), and for solve() to start again after a draw that emptied a domain.
 	private final LinkedHashMap<PSSInst, PSSDomain> m_saved_domains = new LinkedHashMap<PSSInst, PSSDomain>();
+	// The rand lists met while the constraints were collected, with the flow object each
+	// is part of. Their elements are registered only after pre_solve, which may still
+	// change the size (expandRandomLists).
+	private final List<PendingList> m_pending_lists = new ArrayList<PendingList>();
+	// The rand lists whose elements this solve draws, in the order they were registered;
+	// each is marked randomized until the solve ends (releaseRandomLists).
+	private final LinkedHashSet<PSSListInst> m_randomized_lists = new LinkedHashSet<PSSListInst>();
+	// The flow objects that an input of the solved action reads unchanged (see
+	// PSSFlowRefInst.isFixed): the solve draws none of their fields and narrows no
+	// domain of them.
+	private final Set<PSSStructInst> m_fixed = Collections.newSetFromMap(new IdentityHashMap<PSSStructInst, Boolean>());
+	// The number of PSSException.failedDraw caught so far, and the last of them.
+	private int m_failed_draws = 0;
+	private PSSException m_failed_draw = null;
 
 	public PSSSolver(PSSInst inst) {
 		m_inst_list = new LinkedHashMap<PSSInst, PSSConstraintList>();
 		m_inst = inst;
 	}
 
-	/** A default or default disable constraint with the context it is declared in. */
-	private final class Default {
-		/** the instance the names of the constraint resolve from */
-		final PSSInst ctx;
-		final PSSExpressionConstraint constraint;
-		/** for a constraint of the type of a flow object or of a struct in it: the object */
+	/** A rand list whose elements wait for registration, with the flow object it is part of. */
+	private static final class PendingList {
+		final PSSListInst list;
 		final PSSStructInst flow_object;
-		/** the level of the context: of two constraints on one attribute the higher overrides */
-		final int level;
 
-		Default(PSSInst ctx, PSSExpressionConstraint constraint, PSSStructInst flow_object) {
-			this.ctx = ctx;
-			this.constraint = constraint;
+		PendingList(PSSListInst list, PSSStructInst flow_object) {
+			this.list = list;
 			this.flow_object = flow_object;
-			this.level = contextLevel(ctx);
-		}
-
-		boolean isDisable() {
-			return constraint instanceof PSSDefaultDisableConstraint;
-		}
-
-		/** The attribute the hierarchical_id of the constraint names; for a flow object reference, the object. */
-		PSSInst target() {
-			PSSInst target = constraint.getExpression().getInsts(ctx).get(0);
-			if (target instanceof PSSFlowRefInst && ((PSSFlowRefInst) target).isBound())
-				return ((PSSFlowRefInst) target).getVar();
-			return target;
 		}
 	}
 
 	/**
-	 * PSS 3.0 Section 16.1.10 d) 1): "A constraint from a higher-level containing
+	 * PSS 3.1 Section 13.1.11 d) 1): "A constraint from a higher-level containing
 	 * context overrides one from a lower-level containing context." The solved action
 	 * contains every instance it is solved with, flow objects included, whichever
 	 * action their instance tree hangs them under, so it is the highest level. The
@@ -76,13 +86,7 @@ public class PSSSolver {
 	private int contextLevel(PSSInst ctx) {
 		if (ctx == m_inst)
 			return Integer.MAX_VALUE;
-		if (ctx instanceof PSSFlowRefInst)
-			ctx = ((PSSFlowRefInst) ctx).getVar();
-		int level = 0;
-		// getContainer(): an array element has an owner, the array, and no parent
-		for (PSSInst p = ctx.getContainer(); p != null; p = p.getContainer())
-			level--;
-		return level;
+		return PSSDefault.depthLevel(ctx);
 	}
 
 	private void addDefaultConstraint(PSSInst inst, PSSConstraintList list, PSSStructInst flow_object) {
@@ -91,14 +95,14 @@ public class PSSSolver {
 			if (!(c instanceof PSSExpressionConstraint)) {
 				PSSMessage.Fatal("default constraint should be PSSExpressionConstraint class: < " + c.getClass().getSimpleName() + " >");
 			}
-			m_defaults.add(new Default(inst, (PSSExpressionConstraint) c, flow_object));
+			m_defaults.add(new PSSDefault(inst, (PSSExpressionConstraint) c, flow_object, null, contextLevel(inst)));
 		}
 	}
 
 	/**
 	 * Adds default and default disable constraints of the solved action. Within one
 	 * instance a constraint added later overrides an earlier one: the constraints of
-	 * the action type in source order (PSS 3.0 Section 16.1.10 d) 3), then those of the
+	 * the action type in source order (PSS 3.1 Section 13.1.11 d) 3), then those of the
 	 * with block of the traversal, a higher-level context (d) 1).
 	 */
 	public void addDefaultConstraint (PSSInst inst, PSSConstraintList list) {
@@ -135,11 +139,17 @@ public class PSSSolver {
 			PSSConstraintList c_list = inst.getTypeModel().getConstraintList();
 			add(inst, c_list);
 			if (inst.isRand()) {
-				// PSS 3.0 Section 16.1.10 c): default constraints are for attributes that are
+				// PSS 3.1 Section 13.1.11 c): default constraints are for attributes that are
 				// randomized, which the fields of a struct that is not rand are not.
 				addDefaultConstraint(inst, ((PSSStructInst) inst).getTypeModel().getDefaultConstraint(), flow_object);
 				addRandomized(inst.getInsts(), flow_object);
 			}
+		} else if (inst instanceof PSSFlowRefInst && ((PSSFlowRefInst) inst).isFixed()) {
+			// its object keeps the values of the solve that made them, which the constraints
+			// of the solved action read as values
+			PSSInst object = ((PSSFlowRefInst) inst).getVar();
+			if (object instanceof PSSStructInst)
+				m_fixed.add((PSSStructInst) object);
 		} else if (inst instanceof PSSFlowRefInst) {
 			PSSConstraintList c_list = inst.getTypeModel().getConstraintList();
 			add(inst, c_list);
@@ -148,18 +158,228 @@ public class PSSSolver {
 				PSSStructInst flow = (PSSStructInst) object;
 				addDefaultConstraint(inst, flow.getTypeModel().getDefaultConstraint(), flow);
 				addRandomized(flow.getInsts(), flow);
+				addReferenceDefaults(flow);
 			} else if (object != null) {
 				addRandomized(object.getInsts(), null);
 			}
 		} else if (inst instanceof PSSArrayInst) {
 			if (inst.isRand())
 				addRandomized(((PSSArrayInst) inst).elements(), flow_object);
+		} else if (inst instanceof PSSListInst) {
+			if (inst.isRand())
+				m_pending_lists.add(new PendingList((PSSListInst) inst, flow_object));
 		}
 	}
 
 	/**
-	 * PSS 3.0 Sections 16.4.1.1 a) and 7.9.1: the rand struct fields of a rand struct
-	 * or a flow object and the elements of a rand array are randomized with their
+	 * PSS 3.1 Section 13.1.11 h): the defaults that apply to flow through each of its
+	 * references hold in every solve that randomizes it. Adds the default constraints
+	 * of the other actions that refer to flow and name an attribute of it through their
+	 * reference, the action being the highest-level context of that reference. Only the
+	 * actions that take part in the scenario count: those traversed and those a
+	 * traversal list holds; an action handle that no traversal statement has reached
+	 * does not.
+	 */
+	private void addReferenceDefaults(PSSStructInst flow) {
+		if (!m_flow_objects.add(flow))
+			return;
+		ObjectRefs o = new ObjectRefs();
+		m_object_refs.put(flow, o);
+		// the defaults of the actions of one type through their references of one name,
+		// when no with block adds any (see TypeRef)
+		HashMap<TypeRef, List<PSSExpressionConstraint>> of_type = new HashMap<TypeRef, List<PSSExpressionConstraint>>();
+		// per list of defaults met, the key of its constraints when they are context-free
+		// (see contextFree), else NOT_SHARED
+		IdentityHashMap<List<PSSExpressionConstraint>, Object> share_keys = new IdentityHashMap<List<PSSExpressionConstraint>, Object>();
+		// the first reference with each key
+		HashMap<Object, PSSFlowRefInst> first = new HashMap<Object, PSSFlowRefInst>();
+		// the last entry of of_type used: the references of one object mostly belong to
+		// actions of one type
+		Object last_type = null;
+		String last_name = null;
+		List<PSSExpressionConstraint> last_list = null;
+		for (PSSFlowRefInst ref : flow.getReferences()) {
+			if (!inScenario(ref))
+				continue;
+			if (ref.getParent() == m_inst) {
+				o.keys.add(ref);
+				continue;
+			}
+			PSSActionInst action = (PSSActionInst) ref.getParent();
+			List<PSSExpressionConstraint> list;
+			if (action.getDefaultConstraintList().size() != 0) {
+				list = PSSFlowDefaults.actionDefaults(action, ref);
+			} else if (action.getTypeDecl() == last_type && ref.getId().equals(last_name)) {
+				list = last_list;
+			} else {
+				list = of_type.computeIfAbsent(new TypeRef(action, ref), k -> PSSFlowDefaults.actionDefaults(action, ref));
+				last_type = action.getTypeDecl();
+				last_name = ref.getId();
+				last_list = list;
+			}
+			if (list.isEmpty()) {
+				o.plain = true;
+				continue;
+			}
+			Object key = share_keys.computeIfAbsent(list, l -> {
+				if (!contextFree(l))
+					return NOT_SHARED;
+				List<Identity> ids = new ArrayList<Identity>();
+				for (PSSExpressionConstraint c : l)
+					ids.add(new Identity(c));
+				return ids;
+			});
+			if (key != NOT_SHARED) {
+				PSSFlowRefInst earlier = first.putIfAbsent(key, ref);
+				if (earlier != null) {
+					m_same_as.put(ref, earlier);
+					continue;
+				}
+			}
+			for (PSSExpressionConstraint c : list)
+				m_defaults.add(new PSSDefault(action, c, flow, ref, Integer.MAX_VALUE));
+			o.keys.add(ref);
+		}
+	}
+
+	private static final Object NOT_SHARED = new Object();
+
+	/**
+	 * The type of an action with the name of one of its references. Without a with block,
+	 * the defaults that PSSFlowDefaults.actionDefaults gives for two actions of one type
+	 * through their references of one name are the same constraints: those of the type
+	 * whose hierarchical_id starts with that name (PSSFlowDefaults.through), which names
+	 * the same field in the scope of each.
+	 */
+	private static final class TypeRef {
+		private final Object type;
+		private final String ref;
+
+		TypeRef(PSSActionInst action, PSSFlowRefInst ref) {
+			this.type = action.getTypeDecl();
+			this.ref = ref.getId();
+		}
+
+		@Override
+		public boolean equals(Object x) {
+			return x instanceof TypeRef && ((TypeRef) x).type == type && ((TypeRef) x).ref.equals(ref);
+		}
+
+		@Override
+		public int hashCode() {
+			return System.identityHashCode(type) * 31 + ref.hashCode();
+		}
+	}
+
+	/**
+	 * True when the defaults of list mean the same through every reference that has
+	 * them: none is written under an if constraint, none names its attribute with an
+	 * index, and each value is a literal.
+	 *
+	 * Two references to one object whose action-level defaults are the same constraints,
+	 * and such ones, have the same defaults in every use: each constraint names its
+	 * attribute through the reference (PSSFlowDefaults.through), so it names the same
+	 * attribute of the object through both; it applies without a condition, gives the
+	 * same value, and is of the level of an action. So the selection of rule d) is the
+	 * same for both references, and the defaults of one of them, applied once more,
+	 * narrow and check nothing that they do not narrow and check once.
+	 */
+	private static boolean contextFree(List<PSSExpressionConstraint> list) {
+		for (PSSExpressionConstraint c : list) {
+			if (c.hasConditions() || c.attribute().getText().indexOf('[') >= 0)
+				return false;
+			if (!(c instanceof PSSDefaultDisableConstraint) && !(c.defaultValue() instanceof PSSPrimaryExpression))
+				return false;
+		}
+		return true;
+	}
+
+	/** An object that equals only itself, for keys of constraint lists. */
+	private static final class Identity {
+		private final Object o;
+
+		Identity(Object o) {
+			this.o = o;
+		}
+
+		@Override
+		public boolean equals(Object x) {
+			return x instanceof Identity && ((Identity) x).o == o;
+		}
+
+		@Override
+		public int hashCode() {
+			return System.identityHashCode(o);
+		}
+	}
+
+	/**
+	 * Of the references to one flow object that take part in the scenario, those that
+	 * groups() keys a group by: the solved action's own and those with action-level
+	 * defaults added (a reference in m_same_as is keyed by the one it names).
+	 */
+	private static final class ObjectRefs {
+		final List<PSSFlowRefInst> keys = new ArrayList<PSSFlowRefInst>();
+		/** whether a reference has no action-level defaults in this solve */
+		boolean plain;
+	}
+
+	/**
+	 * The references to object as addReferenceDefaults found them; for an object it has
+	 * not visited, whose other references add no defaults, found here.
+	 */
+	private ObjectRefs objectRefs(PSSStructInst object) {
+		ObjectRefs o = m_object_refs.get(object);
+		if (o != null)
+			return o;
+		o = new ObjectRefs();
+		for (PSSFlowRefInst ref : object.getReferences()) {
+			if (!inScenario(ref))
+				continue;
+			if (ref.getParent() == m_inst)
+				o.keys.add(ref);
+			else
+				o.plain = true;
+		}
+		m_object_refs.put(object, o);
+		return o;
+	}
+
+	/** True when ref belongs to the solved action or to an action that takes part in the scenario. */
+	private boolean inScenario(PSSFlowRefInst ref) {
+		PSSInst action = ref.getParent();
+		return action == m_inst || (action instanceof PSSActionInst && ((PSSActionInst) action).isInScenario());
+	}
+
+	/**
+	 * PSS 3.1 Section 7.9.3.4: a rand list is randomized with the size it has when the solve
+	 * starts, so its elements are registered after pre_solve, which may set that size
+	 * (Example 20). Each list is marked randomized, which fixes its size until
+	 * {@link #releaseRandomLists()}. Registering an element may meet further rand lists (in
+	 * a struct element, or the elements of a list of lists); they are expanded in the same
+	 * loop. A list reached twice, through two references to one flow object, is expanded once.
+	 */
+	public void expandRandomLists() {
+		for (int i = 0; i < m_pending_lists.size(); i++) {
+			PendingList p = m_pending_lists.get(i);
+			if (!m_randomized_lists.add(p.list))
+				continue;
+			p.list.markRandomized(true);
+			addRandomized(p.list.elements(), p.flow_object);
+		}
+		m_pending_lists.clear();
+	}
+
+	/** Ends the fixed size of the lists {@link #expandRandomLists()} marked. */
+	public void releaseRandomLists() {
+		for (PSSListInst l : m_randomized_lists)
+			l.markRandomized(false);
+		m_randomized_lists.clear();
+	}
+
+	/**
+	 * PSS 3.1 Sections 13.4.1.1 a) and 7.9.1: the rand struct fields of a rand struct
+	 * or a flow object and the elements of a rand array or list are randomized with their
 	 * container, so the constraints of their struct types hold for them too.
 	 */
 	private void addRandomized(List<PSSInst> parts, PSSStructInst flow_object) {
@@ -170,94 +390,264 @@ public class PSSSolver {
 	}
 
 	/**
-	 * The default value constraints in effect, in the order they were added (PSS 3.0
-	 * Section 16.1.10 b), d) and e): of the constraints on one attribute, the one of
-	 * the highest context level, and within a level the last one, decides. When it is
-	 * a default value constraint it alone is in effect for the attribute; when it is
-	 * a default disable constraint none is. A default disable constraint on an
-	 * aggregate removes the default constraints on every attribute under it.
+	 * The default value constraints in effect, in the order they were added (PSS 3.1
+	 * Section 13.1.11 b), d) and e)): of the constraints on one attribute, the one of
+	 * the highest context level, and within a level the last one, decides (see
+	 * PSSDefault.inEffect). Rule h): the defaults on the attributes of a flow object are
+	 * selected for each reference to it separately, and every default in effect through
+	 * one of them holds (see groups()).
 	 *
 	 * The selection is made anew for each use, because a constraint counts only while
 	 * the conditions of the if constraints around it hold.
+	 *
+	 * A condition or an attribute that names an element past the end of a rand list
+	 * (PSSException.failedDraw) leaves it open whether the default applies, and to what.
+	 * The values drawn cannot satisfy it then: with failDraw the exception is passed on
+	 * and the draw fails; without, the default is left out and narrows no domain.
 	 */
-	private List<Default> effectiveDefaults() {
+	private List<PSSDefault> effectiveDefaults(boolean failDraw) {
 		if (m_defaults.isEmpty())
 			return m_defaults;
-		List<Default> active = new ArrayList<Default>();
-		IdentityHashMap<Default, PSSInst> targets = new IdentityHashMap<Default, PSSInst>();
-		for (Default d : m_defaults) {
-			if (!d.constraint.isActive(d.ctx))
+		List<PSSDefault> active = new ArrayList<PSSDefault>();
+		IdentityHashMap<PSSDefault, PSSInst> targets = new IdentityHashMap<PSSDefault, PSSInst>();
+		for (PSSDefault d : m_defaults) {
+			PSSInst target;
+			try {
+				if (!d.constraint.isActive(d.ctx))
+					continue;
+				target = d.target();
+			} catch (RuntimeException e) {
+				if (failDraw)
+					throw e;
+				failedDraw(e);
 				continue;
-			PSSInst target = d.target();
+			}
 			if (!target.isRand()) {
-				PSSMessage.Error("PSS 3.0 Section 16.1.10", (d.isDisable() ? "default disable" : "default")
+				PSSMessage.Error("PSS 3.1 Section 13.1.11", (d.isDisable() ? "default disable" : "default")
 					+ " constraint on a non-rand attribute: '" + target.getHierarchyId() + "'");
 			}
-			if (d.flow_object != null && !d.isDisable() && d.flow_object.isDefaultReleased(target))
-				continue;
 			active.add(d);
 			targets.put(d, target);
 		}
 
-		// Lowest level first, so that each constraint acts on what the ones it overrides
-		// left; the sort is stable and keeps the source order within a level.
-		List<Default> ascending = new ArrayList<Default>(active);
-		ascending.sort(Comparator.comparingInt((Default d) -> d.level));
-		IdentityHashMap<PSSInst, Default> in_effect = new IdentityHashMap<PSSInst, Default>();
-		for (Default d : ascending) {
-			PSSInst target = targets.get(d);
-			if (d.isDisable()) {
-				Iterator<Map.Entry<PSSInst, Default>> it = in_effect.entrySet().iterator();
-				while (it.hasNext()) {
-					Map.Entry<PSSInst, Default> e = it.next();
-					if (isUnder(e.getKey(), target)) {
-						release(e.getValue(), e.getKey(), d);
-						it.remove();
-					}
-				}
-			} else {
-				release(in_effect.put(target, d), target, d);
-			}
-		}
-
-		active.removeIf(d -> in_effect.get(targets.get(d)) != d);
+		Set<PSSDefault> in_effect = Collections.newSetFromMap(new IdentityHashMap<PSSDefault, Boolean>());
+		for (List<PSSDefault> group : groups(active).lists.values())
+			in_effect.addAll(PSSDefault.inEffect(group, targets));
+		active.removeIf(d -> !in_effect.contains(d));
 		return active;
 	}
 
-	/** True when inst is aggregate or an attribute under it, array elements included. */
-	private static boolean isUnder(PSSInst inst, PSSInst aggregate) {
-		for (PSSInst p = inst; p != null; p = p.getContainer()) {
-			if (p == aggregate)
-				return true;
+	/**
+	 * The defaults of active, grouped for the selection of rule d) (see groups()), and
+	 * the group that applies through each reference.
+	 */
+	private final class Groups {
+		/**
+		 * The key null holds the defaults on the attributes of the solved action and of
+		 * its struct fields. A reference keys the defaults on the attributes of its flow
+		 * object that apply through it: those of the object's type and of the struct types
+		 * in it, and those of its action that name the attribute through it. A flow object
+		 * keys the defaults of its type alone, which apply through each of its references
+		 * whose action adds none.
+		 */
+		final LinkedHashMap<Object, List<PSSDefault>> lists = new LinkedHashMap<Object, List<PSSDefault>>();
+		/** the flow objects with a default in active, in the order of their first one */
+		final List<PSSStructInst> objects = new ArrayList<PSSStructInst>();
+
+		/** The key of the group that applies through ref, a reference to an object of objects. */
+		Object keyOf(PSSFlowRefInst ref) {
+			if (lists.containsKey(ref))
+				return ref;
+			PSSFlowRefInst same = m_same_as.get(ref);
+			return same != null ? same : ref.getVar();
 		}
-		return false;
 	}
 
 	/**
-	 * Records on its flow object that the solved action has overridden or disabled the
-	 * type default constraint old on attribute (see PSSStructInst.releaseDefault).
+	 * The defaults of active, grouped for the selection of rule d). Rule h) selects the
+	 * defaults on the attributes of a flow object for each reference to it that takes
+	 * part in the scenario, the solved action's included, from those that apply through
+	 * it. The references whose groups hold the same defaults share one group: those whose
+	 * actions add no default to the object share that of the object's type, and one in
+	 * m_same_as shares that of the reference it names.
 	 */
-	private void release(Default old, PSSInst attribute, Default by) {
-		if (old != null && old.flow_object != null && by.ctx == m_inst)
-			old.flow_object.releaseDefault(attribute);
+	private Groups groups(List<PSSDefault> active) {
+		Groups res = new Groups();
+		List<PSSDefault> own = new ArrayList<PSSDefault>();
+		res.lists.put(null, own);
+		IdentityHashMap<PSSStructInst, List<PSSDefault>> of_type = new IdentityHashMap<PSSStructInst, List<PSSDefault>>();
+		IdentityHashMap<PSSFlowRefInst, List<PSSDefault>> of_action = new IdentityHashMap<PSSFlowRefInst, List<PSSDefault>>();
+		for (PSSDefault d : active) {
+			PSSFlowRefInst ref = d.via != null ? d.via
+				: d.ctx == m_inst ? PSSFlowDefaults.through(m_inst, d.constraint) : null;
+			if (ref != null && ref.getVar() instanceof PSSStructInst) {
+				of_action.computeIfAbsent(ref, k -> new ArrayList<PSSDefault>()).add(d);
+				addObject(res.objects, (PSSStructInst) ref.getVar());
+			} else if (d.flow_object != null) {
+				of_type.computeIfAbsent(d.flow_object, k -> new ArrayList<PSSDefault>()).add(d);
+				addObject(res.objects, d.flow_object);
+			} else {
+				own.add(d);
+			}
+		}
+		for (PSSStructInst object : res.objects) {
+			List<PSSDefault> type = of_type.getOrDefault(object, Collections.<PSSDefault>emptyList());
+			ObjectRefs refs = objectRefs(object);
+			for (PSSFlowRefInst ref : refs.keys) {
+				List<PSSDefault> group = new ArrayList<PSSDefault>(type);
+				group.addAll(of_action.getOrDefault(ref, Collections.<PSSDefault>emptyList()));
+				res.lists.put(ref, group);
+			}
+			if (refs.plain)
+				res.lists.put(object, type);
+		}
+		return res;
+	}
+
+	/** The number of groups that groups() makes of the active defaults (for the unit tests). */
+	int groupCount() {
+		List<PSSDefault> active = new ArrayList<PSSDefault>();
+		for (PSSDefault d : m_defaults) {
+			if (d.constraint.isActive(d.ctx))
+				active.add(d);
+		}
+		return groups(active).lists.size();
+	}
+
+	/**
+	 * For withFlowDefaults: a default of the reference that m_same_as names for member,
+	 * as it applies through member, which a message lists as a default of its own.
+	 */
+	private static final class SharedDefault {
+		final PSSDefault d;
+		final PSSFlowRefInst member;
+
+		SharedDefault(PSSDefault d, PSSFlowRefInst member) {
+			this.d = d;
+			this.member = member;
+		}
+
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof SharedDefault && ((SharedDefault) o).d == d && ((SharedDefault) o).member == member;
+		}
+
+		@Override
+		public int hashCode() {
+			return System.identityHashCode(d) * 31 + System.identityHashCode(member);
+		}
+	}
+
+	private static PSSDefault defaultOf(Object item) {
+		return item instanceof SharedDefault ? ((SharedDefault) item).d : (PSSDefault) item;
+	}
+
+	private static void addObject(List<PSSStructInst> objects, PSSStructInst object) {
+		for (PSSStructInst o : objects) {
+			if (o == object)
+				return;
+		}
+		objects.add(object);
+	}
+
+	/**
+	 * Names, after the failure of a solve, the default value constraints in effect on
+	 * the attributes of flow objects, each with the references it applies through (PSS
+	 * 3.1 Section 13.1.11 h)): such a default may be declared in another action than the
+	 * one solved. With none in effect, e is returned as it is.
+	 *
+	 * @param e the failure of the solve
+	 * @return the failure to report
+	 */
+	public PSSException withFlowDefaults(PSSException e) {
+		if (m_defaults.isEmpty())
+			return e;
+		// each default value constraint in effect through a reference, with those references;
+		// a default that applies through a reference in m_same_as is listed as the
+		// SharedDefault of that reference
+		LinkedHashMap<Object, List<PSSFlowRefInst>> through = new LinkedHashMap<Object, List<PSSFlowRefInst>>();
+		IdentityHashMap<PSSDefault, PSSInst> targets = new IdentityHashMap<PSSDefault, PSSInst>();
+		try {
+			List<PSSDefault> active = new ArrayList<PSSDefault>();
+			for (PSSDefault d : m_defaults) {
+				if (d.constraint.isActive(d.ctx)) {
+					targets.put(d, d.target());
+					active.add(d);
+				}
+			}
+			Groups groups = groups(active);
+			// per group, its default value constraints in effect, in the order of active
+			HashMap<Object, List<PSSDefault>> in_effect = new HashMap<Object, List<PSSDefault>>();
+			for (PSSStructInst object : groups.objects) {
+				for (PSSFlowRefInst ref : object.getReferences()) {
+					if (!inScenario(ref))
+						continue;
+					List<PSSDefault> effect = in_effect.computeIfAbsent(groups.keyOf(ref), key -> {
+						Set<PSSDefault> set = PSSDefault.inEffect(groups.lists.get(key), targets);
+						List<PSSDefault> list = new ArrayList<PSSDefault>();
+						for (PSSDefault d : active) {
+							if (!d.isDisable() && set.contains(d))
+								list.add(d);
+						}
+						return list;
+					});
+					PSSFlowRefInst same = m_same_as.get(ref);
+					for (PSSDefault d : effect) {
+						Object item = same != null && d.via == same ? new SharedDefault(d, ref) : d;
+						through.computeIfAbsent(item, k -> new ArrayList<PSSFlowRefInst>()).add(ref);
+					}
+				}
+			}
+		} catch (RuntimeException ex) {
+			// a default whose condition or attribute cannot be evaluated: the failure is
+			// reported without the list
+			return e;
+		}
+		if (through.isEmpty())
+			return e;
+		// the defaults on the variable whose domain became empty, when there are any
+		List<Object> named = new ArrayList<Object>();
+		for (Object item : through.keySet()) {
+			if (e.getSubject() != null && targets.get(defaultOf(item)) == e.getSubject())
+				named.add(item);
+		}
+		List<String> items = new ArrayList<String>();
+		for (Object item : named.isEmpty() ? through.keySet() : named) {
+			// the traversals of one action handle have references of one name
+			Set<String> refs = new LinkedHashSet<String>();
+			for (PSSFlowRefInst r : through.get(item))
+				refs.add("'" + r.getHierarchyId() + "'");
+			items.add(defaultOf(item).constraint.defaultText() + " through " + String.join(", ", refs));
+		}
+		return e.withDetail(named.isEmpty()
+			? "; the default constraints on flow object attributes in this solve: " + String.join(", ", items)
+			: "; the default constraints on it: " + String.join(", ", items));
 	}
 
 	void reduceDefaultDomain () {
-		for (Default d : effectiveDefaults()) {
+		for (PSSDefault d : effectiveDefaults(false)) {
 			// Get random variable from syntax: (default hierarchical_id '==' constant_expression ';')
 			PSSInst def_inst = d.target();
+			if (inFixed(def_inst))
+				continue;
 
 			// Assign domain of the random variable as default constraint
-			PSSDomainMap def_map = d.constraint.deduceDomain(d.ctx);
+			PSSDomainMap def_map;
+			try {
+				def_map = d.constraint.deduceDomain(d.ctx);
+			} catch (RuntimeException e) {
+				failedDraw(e);
+				continue;
+			}
 			PSSDomain def_domain = def_map.getMap().get(def_inst);
 			saveDomain(def_inst);
-			def_inst.assignDomain(def_domain);
+			assign(def_inst, def_domain);
 		}
 	}
 
 	/**
 	 * The constraints of each instance with its default constraints that apply:
-	 * PSS 3.0 Section 16.1.10 a) gives a default "the same semantics as the
+	 * PSS 3.1 Section 13.1.11 a) gives a default "the same semantics as the
 	 * corresponding equality constraint", so it narrows domains as one does, and a
 	 * conflict with another constraint empties a domain (a contradiction).
 	 */
@@ -269,7 +659,7 @@ public class PSSSolver {
 				c_list.add(e.getValue().get(i));
 			res.put(e.getKey(), c_list);
 		}
-		for (Default d : effectiveDefaults())
+		for (PSSDefault d : effectiveDefaults(false))
 			res.computeIfAbsent(d.ctx, k -> new PSSConstraintList()).add(d.constraint);
 		return res;
 	}
@@ -284,7 +674,7 @@ public class PSSSolver {
 
 			for (int i = 0; i < c_list.size(); i++) {
 				PSSConstraint c = c_list.get(i);
-				PSSDomainMap d_map = c.deduceDomain(inst);
+				PSSDomainMap d_map = deduce(c, inst);
 				if (d_map != null) {
 					result = result.join(d_map);
 				}
@@ -294,25 +684,70 @@ public class PSSSolver {
 
 		LinkedHashMap<PSSInst, PSSDomain> map = result.getMap();
 		for (PSSInst var : map.keySet()) {
+			if (inFixed(var))
+				continue;
 			PSSDomain domain = map.get(var);
 			saveDomain(var);
-			var.assignDomain(domain);
+			assign(var, domain);
 			m_inst.run().log().Info(var.getId() + " domain: " + domain.getText());
 		}
 	}
 
 	public boolean validate () {
-		// Validate default constraint (PSS 3.0 Section 16.1.10 a): "The equality must hold")
-		for (Default d : effectiveDefaults()) {
-			if (d.constraint.validate(d.ctx) == false) return false;
+		// Validate default constraint (PSS 3.1 Section 13.1.11 a): "The equality shall hold")
+		List<PSSDefault> defaults;
+		try {
+			defaults = effectiveDefaults(true);
+		} catch (RuntimeException e) {
+			failedDraw(e);
+			return false;
+		}
+		for (PSSDefault d : defaults) {
+			if (holds(d.constraint, d.ctx) == false) return false;
 		}
 
 		// Validate constraint
 		for (PSSInst item : m_inst_list.keySet()) {
 			PSSConstraintList c_list = m_inst_list.get(item);
-			if (c_list.validate(item) == false) return false;
+			for (int i = 0; i < c_list.size(); i++) {
+				if (holds(c_list.get(i), item) == false) return false;
+			}
 		}
 		return true;
+	}
+
+	/**
+	 * c.deduceDomain(inst), or null when c rejects the values drawn so far (see
+	 * PSSException.failedDraw): such a constraint narrows no domain in this draw.
+	 */
+	private PSSDomainMap deduce(PSSConstraint c, PSSInst inst) {
+		try {
+			return c.deduceDomain(inst);
+		} catch (RuntimeException e) {
+			failedDraw(e);
+			return null;
+		}
+	}
+
+	/** c.validate(inst); false when c rejects the values drawn (see PSSException.failedDraw). */
+	private boolean holds(PSSConstraint c, PSSInst inst) {
+		try {
+			return c.validate(inst);
+		} catch (RuntimeException e) {
+			failedDraw(e);
+			return false;
+		}
+	}
+
+	/**
+	 * Takes e as the rejection of the values drawn when it is a PSSException.failedDraw,
+	 * and records it; throws e otherwise.
+	 */
+	private void failedDraw(RuntimeException e) {
+		if (!PSSException.isFailedDraw(e))
+			throw e;
+		m_failed_draws++;
+		m_failed_draw = (PSSException) e;
 	}
 
 	/**
@@ -320,8 +755,8 @@ public class PSSSolver {
 	 * all constraints hold.
 	 *
 	 * A domain that reduceDomain() empties is empty for the values of this draw only:
-	 * a comparison narrows one field by the value drawn for the other. PSS 3.0 Section
-	 * 16 makes the constraints "determine the legal value space", so such a draw is no
+	 * a comparison narrows one field by the value drawn for the other. PSS 3.1 Section
+	 * 13 makes the constraints "determine the legal value space", so such a draw is no
 	 * contradiction in the model. With emptyIsFailedDraw it counts as a failed draw and
 	 * the next draw starts from the domains before solve(); without, it ends solve()
 	 * with OVERCONSTRAINT.
@@ -356,7 +791,8 @@ public class PSSSolver {
 		}
 	}
 
-	private void restoreSavedDomains() {
+	/** Gives every field whose domain a solve narrowed the domain it had before. */
+	public void restoreSavedDomains() {
 		for (Map.Entry<PSSInst, PSSDomain> d : m_saved_domains.entrySet()) {
 			d.getKey().restoreDomain(d.getValue());
 		}
@@ -369,7 +805,9 @@ public class PSSSolver {
 	 * run out after solve() ended at an empty domain, solve() again with an empty
 	 * domain as a failed draw. The order keeps the output of every model that an
 	 * earlier attempt solves: a model that solve() solves gets exactly the output of
-	 * solve(). When all give up, the failure of the first attempt is reported.
+	 * solve(). When all give up, the failure of the first attempt is reported; when
+	 * every draw of solvePropagate() fails on an element past the end of a rand list,
+	 * its PSS 3.1 Section 13.4.2 error ends the solve instead (see drawPropagated).
 	 *
 	 * @return the number of draws of the attempt that succeeded
 	 */
@@ -413,11 +851,27 @@ public class PSSSolver {
 	 * follows theirs.
 	 */
 	private static RuntimeException raisedNow(PSSException e) {
-		return e.getID() == null ? e : PSSException.error(e.getID(), e.getMessage(), System.currentTimeMillis());
+		if (e.getID() == null)
+			return e;
+		return ((PSSException) PSSException.error(e.getID(), e.getMessage(), System.currentTimeMillis()))
+			.withSubject(e.getSubject());
+	}
+
+	/**
+	 * Gives v the domain d. An empty domain raises the OVERCONSTRAINT error of v, which
+	 * records v as its subject: the text names v by a path that the attributes of two
+	 * flow objects share.
+	 */
+	private static void assign(PSSInst v, PSSDomain d) {
+		try {
+			v.assignDomain(d);
+		} catch (PSSException e) {
+			throw isEmptyDomain(e) ? e.withSubject(v) : e;
+		}
 	}
 
 	/** True for the failures that end a solver without a fault in the model: no value found. */
-	private static boolean givesUp(PSSException e) {
+	public static boolean givesUp(PSSException e) {
 		return isEmptyDomain(e) || (e.getID() == null && "randomize fail".equals(e.getMessage()));
 	}
 
@@ -457,11 +911,11 @@ public class PSSSolver {
 			base.put(v, (PSSIntDomain) v.getInitDomain());
 		}
 		if (!prop.narrow(base)) {
-			prop.emptyVariable().assignDomain(new PSSIntDomain());	// reports OVERCONSTRAINT
+			assign(prop.emptyVariable(), new PSSIntDomain());	// reports OVERCONSTRAINT
 		}
 		for (PSSInst v : prop.variables()) {
 			saveDomain(v);
-			v.assignDomain(base.get(v));
+			assign(v, base.get(v));
 			run.log().Info(v.getId() + " domain: " + base.get(v).getText());
 		}
 		return prop;
@@ -475,11 +929,19 @@ public class PSSSolver {
 	 * not handle get back the domains they had before the first draw, and everything
 	 * is drawn again. When the draws run out, the OVERCONSTRAINT of the last such draw
 	 * is the failure reported, as it names a variable.
+	 *
+	 * PSS 3.1 Section 13.4.2: when every draw has failed on an element past the end of
+	 * a rand list (PSSException.failedDraw), no values in the domains that the
+	 * comparisons leave put that element in range, and the error of the last draw is
+	 * reported instead. A draw fails so when the check of its values (violatedVariables)
+	 * meets such an element, whether or not the draw also emptied a domain.
 	 */
 	private int drawPropagated(PSSPropagator prop, LinkedHashMap<PSSInst, PSSIntDomain> base) {
 		PSSRun run = m_inst.run();
 		LinkedHashMap<PSSInst, PSSDomain> others = new LinkedHashMap<PSSInst, PSSDomain>();
 		PSSException empty = null;	// of the last draw that emptied a domain
+		PSSException past_end = null;	// of the last draw, while no draw was in range
+		boolean in_range = false;
 
 		int retry = 0;
 		Set<PSSInst> redraw = null;	// null: everything
@@ -487,6 +949,8 @@ public class PSSSolver {
 			try {
 				run.random().limitRetry(++retry);
 			} catch (PSSException e) {
+				if (!in_range && past_end != null)
+					throw raisedNow(past_end);
 				throw empty != null ? raisedNow(empty) : e;
 			}
 			if (redraw == null) {
@@ -495,7 +959,12 @@ public class PSSSolver {
 			// Fields that are not variables (in other actions, flow objects) count with
 			// their current values, which a full draw may have changed.
 			draw(new PSSPropagator(withDefaults(), this::isDrawnScalar), base, redraw);
+			// The check of the values drawn meets an element past the end in any constraint
+			// (see pastEndAfter); deduceOtherDomains below may also evaluate operands that
+			// the check skipped.
+			int failed_draws = m_failed_draws;
 			redraw = violatedVariables();
+			PSSException past_end_here = m_failed_draws != failed_draws ? m_failed_draw : null;
 			if (redraw == null || !redraw.isEmpty()) {
 				try {
 					deduceOtherDomains(prop.variables(), others);
@@ -512,10 +981,14 @@ public class PSSSolver {
 					redraw = null;
 				}
 			}
+			if (past_end_here == null)
+				in_range = true;
+			else
+				past_end = past_end_here;
 		} while (redraw == null || !redraw.isEmpty());
 
 		for (PSSInst v : prop.variables()) {
-			v.assignDomain(base.get(v));
+			assign(v, base.get(v));
 		}
 		return retry;
 	}
@@ -542,7 +1015,7 @@ public class PSSSolver {
 			// After a dead end the remaining variables come from their base domains;
 			// the check then fails and the next round draws them again.
 			saveDomain(v);
-			v.assignDomain(open ? dom.get(v) : base.get(v));
+			assign(v, open ? dom.get(v) : base.get(v));
 			v.randomize();
 			if (open) {
 				dom.put(v, PSSPropagator.single(v.toVal().toBigInteger()));
@@ -570,17 +1043,17 @@ public class PSSSolver {
 		for (PSSInst inst : constraints.keySet()) {
 			PSSConstraintList c_list = constraints.get(inst);
 			for (int i = 0; i < c_list.size(); i++) {
-				PSSDomainMap d_map = c_list.get(i).deduceDomain(inst);
+				PSSDomainMap d_map = deduce(c_list.get(i), inst);
 				if (d_map != null) {
 					result = result.join(d_map);
 				}
 			}
 		}
 		for (Map.Entry<PSSInst, PSSDomain> e : result.getMap().entrySet()) {
-			if (!propagated.contains(e.getKey())) {
+			if (!propagated.contains(e.getKey()) && !inFixed(e.getKey())) {
 				saveDomain(e.getKey());
 				before.putIfAbsent(e.getKey(), e.getKey().getDomain());
-				e.getKey().assignDomain(e.getValue());
+				assign(e.getKey(), e.getValue());
 			}
 		}
 	}
@@ -591,26 +1064,94 @@ public class PSSSolver {
 	 */
 	private Set<PSSInst> violatedVariables() {
 		Set<PSSInst> res = new LinkedHashSet<PSSInst>();
-		for (Default d : effectiveDefaults()) {
-			if (!d.constraint.validate(d.ctx)) res.add(d.target());
+		// A failedDraw: the paths of a constraint cannot be resolved with the values drawn,
+		// so no variable of it is known to be wrong alone.
+		List<PSSDefault> defaults;
+		try {
+			defaults = effectiveDefaults(true);
+		} catch (RuntimeException e) {
+			failedDraw(e);
+			return null;
+		}
+		for (PSSDefault d : defaults) {
+			if (holds(d.constraint, d.ctx))
+				continue;
+			// a field read unchanged is not drawn again
+			PSSInst target = d.target();
+			if (inFixed(target))
+				return null;
+			res.add(target);
 		}
 		for (PSSInst item : m_inst_list.keySet()) {
 			PSSConstraintList c_list = m_inst_list.get(item);
 			for (int i = 0; i < c_list.size(); i++) {
 				PSSConstraint c = c_list.get(i);
-				if (c.validate(item)) continue;
-				if (!(c instanceof PSSExpressionConstraint)) return null;
+				try {
+					if (c.validate(item)) continue;
+				} catch (RuntimeException e) {
+					failedDraw(e);
+					return null;
+				}
+				if (!(c instanceof PSSExpressionConstraint)) return pastEndAfter(item, i);
 				boolean any = false;
-				for (PSSInst v : ((PSSExpressionConstraint) c).getExpression().getInsts(item)) {
+				List<PSSInst> insts;
+				try {
+					// also the operands that the evaluation skipped, as in 'x < 2 && l[x] == 5';
+					// the draw is rejected by the evaluated operands, not by such an element
+					insts = ((PSSExpressionConstraint) c).getExpression().getInsts(item);
+				} catch (RuntimeException e) {
+					if (!PSSException.isFailedDraw(e))
+						throw e;
+					return pastEndAfter(item, i);
+				}
+				for (PSSInst v : insts) {
 					if (isDrawn(v)) {
 						res.add(v);
 						any = true;
 					}
 				}
-				if (!any) return null;
+				if (!any) return pastEndAfter(item, i);
 			}
 		}
 		return res;
+	}
+
+	/**
+	 * null, for violatedVariables(): the i-th constraint of item rejects the draw and
+	 * names no variable to draw alone. With rand lists in the solve, the constraints
+	 * after it are evaluated as well, so that an element past the end of a rand list in
+	 * them fails this draw too (see drawPropagated). The draw is rejected already, so
+	 * their warnings and any other exception of theirs are left to a draw that reaches
+	 * them.
+	 */
+	private Set<PSSInst> pastEndAfter(PSSInst item, int i) {
+		if (m_randomized_lists.isEmpty())
+			return null;
+		PSSLog log = m_inst.run().log();
+		boolean muted = log.muteWarnings(true);
+		try {
+			boolean after = false;
+			for (PSSInst inst : m_inst_list.keySet()) {
+				int j = 0;
+				if (inst == item) {
+					after = true;
+					j = i + 1;
+				}
+				if (!after) continue;
+				PSSConstraintList c_list = m_inst_list.get(inst);
+				for (; j < c_list.size(); j++) {
+					try {
+						c_list.get(j).validate(inst);
+					} catch (RuntimeException e) {
+						if (PSSException.isFailedDraw(e))
+							failedDraw(e);
+					}
+				}
+			}
+		} finally {
+			log.muteWarnings(muted);
+		}
+		return null;
 	}
 
 	/**
@@ -634,6 +1175,22 @@ public class PSSSolver {
 	/** isDrawn for the int, bit and bool fields, the variables of PSSPropagator */
 	private boolean isDrawnScalar(PSSInst v) {
 		return (v instanceof PSSIntInst || v instanceof PSSBoolInst) && isDrawn(v);
+	}
+
+	/** True when v is an attribute of a flow object that the solved action reads unchanged. */
+	private boolean inFixed(PSSInst v) {
+		if (m_fixed.isEmpty())
+			return false;
+		return fixedObjectOf(v) != null;
+	}
+
+	/** The flow object of m_fixed that holds v, or null. */
+	private PSSStructInst fixedObjectOf(PSSInst v) {
+		for (PSSInst p = v; p != null; p = p.getContainer()) {
+			if (p instanceof PSSStructInst && m_fixed.contains(p))
+				return (PSSStructInst) p;
+		}
+		return null;
 	}
 
 	public final LinkedHashMap<PSSInst, PSSConstraintList> getInstList() {

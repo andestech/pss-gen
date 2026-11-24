@@ -1,0 +1,11 @@
+// PSS 3.1 4.6.1 and Table 21: 8'sh80 is the signed 8-bit number -128. Table 22: the operands
+// of == are compared as unsigned when one of them is unsigned, so g == 8'sh80 holds for
+// g == 128. PSSGen solves a constraint on signed values of unlimited size, where no value
+// of the bit[8] field g is -128 (docs/SUPPORT.md, Bit size and signedness of an expression).
+component pss_top {
+    action root_a {
+        rand bit[8] g;
+        constraint g == 8'sh80;
+        exec body ASM = """g={{g}}""";
+    }
+}

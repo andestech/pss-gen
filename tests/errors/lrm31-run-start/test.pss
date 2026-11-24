@@ -1,0 +1,26 @@
+// Procedural exec run_start and run_end blocks (PSS 3.1 Section 20.1.2) in the four kinds
+// of type that may declare them: a component, an action, a struct and a buffer.
+struct cfg_s {
+    int n;
+    exec run_start {
+        n = 1;
+    }
+}
+buffer data_buff_s {
+    int n;
+    exec run_end {
+        n = 2;
+    }
+}
+component pss_top {
+    int n;
+    exec run_start {
+        n = 3;
+    }
+    action root_a {
+        int n;
+        exec run_end {
+            n = 4;
+        }
+    }
+}

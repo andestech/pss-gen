@@ -1,4 +1,4 @@
-// PSS 3.0 8.5.9: the right-hand side of 'in' is [open_range_list] or a collection.
+// PSS 3.1 8.5.9: the right-hand side of 'in' is [open_range_list] or a collection.
 component pss_top {
     action root_a {
         rand string s;

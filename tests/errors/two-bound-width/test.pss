@@ -1,0 +1,8 @@
+// PSS 3.1 7.2.1 (Syntax 9): a width is a single expression; the two-bound form [msb:lsb]
+// was removed.
+component pss_top {
+    action root_a {
+        rand bit[4:0] mode;
+        exec body ASM = """mode={{mode}}""";
+    }
+}

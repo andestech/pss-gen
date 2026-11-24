@@ -1,0 +1,63 @@
+// PSS 3.1 13.1.11 a) and h): the value of a default constraint is a constant expression,
+// here a named constant (Y, K) or a call of a pure function (g, pk::f). The defaults
+// through the output of send and through the input of disp give each attribute the same
+// value, so the bind is legal, and the producer is solved with them: its post_solve
+// records x = 3, y = 6, z = 3 and w = 4.
+package pk {
+    pure function bit[8] f(bit[8] a) {
+        return a + 2;
+    }
+}
+
+component pss_top {
+    pure function bit[8] g(bit[8] a) {
+        return a + 2;
+    }
+
+    buffer msg_buf {
+        rand bit[8] x;
+        rand bit[8] y;
+        rand bit[8] z;
+        rand bit[8] w;
+        static const bit[8] Y = 6;
+        constraint default y == Y;
+    }
+
+    action send_a {
+        output msg_buf msg;
+        static const bit[8] K = 3;
+        bit[8] kx;
+        bit[8] ky;
+        bit[8] kz;
+        bit[8] kw;
+        constraint default msg.x == K;
+        constraint default msg.z == g(1);
+        constraint default msg.w == pk::f(2);
+        exec post_solve {
+            kx = msg.x;
+            ky = msg.y;
+            kz = msg.z;
+            kw = msg.w;
+        }
+        exec body ASM = """send = {{kx}} {{ky}} {{kz}} {{kw}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        constraint default msg.x == 3;
+        constraint default msg.y == 6;
+        constraint default msg.z == 3;
+        constraint default msg.w == 4;
+        exec body ASM = """disp = {{msg.x}} {{msg.y}} {{msg.z}} {{msg.w}}""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        activity {
+            bind send.msg disp.msg;
+            send;
+            disp;
+        }
+    }
+}

@@ -1,0 +1,17 @@
+// PSS 3.1 7.9.3.4, 13.1.4: an in-line constraint of a traversal constrains an element of the
+// sub-action's rand list, which its pre_solve sized.
+component pss_top {
+    action sub_a {
+        rand list<bit[4]> lst;
+        exec pre_solve {
+            lst.push_back(0);
+            lst.push_back(0);
+        }
+        exec body ASM = """lst={{lst[0]}} {{lst[1]}}""";
+    }
+    action root_a {
+        activity {
+            do sub_a with { lst[0] == 5; };
+        }
+    }
+}

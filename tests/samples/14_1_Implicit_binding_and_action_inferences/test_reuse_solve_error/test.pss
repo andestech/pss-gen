@@ -1,0 +1,33 @@
+// PSS 3.1 14.1 and 8.5.1: the tool executes a valid completion of the model, and a
+// division by zero is illegal. display_a first reads the output of send_a, whose v is
+// 0: no constraint that reads only decided values rules it out, as 10 / i.v <= k also
+// reads its own field k. Its solve stops with the division by zero on those values, so
+// that output is not read, and as no other output is available, a send_a is inferred
+// for display_a, as when no output is available. With -seed 1234 the solve of display_a
+// then draws a v other than 0; a seed on which it draws 0 ends the run with the division
+// by zero, as for a model without the output of the first send_a.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        constraint k in [5..9];
+        constraint 10 / i.v <= k;
+        exec body ASM = """display {{i.v}} {{k}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 0; };
+            do display_a;
+        }
+    }
+}

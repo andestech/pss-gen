@@ -1,5 +1,6 @@
 package pssgen.inst;
 
+import java.math.BigInteger;
 import java.util.List;
 import java.util.ArrayList;
 
@@ -26,6 +27,9 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
 
     /** the array elements */
     List<PSSInst> m_array = new ArrayList<PSSInst>();
+
+    /** set by holdValuesAsGiven(): the elements hold the values they are given */
+    private boolean m_as_given;
 
     NativeMethod m_method_size = new NativeMethod("size", 0, false) {
         protected PSSInst doEval(List<PSSVal> args) {
@@ -65,7 +69,7 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
         m_dim = type_model.getArraySize();
 
         if (m_dim <= 0)
-            PSSMessage.Error("ArrayInst", "'" + id + "' is a zero-length array.");
+            PSSMessage.Error("ArrayInst", "'" + id + "' is an array of size " + m_dim + ", which has no elements.");
 
         for (int i = 0; i < m_dim; i++) {
             PSSInst inst = m_elem_type_model.declInst(id + "[" + i + "]", isRand());
@@ -108,7 +112,7 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
 
     @Override
     public void assign(PSSVal val) {
-        // PSS 3.0 Section 22.3.2
+        // PSS 3.1 Section 20.3.2
         // Parameters of aggregate data types are passed as a handle.
         // Assigning a reference to an aggregate variable is possible in a function.
         val = PSSRefVal.deref(val);
@@ -137,6 +141,13 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
     }
 
     @Override
+    public void holdValuesAsGiven() {
+        m_as_given = true;
+        for (PSSInst e : m_array)
+            e.holdValuesAsGiven();
+    }
+
+    @Override
     public void randomize() {
         if (isRand()) {
             for (PSSInst elem : m_array)
@@ -158,12 +169,22 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
     }
 
     /**
+     * Returns the declared number of elements of this array.
+     *
+     * @return the number of elements
+     */
+    public int getDim() {
+        return m_dim;
+    }
+
+    /**
      * Returns the size of this array.
      *
      * @return the size of this array
      */
     public PSSIntInst size() {
-        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, false);
+        // PSS 3.1 Section 7.9: the result type is int
+        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, true);
         res.setReadOnly(true);
         res.assign(new PSSIntVal(m_dim));
         return res;
@@ -179,11 +200,14 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
             PSSMessage.Error("ArrayInst",
                     "Array.sum() is only used on `int` or `bit` type.");
 
-        int sum = 0;
+        // the elements are added as integers of unlimited size; the store into the int
+        // result converts the sum
+        BigInteger sum = BigInteger.ZERO;
         for (PSSVal e : toVal().getValList())
-            sum += e.toInt();
+            sum = sum.add(e.toBigInteger());
 
-        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, false);
+        // PSS 3.1 Section 7.9: the result type is int
+        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, true);
         res.setReadOnly(true);
         res.assign(new PSSIntVal(sum));
 
@@ -197,6 +221,8 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
      */
     public PSSSetInst toSet() {
         PSSSetInst set = PSSSetInst.ofElementDataType("", m_elem_type_model);
+        if (m_as_given)
+            set.holdValuesAsGiven();
         for (PSSInst e : m_array) {
             if (e instanceof PSSIScalarInst)
                 set.insert(e.toVal());
@@ -213,6 +239,8 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
      */
     public PSSListInst toList() {
         PSSListInst res = PSSListInst.ofElementDataType("", m_elem_type_model);
+        if (m_as_given)
+            res.holdValuesAsGiven();
         for (PSSInst e : m_array) {
             if (e instanceof PSSIScalarInst)
                 res.pushBack(e.toVal());
@@ -224,7 +252,7 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
 
     @Override
     public PSSListVal toVal() {
-        PSSListVal res = PSSListVal.ofElementDataType(m_elem_type_model);
+        PSSListVal res = PSSListVal.ofArray(m_elem_type_model);
         for (PSSInst elem : m_array)
             res.add(elem.toVal());
         return res;
@@ -239,4 +267,15 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
         return java.util.Collections.unmodifiableList(m_array);
     }
 
+    @Override
+    void rename(String id) {
+        super.rename(id);
+        for (int i = 0; i < m_array.size(); i++)
+            m_array.get(i).rename(id + "[" + i + "]");
+    }
+
+    @Override
+    public boolean holdsValuesAsGiven() {
+        return m_as_given;
+    }
 };

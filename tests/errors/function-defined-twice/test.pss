@@ -1,0 +1,18 @@
+// PSS 3.1 20.2: a model contains only one definition of a function.
+package p {
+    function int f() {
+        return 1;
+    }
+    function int f() {
+        return 2;
+    }
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = p::f();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

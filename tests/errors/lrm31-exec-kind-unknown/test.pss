@@ -1,0 +1,9 @@
+// A word after exec that is no exec kind; the syntax error quotes only that word.
+component pss_top {
+    int x;
+    exec int_up {
+        x = 1;
+    }
+    action root_a {
+    }
+}

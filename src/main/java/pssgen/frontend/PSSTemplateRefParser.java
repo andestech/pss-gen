@@ -49,7 +49,7 @@ public final class PSSTemplateRefParser implements PSSRefPathParser {
 				log.Warning("[SYNTAX] <RefPath> : text after the reference is ignored, from '"
 					+ tokens.LT(1).getText() + "' in '" + str + "'");
 			}
-			PSSGenVisitor eval = new PSSGenVisitor(log, root, PSSScope.Context.TEMPLATE);
+			PSSGenVisitor eval = new PSSGenVisitor(root, PSSScope.Context.TEMPLATE);
 			res = (PSSRefPathExpression) eval.visit(ref_path);
 		} catch (IOException e) {
 			PSSMessage.Fatal("Failed parsing " + str);

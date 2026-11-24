@@ -34,6 +34,9 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
     /** the returned value */
     PSSInst m_res;
 
+    /** the location of the call, as "file:line:col: ", or empty */
+    private String m_where = "";
+
     /**
      * the optional exec kind of the block containing the invocation of this
      * function
@@ -66,7 +69,7 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
             PSSFunctionParameter param = params.get(i);
             PSSVal actual = i < m_actuals.size() ? m_actuals.get(i) : null;
 
-            // PSS 3.0 Section 22.3.2
+            // PSS 3.1 Section 20.3.2
             // Parameters of aggregate data types are passed as a handle to the instance in
             // the caller. Updates to these parameters in the callee will modify the
             // instances in the caller.
@@ -81,6 +84,7 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
                 if (actual == null)
                     PSSMessage.Error("PSSFunctionInst", "A value is required for the parameter " + param.getID());
                 PSSInst pi = actual.getTypeModel().declInst(this, param.getID(), false);
+                pi.holdValuesAsGiven();
                 m_formals.add(pi);
             } else if (param.isStruct()) {
                 if (actual == null)
@@ -99,6 +103,25 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
             m_res = dr.declInst("<" + m.getPrototype().getID() + ":return>", false);
             m_res.setOwner(this);
         }
+    }
+
+    /**
+     * Records the location of the call, which the messages about its parameters and its
+     * returned value start with.
+     *
+     * @param where the location as "file:line:col: ", or empty
+     */
+    public void setWhere(String where) {
+        m_where = where == null ? "" : where;
+    }
+
+    /**
+     * Returns the location of the call, as "file:line:col: ", or empty.
+     *
+     * @return the location of the call
+     */
+    public String where() {
+        return m_where;
     }
 
     /**
@@ -143,7 +166,7 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
             PSSMessage.Fatal("Invocation of an external function is not implemented yet");
 
         if (params.size() > 0 && params.get(params.size() - 1).isVarargs())
-            PSSMessage.Error("PSS 3.0 Section 22.2.5",
+            PSSMessage.Error("PSS 3.1 Section 20.2.5",
                     "PSS does not provide a native mechanism to operate on an unspecified number of parameters or on parameters with no declared type, nor does PSS define mapping of functions with generic/varargs parameters to foreign languages.");
 
         if (m_actuals.size() > params.size())
@@ -158,7 +181,13 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
             PSSExpression def = params.get(i).getDefaultValue();
             if (def == null)
                 PSSMessage.Error("", "Formal parameter " + params.get(i).getID() + " is not initialized.");
-            m_formals.get(i).assign(def.eval(var));
+            // The default is the source of an assignment to the type of the formal (Table
+            // 23). The check of PSS 3.1 Section 20.2.4 c) compares that value, so the
+            // default is evaluated once for both.
+            PSSVal val = pssgen.expr.PSSTyped.assign(def, var, params.get(i).getDataType());
+            if (!params.get(i).getOtherDefaults().isEmpty())
+                m.getPrototype().checkDefault(params.get(i), val, var);
+            m_formals.get(i).assign(val);
         }
 
         // Evaluate function body
@@ -176,6 +205,17 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
         }
 
         return m_res;
+    }
+
+    /**
+     * Returns the declared return type of the function, or null for a void function.
+     *
+     * @return the return type
+     */
+    public PSSModel getReturnType() {
+        PSSFunctionReturnType rt = ((PSSFunctionModel) super.getTypeModel()).getPrototype()
+                .getReturnType();
+        return rt.isVoid() ? null : rt.getDataType();
     }
 
     @Override

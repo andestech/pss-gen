@@ -1,0 +1,93 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test the guards, counts, selectors, weights and repeat index of activity statements.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 11.4.1 : Repeat (count) <br>
+> Section 11.4.4 : Select <br>
+> Section 11.4.5 : If-else <br>
+> Section 11.4.6 : Match <br>
+
+The guard of if, the count of repeat, the selector of match and the weight of a select
+branch are no assignment-like context of Table 23, so 8.7.1 makes them self-determined
+expressions. With bit[4] n4 = 15 and one4 = 1:
+(n4 + 4'h1) == 4'h0 holds, as n4 + 4'h1 is 0 at bit[4], so the if does sub_if; the count
+n4 + one4 is 0 at bit[4], so the repeat does sub_rep no time; the selector n4 + 4'h1 is 0,
+so the match does sub_m0; the weight n4 + 4'h1 is 0, so the select does the branch of
+weight 1, sub_w1. The index j of repeat (j : 2) is an int, signed, so j - 1 < 0 holds for
+j = 0 only and sub_neg is done once.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action sub_if {
+		exec body ASM = """sub_if""";
+	}
+
+	action sub_else {
+		exec body ASM = """sub_else""";
+	}
+
+	action sub_rep {
+		exec body ASM = """sub_rep""";
+	}
+
+	action sub_m0 {
+		exec body ASM = """sub_m0""";
+	}
+
+	action sub_mother {
+		exec body ASM = """sub_mother""";
+	}
+
+	action sub_w0 {
+		exec body ASM = """sub_w0""";
+	}
+
+	action sub_w1 {
+		exec body ASM = """sub_w1""";
+	}
+
+	action sub_neg {
+		exec body ASM = """sub_neg""";
+	}
+
+	action root_a {
+		bit[4] n4 = 15;
+		bit[4] one4 = 1;
+
+		activity {
+			if ((n4 + 4'h1) == 4'h0)
+				do sub_if;
+			else
+				do sub_else;
+			repeat (n4 + one4) {
+				do sub_rep;
+			}
+			match (n4 + 4'h1) {
+				[0]: do sub_m0;
+				default: do sub_mother;
+			}
+			select {
+				[n4 + 4'h1]: do sub_w0;
+				[1]: do sub_w1;
+			}
+			repeat (j : 2) {
+				if (j - 1 < 0)
+					do sub_neg;
+			}
+		}
+	}
+}
+
+/**@}*/

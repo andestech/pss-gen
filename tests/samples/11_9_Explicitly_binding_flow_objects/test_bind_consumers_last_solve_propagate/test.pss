@@ -1,0 +1,47 @@
+// PSS 3.1 13.4.3: the values of a buffer object satisfy the constraints of every action
+// that inputs it. test_bind_consumers_last_solve with -solver propagate: the solve of c,
+// the last of the three consumers, applies both 'i.v > 100' and 'i.v < 200', so the
+// value printed satisfies the constraints of a, b and c, and the run completes.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action a_a {
+        input msg_buf i;
+        constraint i.v > 100;
+        exec body ASM = """a {{i.v}}""";
+    }
+
+    action b_a {
+        input msg_buf i;
+        constraint i.v < 200;
+        exec body ASM = """b {{i.v}}""";
+    }
+
+    action c_a {
+        input msg_buf i;
+        constraint i.v > 100;
+        constraint i.v < 200;
+        exec body ASM = """c {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p;
+        a_a a;
+        b_a b;
+        c_a c;
+        activity {
+            p;
+            a;
+            b;
+            c;
+            bind p.o {a.i, b.i, c.i};
+        }
+    }
+}

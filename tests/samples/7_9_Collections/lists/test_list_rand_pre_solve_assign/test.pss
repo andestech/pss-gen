@@ -1,0 +1,25 @@
+// PSS 3.1 7.9.3.4: a whole-list assignment in pre_solve sets the size the rand list is
+// randomized with; a value assigned to an element there is replaced by the solve.
+component pss_top {
+    action root_a {
+        rand list<bit[4]> m;
+        exec pre_solve {
+            m = {0, 0, 0};
+            m[0] = 9;
+        }
+        constraint foreach (m[i]) m[i] in [1..2];
+        bit ok = 0;
+        exec post_solve {
+            ok = 1;
+            if (m.size() != 3) {
+                ok = 0;
+            }
+            foreach (m[i]) {
+                if (m[i] < 1 || m[i] > 2) {
+                    ok = 0;
+                }
+            }
+        }
+        exec body ASM = """ok={{ok}}""";
+    }
+}

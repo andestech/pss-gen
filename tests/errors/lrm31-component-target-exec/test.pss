@@ -1,0 +1,7 @@
+// Target-template exec header and declaration blocks in a component type (PSS 3.1
+// Section 20.1.2).
+component pss_top {
+    exec header ASM = """# common header""";
+    exec declaration ASM = """.equ BASE, 0x1000""";
+    action root_a { }
+}

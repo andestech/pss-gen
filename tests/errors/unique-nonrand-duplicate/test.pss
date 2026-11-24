@@ -1,0 +1,9 @@
+// PSS 3.1 13.1.10: unique on a non-rand array is checked, not drawn. Its elements keep
+// their equal values, so no draw satisfies the constraints.
+component pss_top {
+    action root_a {
+        int a[3] = {1, 2, 1};
+        rand bit[4] z;
+        constraint unique a;
+    }
+}

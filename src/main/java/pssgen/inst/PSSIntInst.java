@@ -21,13 +21,28 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 
 	int m_BitSelect;	// Bit-selects
 
+	/** set by holdValuesAsGiven(): a store keeps the value instead of converting it */
+	private boolean m_as_given;
+
 	public PSSIntInst(String id, boolean rand, int width, boolean sign) {
 		super(id, "int", rand);
-		m_val = new PSSIntVal(0, width, sign); // PSS v3.0 7.2.1: the default value of the bit and int types is 0
+		// PSS 3.1 Section 7.2.1 b): the default value of the integer types is 0
+		m_val = new PSSIntVal(0, width, sign);
 		m_width = width;
 		m_sign = sign;
 		m_domain = new PSSIntDomain(width, sign);
 		m_BitSelect = -1;	// clear mask
+	}
+
+	/**
+	 * An instance that starts with the value initial instead of 0: the default value of
+	 * a type whose domain does not include 0 (PSS 3.1 Section 7.2.1 d), see PSSIntModel).
+	 *
+	 * @param initial a value of the type
+	 */
+	public PSSIntInst(String id, boolean rand, int width, boolean sign, BigInteger initial) {
+		this(id, rand, width, sign);
+		m_val = new PSSIntVal(initial, width, sign);
 	}
 
 	public PSSIntDomain getInitDomain() {
@@ -96,7 +111,7 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 	public void assignDomain(PSSDomain domain) {
 		m_domain = (PSSIntDomain) domain;
 		if (m_domain.isEmpty()) {
-			PSSMessage.Error("OVERCONSTRAINT", "'" + getHierarchyId() + "' is over-constrained");
+			PSSMessage.Error("OVERCONSTRAINT", "'" + getMessageId() + "' is over-constrained");
 		}
 	}
 
@@ -122,7 +137,28 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 			}
 			m_BitSelect = -1;	// clear mask
 		}
-		m_val = new PSSIntVal(result.toBigInteger(), m_width, m_sign);
+		BigInteger v = result.toBigInteger();
+		m_val = new PSSIntVal(m_as_given ? v : convert(v, m_width, m_sign), m_width, m_sign);
+	}
+
+	@Override
+	public void holdValuesAsGiven() {
+		m_as_given = true;
+	}
+
+	/**
+	 * The value val takes in a target of width bits, signed if sign (PSS 3.1 Section 8.7.2):
+	 * the low width bits of val, read as two's complement when the target is signed. A value
+	 * within the range of the target is kept. A target of width 0, which PSSGen accepts, has
+	 * no bits and holds 0.
+	 */
+	public static BigInteger convert(BigInteger val, int width, boolean sign) {
+		if (width <= 0)
+			return BigInteger.ZERO;
+		if (sign ? val.bitLength() < width : val.signum() >= 0 && val.bitLength() <= width)
+			return val;
+		BigInteger bits = val.and(BigInteger.ONE.shiftLeft(width).subtract(BigInteger.ONE));
+		return sign && bits.testBit(width - 1) ? bits.subtract(BigInteger.ONE.shiftLeft(width)) : bits;
 	}
 
 	public String toTargetCode() {
@@ -133,6 +169,39 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 
 	public void dump(String indent) {
 		System.out.println(indent + getId() + " <" + getType() + ">" + "\"" + m_val.getText() + "\"");
+	}
+
+	/** The bit size this instance is declared with. */
+	public int getWidth() {
+		return m_width;
+	}
+
+	/** True when this instance is declared signed. */
+	public boolean isSigned() {
+		return m_sign;
+	}
+
+	/**
+	 * True when a store keeps the value as given (see holdValuesAsGiven) instead of
+	 * converting it to the width and signedness of this instance, so the value held may
+	 * lie outside them.
+	 */
+	@Override
+	public boolean holdsValuesAsGiven() {
+		return m_as_given;
+	}
+
+	/**
+	 * True when the width and signedness this instance is declared with are the type of
+	 * its value (PSS 3.1 Table 21, "as declared"): an int or bit field, local or
+	 * parameter, of the exact class PSSIntInst, that does not hold values as given. An
+	 * enum field or item, whose type is an enum type, and any other subclass are false,
+	 * unless the subclass overrides this method.
+	 *
+	 * @return whether the declared width and signedness are the type of the value
+	 */
+	public boolean hasDeclaredType() {
+		return getClass() == PSSIntInst.class && !m_as_given;
 	}
 
 }

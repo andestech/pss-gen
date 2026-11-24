@@ -1,0 +1,8 @@
+// PSS 3.1 7.2.1 d): the initializer gives fo the value 3 instead of the default 10, and the
+// domain, a membership constraint, rejects 3.
+component pss_top {
+    action root_a {
+        bit[5] in [10..] fo = 3;
+        exec body ASM = """fo={{fo}}""";
+    }
+}

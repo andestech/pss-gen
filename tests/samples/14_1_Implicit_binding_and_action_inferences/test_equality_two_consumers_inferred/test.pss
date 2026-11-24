@@ -1,0 +1,32 @@
+// PSS 3.1 14.1: the tool executes a valid completion of the model. c1.i and c2.i are
+// constrained to refer to one object (8.5.3), which has inputs of two actions. The
+// output of send_a (v == 150) is not tried for it: c1 would be solved on it before the
+// solve of c2, which finds no k in [200..255] below 150. One send_a is inferred for the
+// object instead, and the solves of c1 and c2 give it its values. With -seed 1234 they
+// find v and k.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        exec body ASM = """display {{i.v}} {{k}}""";
+    }
+
+    action root_a {
+        display_a c1, c2;
+        constraint c1.i == c2.i;
+        activity {
+            do send_a with { o.v == 150; };
+            c1;
+            c2 with { k in [200..255]; i.v > k; };
+        }
+    }
+}

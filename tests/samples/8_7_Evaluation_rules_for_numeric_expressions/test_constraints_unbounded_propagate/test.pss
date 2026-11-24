@@ -1,0 +1,153 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test unbounded constraint integers with the propagating solver.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7 : Evaluation rules for numeric expressions <br>
+> Section 13.1.1 : Member constraints <br>
+> Section 13.1.4 : Action traversal in-line constraints <br>
+> Section 13.1.8 : Foreach constraints <br>
+> Section 13.1.11 : Default value constraints <br>
+
+The constraints of test_constraints_unbounded, with the propagating solver (-solver propagate).
+test_constraints_unbounded runs the default solver; this variant checks that the propagating
+solver, which narrows the domains of the fields of linear comparisons before it draws
+(README.md, Constraint solvers), solves the same constraints over unbounded integers too and
+gives the same values. PSSGen solves constraints over unbounded integers with signed
+comparison, not by the bit sizes of Section 8.7 (docs/SUPPORT.md). With bit[4] n4 = 15,
+bit[32] xa = 0xFFFFFFFF and int neg1 = -1, each expression below has its unbounded value in a
+constraint:
+
+- n4 + 4'h1 is 16, not 0: the if takes its else branch, a == 2 (a); b in [0..16] with
+  b > 15 gives b 16 (b); (n4 + 4'h1) == 16 and (xa + 1) == 0x1_0000_0000 hold;
+  neg1 < 0x10 compares -1 with 16 and holds; c == (n4 + 4'h1) - 2 is 14 (c);
+  d == (n4 << 1) is 30 (d); e == 0xFFFFFFFF + 1 is 4294967296 (e).
+- With bit[8] a8 = 200 and b8 = 100, the actual (a8 + b8) >> 1 of the call id8 in a
+  constraint is 300 >> 1, 150, which the bit[8] parameter holds (f); in exec code it is
+  evaluated at bit[8], the parameter type (Table 23), so 300 keeps the bits 0010_1100, 44,
+  and 44 >> 1 is 22 (g). The actual a8 + b8 of id8 in a constraint is 300, which the
+  bit[8] parameter holds converted, as the bits 0010_1100: 44 (f2; the store gives 44
+  with or without the 8.7 types).
+- Code that a constraint calls or reads but that is not part of it is evaluated by the
+  8.7 types: the default (4'hF + 4'h1) >> 1 of the bit[4] parameter of dp is 0 >> 1, 0,
+  so rd == dp() gives rd 0 (unbounded: 16 >> 1, 8). With bit[8] xf = 0xF0 and
+  bit[12] yf = 0xFF0, the return (x + y) >> 4 of s12, whose return type is bit[12], is
+  the source of an assignment to bit[12] (Table 23): 240 + 4080 = 4320 keeps the 12 bits
+  0000_1110_0000, 224, and 224 >> 4 is 14, so rs == s12(xf, yf) gives rs 14 (unbounded:
+  4320 >> 4, 270). The enum item U = (4'h1 - 4'h2) >> 1 is 2**64 - 1 as in
+  test_enum_item_expression, so ru in [(bit[65]) sm_e::U] gives ru 18446744073709551615
+  (unbounded: -1 >> 1, -1, which bit[65] cannot hold).
+- The inline constraint x == (n4 + 4'h1) gives x 16 (x of sub_w); the default constraint
+  y == 4'hF + 4'h1 gives y 16 (y); foreach (l[i]) l[i] == i + (n4 + 4'h1) gives l the
+  elements 16 and 17 (l0, l1); foreach (m[i]) m[i] == ls.size() - 3 with the list<int>
+  ls = {1, 2} gives -1 and -1 (m0, m1).
+- With bit[1] o1 = 1, list<int> l3 = {1, 2, 3} and bit[8] x5 = 5, the subscript and the
+  part-select bound o1 + o1 are 2 in a constraint: q == l3[o1 + o1] gives q 3 (q) and
+  r == x5[(o1 + o1):0] the bits 101, 5 (r). In exec code o1 + o1 is evaluated at its
+  self-determined bit[1] type, 0, so l3[o1 + o1] is 1 (qe) and x5[(o1 + o1):0] is 1 (re).
+  A part-select bound that reads a field lies outside 8.6.1, which asks for a constant
+  expression: r and re are the values PSSGen gives such an input, not values of the LRM.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+function bit[8] id8(bit[8] p) {
+	return p;
+}
+
+function bit[4] dp(bit[4] y = (4'hF + 4'h1) >> 1) {
+	return y;
+}
+
+function bit[12] s12(bit[8] x, bit[12] y) {
+	return (x + y) >> 4;
+}
+
+enum sm_e { S0, U = (4'h1 - 4'h2) >> 1 };
+
+component pss_top {
+	action sub_w {
+		rand int x;
+		exec body ASM = """x={{x}}""";
+	}
+
+	action root_a {
+		bit[4]   n4 = 15;
+		bit[32]  xa = 0xFFFFFFFF;
+		int      neg1 = -1;
+		bit[8]   a8 = 200;
+		bit[8]   b8 = 100;
+		list<int> ls = {1, 2};
+		bit[1]   o1 = 1;
+		list<int> l3 = {1, 2, 3};
+		bit[8]   x5 = 5;
+		rand int a, b, c, d, e, f, y, q, r;
+		rand array<int, 2> l;
+		rand array<int, 2> m;
+		int      g, l0, l1, m0, m1, qe, re;
+		bit[8]   xf = 0xF0;
+		bit[12]  yf = 0xFF0;
+		rand int f2;
+		rand bit[4]  rd;
+		rand bit[12] rs;
+		rand bit[65] ru;
+
+		constraint {
+			if ((n4 + 4'h1) == 4'h0)
+				a == 1;
+			else
+				a == 2;
+			b in [0..(n4 + 4'h1)];
+			b > 15;
+			(n4 + 4'h1) == 16;
+			(xa + 1) == 0x1_0000_0000;
+			neg1 < 0x10;
+			c == (n4 + 4'h1) - 2;
+			d == (n4 << 1);
+			e == 0xFFFFFFFF + 1;
+			f == id8((a8 + b8) >> 1);
+			foreach (l[i])
+				l[i] == i + (n4 + 4'h1);
+			foreach (m[i])
+				m[i] == ls.size() - 3;
+			q == l3[o1 + o1];
+			r == x5[(o1 + o1):0];
+			f2 == id8(a8 + b8);
+			rd == dp();
+			rs == s12(xf, yf);
+			ru in [(bit[65]) sm_e::U];
+		}
+
+		constraint default y == 4'hF + 4'h1;
+
+		exec post_solve {
+			g = id8((a8 + b8) >> 1);
+			l0 = l[0];
+			l1 = l[1];
+			m0 = m[0];
+			m1 = m[1];
+			qe = l3[o1 + o1];
+			re = x5[(o1 + o1):0];
+		}
+
+		activity {
+			do sub_w with { x == (n4 + 4'h1); };
+		}
+
+		exec body ASM = """
+a={{a}} b={{b}} c={{c}} d={{d}} e={{e}} f={{f}} g={{g}} y={{y}}
+l0={{l0}} l1={{l1}} m0={{m0}} m1={{m1}} q={{q}} r={{r}} qe={{qe}} re={{re}}
+f2={{f2}} rd={{rd}} rs={{rs}} ru={{ru}}
+""";
+	}
+}
+
+/**@}*/

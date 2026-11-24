@@ -1,0 +1,11 @@
+// PSS 3.1 4.7.1.1: a mustache is {{expression}}; white space around the reference, a line
+// break included, is not part of it.
+component pss_top {
+    action root_a {
+        rand bit[4] x;
+        constraint x == 5;
+        exec body ASM = """a={{ x }} b={{x  }} c={{
+    x
+}}""";
+    }
+}

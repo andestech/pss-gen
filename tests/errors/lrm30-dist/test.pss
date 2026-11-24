@@ -1,0 +1,7 @@
+// A dist directive with both weight operators.
+component pss_top {
+    action root_a {
+        rand bit[4] x;
+        constraint dist x in [0..3 := 1, 4 :/ 2];
+    }
+}

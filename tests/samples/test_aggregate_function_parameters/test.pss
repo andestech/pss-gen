@@ -6,8 +6,8 @@
 @data           2023/05/26
 @brief          Parameters of aggregate data types are passed as a handle to the instance in the caller
 @version
-Portable Test and Stimulus Standard Version 3.0 <br>
-> 22.3.2 Parameter passing semantics <br>
+Portable Test and Stimulus Standard Version 3.1 <br>
+> 20.3.2 Parameter passing semantics <br>
 
 ### Test Command
 

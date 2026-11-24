@@ -1,0 +1,8 @@
+// PSS 3.1 20.5: a target template implements only a target exec kind (body, run_start,
+// run_end, header, declaration), never a solve exec such as post_solve.
+component pss_top {
+    action root_a {
+        exec post_solve ASM = """# post_solve""";
+        exec body ASM = """# body""";
+    }
+}

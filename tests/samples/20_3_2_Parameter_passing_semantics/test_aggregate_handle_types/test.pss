@@ -1,0 +1,120 @@
+// PSS 3.1 20.3.2: a parameter of an aggregate type is passed as a handle to the instance in
+// the caller. The LRM does not say what a handle to a collection of another element type
+// reads; PSSGen reads the elements of the caller's instance as they are, and evaluates an
+// expression that reads such a parameter, or the result of a call whose return type is a
+// collection of integers, without the 8.7 types. A handle to a collection of the type of the
+// parameter, and a value list literal, which the parameter holds converted, are read by 8.7.
+//
+// - sum8 adds the elements of a list<int[8]>. Given list<bit[16]> lw = {300, 5} it reads
+//   300 and 5: 305 (hl). Given list<int[8]> l8 = {300, 5}, which holds 44 and 5 (300 keeps
+//   the 8 bits 0010_1100), and given the literal {300, 5}, it reads 44 and 5: 49 (hs, hv).
+// - wraps tests a[0] + a[1] == a[2]. Given list<int[8]> lt = {100, 100, -56}, the sum is
+//   evaluated at int[8]: 200 keeps the bits 1100_1000, -56, so it holds (w8). Given
+//   list<int> li with the same values, 200 is compared with -56: false (wi). Through the
+//   call id(lt), which returns its parameter, the comparison is evaluated without the 8.7
+//   types, 200 against -56: false (wid).
+// - Given list<int> m = {200}: rd reads a[0] + 0, 200 (rm); it, the iterator, 200 (im);
+//   g passes a on to h, which reads 200 (gm). st assigns a[0] = 300 and reads 300 (sm),
+//   and the caller's list holds 300 (sm1); cp does a[0] += 1, 201 (cm); pb pops 200 from
+//   {7, 200} (pm).
+// - pu appends 4'hF + 4'h1 to its list<int[8]> and reads the last element. The argument of
+//   push_back, a built-in method, is evaluated as the source of an assignment to the
+//   element type of the list (Table 23) where the handle has the type of its parameter:
+//   given list<int[8]> q8, 15 + 1 at 8 bits is 16 (pq). Given list<int> qi, the handle has
+//   no type, so the argument is evaluated, as the source of a[0] = 4'hF + 4'h1 would be,
+//   at its own type bit[4]: 15 + 1 keeps the 4 bits 0000, 0 (pi).
+package p {
+    function int sum8(list<int[8]> a) {
+        int s = 0;
+        foreach (e : a) {
+            s += e;
+        }
+        return s;
+    }
+    function bool wraps(list<int[8]> a) {
+        return a[0] + a[1] == a[2];
+    }
+    function list<int[8]> id(list<int[8]> a) {
+        return a;
+    }
+    function int rd(list<int[8]> a) {
+        return a[0] + 0;
+    }
+    function int it(list<int[8]> a) {
+        int s = 0;
+        foreach (v : a) {
+            s = v + 0;
+        }
+        return s;
+    }
+    function int h(list<int[8]> a) {
+        return a[0] + 0;
+    }
+    function int g(list<int[8]> a) {
+        return h(a);
+    }
+    function int st(list<int[8]> a) {
+        a[0] = 300;
+        return a[0] + 0;
+    }
+    function int cp(list<int[8]> a) {
+        a[0] += 1;
+        return a[0] + 0;
+    }
+    function int pb(list<int[8]> a) {
+        return a.pop_back() + 0;
+    }
+    function int pu(list<int[8]> a) {
+        a.push_back(4'hF + 4'h1);
+        return a[a.size() - 1] + 0;
+    }
+}
+component pss_top {
+    action root_a {
+        list<bit[16]> lw = {300, 5};
+        list<int[8]> l8 = {300, 5};
+        list<int[8]> lt = {100, 100, -56};
+        list<int> li = {100, 100, -56};
+        list<int> m = {200};
+        list<int> m1 = {200};
+        list<int> m2 = {200};
+        list<int> m3 = {7, 200};
+        list<int[8]> q8;
+        list<int> qi;
+        int hl;
+        int hs;
+        int hv;
+        int rm;
+        int im;
+        int gm;
+        int sm;
+        int sm1;
+        int cm;
+        int pm;
+        int pq;
+        int pi;
+        bool w8;
+        bool wi;
+        bool wid;
+        exec post_solve {
+            hl = p::sum8(lw);
+            hs = p::sum8(l8);
+            hv = p::sum8({300, 5});
+            w8 = p::wraps(lt);
+            wi = p::wraps(li);
+            wid = p::id(lt)[0] + p::id(lt)[1] == p::id(lt)[2];
+            rm = p::rd(m);
+            im = p::it(m);
+            gm = p::g(m);
+            sm = p::st(m1);
+            sm1 = m1[0];
+            cm = p::cp(m2);
+            pm = p::pb(m3);
+            pq = p::pu(q8);
+            pi = p::pu(qi);
+        }
+        exec body C = """hl={{hl}} hs={{hs}} hv={{hv}} w8={{w8}} wi={{wi}} wid={{wid}}""";
+        exec body C = """rm={{rm}} im={{im}} gm={{gm}} sm={{sm}} sm1={{sm1}} cm={{cm}}""";
+        exec body C = """pm={{pm}} pq={{pq}} pi={{pi}}""";
+    }
+}

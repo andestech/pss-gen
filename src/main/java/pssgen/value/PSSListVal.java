@@ -65,7 +65,7 @@ public class PSSListVal extends PSSVal implements PSSICollection {
 
     /**
      * Returns an empty list for the value of a value list literal, whose collection type
-     * comes from the context (PSS 3.0 Section 4.8.2).
+     * comes from the context (PSS 3.1 Section 4.8.2).
      *
      * @return an empty list
      */
@@ -82,6 +82,33 @@ public class PSSListVal extends PSSVal implements PSSICollection {
      */
     public boolean isLiteral() {
         return m_literal;
+    }
+
+    /**
+     * whether this list is the value of an array, whose number of elements is fixed (PSS
+     * 3.1 Section 7.9.2)
+     */
+    private boolean m_array;
+
+    /**
+     * Returns an empty list for the value of an array with elements of a specified type.
+     *
+     * @param elem_data_type the data type of array elements
+     * @return an empty list
+     */
+    public static PSSListVal ofArray(PSSModel elem_data_type) {
+        PSSListVal res = ofElementDataType(elem_data_type);
+        res.m_array = true;
+        return res;
+    }
+
+    /**
+     * Returns {@code true} if this list is the value of an array.
+     *
+     * @return {@code true} if this list is the value of an array
+     */
+    public boolean isArray() {
+        return m_array;
     }
 
     /**

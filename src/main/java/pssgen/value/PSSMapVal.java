@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -21,6 +22,9 @@ public class PSSMapVal extends PSSVal implements PSSICollection {
 
 	/** map elements */
 	private Map<PSSVal, PSSVal> m_map = new HashMap<PSSVal, PSSVal>();
+
+	/** the keys of m_map, the one inserted last at the end */
+	private LinkedHashSet<PSSVal> m_order = new LinkedHashSet<PSSVal>();
 
 	private class MapIterator implements PSSIIterator {
 
@@ -102,7 +106,7 @@ public class PSSMapVal extends PSSVal implements PSSICollection {
 		return m == null || model == null || m.isCompatible(model);
 	}
 
-	/* Map functions in PSS v3.0 Section 7.9.4.2 */
+	/* Map functions in PSS v3.1 Section 7.9.4.2 */
 
 	/**
 	 * Returns the number of elements in the map.
@@ -118,6 +122,7 @@ public class PSSMapVal extends PSSVal implements PSSICollection {
 	 */
 	public void clear() {
 		m_map.clear();
+		m_order.clear();
 	}
 
 	/**
@@ -132,9 +137,10 @@ public class PSSMapVal extends PSSVal implements PSSICollection {
 			PSSMessage.Error("", "The key type " + key.getTypeModel().getText() + " of " + key.getText()
 					+ " is incompatible with map " + getText());
 
-		if (m_map.containsKey(key))
+		if (m_map.containsKey(key)) {
+			m_order.remove(key);
 			return m_map.remove(key);
-		else {
+		} else {
 			PSSMessage.Error("", "The key '" + key.getText() + "' does not exist.");
 			return null;
 		}
@@ -157,6 +163,22 @@ public class PSSMapVal extends PSSVal implements PSSICollection {
 			PSSMessage.Error("", "The value type " + value.getTypeModel().getText() + " of " + value.getText()
 					+ " is incompatible with map " + getText());
 		m_map.put(key, value);
+		m_order.remove(key);
+		m_order.add(key);
+	}
+
+	/**
+	 * Returns the entries ordered by the last insertion of their keys, the order in which a
+	 * map literal gives them. A map whose key type makes two of the keys one key takes the
+	 * value given last, as for a key that appears twice (PSS 3.1 Section 4.8.3).
+	 *
+	 * @return the entries, the one inserted last at the end
+	 */
+	public List<Map.Entry<PSSVal, PSSVal>> entriesInOrder() {
+		List<Map.Entry<PSSVal, PSSVal>> res = new ArrayList<Map.Entry<PSSVal, PSSVal>>();
+		for (PSSVal k : m_order)
+			res.add(new AbstractMap.SimpleEntry<PSSVal, PSSVal>(k, m_map.get(k)));
+		return res;
 	}
 
 	/**

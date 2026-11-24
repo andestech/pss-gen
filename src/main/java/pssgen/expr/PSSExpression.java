@@ -2,6 +2,7 @@ package pssgen.expr;
 
 import java.util.ArrayList;
 
+import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSInst;
 import pssgen.model.PSSDataTypeModel;
@@ -63,6 +64,55 @@ public class PSSExpression {
 	}
 
 	/**
+	 * The type of this expression as a self-determined expression (PSS 3.1 Section
+	 * 8.7.1, Tables 21 and 22). It is decided from the expression and the declarations:
+	 * it reads no value of an instance and evaluates no operand, subscript, argument or
+	 * call. The one thing it evaluates is a bound of a part-select that is built of
+	 * literals, the operators PSSLiterals.only lists and static constants already read (see
+	 * PSSDeclaredTypes.constantBound), which reads no field and runs no initializer. It has
+	 * no side effect. A kind of expression that does not override this has NONE.
+	 *
+	 * @param scope the instance the expression is evaluated in; a path or call has
+	 *              NONE when it is null
+	 * @return the type
+	 */
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.NONE;
+	}
+
+	/**
+	 * Evaluates this expression at the type p of its context (PSS 3.1 Section 8.7.1). A
+	 * leaf (literal, path, call) is its value converted to p as an operand of its type
+	 * (PSSTyped.convert: the value eval gives, unless it is an integer and both types are
+	 * integer types). Every other override states how it evaluates its operands and, if
+	 * it ever evaluates as eval does instead, when: see PSSTyped.arith (arithmetic and
+	 * bitwise operators), PSSTyped.shift, PSSTyped.relation,
+	 * PSSEqualExpression.equalityAt, the unary '-' and '~', PSSInExpression.evalAt and
+	 * PSSCastExpression.evalAt, and the logical operators and the value list and map
+	 * literals, which never do. A kind of expression that does not override this
+	 * evaluates as eval does.
+	 *
+	 * @param scope the instance the expression is evaluated in
+	 * @param p     the type of the expression in its context, NONE for none
+	 * @return the value
+	 */
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return eval(scope);
+	}
+
+	/**
+	 * The declared type of the value of this expression, when it is a path or a call:
+	 * found through the declarations without evaluating a subscript, an argument or a
+	 * call (see PSSMemberPathElemExpression.declaredType).
+	 *
+	 * @param scope the instance the expression is evaluated in, or null
+	 * @return the type, or null when this is no path or call, or the type is not found
+	 */
+	PSSModel declaredType(PSSInst scope) {
+		return null;
+	}
+
+	/**
 	 * Returns all instances from left to right (if exist) expression.
 	 *
 	 * @param var
@@ -107,7 +157,44 @@ public class PSSExpression {
 	}
 
 	/**
-	 * PSS 3.0 Section 21.3 a): in an expression whose expected type is an enum type, a
+	 * Returns the field this expression names, when it is a path without a call or bit
+	 * slice; the indexes on the path are evaluated with the current values. A path with a
+	 * call is left out: its value is a temporary, not a field, and calling it again could
+	 * change what the first call read.
+	 *
+	 * @param var the instance the expression is evaluated in
+	 * @return the field, or null
+	 */
+	public PSSInst fieldInst(PSSInst var) {
+		return null;
+	}
+
+	/**
+	 * Returns the built-in field comp of an action that this expression reads, when it
+	 * is a path that ends in comp, such as {@code comp}, {@code this.comp} or
+	 * {@code h.comp}, without an index, a call or a bit slice: its static type is the
+	 * component type of that action (PSS 3.1 Section 9.1.5). Any other expression is
+	 * not resolved, so it calls no function a second time.
+	 *
+	 * @param var the instance the expression is evaluated in
+	 * @return the comp field, or null
+	 */
+	public PSSComponentRefInst compOperand(PSSInst var) {
+		return null;
+	}
+
+	/**
+	 * The location of this expression in the source, as the prefix "file:line:col: " of
+	 * a message, or empty when none is recorded.
+	 *
+	 * @return the location
+	 */
+	public String where() {
+		return "";
+	}
+
+	/**
+	 * PSS 3.1 Section 18.3 a): in an expression whose expected type is an enum type, a
 	 * name is first searched among the items of that type. Returns the item's value as
 	 * an expression when e is a bare name and expected is an enum field with an item of
 	 * that name; else e.

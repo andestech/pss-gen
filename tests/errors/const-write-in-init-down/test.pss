@@ -1,4 +1,4 @@
-// PSS 3.0 22.7.3 c): exec init_down sets data attributes of the component, which a static
+// PSS 3.1 20.7.3 c): exec init_down sets data attributes of the component, which a static
 // constant of the component is not.
 component pss_top {
     static const int K = 3;

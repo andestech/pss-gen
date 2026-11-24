@@ -1,0 +1,32 @@
+// PSS 3.1 14.3 and Annex E b) 2) vi: no action can be inferred for an input when every
+// action type that outputs its type is left out, as the candidate list is empty (b) 2)
+// iii 1 and v: a candidate has consistent data constraints). low_a contradicts the
+// constraint of display_a on din.val, and high_a its default constraint (13.1.11 h)):
+// the error names each type with its reason.
+component pss_top {
+    buffer data_s {
+        rand bit[8] val;
+    }
+
+    action low_a {
+        output data_s dout;
+        constraint dout.val < 100;
+    }
+
+    action high_a {
+        output data_s dout;
+        constraint default dout.val == 250;
+    }
+
+    action display_a {
+        input data_s din;
+        constraint din.val > 150;
+        constraint default din.val == 200;
+    }
+
+    action root_a {
+        activity {
+            do display_a;
+        }
+    }
+}

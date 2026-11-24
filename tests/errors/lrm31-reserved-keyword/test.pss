@@ -1,0 +1,6 @@
+// A keyword that PSS 3.1 added, used as the name of a field.
+component pss_top {
+    action root_a {
+        rand bit[4] soft;
+    }
+}

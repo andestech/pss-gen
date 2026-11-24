@@ -4,7 +4,10 @@ import java.io.PrintStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Everything one generation run owns: its options, its messages, its random source
@@ -13,7 +16,7 @@ import java.util.List;
  * domains get the PSSRandom or PSSLog they need as an argument. Nothing of a run is
  * kept in a static field, so runs in one JVM do not see each other.
  * <p>
- * A run also knows which static constants it is evaluating (PSS 3.0 Section 8.2): the
+ * A run also knows which static constants it is evaluating (PSS 3.1 Section 8.2): the
  * initializer of a constant may call a function that reads another constant, so the
  * evaluations nest. The stack of these evaluations and of the functions they call
  * finds a constant that depends on itself and names the constant in messages.
@@ -39,6 +42,15 @@ public final class PSSRun {
 	/** innermost first */
 	private final Deque<Frame> m_const_frames = new ArrayDeque<Frame>();
 
+	/** the number of pre_solve exec blocks under evaluation */
+	private int m_pre_solve;
+
+	/** the number of target-template exec blocks whose mustaches are under evaluation */
+	private int m_target_template;
+
+	/** true once the init_down and init_up exec blocks of the whole component tree have run */
+	private boolean m_constructed;
+
 	/** A run whose messages and reports go to out. */
 	public PSSRun(PrintStream out) {
 		m_options = new PSSOptions();
@@ -55,8 +67,8 @@ public final class PSSRun {
 	}
 
 	/**
-	 * Returns the random source. A constant expression has no random values (PSS 3.0
-	 * Sections 8.2, 23.1.2): a draw while a constant is evaluated would make the
+	 * Returns the random source. A constant expression has no random values (PSS 3.1
+	 * Sections 8.2, 19.1.2): a draw while a constant is evaluated would make the
 	 * constant, and the rest of the run, depend on which statement reads it first.
 	 */
 	public PSSRandom random() {
@@ -71,7 +83,7 @@ public final class PSSRun {
 	public PSSRandom random(String what) {
 		if (inConstEvaluation()) {
 			String fn = constFunction();
-			PSSMessage.ErrorInConst("PSS 3.0 Section 8.2", "A constant expression has no random values: '" + constText()
+			PSSMessage.ErrorInConst("PSS 3.1 Section 8.2", "A constant expression has no random values: '" + constText()
 				+ "'" + (what != null ? " calls '" + what + "'" : " draws a random value")
 				+ (fn != null ? " in '" + fn + "'" : ""));
 		}
@@ -79,6 +91,22 @@ public final class PSSRun {
 	}
 	public PSSTest test() {
 		return m_test;
+	}
+
+	/** the state that packages above util keep for this run, one object per class */
+	private final Map<Class<?>, Object> m_state = new HashMap<Class<?>, Object>();
+
+	/**
+	 * The state of the given class that a package above util keeps for this run, which
+	 * util cannot name.
+	 *
+	 * @param <T>  the class of the state
+	 * @param type the class of the state
+	 * @param make makes the state on its first use
+	 * @return the state
+	 */
+	public <T> T state(Class<T> type, Supplier<T> make) {
+		return type.cast(m_state.computeIfAbsent(type, k -> make.get()));
 	}
 
 	/**
@@ -113,6 +141,58 @@ public final class PSSRun {
 	/** Ends the call that {@link #enterFunction} recorded last. */
 	public void leaveFunction() {
 		m_const_frames.pop();
+	}
+
+	/** Starts the evaluation of a pre_solve exec block. */
+	public void enterPreSolve() {
+		m_pre_solve++;
+	}
+
+	/** Ends the evaluation that {@link #enterPreSolve} started last. */
+	public void leavePreSolve() {
+		m_pre_solve--;
+	}
+
+	/**
+	 * True while a pre_solve exec block, or a function it calls, is evaluated: handle-type
+	 * fields are null handles then (PSS 3.1 Section 13.4.12).
+	 */
+	public boolean inPreSolve() {
+		return m_pre_solve > 0;
+	}
+
+	/** Starts the evaluation of the mustaches of a target-template exec block. */
+	public void enterTargetTemplate() {
+		m_target_template++;
+	}
+
+	/** Ends the evaluation that {@link #enterTargetTemplate} started last. */
+	public void leaveTargetTemplate() {
+		m_target_template--;
+	}
+
+	/**
+	 * True while the mustaches of a target-template exec block (PSS 3.1 Section 20.5),
+	 * or a function they call, are evaluated: that code runs in a target exec block.
+	 */
+	public boolean inTargetTemplate() {
+		return m_target_template > 0;
+	}
+
+	/**
+	 * Ends the construction of the component tree: the init_down and init_up exec blocks
+	 * of all its components have run (PSS 3.1 Section 9.1.4.1 d), Section 20.1.3).
+	 */
+	public void endConstruction() {
+		m_constructed = true;
+	}
+
+	/**
+	 * True once the component tree is constructed, after which a component data field
+	 * that is not declared mutable is not modified (PSS 3.1 Sections 9.1.4.1 e), 9.1.6).
+	 */
+	public boolean isConstructed() {
+		return m_constructed;
 	}
 
 	/** True while the initializer of a static constant is evaluated. */

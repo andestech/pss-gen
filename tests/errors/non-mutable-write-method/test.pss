@@ -1,0 +1,13 @@
+// PSS 3.1 9.1.4.1 e): a component data field that is not declared mutable is not modified
+// once the component tree is constructed, so post_solve does not call push_back() on a list
+// field without the qualifier.
+component pss_top {
+    list<int> seen;
+    action root_a {
+        rand bit[4] n;
+        exec post_solve {
+            comp.seen.push_back(n);
+        }
+        exec body ASM = """s={{comp.seen.size()}}""";
+    }
+}

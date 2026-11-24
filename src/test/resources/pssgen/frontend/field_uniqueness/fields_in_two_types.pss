@@ -1,0 +1,11 @@
+// The same field name in two types is no duplicate.
+component pss_top {
+    bit[4] c = 1;
+    action sub_a {
+        int v = 3;
+    }
+    action root_a {
+        int v = 4;
+        exec body ASM = """v={{v}} c={{comp.c}}""";
+    }
+}

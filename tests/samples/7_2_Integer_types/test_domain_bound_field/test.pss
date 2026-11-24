@@ -1,0 +1,39 @@
+/*!
+@weakgroup      7_2_Integer_types
+@{
+@file
+@author         Luther Lee
+@data           2026/11/24
+@brief          Test a domain bound that reads a field.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.2.1 : Syntax <br>
+> Section 8.2 : Constant expressions <br>
+
+The model lies outside the LRM and pins PSSGen behaviour (docs/SUPPORT.md, the value domain
+of an integer type). 7.2.1 Syntax 9 with 8.2 asks for a constant expression as each domain
+bound, and the field lo is none; PSSGen accepts the bound and evaluates it when the domain
+is solved, after pre_solve: lo is 4 by its initializer and 6 after pre_solve, so the only
+value of the domain of b is 6 and b is 6.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		bit[8] lo = 4;
+		rand bit[8] in [lo] b;
+
+		exec pre_solve {
+			lo = 6;
+		}
+
+		exec body ASM = """lo={{lo}} b={{b}}""";
+	}
+}
+
+/**@}*/

@@ -15,9 +15,11 @@ public class PSSEnumInst extends PSSIntInst {
 	public PSSEnumInst(String id, String type, PSSEnumModel type_decl, boolean rand) {
 		super(id, rand, type_decl.fieldWidth(), true);
 		m_enum_model = type_decl;
+		// A store keeps the item value it is given (see PSSEnumModel.fieldWidth).
+		holdValuesAsGiven();
 
 		/*
-		 * PSS 3.0, Section 7.5 Enumeration types:
+		 * PSS 3.1, Section 7.5 Enumeration types:
 		 * When not initialized, the default value of an enum field shall be the first
 		 * enum_item in the list. This is not necessarily the value 0 nor the enum_item
 		 * with the minimum value.
@@ -29,7 +31,7 @@ public class PSSEnumInst extends PSSIntInst {
 	}
 
 	/**
-	 * PSS 3.0 Section 7.5: an enum field holds one of its items. The draw from the
+	 * PSS 3.1 Section 7.5: an enum field holds one of its items. The draw from the
 	 * domain is kept, so the random stream does not change; a drawn value that is no
 	 * item is replaced by one of the items in the domain, chosen by the drawn value.
 	 */

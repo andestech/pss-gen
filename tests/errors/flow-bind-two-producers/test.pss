@@ -1,0 +1,31 @@
+// PSS 3.1 9.3.1.1 d): "A buffer object shall be the output of exactly one action."
+// Each bind statement names c.i, so 11.9 makes p1.o, p2.o and c.i one object, which
+// p1 and p2 would both output. The second bind statement is the error.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons {{i.v}}""";
+    }
+
+    action root_a {
+        prod_a p1;
+        prod_a p2;
+        cons_a c;
+        activity {
+            bind p1.o c.i;
+            bind p2.o c.i;
+            p1;
+            p2;
+            c;
+        }
+    }
+}

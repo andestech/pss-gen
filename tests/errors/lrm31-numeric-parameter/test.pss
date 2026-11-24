@@ -1,0 +1,7 @@
+// A function parameter of the type category numeric (PSS 3.1 Section 20.2.5).
+component pss_top {
+    function int f(numeric n) {
+        return 1;
+    }
+    action root_a { }
+}

@@ -1,0 +1,14 @@
+// PSS 3.1 8.4.2: an array and a value list literal compared with '==' have the same number
+// of elements, also an element array and the value list literal that stands for it.
+component pss_top {
+    action root_a {
+        array<array<int, 2>, 2> aa;
+        int hit = 0;
+        exec post_solve {
+            if (aa == {{0, 0}, {0}}) {
+                hit = 1;
+            }
+        }
+        exec body ASM = """hit={{hit}}""";
+    }
+}

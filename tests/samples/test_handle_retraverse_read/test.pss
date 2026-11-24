@@ -1,6 +1,6 @@
-// PSS 3.0 12.3.1.1 a), 16.1.3, 16.4.8: an activity expression reads the most recent traversal
+// PSS 3.1 11.3.1.1 a), 13.1.4, 13.4.8: an activity expression reads the most recent traversal
 // of each handle in front of it, also when another handle is read first. Each handle is
-// traversed again in a later block or loop iteration, as in Example 152 and its unrolled form.
+// traversed again in a later block or loop iteration, as in Example 180 and its unrolled form.
 component pss_top {
     action leaf_a {
         rand bit[4] x;

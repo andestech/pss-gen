@@ -1,0 +1,33 @@
+// PSS 3.1 14.1 b) and 13.1.11 a): an input that reads an available output reads its
+// values unchanged, so no solve applies the default constraints in effect through the
+// input; the output is read only when they hold on its values as equalities. The
+// output of send_a has v != 5, which the default of display_a on i.v does not hold
+// on: a send_a is inferred for display_a, in front of it, and its solve applies the
+// default (v == 5).
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        bit[8] seen;
+        exec post_solve {
+            seen = o.v;
+        }
+        exec body ASM = """send {{seen}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        constraint default i.v == 5;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 9; };
+            do display_a;
+        }
+    }
+}

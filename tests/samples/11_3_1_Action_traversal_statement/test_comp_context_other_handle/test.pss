@@ -1,0 +1,29 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5, 13.1.4: in an in-line constraint, the comp of a handle
+// traversed earlier, g, is a value; the constraint restricts the comp of the action being
+// traversed. 'g.comp == comp' runs sub_a on the instance of g, 'g.comp != comp' on another.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        rand bit[8] v;
+        exec body ASM = """sub_a tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2, s3;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+        s3.tag = 3;
+    }
+    action root_a {
+        sub_c::sub_a g;
+        activity {
+            g with { comp == this.comp.s2; };
+            repeat (3) {
+                do sub_c::sub_a with { g.comp == comp; };
+                do sub_c::sub_a with { g.comp != comp; };
+            }
+        }
+    }
+}

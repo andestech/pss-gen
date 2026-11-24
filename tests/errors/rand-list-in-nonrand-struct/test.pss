@@ -1,0 +1,12 @@
+// PSS 3.1 13.4.1.1 a): a rand list in a struct field without rand is not randomized, while
+// the constraints of the struct type still hold for it, so initial values that do not meet
+// them leave the solve no solution.
+component pss_top {
+    struct S {
+        rand list<bit[4]> l = {0, 0};
+        constraint foreach (l[i]) l[i] > 0;
+    }
+    action root_a {
+        S t;
+    }
+}

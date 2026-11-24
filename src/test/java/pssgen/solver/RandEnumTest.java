@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 import pssgen.cli.PSSGenMain;
 
 /**
- * PSS 3.0 Section 7.5: a rand enum field holds one of its items, whether it is
+ * PSS 3.1 Section 7.5: a rand enum field holds one of its items, whether it is
  * unconstrained, partly constrained or an array element, whatever the seed and the
  * solver.
  */

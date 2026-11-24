@@ -1,5 +1,5 @@
 //
-// B.15 Coverage specification
+// B.15 Data coverage specification
 //
 
 
@@ -18,6 +18,8 @@ covergroup_body_item
 	: covergroup_option
 	| covergroup_coverpoint
 	| covergroup_cross
+	| covergroup_body_compile_if
+	| annotation_usage covergroup_body_item
 	| stmt_terminator
 ;
 

@@ -1,4 +1,4 @@
-// PSS 3.0 7.2.1 e), 7.9.4, 7.9.5: the domain of the element type of a set, and of the key and
+// PSS 3.1 7.2.1 e), 7.9.4, 7.9.5: the domain of the element type of a set, and of the key and
 // value types of a map, holds for every element, key and value.
 component pss_top {
     action root_a {

@@ -1,0 +1,26 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: 'v == comp.tag; v > 10' fails with every candidate, as no
+// tag exceeds 10. Each candidate is tried once; the error names comp, the candidates and the
+// failure of the last one tried.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        rand bit[8] v;
+        constraint v == comp.tag;
+        constraint v > 10;
+        exec body ASM = """sub_a tag={{comp.tag}} v={{v}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2, s3;
+    exec init_down {
+        s1.tag = 2;
+        s2.tag = 1;
+        s3.tag = 3;
+    }
+    action root_a {
+        activity {
+            do sub_c::sub_a;
+        }
+    }
+}

@@ -1,0 +1,7 @@
+// A mustache in a quoted-string target template, which PSS 3.1 Section 20.5 inserts verbatim.
+component pss_top {
+    action root_a {
+        rand bit[4] x;
+        exec body ASM = "x={{x}}";
+    }
+}

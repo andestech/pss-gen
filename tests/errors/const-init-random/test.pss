@@ -1,4 +1,4 @@
-// PSS 3.0 8.2, 23.1.2: a constant expression has no random values; shuffle() draws one, even
+// PSS 3.1 8.2, 19.1.2: a constant expression has no random values; shuffle() draws one, even
 // on a local list.
 pure function list<int> mk_list() {
     list<int> l = {1, 2, 3};

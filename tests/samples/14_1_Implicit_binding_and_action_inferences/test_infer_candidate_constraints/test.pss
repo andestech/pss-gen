@@ -1,0 +1,43 @@
+// PSS 3.1 Annex E b) 2) iii 1 and v: a candidate declares a matching object type with
+// consistent data constraints, and an inferred candidate is an anonymous instance of an
+// action type. A candidate type whose constraints on its output contradict those of
+// the consumer on its input is not inferred: burst_a requires o.v < 10 and display_a
+// requires i.v == 50, so send_a is inferred for the first display_a; the three later
+// ones read its output, whose v is 50 (14.1 b)).
+// burst_a, never inferred, also outputs to a stream, which PSSGen does not support; as
+// it is not traversed, that is no error.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    stream tick_s {
+        rand bit[8] t;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send""";
+    }
+
+    action burst_a {
+        output msg_buf o;
+        output tick_s t;
+        constraint o.v < 10;
+        exec body ASM = """burst""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        constraint i.v == 50;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        activity {
+            repeat (4) {
+                do display_a;
+            }
+        }
+    }
+}

@@ -1,16 +1,61 @@
 package pssgen.solver;
 
+import java.math.BigInteger;
 import java.util.*;
 
+import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSMemberPathElemExpression;
+import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSListInst;
+import pssgen.util.PSSMessage;
+import pssgen.value.PSSIntVal;
 import pssgen.value.PSSVal;
 
+/**
+ * PSS 3.1 Section 13.1.10: the values of the attributes named in braces, or of the
+ * elements of one array or list (or of a slice of it), are pairwise different. The
+ * constraint narrows no domain; a draw that breaks it is rejected.
+ */
 public class PSSUniqueConstraint extends PSSConstraint {
 	ArrayList<PSSMemberPathElemExpression> m_id_list;
 
+	/** the array or list of the form without braces; null in the form with braces */
+	private PSSMemberPathElemExpression m_collection;
+
+	/** the left and the right index of the slice of m_collection, each null when not written */
+	private PSSExpression m_from;
+	private PSSExpression m_to;
+
+	/**
+	 * The location of the operand, as "file:line:col: " or empty, and its text without
+	 * white space, for the messages of the form without braces. Not part of the model.
+	 */
+	private transient String m_where;
+	private transient String m_source;
+
 	public PSSUniqueConstraint() {
 		m_id_list = new ArrayList<PSSMemberPathElemExpression>();
+	}
+
+	/**
+	 * The form without braces: the elements of collection with an index from from to to
+	 * have unique values.
+	 *
+	 * @param collection the path of the array or list
+	 * @param from       the left index of the slice, or null
+	 * @param to         the right index of the slice, or null
+	 * @param where      the location of the operand, as "file:line:col: ", or empty
+	 * @param source     the text of the operand, slice included, without white space
+	 */
+	public PSSUniqueConstraint(PSSMemberPathElemExpression collection, PSSExpression from, PSSExpression to,
+			String where, String source) {
+		this();
+		m_collection = collection;
+		m_from = from;
+		m_to = to;
+		m_where = where;
+		m_source = source;
 	}
 
 	public void add(PSSMemberPathElemExpression id) {
@@ -20,7 +65,10 @@ public class PSSUniqueConstraint extends PSSConstraint {
 	public PSSDomainMap deduceDomain(PSSInst var) {
 		return null;
 	}
+
 	public boolean validate(PSSInst var) {
+		if (m_collection != null)
+			return elementsUnique(var);
 		for (int i=0; i<m_id_list.size()-1; i++) {
 			PSSMemberPathElemExpression id1 = m_id_list.get(i);
 			PSSInst var1 = id1.getInst(var);
@@ -37,7 +85,56 @@ public class PSSUniqueConstraint extends PSSConstraint {
 		return true;
 	}
 
+	/**
+	 * The form without braces, with the values the fields have now, the indexes of the
+	 * slice included. A slice keeps the elements from its left index, when that is not
+	 * negative, to its right index, when that is below the size; it is empty, and the
+	 * constraint holds, when the left index is greater than the right one or not below the
+	 * size, or the right index is negative.
+	 */
+	private boolean elementsUnique(PSSInst var) {
+		PSSInst coll = m_collection.getInst(var);
+		List<PSSInst> elems;
+		if (coll instanceof PSSArrayInst)
+			elems = ((PSSArrayInst) coll).elements();
+		else if (coll instanceof PSSListInst)
+			elems = ((PSSListInst) coll).elements();
+		else {
+			PSSMessage.Error("PSS 3.1 Section 13.1.10", m_where
+					+ "the operand of unique without braces shall be an array or a list: '" + m_source + "'");
+			return false;
+		}
+		BigInteger size = BigInteger.valueOf(elems.size());
+		BigInteger from = m_from == null ? BigInteger.ZERO : index(m_from, var);
+		BigInteger to = m_to == null ? size.subtract(BigInteger.ONE) : index(m_to, var);
+		if (from.compareTo(to) > 0 || from.compareTo(size) >= 0 || to.signum() < 0)
+			return true;
+		int first = from.max(BigInteger.ZERO).intValue();
+		int last = to.min(size.subtract(BigInteger.ONE)).intValue();
+		List<PSSVal> vals = new ArrayList<PSSVal>(last - first + 1);
+		for (int i = first; i <= last; i++)
+			vals.add(elems.get(i).toVal());
+		for (int i = 0; i < vals.size() - 1; i++) {
+			for (int j = i + 1; j < vals.size(); j++) {
+				if (vals.get(i).Equal(vals.get(j)).toBool())
+					return false;
+			}
+		}
+		return true;
+	}
+
+	/** The value of the slice index e; PSS 3.1 Section 8.5.9 makes it an integer expression. */
+	private BigInteger index(PSSExpression e, PSSInst var) {
+		PSSVal v = e.eval(var);
+		if (!(v instanceof PSSIntVal))
+			PSSMessage.Error("PSS 3.1 Section 8.5.9", m_where
+					+ "an index of an array slice shall be an integer expression: '" + m_source + "'");
+		return v.toBigInteger();
+	}
+
 	public String getText() {
+		if (m_collection != null)
+			return "unique " + collectionText() + ";";
 		StringBuilder sb = new StringBuilder("unique { ");
 		for (int i = 0; i < m_id_list.size(); i++) {
 			if (i > 0) {
@@ -49,7 +146,19 @@ public class PSSUniqueConstraint extends PSSConstraint {
 		return sb.toString();
 	}
 
+	/** The operand of the form without braces, with its slice. */
+	private String collectionText() {
+		if (m_from == null && m_to == null)
+			return m_collection.toString();
+		return m_collection.toString() + "[" + (m_from == null ? "" : PSSExpression.writtenText(m_from)) + ".."
+				+ (m_to == null ? "" : PSSExpression.writtenText(m_to)) + "]";
+	}
+
 	public void dump(String indent) {
+		if (m_collection != null) {
+			System.out.println(indent + "unique " + collectionText());
+			return;
+		}
 		System.out.print(indent + "unique {");
 		for (PSSMemberPathElemExpression item : m_id_list) {
 			System.out.print(item.toString() + ',');

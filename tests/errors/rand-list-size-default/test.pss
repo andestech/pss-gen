@@ -1,0 +1,10 @@
+// PSS 3.1 7.9.3.4: the size of a rand list is not random; a default value constraint on it
+// is a use of size() outside a foreach constraint on the list.
+component pss_top {
+    action root_a {
+        rand list<bit[8]> lst = {0, 0};
+        constraint {
+            default lst.size() == 3;
+        }
+    }
+}

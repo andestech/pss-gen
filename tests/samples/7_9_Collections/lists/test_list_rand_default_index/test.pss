@@ -1,0 +1,29 @@
+// PSS 3.1 13.1.11 a): a default value constraint has the semantics of the equality
+// constraint, so the equality holds in the solution. Here it names the element that a
+// random index selects: a draw whose index is past the end of the list names no element
+// and does not satisfy the default, so the solver draws again.
+component pss_top {
+    action d_a {
+        rand list<bit[4]> l = {0, 0};
+        rand bit[2] x;
+        constraint default l[x] == 5;
+        bit ok = 0;
+        exec post_solve {
+            ok = 0;
+            if (x < 2) {
+                if (l[x] == 5) {
+                    ok = 1;
+                }
+            }
+        }
+        exec body ASM = """ok={{ok}} x={{x}}""";
+    }
+    action root_a {
+        d_a d;
+        activity {
+            repeat (12) {
+                d;
+            }
+        }
+    }
+}

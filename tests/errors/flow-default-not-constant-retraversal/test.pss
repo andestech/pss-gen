@@ -1,0 +1,36 @@
+// PSS 3.1 13.1.11 a) and h): the value of a default constraint is a constant expression.
+// The default of the consumer gives x the value of its attribute g, which is not a
+// constant expression (8.2) and cannot be evaluated when the bind is checked. The bind
+// makes both traversals of disp in the repeat refer to the output of send, so the
+// defaults through the two traversals cannot be compared on x, and the bind is reported
+// with the message that names the default.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] x;
+        rand bit[8] y;
+    }
+
+    action send_a {
+        output msg_buf msg;
+        exec body ASM = """send = {{msg.x}} {{msg.y}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        bit[8] g = 3;
+        constraint default msg.x == g;
+        exec body ASM = """disp = {{msg.x}} {{msg.y}}""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        activity {
+            bind send.msg disp.msg;
+            send;
+            repeat (2) {
+                disp;
+            }
+        }
+    }
+}

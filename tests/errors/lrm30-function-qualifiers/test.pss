@@ -1,0 +1,12 @@
+// A static function, a function declaration with a platform qualifier and a const
+// parameter, reported together.
+component pss_top {
+    static function int f() {
+        return 1;
+    }
+    target function void g();
+    function int h(const int x) {
+        return x;
+    }
+    action root_a { }
+}

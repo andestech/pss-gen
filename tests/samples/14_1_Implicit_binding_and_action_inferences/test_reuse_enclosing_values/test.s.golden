@@ -1,0 +1,18 @@
+cfg 1
+op 1
+leaf 1 1
+cfg 1
+op 2
+leaf 1 2
+cfg 2
+op 1
+leaf 2 1
+cfg 1
+op 1
+leaf 1 1
+cfg 2
+op 2
+leaf 2 2
+cfg 2
+op 1
+leaf 2 1

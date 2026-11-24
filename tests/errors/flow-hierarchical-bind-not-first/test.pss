@@ -1,0 +1,36 @@
+// PSS 3.1 11.10: "The compound action's input/output shall be the first argument to
+// the bind statement." Here the input of the compound is the second one.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action sub_a {
+        input data_b din;
+        exec body ASM = """sub {{din.v}}""";
+    }
+
+    action compound_a {
+        input data_b data_in;
+        sub_a a1;
+        activity {
+            bind a1.din data_in;
+            a1;
+        }
+    }
+
+    action root_a {
+        prod_a p;
+        compound_a w;
+        activity {
+            bind p.o w.data_in;
+            p;
+            w;
+        }
+    }
+}

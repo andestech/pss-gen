@@ -1,0 +1,57 @@
+// PSS 3.1 14.1 b): an input reads an available output only when nothing solves the object
+// again. cons_a gets a make_b inferred for i1 and reads the output of prod_c for i2
+// (w == 5); its solve then finds no i1.v that is both above 100 and below 50, so an
+// action is inferred for i2: with -seed 3, make_c is drawn (prod_c is a candidate too,
+// and other seeds draw it), and its traversal traverses q_a. The object of
+// make_b.o is not available to q_a.j, as cons_a, whose solve is still in progress, reads
+// it through i1 and draws it again: q_a gets a make_b of its own, and f == j.v holds.
+component pss_top {
+    buffer b_buf {
+        rand bit[8] v;
+    }
+
+    buffer c_buf {
+        rand bit[8] w;
+    }
+
+    action make_b {
+        output b_buf o;
+    }
+
+    action prod_c {
+        output c_buf o;
+    }
+
+    action q_a {
+        input b_buf j;
+        rand bit[8] f;
+        constraint f == j.v;
+        exec body ASM = """Q f={{f}} j={{j.v}}""";
+    }
+
+    action make_c {
+        output c_buf o;
+        activity {
+            do q_a;
+        }
+    }
+
+    action cons_a {
+        input b_buf i1;
+        input c_buf i2;
+        constraint i1.v > 100;
+        constraint {
+            if (i2.w == 5) {
+                i1.v < 50;
+            }
+        }
+        exec body ASM = """C i1={{i1.v}} w={{i2.w}}""";
+    }
+
+    action root_a {
+        activity {
+            do prod_c with { o.w == 5; };
+            do cons_a;
+        }
+    }
+}

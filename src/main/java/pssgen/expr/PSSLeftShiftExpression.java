@@ -30,6 +30,22 @@ public class PSSLeftShiftExpression extends PSSExpression {
 		return leftVal.LeftShift(rightVal, var.run().log());
 	}
 
+	/**
+	 * PSS 3.1 Table 22: the type of the left operand, when it is an integer type, whatever
+	 * the type of the amount, which is self-determined.
+	 */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		PSSExprType l = m_left.selfType(scope);
+		return l.isInt() ? l : PSSExprType.NONE;
+	}
+
+	/** The left operand at p, shifted by the self-determined right operand; see PSSTyped.shift. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return PSSTyped.shift(this, m_left, m_right, true, scope, p);
+	}
+
 	@Override
 	public ArrayList<PSSInst> getInsts(PSSInst var) {
 		var ret = new ArrayList<PSSInst>();

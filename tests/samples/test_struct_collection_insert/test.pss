@@ -1,4 +1,4 @@
-// PSS 3.0 7.9.3, 7.9.4, 7.9.5: a struct value is pushed into a list and inserted into a set
+// PSS 3.1 7.9.3, 7.9.4, 7.9.5: a struct value is pushed into a list and inserted into a set
 // and a map; the element is a copy of the value.
 component pss_top {
     struct s_t {

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 import pssgen.cli.PSSGenMain;
 
 /**
- * #50, PSS 3.0 16.1.10 b), d) and e): default disable and the precedence between
+ * #50, PSS 3.1 13.1.11 b), d) and e): default disable and the precedence between
  * default constraints (higher-level context, later declaration), for the default
  * constraints of actions, with blocks, struct types and flow object types, on both
  * solvers.
@@ -57,10 +57,11 @@ class DefaultPrecedenceTest {
 				assertEquals("en=1", line[2], at);
 				// d) 3): the later default; a disable leaves the plain constraint
 				assertTrue(line[3].matches("a=2 b=[56]"), at);
-				// Example 133, e) for the disable on s3, and the elements of an array of structs
+				// Example 154, e) for the disable on s3, and the elements of an array of structs
 				assertTrue(line[4].matches("s1=0 s2=2,3 s3=(1,[23]|2,3) arr=0,1"), at);
-				// the default of the producer replaces the one of the flow object type for
-				// the consumer too; the other type default stays
+				// h): the default of the producer replaces the one of the flow object type,
+				// and the consumer disables that one, so the defaults through the two
+				// references are aligned; the other type default holds through both
 				assertEquals("send=9,5", line[5], at);
 				assertEquals("disp=9,5", line[6], at);
 			}
