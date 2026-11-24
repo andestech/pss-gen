@@ -11,6 +11,7 @@ import pssgen.activity.PSSForeachActivity;
 import pssgen.activity.PSSIfElseActivity;
 import pssgen.activity.PSSMatchActivity;
 import pssgen.activity.PSSRepeatActivity;
+import pssgen.activity.PSSRepeatWhileActivity;
 import pssgen.activity.PSSScheduleActivity;
 import pssgen.activity.PSSSelectActivity;
 import pssgen.activity.PSSSelectBranchActivity;
@@ -2235,6 +2236,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSActivity stmt = (PSSActivity) visit(ctx.activity_stmt());
 
+		// 'repeat activity_stmt while ( expression ) ;' has its body before the expression
+		if (ctx.getChild(1) == ctx.activity_stmt())
+			return new PSSRepeatWhileActivity(count, stmt);
 		return new PSSRepeatActivity(count, stmt, index_id);
 	}
 

@@ -665,6 +665,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 11.4.1
   - Test: tests/samples/test_repeat_count
 
+- **`repeat ... while (c);`**: 🟢 supported
+  - LRM: 11.4.2
+  - Message: `[PSS 3.1 Section 11.4.2] the condition '...' of an activity repeat-while shall be of type bool`
+  - Test: tests/samples/11_4_2_Repeat_while/test_repeat_while, tests/issues/69, tests/errors/activity-repeat-while-int
+  - Notes: The body is evaluated, then the condition, and the body again as long as the condition is true. The sub-actions that the body recorded are solved before the condition is evaluated (see the entry on an expression after traversals of the same activity), so `repeat { h; } while (h.v != 3);` reads the `v` that the traversal of `h` in the body has just given. A condition that is not bool, e.g. `while (1)`, is the error under Message, reported after the first evaluation of the body. PSSGen sets no limit on the number of iterations: a condition that stays true never ends the run.
+
 - **`foreach` over a collection, with or without an index**: 🟢 supported
   - LRM: 11.4.3
   - Test: tests/samples/test_reference_path_resolution

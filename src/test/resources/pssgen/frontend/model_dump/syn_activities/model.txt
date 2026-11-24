@@ -397,13 +397,13 @@
                   m_list: ArrayList[0]
                 m_handle_id: ""
                 m_type_id: "leaf_a"
-            - #114 PSSRepeatActivity
+            - #114 PSSRepeatWhileActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_count: #115 PSSLessThanExpression
+              m_cond: #115 PSSLessThanExpression
                 m_left: #116 PSSRefPathExpression
                   m_ref_path: #117 PSSMemberPathElemExpression
                     m_context: Context.ACTIVITY
@@ -419,7 +419,6 @@
                       m_sign: true
                       m_width: 65
                     m_val: 2
-              m_index_id: ""
               m_stmt: #121 PSSSequenceActivity
                 children: ArrayList[0]
                 m_hierarchy_id: ""

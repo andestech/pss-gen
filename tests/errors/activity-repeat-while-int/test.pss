@@ -1,0 +1,14 @@
+// PSS 3.1 11.4.2.1 a): the condition of an activity repeat-while is a bool expression; 1 is
+// an int. The condition is evaluated after the body.
+component pss_top {
+    action root_a {
+        activity {
+            repeat {
+                do sub_a;
+            } while (1);
+        }
+    }
+    action sub_a {
+        exec body ASM = """sub_a""";
+    }
+}
