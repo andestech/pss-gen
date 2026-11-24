@@ -379,15 +379,8 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Operator precedence and associativity**: 🟢 supported
   - LRM: 8.4.1
-  - Test: tests/samples/8_4_1_Operator_precedence_and_associativity/test_precedence, test_associativity, test_constraint
-  - Notes: For the supported operators, in procedural code and in constraints. `**`, `?:` and the reduction operators are unsupported (see their entries), so their rows of the table have no test. `&` in a constraint is unsupported too (`PSSExpression.deduceDomain()`: `PSSBitwiseAndExpression.deduceDomain() is not implemented`).
-
-> [!WARNING]
-> **`x in collection` followed by another operator, e.g. `x in c || y`**: 🟡 partial
-> - LRM: 8.4.1, 8.5.9
-> - Message: `PSSVal.LogicalOr()`: `PSSListVal::LogicalOr is not implemented`
-> - Test: tests/samples/8_4_1_Operator_precedence_and_associativity/test_in_collection (skipped)
-> - Notes: `in` takes the rest of the expression as its right operand, where the LRM gives it the precedence of the relational operators. `4 in values || false` is read as `4 in (values || false)` and stops with the Message, also in a constraint (`LogicalAnd` for `&&`). This is why the test is skipped. `x in [a, b..c]` is not affected, and `(x in c) || y` and `y || x in c` work.
+  - Test: tests/samples/8_4_1_Operator_precedence_and_associativity/test_precedence, test_associativity, test_constraint, test_in_collection, tests/issues/62
+  - Notes: For the supported operators, in procedural code and in constraints. `**`, `?:` and the reduction operators are unsupported (see their entries), so their rows of the table have no test. `&` in a constraint is unsupported too (`PSSExpression.deduceDomain()`: `PSSBitwiseAndExpression.deduceDomain() is not implemented`). An operator of a lower precedence after the collection of `in` takes the result of `in`: `4 in values || false` is `(4 in values) || false` (test_in_collection). The PSSGen grammar gives `in` a precedence of its own, one step below `<`, `<=`, `>` and `>=`, where the LRM gives it theirs; the two differ where one of these operators or a second `in` with brackets follows the collection without parentheses: PSSGen reads `x in c < y` as `x in (c < y)` and `x in c in [r]` as `x in (c in [r])` (no test covers it).
 
 - **`+ - * / %`**: 🟢 supported
   - LRM: 8.5.1
@@ -462,7 +455,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 8.5.9
   - Message: `[UNSUPPORTED] array slice (PSS 3.1 Section 8.5.9) is not yet supported: '...'`
   - Test: tests/errors/lrm31-array-slice
-  - Notes: On an array or a list that is the collection of `in`, also in a constraint and also where an operator of the precedence of `in` or a lower one follows, as in `x in arr[a..b] && c`. Reported when the expression is evaluated, with the file, line and column of the collection; an `in` in code that is never evaluated (a branch or body that never runs, the initializer of a field of a type that is never instantiated) is not reported. `x in arr[i]` is an index (tests/samples/7_9_Collections/arrays/test_array_operator_in). The slice of `unique arr[a..b];` without braces is supported (see the `unique` entry); a slice in the braces of `unique { ... }`, which PSS 3.1 does not allow (13.1.10.1), is the error of the sub-string entry.
+  - Notes: On an array or a list that is the collection of `in`, also in a constraint and also where an operator of a lower precedence follows, as in `x in arr[a..b] && c`. Reported when the expression is evaluated, with the file, line and column of the collection; an `in` in code that is never evaluated (a branch or body that never runs, the initializer of a field of a type that is never instantiated) is not reported. `x in arr[i]` is an index (tests/samples/7_9_Collections/arrays/test_array_operator_in). The slice of `unique arr[a..b];` without braces is supported (see the `unique` entry); a slice in the braces of `unique { ... }`, which PSS 3.1 does not allow (13.1.10.1), is the error of the sub-string entry.
 
 > [!WARNING]
 > **Unqualified enum item on the left of `in`**: 🟡 partial

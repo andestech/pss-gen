@@ -1800,9 +1800,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSExpression left = (PSSExpression) visit(ctx.expression(0));
 			PSSExpression right = (PSSExpression) visit(ctx.open_range_list());
 			return new PSSInExpression(left, right, bareIdentifier(ctx.expression(0)));
-		} else if (ctx.collection_expression() != null) {
+		} else if (isInCollection(ctx)) {
 			PSSExpression left = (PSSExpression) visit(ctx.expression(0));
-			PSSExpression right = (PSSExpression) visit(ctx.collection_expression());
+			PSSExpression right = (PSSExpression) visit(ctx.expression(1));
 			return new PSSInExpression(left, right, bareIdentifier(ctx.expression(0)));
 		} else {
 			PSSMessage.Error("VISITOR-0001", "visitExpression is not fully implemented yet");
@@ -1868,9 +1868,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return null;
 	}
 
-	@Override
-	public Object visitCollection_expression(PSSParser.Collection_expressionContext ctx) {
-		return visit(ctx.expression());
+	/**
+	 * True when ctx is 'expression in expression', whose right operand is the collection
+	 * (PSS 3.1 Section 8.5.9).
+	 */
+	private static boolean isInCollection(PSSParser.ExpressionContext ctx) {
+		return ctx.getChildCount() == 3 && ctx.getChild(1) instanceof TerminalNode
+			&& ctx.getChild(1).getText().equals("in");
 	}
 
 	@Override
@@ -2004,30 +2008,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		ParserRuleContext e = path.getParent().getParent();
 		if (!(e instanceof PSSParser.ExpressionContext) || ((PSSParser.ExpressionContext) e).unary_operator() != null)
 			return PSSMemberPathElemExpression.SliceUse.OTHER;
-		while (e.getParent() instanceof PSSParser.ExpressionContext && e.getParent().getChild(0) == e
-				&& bindsAfterIn((PSSParser.ExpressionContext) e.getParent()))
-			e = e.getParent();
-		if (e.getParent() instanceof PSSParser.Collection_expressionContext)
+		if (e.getParent() instanceof PSSParser.ExpressionContext && e.getParent().getChild(2) == e
+				&& isInCollection((PSSParser.ExpressionContext) e.getParent()))
 			return PSSMemberPathElemExpression.SliceUse.IN_COLLECTION;
 		return PSSMemberPathElemExpression.SliceUse.OTHER;
-	}
-
-	/**
-	 * True when the operator of ex has the precedence of 'in' or a lower one (PSS 3.1
-	 * Section 8.4.1). The collection_expression of 'in' takes the rest of the expression,
-	 * so in 'x in arr[1..3] && b' the slice parses as the left operand of '&&'; with such
-	 * an operator the left operand is the collection, as in '(x in arr[1..3]) && b'.
-	 */
-	private static boolean bindsAfterIn(PSSParser.ExpressionContext ex) {
-		if (ex.binary_operator_precedence7() != null || ex.binary_operator_precedence8() != null
-				|| ex.binary_operator_precedence9() != null || ex.binary_operator_precedence10() != null
-				|| ex.binary_operator_precedence11() != null || ex.binary_operator_precedence12() != null
-				|| ex.binary_operator_precedence13() != null)
-			return true;
-		if (ex.getChildCount() < 2 || !(ex.getChild(1) instanceof TerminalNode))
-			return false;
-		String op = ex.getChild(1).getText();
-		return op.equals("in") || op.equals("?");
 	}
 
 	@Override

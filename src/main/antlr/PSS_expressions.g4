@@ -18,7 +18,9 @@ expression
 	| <assoc=left> expression binary_operator_precedence6 expression
 	| <assoc=left> expression binary_operator_precedence7 expression
 	| <assoc=left> expression 'in' '[' open_range_list ']'	// in_expression
-	| <assoc=left> expression 'in' collection_expression 	// in_expression
+	// The collection of 'in' is an operand of this rule, not a rule of its own, so that
+	// the operators of a lower precedence take the result of 'in' (PSS 3.1 Section 8.4.1).
+	| <assoc=left> expression 'in' expression	// in_expression, collection_expression
 	| <assoc=left> expression binary_operator_precedence8 expression
 	| <assoc=left> expression binary_operator_precedence9 expression
 	| <assoc=left> expression binary_operator_precedence10 expression
@@ -107,10 +109,6 @@ open_range_list
 
 open_range_value
 	: expression (RANGE expression)?
-;
-
-collection_expression
-	: expression
 ;
 
 primary
