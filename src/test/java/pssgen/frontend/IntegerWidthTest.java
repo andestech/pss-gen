@@ -15,7 +15,8 @@ import pssgen.cli.PSSGenMain;
 
 /**
  * The two-bound width bit[msb:lsb], which PSS 3.1 removed (Section 7.2.1, Syntax 9), is an
- * error that names the single-bound width to write instead.
+ * error that names the single-bound width to write instead. A width of zero, bit[0], is
+ * an error as well: a width is a positive integer value (Section 7.2.1 c)).
  */
 class IntegerWidthTest {
 
@@ -40,6 +41,16 @@ class IntegerWidthTest {
 	private static String error(String where, String width, String single, String text) {
 		return "[T] PSS-ERROR: [PSS 3.1 Section 7.2.1] " + where + ": The two-bound width '" + width
 			+ "' was removed in PSS 3.1; write the single-bound width '" + single + "': '" + text + "'\n";
+	}
+
+	private static String zero(String where, String width, String text) {
+		return "[T] PSS-ERROR: [PSS 3.1 Section 7.2.1] " + where + ": The width of '" + width
+			+ "' is zero; a width is a constant positive integer value: '" + text + "'\n";
+	}
+
+	private static String notPlainDecimal(String where, String type) {
+		return "[T] PSS-ERROR: [UNSUPPORTED] " + where
+			+ ": width that is not a plain decimal number (PSS 3.1 Section 7.2.1) is not yet supported: '" + type + "'\n";
 	}
 
 	private static final String PKG = "package p {\n    const int N = 4;\n}\n";
@@ -125,5 +136,47 @@ class IntegerWidthTest {
 			run(ann + "component pss_top {\n    action root_a {\n        @my_ann{.level = (bit[7:0])3}\n        int x;\n    }\n}\n"));
 		assertEquals(error("f0.pss:6:43", "bit[7:0]", "bit[8]", "(bit[7:0])3"),
 			run(ann + "component pss_top {\n    action root_a {\n        exec post_solve { @my_ann{.level = (bit[7:0])3} int x; }\n    }\n}\n"));
+	}
+
+	/** A width of zero in every place of an integer type, for bit and for int. */
+	@Test
+	void zeroWidth() throws Exception {
+		String top = "component pss_top {\n    action root_a { }\n}\n";
+		assertEquals(zero("f0.pss:6:8", "bit[0]", "bit[0]w;"), run(field("bit[0]")));
+		assertEquals(zero("f0.pss:6:8", "int[0]", "int[0]w;"), run(field("int[0]")));
+		assertEquals(zero("f0.pss:6:8", "bit[0]", "bit[0]in[0]w;"), run(field("bit[0] in [0]")));
+		assertEquals(zero("f0.pss:3:8", "bit[0]", "randbit[0]v;"),
+			run("component pss_top {\n    action root_a {\n        rand bit[0] v;\n    }\n}\n"));
+		assertEquals(zero("f0.pss:2:4", "int[0]", "staticconstint[0]K=0;"),
+			run("package q {\n    static const int[0] K = 0;\n}\n" + top));
+		assertEquals(zero("f0.pss:1:9", "bit[0]", "bit[0]f(intx)"),
+			run("function bit[0] f(int x);\n" + top));
+		assertEquals(zero("f0.pss:1:16", "int[0]", "int[0]x"),
+			run("function void f(int[0] x);\n" + top));
+		assertEquals(zero("f0.pss:3:26", "bit[0]", "map<int,bit[0]>m;"),
+			run("component pss_top {\n    action root_a {\n        exec post_solve { map<int, bit[0]> m; }\n    }\n}\n"));
+		assertEquals(zero("f0.pss:3:26", "bit[0]", "bit[0]n;"),
+			run("component pss_top {\n    action root_a {\n        exec post_solve { bit[0] n; }\n    }\n}\n"));
+		assertEquals(zero("f0.pss:2:4", "bit[0]", "bit[0]n;"),
+			run("struct s_t {\n    bit[0] n;\n}\n" + top));
+		assertEquals(zero("f0.pss:2:4", "bit[0]", "list<bit[0]>levels;"),
+			run("annotation my_ann {\n    list<bit[0]> levels;\n}\n" + top));
+		String ann = "annotation my_ann {\n    int level;\n}\n";
+		assertEquals(zero("f0.pss:6:25", "bit[0]", "(bit[0])3"),
+			run(ann + "component pss_top {\n    action root_a {\n        @my_ann{.level = (bit[0])3}\n        int x;\n    }\n}\n"));
+		assertEquals(zero("f0.pss:6:43", "int[0]", "(int[0])3"),
+			run(ann + "component pss_top {\n    action root_a {\n        exec post_solve { @my_ann{.level = (int[0])3} int x; }\n    }\n}\n"));
+	}
+
+	/**
+	 * A zero that is not the plain decimal number 0 gets the message of a width that is
+	 * not a plain decimal number.
+	 */
+	@Test
+	void zeroWidthInAnotherSpelling() throws Exception {
+		assertEquals(notPlainDecimal("f0.pss:6:8", "bit[0x0]"), run(field("bit[0x0]")));
+		assertEquals(notPlainDecimal("f0.pss:6:8", "bit[00]"), run(field("bit[00]")));
+		assertEquals(notPlainDecimal("f0.pss:6:8", "bit['h0]"), run(field("bit['h0]")));
+		assertEquals(notPlainDecimal("f0.pss:6:8", "int[1-1]"), run(field("int[1-1]")));
 	}
 }

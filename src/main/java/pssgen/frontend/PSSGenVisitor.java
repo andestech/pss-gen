@@ -968,6 +968,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		if (ctx.number() != null)
 			rejectTwoBoundWidth(ctx);
 		PSSUnsupportedScan.rejectLrm(ctx);
+		rejectZeroWidth(ctx);
 		// bit[7] // [constant_expression]
 		if (ctx.constant_expression() != null) {
 			width = Integer.valueOf(ctx.constant_expression().getText());
@@ -1014,6 +1015,22 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			"The two-bound width '" + atom + "[" + msb + ":" + lsb + "]' was removed in PSS 3.1; write the single-bound width '"
 			+ atom + "[" + singleBoundWidth(type.constant_expression().expression(), type.number()) + "]': '"
 			+ owner.getText() + "'"));
+	}
+
+	/**
+	 * Stops with a PSS-ERROR on the single-bound width 0 of type, bit[0]: a width is a
+	 * positive integer value (PSS 3.1 Section 7.2.1 c)). The message quotes the construct
+	 * that holds the type. Only the plain decimal number 0 is the error: PSSGen reads no
+	 * other form of a width (PSSUnsupportedScan.WIDTH_EXPRESSION).
+	 */
+	private static void rejectZeroWidth(PSSParser.Integer_typeContext type) {
+		if (type.constant_expression() == null || type.number() != null
+				|| !type.constant_expression().getText().equals("0"))
+			return;
+		ParserRuleContext owner = typeOwner(type);
+		PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
+			"The width of '" + type.integer_atom_type().getText() + "[" + type.constant_expression().getText()
+			+ "]' is zero; a width is a constant positive integer value: '" + owner.getText() + "'"));
 	}
 
 	/**
@@ -2608,7 +2625,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 */
 	private void annotationAttribute(String id, PSSParser.Annotation_attr_fieldContext field) {
 		PSSParser.Data_declarationContext decl = field.data_declaration();
-		rejectTwoBoundWidths(decl.data_type());
+		rejectWidths(decl.data_type());
 		List<String> names = new ArrayList<String>();
 		boolean reference = !plainDataNames(decl.data_type(), names);
 		PSSModel scope = root;
@@ -2624,14 +2641,18 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * Stops at the first two-bound width in t, a type that is not visited: the two-bound
-	 * width is an error wherever it is written (PSS 3.1 Section 7.2.1).
+	 * Stops at the first two-bound width or width of zero in t, a type that is not
+	 * visited: both are errors wherever they are written (PSS 3.1 Section 7.2.1).
 	 */
-	private static void rejectTwoBoundWidths(ParseTree t) {
-		if (t instanceof PSSParser.Integer_typeContext && ((PSSParser.Integer_typeContext) t).number() != null)
-			rejectTwoBoundWidth((PSSParser.Integer_typeContext) t);
+	private static void rejectWidths(ParseTree t) {
+		if (t instanceof PSSParser.Integer_typeContext) {
+			PSSParser.Integer_typeContext type = (PSSParser.Integer_typeContext) t;
+			if (type.number() != null)
+				rejectTwoBoundWidth(type);
+			rejectZeroWidth(type);
+		}
 		for (int i = 0; i < t.getChildCount(); i++)
-			rejectTwoBoundWidths(t.getChild(i));
+			rejectWidths(t.getChild(i));
 	}
 
 	/**
@@ -2795,12 +2816,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * Annotation usages are disregarded (PSS 3.1 Section 7.13), but a two-bound width in
-	 * one of their parameters is an error as anywhere else (Section 7.2.1).
+	 * Annotation usages are disregarded (PSS 3.1 Section 7.13), but a two-bound width or
+	 * a width of zero in one of their parameters is an error as anywhere else (Section
+	 * 7.2.1).
 	 */
 	@Override
 	public Object visitAnnotation_usage(PSSParser.Annotation_usageContext ctx) {
-		rejectTwoBoundWidths(ctx);
+		rejectWidths(ctx);
 		return null;
 	}
 

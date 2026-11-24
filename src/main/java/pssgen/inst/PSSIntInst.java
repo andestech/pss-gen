@@ -149,8 +149,7 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 	/**
 	 * The value val takes in a target of width bits, signed if sign (PSS 3.1 Section 8.7.2):
 	 * the low width bits of val, read as two's complement when the target is signed. A value
-	 * within the range of the target is kept. A target of width 0, which PSSGen accepts, has
-	 * no bits and holds 0.
+	 * within the range of the target is kept. A target of width 0 has no bits and holds 0.
 	 */
 	public static BigInteger convert(BigInteger val, int width, boolean sign) {
 		if (width <= 0)
