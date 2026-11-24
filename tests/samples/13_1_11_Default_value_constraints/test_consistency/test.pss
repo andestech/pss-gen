@@ -2,7 +2,7 @@
 @weakgroup      13_1_11_Default_value_constraints
 @{
 @file
-@author         Gemini
+@author         Luther Lee
 @data           2025/11/25
 @brief          Verifies that if a hard constraint is applied (val > 5) and the default value (10) satisfies that hard constraint, the default value is kept. The default is not "overridden" because it is consistent with the hard constraints.
 

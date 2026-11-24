@@ -2,7 +2,7 @@
 @weakgroup      13_1_11_Default_value_constraints
 @{
 @file
-@author         Gemini
+@author         Luther Lee
 @data           2025/11/25
 @brief          Verifies that a hard constraint overrides a default constraint.
 
