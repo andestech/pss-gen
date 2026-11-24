@@ -136,10 +136,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/errors/width-expression, tests/samples/7_2_Integer_types/test_width_expression (skipped), src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
   - Notes: PSSGen reads a width as a decimal number and does not evaluate a constant expression there. A decimal number with an underscore, `bit[1_6]` (4.6), and one with a leading `0`, which is an octal number, get the message too. The message starts with the file, line and column of `bit` or `int` and quotes the type, with its domain when it has one. The width of an annotation attribute is not read, as PSSGen disregards annotations, and gets no message. The sample is skipped because each of its widths gets the message.
 
-> [!WARNING]
-> **Width of zero `bit[0]`, `int[0]`**: 🟡 partial
-> - LRM: 7.2.1
-> - Notes: The LRM asks for a positive width (7.2.1 c)). PSSGen does not report a width of zero: a `bit[0]` or `int[0]` field holds 0 whatever is stored into it. The unit test src/test/java/pssgen/inst/PSSIntInstTest.java stores into such a target; no sample declares one, as the construct is not legal PSS.
+- **Width of zero `bit[0]`, `int[0]`**: 🔴 unsupported
+  - LRM: 7.2.1
+  - Message: `[PSS 3.1 Section 7.2.1] <file>:<line>:<col>: The width of '...' is zero; a width is a constant positive integer value: '...'`
+  - Test: tests/errors/width-zero, width-zero-cast, width-zero-element, src/test/java/pssgen/frontend/IntegerWidthTest.java
+  - Notes: A width is a constant positive integer value (7.2.1 c)). A width written `0` is the error wherever an integer type is written: in a field or variable declaration, a cast, the element or key type of a collection, a function parameter or return type, an annotation attribute and a parameter of an annotation usage. The message starts with the file, line and column of the construct that holds the type (the field declaration with its qualifiers, the cast, the function prototype, ...) and quotes it, e.g. `'randbit[0]mode;'`. A zero written another way, `bit[0x0]` or `bit[00]`, and an expression of value zero, `bit[1-1]`, get the message of the previous entry.
 
 - **Value domain of ranges on the type: `int in [1..5]`, `[100..]`, `[..10]`, `[10..11, 30..31]`**: 🟢 supported
   - LRM: 7.2

@@ -1,0 +1,7 @@
+// PSS 3.1 7.2.1 c): the element type of a collection has a positive width as well.
+component pss_top {
+    action root_a {
+        list<bit[0]> l;
+        exec body ASM = """n={{l.size()}}""";
+    }
+}
