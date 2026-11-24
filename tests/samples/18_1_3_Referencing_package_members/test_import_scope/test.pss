@@ -1,0 +1,81 @@
+/*!
+@weakgroup      18_1_3_Referencing_package_members
+@{
+@file
+@author         Luther Lee
+@data           2026/11/24
+@brief          Test the scope of an import statement in PSSGen.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 18.1.3 : Referencing package members <br>
+
+18.1.3 limits the effect of an import to the lexical scope it appears in: an import in the
+global scope to its source file, an import in a package declaration statement to that
+statement. PSSGen applies an import more widely, and this test pins it:
+- `import g_pkg::*;` in the global scope of this file is also in effect in early.pss, read
+  before this file, and in later.pss, read after it, where the functions g_early() and
+  g_later() read G of g_pkg by its bare name.
+- `import k_pkg::*;` in the statement of user_pkg in this file is also in effect in the
+  statements of user_pkg that have no import: the second one in this file (k_second()) and
+  those in early.pss (k_early()) and later.pss (k_later()).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+import g_pkg::*;
+
+package g_pkg {
+	const int G = 5;
+}
+
+package k_pkg {
+	const int K = 7;
+}
+
+package user_pkg {
+	import k_pkg::*;
+
+	function int k_first() {
+		return K;
+	}
+}
+
+package user_pkg {
+	function int k_second() {
+		return K + 1;
+	}
+}
+
+function int g_first() {
+	return G;
+}
+
+component pss_top {
+	action root_a {
+		int g1;
+		int g2;
+		int g3;
+		int k1;
+		int k2;
+		int k3;
+		int k4;
+
+		exec post_solve {
+			g1 = g_first();
+			g2 = g_later();
+			g3 = g_early();
+			k1 = user_pkg::k_first();
+			k2 = user_pkg::k_second();
+			k3 = user_pkg::k_later();
+			k4 = user_pkg::k_early();
+		}
+
+		exec body ASM = """g1={{g1}} g2={{g2}} g3={{g3}} k1={{k1}} k2={{k2}} k3={{k3}} k4={{k4}}""";
+	}
+}
+
+/**@}*/

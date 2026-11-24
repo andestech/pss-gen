@@ -180,15 +180,15 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 > [!WARNING]
 > **`int` without a width**: 🟡 partial
-> - LRM: 7.2, 8.7.2
-> - Test: tests/samples/8_7_Evaluation_rules_for_numeric_expressions/test_int65_store; tests/samples/7_2_Integer_types/test_int_32_bits, tests/samples/4_6_Numbers/test_binary, test_decimal, test_hexadecimal (skipped)
-> - Notes: PSSGen makes `int` 65 bits signed instead of 32, so it holds every 64-bit value, signed or unsigned: `int c = (1 << 63) - 1` is 9223372036854775807, and a `rand int` takes values outside -2147483648..2147483647. A value stored into an `int` keeps its low 65 bits, read as a signed number (see the entry on a value stored into an integer target): `int i = 1 << 64` holds -18446744073709551616 and `int i = 18446744073709551616` the same, where with 32 bits the LRM gives 0, and `int i = (1 << 64) + 1` holds -18446744073709551615, where the LRM gives 1 (test_int65_store). This is why the four tests are skipped; the goldens of the three 4_6_Numbers tests also contain values the LRM does not give. Values within 32 bits are in tests/samples/7_2_Integer_types/test_rules. See README, Known limitations.
+> - LRM: 4.6.1, 7.2, 8.7.1, 8.7.2
+> - Test: tests/samples/8_7_Evaluation_rules_for_numeric_expressions/test_int65_store, test_unsigned_compare; tests/samples/7_2_Integer_types/test_int_32_bits, tests/samples/4_6_Numbers/test_binary, test_decimal, test_hexadecimal (skipped)
+> - Notes: PSSGen makes `int` 65 bits signed instead of 32, so it holds every 64-bit value, signed or unsigned: `int c = (1 << 63) - 1` is 9223372036854775807, and a `rand int` takes values outside -2147483648..2147483647. A value stored into an `int` keeps its low 65 bits, read as a signed number (see the entry on a value stored into an integer target): `int i = 1 << 64` holds -18446744073709551616 and `int i = 18446744073709551616` the same, where with 32 bits the LRM gives 0, and `int i = (1 << 64) + 1` holds -18446744073709551615, where the LRM gives 1 (test_int65_store). An unsized number has the same 65 bits, where 4.6.1 and Table 21 of 8.7.1 give it 32 (see the entry on sized and based numbers), so an expression with such an operand does not wrap at 32 bits: `(0xFFFFFFFF + 1) == 0` and `-1 == 0xFFFFFFFF` are false, where the LRM gives true (ovf and neghex in test_unsigned_compare). Neither width is reported. This is why the four tests are skipped; the goldens of the three 4_6_Numbers tests also contain values the LRM does not give. Values within 32 bits are in tests/samples/7_2_Integer_types/test_rules. See README, Known limitations.
 
 - **Floating-point types `float32` and `float64`**: 🔴 unsupported
   - LRM: 7.3
   - Message: `[UNSUPPORTED] floating-point type (PSS 3.1 Section 7.3) is not yet supported: '...'`
-  - Test: tests/errors/lrm30-float-type
-  - Notes: The message starts with the file, line and column of the type. A field of such a type is reported when the action, struct or component that holds it is instantiated. A collection with such an element, key or value type is accepted until an element is created or read, as in tests/samples/7_9_Collections; a value list literal passed to a parameter of such a collection type holds the values as given, so `{1, 2}` passed to a `list<float32>` parameter has the size 2 (tests/samples/7_9_Collections/lists/test_list_float_parameter). A function parameter or return value of such a type is reported when the function is called. A local variable of such a type in a procedural block is reported when its declaration is executed, so one in a branch that is not taken is accepted.
+  - Test: tests/errors/lrm30-float-type, tests/samples/7_3_Floating_point_types/test_float_field_not_instantiated
+  - Notes: The message starts with the file, line and column of the type. A field of such a type is reported when the action, struct or component that holds it is instantiated, so a struct that no field has as its type, an action that is not traversed and a component without an instance may declare one, and nothing is reported (test_float_field_not_instantiated). A collection with such an element, key or value type is accepted until an element is created or read, as in tests/samples/7_9_Collections; a value list literal passed to a parameter of such a collection type holds the values as given, so `{1, 2}` passed to a `list<float32>` parameter has the size 2 (tests/samples/7_9_Collections/lists/test_list_float_parameter). A function parameter or return value of such a type is reported when the function is called. A local variable of such a type in a procedural block is reported when its declaration is executed, so one in a branch that is not taken is accepted.
 
 - **`bool`, rand and non-rand; printed as `true`/`false` in templates**: 🟢 supported
   - LRM: 7.4
@@ -528,9 +528,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 > [!WARNING]
 > **`pss_top.root_a.<field>` and `pss_top.root_a.<handle>.<field>`, read and assigned**: 🟡 partial
-> - LRM: 18.3
+> - LRM: 18.3, 9.1.6
 > - Test: tests/samples/9_1_4_Component_instantiation/test_pss_top_root_a_paths, src/test/java/pssgen/inst/PSSScopeTest.java
-> - Notes: PSSGen extension: the LRM has no absolute path to an action instance. A field of the root action, or of a sub-action handle of it, in every member kind of any action and in package functions; exempt from the 18.3 check of #49 (see "A name in an action that is a field of an action traversing it"). See README, PSSGen extensions.
+> - Notes: PSSGen extension: the LRM has no absolute path to an action instance. A write to such a field is not checked for `mutable` (9.1.6), which applies to component data fields only, and is not reported. A field of the root action, or of a sub-action handle of it, in every member kind of any action and in package functions; exempt from the 18.3 check of #49 (see "A name in an action that is a field of an action traversing it"). See README, PSSGen extensions.
 
 - **`comp` of an action, `this`**: 🟢 supported
   - LRM: 9.1.5, 11.3.1.1 f), 13.4.5
@@ -613,9 +613,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - Notes: Each traversal of a handle selects new values (tests/samples/test_handle_retraverse). A handle traversed more than once in one sequential, parallel or schedule scope (11.3.1.1 c)) is not reported.
 
 - **In-line constraint without a `;` after it: `do A with {...}`, `do A with x == 1;`**: 🟢 supported
-  - LRM: 11.3.1
+  - LRM: 11.3.1, B.9
   - Test: tests/samples/test_inline_with_terminator
-  - Notes: The in-line constraint ends with its constraint set, a block or a single constraint with its own `;`. A further `;` is accepted as part of the traversal (`do A with {...};`, `do A with { };`, `do A with x == 1;;`), also between an `if` body and its `else` (`if (c) do A with {...}; else ...`, `if (c) h with {...}; else ...`). The same holds before the next choice of a `match` (`match (e) { [1]: do A with {...}; default: ... }`). Both forms are an extension: PSS 3.1 reads the `;` as an empty statement, which ends the `if` or stands between two choices, so it rejects them as it rejects `if (c) {...}; else` (tests/errors/activity-empty-stmt-before-else) and a `;` between two `match` choices (tests/errors/activity-empty-stmt-between-match-choices).
+  - Notes: The in-line constraint ends with its constraint set, a block or a single constraint with its own `;`. A further `;` is accepted as part of the traversal (`do A with {...};`, `do A with { };`, `do A with x == 1;;`), also between an `if` body and its `else` (`if (c) do A with {...}; else ...`, `if (c) h with {...}; else ...`). The same holds before the next choice of a `match` (`match (e) { [1]: do A with {...}; default: ... }`). Both forms are an extension that is not reported: PSS 3.1 reads the `;` as an empty statement (activity_stmt of B.9), which ends the `if` or stands between two choices, so it rejects them as it rejects `if (c) {...}; else` (tests/errors/activity-empty-stmt-before-else) and a `;` between two `match` choices (tests/errors/activity-empty-stmt-between-match-choices).
 
 - **Action handle named by the label of a `do` traversal, `L: do A; ... L.x`**: 🔴 unsupported
   - LRM: 11.3.1.1
@@ -995,6 +995,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 17.5
   - Message: `PSSGenVisitor.visitOverride_declaration()`: `Syntax is not yet supported: '...'`
 
+> [!WARNING]
+> **Access modifiers `public`, `protected` and `private` of an attribute, and the block modifiers `private:`, `protected:` and `public:`**: 🟡 partial
+> - LRM: 17.4
+> - Test: tests/samples/17_4_Access_protection/test_modifiers_ignored
+> - Notes: Read in a struct, an action and a component, and not enforced: every attribute is accessible from any element, as if it were public. A read or a constraint of a `private` or `protected` attribute outside the element that declares it, which 17.4 b) and c) do not allow, is accepted, and nothing is reported.
+
 ## Source Organization
 
 - **Several input files; file list `-f`; library directory `-y`**: 🟢 supported
@@ -1009,7 +1015,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 7.1.1, 7.9.4, 18.1.1, 18.3, 20.3.2, 20.7.3
   - Message: `[PSS 3.1 Section 20.7.3] A static constant is never assigned: '...' writes static const '...'` (also `writes an element of static const`, `writes a field of static const`); `[PSS 3.1 Section 20.7.3] A static constant is never modified: '...' modifies static const '...'`, through a parameter followed by `, passed to '...' by handle (PSS 3.1 Section 20.3.2)`; `[PSS 3.1 Section 7.9.4] A key that a map does not hold references no element: '...' on static const '...'`. When the root component has a field with the constant's name, each message ends in `; the component field of the same name is 'pss_top.<name>'`.
   - Test: tests/samples/test_static_const, tests/samples/18_1_1_Package_declarations/test_const_read_only_uses, tests/errors/const-assign, tests/errors/const-compound-assign, tests/errors/const-bit-select-assign, tests/errors/const-part-select-assign, tests/errors/const-map-index-assign, tests/errors/const-struct-field-assign, tests/errors/const-map-insert, tests/errors/const-list-shuffle, tests/errors/const-write-through-parameter, tests/errors/const-write-in-init-down, tests/errors/const-write-in-const-init, tests/errors/const-map-missing-key, tests/errors/const-same-name-field-hint, src/test/java/pssgen/inst/ConstWriteTest.java
-  - Notes: The value is the initializer's, which may name enum items and other constants and call pure functions (see the next entry). In a component or action it is also readable through an instance, e.g. `comp.name`, with the same value. A constant is never written, in any exec block or function: no assignment or compound assignment to it, to a bit-select, an element or a field of it at any depth; no method that changes a collection (`clear`, `delete`, `insert`, `pop_back`, `pop_front`, `push_back`, `push_front`, `shuffle`) on it or on a collection in it; none of these through an aggregate function parameter, which is passed by handle; no element access with a key a constant map does not hold, read or write. Every read is legal, and a copy of a constant in a local or a field is no constant and may be changed, as may the collection `keys()`, `values()`, `to_list()` or `to_set()` returns. The 2.0 LRM has no sentence that forbids the write; 3.1 20.7.3 lists what an assignment may set, which a constant is not, and 20.2.3 shows such a write as an error. A foreach iterator still reports `[] ... is read-only`.
+  - Notes: The value is the initializer's, which may name enum items and other constants and call pure functions (see the next entry). In a component or action it is also readable through an instance, e.g. `comp.name`, with the same value (for `comp`, see the entry on a static constant of a component read through `comp`). A constant is never written, in any exec block or function: no assignment or compound assignment to it, to a bit-select, an element or a field of it at any depth; no method that changes a collection (`clear`, `delete`, `insert`, `pop_back`, `pop_front`, `push_back`, `push_front`, `shuffle`) on it or on a collection in it; none of these through an aggregate function parameter, which is passed by handle; no element access with a key a constant map does not hold, read or write. Every read is legal, and a copy of a constant in a local or a field is no constant and may be changed, as may the collection `keys()`, `values()`, `to_list()` or `to_set()` returns. The 2.0 LRM has no sentence that forbids the write; 3.1 20.7.3 lists what an assignment may set, which a constant is not, and 20.2.3 shows such a write as an error. A foreach iterator still reports `[] ... is read-only`.
 
 - **Static const initializer that calls a pure function, e.g. `static const set<string> S = mk_set({"a", "b"});`**: 🟢 supported
   - LRM: 8.2, 19.1.2, 20.2.6
@@ -1024,10 +1030,22 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > - Notes: Accepted, although the LRM allows a reference only after the declaration: a constant is evaluated when it is first read, so the order of the declarations, also across files, does not matter. A constant that depends on itself is reported (see the previous entry).
 
 > [!WARNING]
+> **Static constant of a component read through `comp`, e.g. `comp.K`**: 🟡 partial
+> - LRM: 9.1.4.1 f)
+> - Test: tests/samples/18_1_1_Package_declarations/test_const_read_only_uses
+> - Notes: PSSGen extension that is not reported: "It shall be illegal to access static component members using the comp handle" (9.1.4.1 f)). PSSGen reads the constant through `comp`, with the value that its name or `T::K` gives: with `static const int CK = 9`, `CK + comp.CK` is 18 (r11 of the test).
+
+> [!WARNING]
+> **Aggregate constant or aggregate literal passed to a function parameter without `const`**: 🟡 partial
+> - LRM: 20.2.3, 20.3.2
+> - Test: tests/samples/18_1_1_Package_declarations/test_const_read_only_uses, tests/samples/20_3_2_Parameter_passing_semantics/test_aggregate_parameter_temporary, tests/errors/const-write-through-parameter
+> - Notes: 20.2.3 passes a constant of an aggregate type, and an aggregate literal, only to a parameter with the `const` qualifier, which PSSGen does not support (see Exec Blocks, Functions And Procedural Statements). PSSGen accepts both as the argument of a parameter without it, and reports nothing at the call: `sum_list(cfg_pkg::L)` with the constant list `L` and the parameter `list<int> l` returns the sum (r8 of test_const_read_only_uses). A function that writes through the parameter stops with the message of the `static const` entry when the argument is a constant (tests/errors/const-write-through-parameter); a literal is passed as a temporary, which the function may change (test_aggregate_parameter_temporary).
+
+> [!WARNING]
 > **Wildcard import `import p::*;` of a package's constants and enum items into a package or component**: 🟡 partial
 > - LRM: 18.1.3, 18.3
-> - Test: tests/samples/18_3_Name_resolution/test_package_function_imported_names, tests/errors/package-import-not-transitive, tests/errors/package-import-ambiguous, tests/samples/test_import_precedence
-> - Notes: A bare name finds a static constant or enum item of a wildcard-imported package after the importing package's or component's own members, and before the enclosing packages (18.3 b) 4), c) 2)). Imports are not transitive, and a name that two wildcard-imported packages declare is imported from neither and is reported as not defined (18.1.3). The LRM limits an import to the package declaration statement it appears in; PSSGen merges the statements of one package, so an import in one of them applies to all.
+> - Test: tests/samples/18_3_Name_resolution/test_package_function_imported_names, tests/errors/package-import-not-transitive, tests/errors/package-import-ambiguous, tests/samples/test_import_precedence, tests/samples/18_1_3_Referencing_package_members/test_import_scope
+> - Notes: A bare name finds a static constant or enum item of a wildcard-imported package after the importing package's or component's own members, and before the enclosing packages (18.3 b) 4), c) 2)). Imports are not transitive, and a name that two wildcard-imported packages declare is imported from neither and is reported as not defined (18.1.3). The LRM limits the effect of an import to the lexical scope it appears in (18.1.3): an import in a package declaration statement to that statement, and an import in the global scope of a source file to that file. PSSGen merges the statements of one package, so an import in one of them applies to all, in every file; and it reads all source files into one global scope, so an import in the global scope of one file applies to the global scope of every file of the run. Neither is reported (test_import_scope).
 
 - **Package alias `import p as pp;` in a package or component**: 🟢 supported
   - LRM: 18.1.4, 18.3
@@ -1081,7 +1099,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Notes: `<kind>` is the exec kind, e.g. `exec pre_solve in a struct or flow/resource object type`, for a procedural `pre_solve` or `post_solve` block and a target-template `header` or `declaration` block. The message starts with the file, line and column of `exec`. `exec pre_body`, `exec run_start` and `exec run_end` keep their own messages, and `exec init` gets that of `exec init`. A procedural `exec header` or `exec declaration` and a target-template block of a solve kind are errors (see the entry on the form of an exec block). The other kinds are not valid in these types (20.1.2): a procedural `exec body` prints `[ACTION] body is only valid in action`, a procedural `exec init_down` or `exec init_up` prints `[ACTION] <kind> is only valid in component`.
 
 - **Target exec block in a component: `exec header`, `exec declaration`**: 🔴 unsupported
-  - LRM: 20.1.2
+  - LRM: 20.1.2, B.8
   - Message: `[UNSUPPORTED] target exec block in a component (PSS 3.1 Section 20.1.2) is not yet supported: '...'`
   - Test: tests/errors/lrm31-component-target-exec, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
   - Notes: PSS 3.1 makes `header`, `declaration`, `run_start` and `run_end` exec blocks valid in a component type, `header` and `declaration` only as target templates (20.1.2), and Example 309 declares an `exec file` in a component. Annex B.8 lists only the procedural exec block as a component item; PSSGen also reads the target-template block and `exec file` there, as Section 20 uses them. The message starts with the file, line and column of `exec`. `exec run_start`, `exec run_end` and `exec file` keep their own messages. A procedural `exec header` or `exec declaration` and a target-template `exec init_down` or `exec init_up` are errors (see the entry on the form of an exec block). `exec body`, which 20.1.2 does not allow in a component, prints `[ACTION] body is only valid in action`, procedural or target-template, and so do a procedural `exec pre_solve` and `exec post_solve`.
@@ -1227,7 +1245,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`{{field}}`, `{{a.b.c}}`, `{{comp.x}}`, `{{a[0]}}` for int, bit, bool and string fields, and a call with no arguments, `{{l.size()}}`, `{{f()}}`**: 🟢 supported
   - LRM: 4.7.1.1, 20.5.3
   - Test: tests/samples/test_template_language, test_template_method, tests/samples/4_7_1_Special_elements/test_mustache_white_space, test_triple_brace
-  - Notes: In every target language: `int` signed decimal, `bit` unsigned decimal at any width, `bool` `true` / `false`, `string` as is (4.7.1.1). The reference may have white space around it, a line break included: `{{ x }}`, but not inside it, and its indexes are identifiers or numbers. A mustache opens at the last `{{` before its `}}`, so `{{{x}}}` prints `{5}`; a `{{` is text when no `}}` follows it or another `{{` comes first, so in `# {{ note {{x}}` only `{{x}}` is expanded. Other mustache text is reported (see Lexical Conventions).
+  - Notes: In every target language: `int` signed decimal, `bit` unsigned decimal at any width, `bool` `true` / `false`, `string` as is (4.7.1.1). The reference may have white space around it, a line break included: `{{ x }}`, but not inside it, and its indexes are identifiers or numbers. A mustache opens at the last `{{` before its `}}`, so `{{{x}}}` prints `{5}`, a brace around the value; this is the reading of PSSGen, as 4.7.1.1 has no escape for a brace and no rule for a run of braces; a `{{` is text when no `}}` follows it or another `{{` comes first, so in `# {{ note {{x}}` only `{{x}}` is expanded. Other mustache text is reported (see Lexical Conventions).
 
 > [!WARNING]
 > **`{{e}}` for an enum field**: 🟡 partial

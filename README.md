@@ -467,6 +467,29 @@ index order; and when the tree has no instance of the type, on the root componen
 and an unqualified call of a component function in the action runs on it. A constraint on its
 `comp` sees only that instance.
 
+## PSS 3.1 deviations
+
+PSSGen reads the constructs below in another way than PSS 3.1 does. It writes no message
+where one of them is used, apart from the two cases the last two rows name, and no option
+turns one on. [docs/SUPPORT.md](docs/SUPPORT.md) has an entry for each, with the tests that
+pin it.
+
+| Construct (PSS 3.1 section) | PSS 3.1 | PSSGen |
+|---|---|---|
+| `int` without a width, a number without a size (4.6.1, 7.2, 8.7.1) | 32 bits; a number that needs more has the bits it needs | 65 bits, or the bits the number needs; see [`int` is 65 bits](#int-is-65-bits) |
+| Expression in a constraint (8.7) | has the bit size and signedness of its operands | solved on signed integers of unlimited size; see [Constraints are solved on integers of unlimited size](#constraints-are-solved-on-integers-of-unlimited-size) |
+| `{{e}}` of an enum field in an `ASM` target template (4.7.1.1) | prints the name of the item | prints the integer value; every other language prints the name |
+| `{{{x}}}` in a target template (4.7.1.1) | no rule for a run of braces | a mustache opens at the last `{{`: prints `{`, the value and `}` |
+| Compound action with an `exec body` (9.2.1) | illegal | accepted; see [A compound action may have an `exec body`](#a-compound-action-may-have-an-exec-body) |
+| Static constant of a component read as `comp.<name>` (9.1.4.1 f)) | illegal | accepted |
+| `;` after an in-line `with { ... }` (11.3.1, B.9) | an empty statement, so `if (c) a with {...}; else ...` is illegal | part of the traversal |
+| Access modifiers `public`, `protected`, `private` (17.4) | limit the access to an attribute | read and not enforced |
+| `import` in a package declaration statement (18.1.3) | limited to that statement | applies to every statement of the package |
+| `import` in the global scope of a file (18.1.3) | limited to that file | applies to every file of the run |
+| Constant referenced in the initializer of another constant before its declaration (18.2 c)) | illegal | accepted |
+| Aggregate constant or literal passed to a parameter without `const` (20.2.3) | illegal | accepted; a write to the constant in the function is an error |
+| `float32` or `float64` field (7.3) | a supported type | not supported, and reported only when the type that holds the field is instantiated |
+
 ## Known limitations
 
 [docs/SUPPORT.md](docs/SUPPORT.md) lists, per section of the LRM, which constructs PSSGen supports, which it
@@ -488,6 +511,34 @@ A field with a width wraps to it as the LRM says: `int[8] a = 255` holds -1. A d
 that relies on the 32-bit range of `int`, or on an `int` wrapping at 32 bits, gets other
 values from PSSGen. Use `bit[32]` for a 32-bit unsigned value and `int[32]` for a 32-bit
 signed value where the wrap matters.
+
+A number without a size, such as `0xFFFFFFFF` or `1`, has 65 bits too, where the LRM gives
+it 32, the least it allows (PSS 3.1 Section 4.6.1; Section 8.7.1, Table 21), so an expression with such an operand
+does not wrap at 32 bits: `(0xFFFFFFFF + 1) == 0` and `-1 == 0xFFFFFFFF` are false in PSSGen
+and true by the LRM.
+
+### Constraints are solved on integers of unlimited size
+
+PSS 3.1 Section 8.7 gives every expression a bit size and a signedness, and PSSGen follows it
+in exec blocks, functions, initializers and activity expressions. In a constraint it does
+not: both solvers work on signed integers of unlimited size, so an operation does not wrap
+at the size of its operands, and a comparison is not unsigned because one operand is:
+
+```pss
+bit[4]      n4 = 15;
+rand bit[4] a;
+rand bit[8] g;
+
+constraint {
+    if ((n4 + 4'h1) == 4'h0) a == 1; else a == 2;   // a is 2; by the LRM the sum is 0 at 4 bits, a is 1
+}
+constraint g == 8'sh80;   // [OVERCONSTRAINT]: no bit[8] value is -128; by the LRM g is 128
+```
+
+The type of the field still limits the values it can take. Code that a constraint reads but
+that is not part of it (a field initializer, a field an exec block has set, the body of a
+function it calls) is evaluated by Section 8.7. Where the wrap matters, compute the value
+there and constrain the field to it.
 
 ### A compound action may have an `exec body`
 
