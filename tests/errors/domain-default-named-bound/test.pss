@@ -1,0 +1,14 @@
+// PSS 3.1 7.2.1 d): the default value of bit[5] in [p::K..] is its smallest value, 10.
+// PSSGen finds the default only for a domain whose bounds are built of integer literals
+// (docs/SUPPORT.md): this bound names a constant, so f starts with 0, which the domain
+// rejects.
+package p {
+    const int K = 10;
+}
+
+component pss_top {
+    action root_a {
+        bit[5] in [p::K..] f;
+        exec body ASM = """f={{f}}""";
+    }
+}

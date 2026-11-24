@@ -1,5 +1,6 @@
 package pssgen.model;
 
+import java.math.BigInteger;
 import java.util.*;
 
 import pssgen.inst.PSSInst;
@@ -28,19 +29,46 @@ public class PSSIntModel extends PSSModel {
 	/** the signedness */
 	boolean m_sign;
 
+	/** the value an instance of this type starts with; null for 0 */
+	private final BigInteger m_initial;
+
 	/** the default type model for unsized unbased decimal numbers; never modified */
 	private static final PSSIntModel DEFAULT_DEC_MODEL = new PSSIntModel(DEFAULT_INT_SIZE, true);
 
 	public PSSIntModel(int width, boolean sign) {
+		this(width, sign, null);
+	}
+
+	/**
+	 * An integer type whose instances start with initial, the default value of a type
+	 * whose domain does not include 0 by PSS 3.1 Section 7.2.1 d).
+	 *
+	 * @param width   the bit size
+	 * @param sign    the signedness
+	 * @param initial the default value, a value of the type; null for 0
+	 */
+	public PSSIntModel(int width, boolean sign, BigInteger initial) {
 		super(sign ? "int[" + width + "]" : "bit[" + width + "]");
 		m_width = width;
 		m_sign = sign;
+		m_initial = initial;
 	}
 
 	@Override
 	public PSSInst declInst(String id, boolean rand) {
+		if (m_initial != null)
+			return new PSSIntInst(id, rand, m_width, m_sign, m_initial);
 		PSSIntInst var = new PSSIntInst(id, rand, m_width, m_sign);
 		return var;
+	}
+
+	/**
+	 * The value an instance of this type starts with.
+	 *
+	 * @return the default value, or null for 0
+	 */
+	public BigInteger getInitial() {
+		return m_initial;
 	}
 
 	/**

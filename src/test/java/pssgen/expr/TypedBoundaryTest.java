@@ -28,9 +28,9 @@ import org.junit.jupiter.api.Test;
  * of each operator, relational, 'in', range, cast, value list and map node refer to no
  * typed method or type (evalAt, selfType, declaredType, PSSTyped, PSSTypedArith,
  * PSSExprType, PSSDeclaredTypes). The bytecode is read with javap -c -p, so a reference
- * made through a helper of the same class is found too. The two path nodes are not on
- * the list (see UNGUARDED_NODES); the methods of theirs that choose by the context are
- * read by pathsChooseByTheContext.
+ * made through a helper of the same class is found too. The two path nodes and the domain
+ * bound node are not on the list (see UNGUARDED_NODES); the methods of the path nodes
+ * that choose by the context are read by pathsChooseByTheContext.
  * <p>
  * Each scan reads the comments javap writes on the instructions of the methods it reads:
  * <ul>
@@ -89,10 +89,14 @@ class TypedBoundaryTest {
 	 * two path nodes evaluate the subscripts, part-select bounds and call arguments in them
 	 * by the context of the path (PSSMemberPathElemExpression.inConstraint, m_context): in
 	 * a constraint as eval evaluates them, elsewhere by PSS 3.1 Section 8.7. So their eval
-	 * refers to PSSTyped, and a constraint does not reach it (see ConstraintSideTest).
+	 * refers to PSSTyped, and a constraint does not reach it (see ConstraintSideTest). The
+	 * domain bound node evaluates a value or range bound of the domain of an integer type
+	 * at its own type, in the constraint that the domain is (PSS 3.1 Section 7.2.1 d)), so
+	 * its eval refers to the typed evaluation, and so does the method that gives PSSLinear
+	 * the typed constant of a bound (see theBoundNodeIsTyped).
 	 */
 	private static final List<String> UNGUARDED_NODES = List.of("PSSRefPathExpression",
-		"PSSMemberPathElemExpression");
+		"PSSMemberPathElemExpression", "PSSDomainBoundExpression");
 
 	/** The classes of the solver side whose every method is guarded, besides pssgen.solver. */
 	private static final List<String> GUARDED_CLASSES = List.of("pssgen.expr.PSSLinear", "pssgen.expr.PSSPathReads",
@@ -345,6 +349,22 @@ class TypedBoundaryTest {
 				return i;
 		}
 		return -1;
+	}
+
+	/**
+	 * The domain bound node is exempt because its eval and linear refer to the typed
+	 * evaluation; PSSLinear.of calls linear, a method of the node, and PSSLinear itself
+	 * refers to no typed method or type (theSolverSideRefersToNoTypedEvaluation).
+	 */
+	@Test
+	void theBoundNodeIsTyped() throws Exception {
+		Map<String, Map<String, List<String>>> code =
+			disassemble(List.of("pssgen.expr.PSSDomainBoundExpression", "pssgen.expr.PSSLinear"));
+		Map<String, List<String>> bound = code.get("pssgen.expr.PSSDomainBoundExpression");
+		assertFalse(typedIn("PSSDomainBoundExpression", bound, Set.of("eval")).isEmpty());
+		assertFalse(typedIn("PSSDomainBoundExpression", bound, Set.of("linear")).isEmpty());
+		assertTrue(code.get("pssgen.expr.PSSLinear").get("of").stream()
+			.anyMatch(l -> l.contains("Method pssgen/expr/PSSDomainBoundExpression.linear:")));
 	}
 
 	/** Every expression node is on one list or the other, so a new node is classified. */

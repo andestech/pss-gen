@@ -8,7 +8,15 @@
 @version
 Portable Test and Stimulus Standard Version 3.1 <br>
 > Section 7.2 : Integer types <br>
+> Section 7.2.1 : Syntax <br>
 
+pre_solve reads each field before it is randomized, so default_X is the default value of the
+type of X. 7.2.1 b) and d): the default is 0, except for a type whose value domain does not
+include 0, where it is the smallest value in the domain. The domains [1], [4294967295] and
+[4294967296] hold one value each, and none is 0: default_byte_1 = 1,
+default_word_1 = 4294967295, default_long_1 = 4294967296 and default_vector_1 = 4294967296.
+Every other field has no domain or a domain with 0 ([0..], [..1], [0, 1], [..256],
+[..1, 8..16, 4294967296..]), so the other defaults are 0.
 
 ---------------------------------------------------------------------------------------------------
 

@@ -20,6 +20,7 @@
               m_id: "bit[8]"
               m_parent: @5
               m_static_insts: ArrayList[0]
+              m_initial: 1
               m_sign: false
               m_width: 8
             - #9 PSSIntModel
@@ -68,6 +69,7 @@
               m_id: "bit[32]"
               m_parent: @5
               m_static_insts: ArrayList[0]
+              m_initial: 4294967295
               m_sign: false
               m_width: 32
             - #15 PSSIntModel
@@ -116,6 +118,7 @@
               m_id: "bit[64]"
               m_parent: @5
               m_static_insts: ArrayList[0]
+              m_initial: 4294967296
               m_sign: false
               m_width: 64
             - #21 PSSIntModel
@@ -164,6 +167,7 @@
               m_id: "bit[128]"
               m_parent: @5
               m_static_insts: ArrayList[0]
+              m_initial: 4294967296
               m_sign: false
               m_width: 128
             - #27 PSSIntModel

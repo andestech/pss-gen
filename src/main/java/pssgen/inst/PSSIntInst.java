@@ -26,13 +26,23 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 
 	public PSSIntInst(String id, boolean rand, int width, boolean sign) {
 		super(id, "int", rand);
-		// PSS 3.1 Section 7.2.1 b): the default value of the integer types is 0. The
-		// exception of 7.2.1 d), the smallest value of a domain without 0, is not applied.
+		// PSS 3.1 Section 7.2.1 b): the default value of the integer types is 0
 		m_val = new PSSIntVal(0, width, sign);
 		m_width = width;
 		m_sign = sign;
 		m_domain = new PSSIntDomain(width, sign);
 		m_BitSelect = -1;	// clear mask
+	}
+
+	/**
+	 * An instance that starts with the value initial instead of 0: the default value of
+	 * a type whose domain does not include 0 (PSS 3.1 Section 7.2.1 d), see PSSIntModel).
+	 *
+	 * @param initial a value of the type
+	 */
+	public PSSIntInst(String id, boolean rand, int width, boolean sign, BigInteger initial) {
+		this(id, rand, width, sign);
+		m_val = new PSSIntVal(initial, width, sign);
 	}
 
 	public PSSIntDomain getInitDomain() {

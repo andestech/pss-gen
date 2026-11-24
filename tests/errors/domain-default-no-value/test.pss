@@ -1,0 +1,9 @@
+// PSS 3.1 7.2.1 e): a field holds the values of the intersection of the width and the value
+// domain; no value of bit[4] is 20 or more, so the intersection is empty: the domain has no
+// smallest value, y starts with 0, and y is over-constrained.
+component pss_top {
+    action root_a {
+        bit[4] in [20..] y;
+        exec body ASM = """y={{y}}""";
+    }
+}

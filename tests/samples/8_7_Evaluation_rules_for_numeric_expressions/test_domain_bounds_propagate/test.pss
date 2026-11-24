@@ -1,0 +1,89 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/24
+@brief          Test the domain bounds of integer types with the propagating solver.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.2.1 : Syntax <br>
+> Section 8.2 : Constant expressions <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+
+The domains of test_domain_bounds, with the propagating solver (-solver propagate).
+test_domain_bounds runs the default solver; this variant checks that the propagating
+solver, which narrows the domains of the fields of linear comparisons before it draws
+(README.md, Constraint solvers), reads each bound as its self-determined value too, by
+7.2.1 d) and 8.7.1, and gives the same values. The reasons for each value are in the header
+of test_domain_bounds; in short:
+
+- x, z: (p::C_A + p::C_B) >> 1 at bit[8] is 300 kept to 8 bits, 44, shifted, 22.
+- xs, xq: the subscript and the part-select bound (4'hF + 4'h1) >> 1 at bit[4] is 0, so
+  xs is p::T[0], 10, and xq p::W[0:0], 1 (PSSGen's reading: no context type reaches them).
+- w: 0xFFFFFFFF + 1 at bit[65], PSSGen's size of the unsized number (docs/SUPPORT.md), is
+  2^32, so every value of bit[32] is in the domain; w is drawn from them (2387001949 is the
+  draw of PSSGen at its default seed).
+- v: p::N - 1 and p::N + 1 at int are 9 and 11; v is drawn from [9..11] (10 is the draw of
+  PSSGen at its default seed).
+- w4, m: 4'hF + 4'h1 and p::M + 4'h1 at bit[4] are 0, so w4 and m are 0.
+- lo: p::S + p::B at bit[8] zero-extends -4 to 12, so the bound is 22, the domain [0..22]
+  and lo == 20 holds; lo is 20 (on integers of unlimited size the bound is 6).
+- hi: p::S + p::BB at bit[8] is 12 + 250, 262 kept to 8 bits, 6, so the domain is
+  [6..255] and hi == 10 holds; hi is 10 (on integers of unlimited size the bound is 246).
+- a: p::W[p::K:0] + 4'h1 holds a part-select whose bound p::K is not a literal. PSSGen
+  evaluates such a bound on integers of unlimited size (docs/SUPPORT.md): 15 + 1 is 16, so
+  a is 16, PSSGen's value (the LRM value, at bit[4], is 0).
+- lt: the bound p::S + p::B is 22, as for lo, and no other constraint reads lt; the
+  propagating solver narrows lt to [0..22] before it draws (19 is the draw of PSSGen at its
+  default seed).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+package p {
+	const bit[8] C_A = 200;
+	const bit[8] C_B = 100;
+	const list<int> T = {10, 11, 12, 13, 14, 15, 16, 17, 18};
+	const bit[16] W = 0x1FF;
+	const bit[4] M = 15;
+	const int N = 10;
+	const int[4] S = -4;
+	const bit[8] B = 10;
+	const bit[8] BB = 250;
+	const int K = 3;
+
+	pure function bit[8] id8(bit[8] v) {
+		return v;
+	}
+}
+
+component pss_top {
+	action root_a {
+		rand bit[8] in [p::id8((p::C_A + p::C_B) >> 1)] x;
+		rand int in [(p::C_A + p::C_B) >> 1] z;
+		rand int in [p::T[(4'hF + 4'h1) >> 1]] xs;
+		rand int in [p::W[((4'hF + 4'h1) >> 1):0]] xq;
+		rand bit[32] in [0..0xFFFFFFFF + 1] w;
+		rand bit[8] in [p::N - 1..p::N + 1] v;
+		rand bit[4] in [0..4'hF + 4'h1] w4;
+		rand bit[8] in [0..p::M + 4'h1] m;
+		rand bit[8] in [..p::S + p::B] lo;
+		rand bit[8] in [p::S + p::BB..] hi;
+		rand bit[8] in [p::W[p::K:0] + 4'h1] a;
+		rand bit[8] in [..p::S + p::B] lt;
+
+		constraint lo == 20;
+		constraint hi == 10;
+
+		exec body ASM = """x={{x}} z={{z}} xs={{xs}} xq={{xq}} w={{w}} v={{v}} w4={{w4}} m={{m}}
+lo={{lo}} hi={{hi}} a={{a}} lt={{lt}}""";
+	}
+}
+
+/**@}*/

@@ -4,30 +4,60 @@
 @file
 @author         Luther Lee
 @data           2026/11/23
-@brief          Test arguments, subscripts and part-select bounds in a domain bound.
+@brief          Test the domain bounds of integer types as self-determined expressions.
 @version
 Portable Test and Stimulus Standard Version 3.1 <br>
 > Section 7.2.1 : Syntax <br>
 > Section 8.2 : Constant expressions <br>
+> Section 8.7.1 : Rules for expression types <br>
 > Section 8.7.2 : Assignment-like contexts <br>
 
-7.2.1 d): the bounds of the domain of an integer type are self-determined expressions,
-and a domain serves as a membership constraint when the field is randomized. PSSGen
-evaluates a bound without the 8.7 types (docs/SUPPORT.md), but a function argument, a
-subscript and a part-select bound in a bound by them. With the static constants
-p::C_A = 200 and p::C_B = 100 of type bit[8]:
+7.2.1 d): "The values and range bounds shall be evaluated as self-determined expressions
+(see 8.7.1)", and a domain serves as a membership constraint when the field is
+randomized. Each bound below is evaluated at its own type, and so are a function
+argument, a subscript and a part-select bound in it. With the static constants
+p::C_A = 200 and p::C_B = 100 of type bit[8], bit[16] p::W = 0x1FF, bit[4] p::M = 15,
+int p::N = 10, list<int> p::T = {10, 11, ..., 18}, int[4] p::S = -4, bit[8] p::B = 10,
+bit[8] p::BB = 250 and int p::K = 3:
 
-- The argument (p::C_A + p::C_B) >> 1 of the pure function id8 is the source of an
+- x: the argument (p::C_A + p::C_B) >> 1 of the pure function id8 is the source of an
   assignment to its bit[8] parameter (Table 23): 300 keeps the 8 bits 0010_1100, 44, and
-  44 >> 1 is 22, so the domain of x is [22] and x is 22.
-- The bound (p::C_A + p::C_B) >> 1 of the domain of z is evaluated on integers of
-  unlimited size: 300 >> 1 is 150, so z is 150. Self-determined at bit[8] (8.7.1) it would
-  be 22: this value is PSSGen's, not the LRM's.
-- A subscript and a part-select bound are self-determined (8.7.1): (4'hF + 4'h1) >> 1 is
-  15 + 1 at bit[4], 0, and 0 >> 1, 0 (16 >> 1, 8, on integers of unlimited size). With
-  the static constants list<int> p::T = {10, 11, ..., 18} and bit[16] p::W = 0x1FF, the
-  domain of xs is [p::T[0]], [10], so xs is 10 (p::T[8] would be 18), and that of xq
-  [p::W[0:0]], the low bit 1, so xq is 1 (p::W[8:0] would be 511).
+  44 >> 1 is 22. The bound, a call of type bit[8], is 22, so x is 22.
+- z: the bound (p::C_A + p::C_B) >> 1 is of type bit[8] (Table 22: '+' of two bit[8]
+  operands, '>>' of the type of its left operand): 300 keeps the 8 bits, 44, and 44 >> 1
+  is 22, so z is 22 (150 on integers of unlimited size).
+- xs, xq: 8.7.1 has no row for a subscript or a part-select bound. PSSGen reads them as
+  self-determined, as no context type reaches them: (4'hF + 4'h1) >> 1 is 15 + 1 at
+  bit[4], 0, and 0 >> 1, 0 (16 >> 1, 8, on integers of unlimited size). The domain of xs
+  is [p::T[0]], [10], so xs is 10 (p::T[8] would be 18), and that of xq [p::W[0:0]], the
+  low bit 1, so xq is 1 (p::W[8:0] would be 511).
+- w4: the bound 4'hF + 4'h1 is of type bit[4]: 16 keeps the 4 bits 0000, so the domain is
+  [0..0] and w4 is 0 (on integers of unlimited size [0..16], whose values of bit[4] are
+  0 to 15).
+- w: Table 21 gives the unsized hexadecimal number 0xFFFFFFFF the type bit[N] with N the
+  bits it needs, at least 32. PSSGen gives it 65 bits, its choice (docs/SUPPORT.md), so
+  the bound 0xFFFFFFFF + 1 is of type bit[65]: 2^32 is a value of it, and the domain is
+  [0..2^32], whose values of bit[32] are all of them; w is drawn from them (1757397297 is
+  the draw of PSSGen at its default seed). With 32 bits the bound would be 0 and the
+  domain [0..0].
+- m: the bound p::M + 4'h1 is of type bit[4]: 16 keeps the 4 bits 0000, so the domain is
+  [0..0] and m is 0.
+- v: the bounds p::N - 1 and p::N + 1 are of type int: 9 and 11, so the domain is
+  [9..11] and v is drawn from it, as on integers of unlimited size (10 is the draw of
+  PSSGen at its default seed).
+- lo: the bound p::S + p::B is of type bit[8] (Table 22: '+' of int[4] and bit[8], the
+  larger bit size, unsigned as one operand is): -4 is zero-extended from its 4 bits 1100
+  to 12 (8.7.1), and 12 + 10 is 22, so the domain is [0..22] and lo == 20 holds; lo is 20
+  (on integers of unlimited size -4 + 10 is 6, and no value of [0..6] is 20).
+- hi: the bound p::S + p::BB is of type bit[8]: 12 + 250 is 262, which keeps the 8 bits
+  0000_0110, 6, so the domain is [6..255] and hi == 10 holds; hi is 10 (on integers of
+  unlimited size -4 + 250 is 246, and no value of [246..255] is 10).
+- a: the bound p::W[p::K:0] + 4'h1 holds a part-select whose bound p::K is not a literal.
+  By 8.7.1 the part-select is of type bit[4], so the bound is 15 + 1 at bit[4], 0. PSSGen
+  evaluates such a bound on integers of unlimited size (docs/SUPPORT.md): 15 + 1 is 16, so
+  a is 16, PSSGen's value (the LRM value is 0). Nothing else reads p::K.
+- lt: the bound p::S + p::B is 22, as for lo, and no other constraint reads lt, so lt is
+  a value of [0..22] (0 is the value PSSGen gives it at its default seed).
 
 ---------------------------------------------------------------------------------------------------
 
@@ -41,6 +71,12 @@ package p {
 	const bit[8] C_B = 100;
 	const list<int> T = {10, 11, 12, 13, 14, 15, 16, 17, 18};
 	const bit[16] W = 0x1FF;
+	const bit[4] M = 15;
+	const int N = 10;
+	const int[4] S = -4;
+	const bit[8] B = 10;
+	const bit[8] BB = 250;
+	const int K = 3;
 
 	pure function bit[8] id8(bit[8] v) {
 		return v;
@@ -53,8 +89,20 @@ component pss_top {
 		rand int in [(p::C_A + p::C_B) >> 1] z;
 		rand int in [p::T[(4'hF + 4'h1) >> 1]] xs;
 		rand int in [p::W[((4'hF + 4'h1) >> 1):0]] xq;
+		rand bit[32] in [0..0xFFFFFFFF + 1] w;
+		rand bit[8] in [p::N - 1..p::N + 1] v;
+		rand bit[4] in [0..4'hF + 4'h1] w4;
+		rand bit[8] in [0..p::M + 4'h1] m;
+		rand bit[8] in [..p::S + p::B] lo;
+		rand bit[8] in [p::S + p::BB..] hi;
+		rand bit[8] in [p::W[p::K:0] + 4'h1] a;
+		rand bit[8] in [..p::S + p::B] lt;
 
-		exec body ASM = """x={{x}} z={{z}} xs={{xs}} xq={{xq}}""";
+		constraint lo == 20;
+		constraint hi == 10;
+
+		exec body ASM = """x={{x}} z={{z}} xs={{xs}} xq={{xq}} w={{w}} v={{v}} w4={{w4}} m={{m}}
+lo={{lo}} hi={{hi}} a={{a}} lt={{lt}}""";
 	}
 }
 

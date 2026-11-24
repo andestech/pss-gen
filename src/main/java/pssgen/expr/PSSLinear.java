@@ -4,6 +4,7 @@ import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
 import pssgen.inst.PSSBoolInst;
@@ -16,7 +17,9 @@ import pssgen.value.PSSVal;
 /**
  * An integer expression as sum(coef * x) + constant over the variables a solver
  * draws (int, bit and bool fields; a bool counts as 0 or 1). Expressions evaluate
- * on BigIntegers without wrapping, so bounds derived from this form hold for eval().
+ * on BigIntegers without wrapping, so bounds derived from this form hold for eval(). A
+ * domain bound node (PSSDomainBoundExpression) gives its own form, which holds for its
+ * eval() too (see of).
  */
 public final class PSSLinear {
 
@@ -30,7 +33,8 @@ public final class PSSLinear {
 		m_constant = constant;
 	}
 
-	private static PSSLinear constant(BigInteger c) {
+	/** The form of the constant c. */
+	static PSSLinear constant(BigInteger c) {
 		return new PSSLinear(new LinkedHashMap<PSSInst, BigInteger>(), c);
 	}
 
@@ -65,10 +69,17 @@ public final class PSSLinear {
 		return left.plus(right, BigInteger.ONE.negate());
 	}
 
+	/** A leaf as the form of an expression without a domain bound node takes it: its value. */
+	static final BiFunction<PSSExpression, PSSVal, BigInteger> VALUE =
+			(leaf, v) -> v.toBigInteger();
+
 	/**
 	 * Returns e in linear form, or null when e is not built from integer and Boolean
-	 * literals, scalar int/bit/bool fields, unary minus, +, - and * by a constant.
-	 * Fields that are not variables count with their current value.
+	 * literals, paths and calls to scalar int, bit and bool instances, unary minus, +, -
+	 * and * by a constant. An instance that is not a variable (a field, a static constant,
+	 * the instance a call gives) counts with its current value. A domain bound node
+	 * (PSSDomainBoundExpression) as e gives the form of PSSDomainBoundExpression.linear; a
+	 * domain bound node inside another expression e makes the form null.
 	 *
 	 * @param e          an expression
 	 * @param scope      the instance e is evaluated in
@@ -76,25 +87,47 @@ public final class PSSLinear {
 	 * @return the linear form of e, or null
 	 */
 	public static PSSLinear of(PSSExpression e, PSSInst scope, Predicate<PSSInst> isVariable) {
+		if (e.getClass() == PSSDomainBoundExpression.class)
+			return ((PSSDomainBoundExpression) e).linear(scope, isVariable);
+		return of(e, scope, isVariable, VALUE);
+	}
+
+	/**
+	 * Returns e in linear form as of(e, scope, isVariable) does for an expression without
+	 * a domain bound node, where each literal, and each instance that is not a variable (a
+	 * field, a static constant, the instance a call gives), counts with the value that
+	 * operand gives for the leaf and its value; null when operand gives null. A domain
+	 * bound node in e makes the form null.
+	 *
+	 * @param e          an expression
+	 * @param scope      the instance e is evaluated in
+	 * @param isVariable the fields the solver draws
+	 * @param operand    the value of a leaf: of the leaf and its value
+	 * @return the linear form of e, or null
+	 */
+	static PSSLinear of(PSSExpression e, PSSInst scope, Predicate<PSSInst> isVariable,
+			BiFunction<PSSExpression, PSSVal, BigInteger> operand) {
 		if (e instanceof PSSPrimaryExpression) {
-			return ofValue(((PSSPrimaryExpression) e).m_val);
+			return ofValue(e, ((PSSPrimaryExpression) e).m_val, operand);
 		}
 		if (e instanceof PSSAddExpression) {
 			PSSAddExpression a = (PSSAddExpression) e;
-			return combine(of(a.m_left, scope, isVariable), of(a.m_right, scope, isVariable), BigInteger.ONE);
+			return combine(of(a.m_left, scope, isVariable, operand),
+					of(a.m_right, scope, isVariable, operand), BigInteger.ONE);
 		}
 		if (e instanceof PSSSubExpression) {
 			PSSSubExpression s = (PSSSubExpression) e;
-			return combine(of(s.m_left, scope, isVariable), of(s.m_right, scope, isVariable), BigInteger.ONE.negate());
+			return combine(of(s.m_left, scope, isVariable, operand),
+					of(s.m_right, scope, isVariable, operand), BigInteger.ONE.negate());
 		}
 		if (e instanceof PSSUnaryMinusExpression) {
-			PSSLinear x = of(((PSSUnaryMinusExpression) e).m_exp, scope, isVariable);
+			PSSLinear x = of(((PSSUnaryMinusExpression) e).m_exp, scope, isVariable, operand);
 			return x == null ? null : x.times(BigInteger.ONE.negate());
 		}
 		if (e instanceof PSSMulExpression) {
 			PSSMulExpression m = (PSSMulExpression) e;
-			PSSLinear l = of(m.m_left, scope, isVariable);
-			PSSLinear r = of(m.m_right, scope, isVariable);
+			PSSLinear l = of(m.m_left, scope, isVariable, operand);
+			PSSLinear r = of(m.m_right, scope, isVariable, operand);
 			if (l == null || r == null) {
 				return null;
 			}
@@ -111,10 +144,10 @@ public final class PSSLinear {
 			if (r.getBitSliceFrom() != null || r.getBitSliceTo() != null) {
 				return null;
 			}
-			return ofVariable(r.getInst(scope), isVariable);
+			return ofVariable(e, r.getInst(scope), isVariable, operand);
 		}
 		if (e instanceof PSSMemberPathElemExpression) {
-			return ofVariable(e.getInst(scope), isVariable);
+			return ofVariable(e, e.getInst(scope), isVariable, operand);
 		}
 		return null;
 	}
@@ -123,14 +156,21 @@ public final class PSSLinear {
 		return (l == null || r == null) ? null : l.plus(r, k);
 	}
 
-	private static PSSLinear ofValue(PSSVal v) {
+	private static PSSLinear ofValue(PSSExpression leaf, PSSVal v,
+			BiFunction<PSSExpression, PSSVal, BigInteger> operand) {
 		if (v instanceof PSSIntVal || v instanceof PSSBoolVal) {
-			return constant(v.toBigInteger());
+			return ofLeaf(operand.apply(leaf, v));
 		}
 		return null;
 	}
 
-	private static PSSLinear ofVariable(PSSInst inst, Predicate<PSSInst> isVariable) {
+	/** The form of the constant c, null when c is null. */
+	private static PSSLinear ofLeaf(BigInteger c) {
+		return c == null ? null : constant(c);
+	}
+
+	private static PSSLinear ofVariable(PSSExpression leaf, PSSInst inst,
+			Predicate<PSSInst> isVariable, BiFunction<PSSExpression, PSSVal, BigInteger> operand) {
 		if (inst instanceof PSSIntInst) {
 			PSSIntInst i = (PSSIntInst) inst;
 			if (i.isAccessBitSelect()) {
@@ -145,7 +185,7 @@ public final class PSSLinear {
 			t.put(inst, BigInteger.ONE);
 			return new PSSLinear(t, BigInteger.ZERO);
 		}
-		return constant(inst.toVal().toBigInteger());
+		return ofLeaf(operand.apply(leaf, inst.toVal()));
 	}
 
 	/**

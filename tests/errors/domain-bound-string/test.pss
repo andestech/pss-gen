@@ -1,0 +1,12 @@
+// PSS 3.1 7.2.1 d): a bound of the domain of an integer type is an integer value; the
+// string constant p::S is not one, and PSSGen stops when it evaluates the bound.
+package p {
+    const string S = "s";
+}
+
+component pss_top {
+    action root_a {
+        rand bit[8] in [0..p::S] x;
+        exec body ASM = """x={{x}}""";
+    }
+}

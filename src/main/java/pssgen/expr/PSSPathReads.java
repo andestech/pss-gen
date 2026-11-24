@@ -114,8 +114,10 @@ public final class PSSPathReads {
     /**
      * True when every node of x is of a kind on the list: a literal, a unary, binary,
      * relational, logical or 'in' operator, a cast, an open range list, a reference
-     * path, and a function call path. The kind matches by class, so a subclass is not
-     * on the list. A path element with a slice is not on it.
+     * path, and a function call path. A domain bound (PSSDomainBoundExpression) is closed
+     * when the bound in it is: its evaluation reads what the bound reads. The kind matches
+     * by class, so a subclass is not on the list. A path element with a slice is not on
+     * it.
      *
      * @param x the expression
      * @return true when x is closed
@@ -146,6 +148,8 @@ public final class PSSPathReads {
         Class<?> k = x.getClass();
         if (k == PSSPrimaryExpression.class)
             return true;
+        if (k == PSSDomainBoundExpression.class)
+            return walk(((PSSDomainBoundExpression) x).bound(), out);
         if (k == PSSUnaryMinusExpression.class)
             return walk(((PSSUnaryMinusExpression) x).m_exp, out);
         if (k == PSSBitwiseNotExpression.class)

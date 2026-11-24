@@ -25,6 +25,7 @@ import pssgen.expr.PSSBitwiseOrExpression;
 import pssgen.expr.PSSBitwiseXorExpression;
 import pssgen.expr.PSSCastExpression;
 import pssgen.expr.PSSDivExpression;
+import pssgen.expr.PSSDomainBoundExpression;
 import pssgen.expr.PSSEqualExpression;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSFunctionCallExpression;
@@ -981,14 +982,21 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		// in [0..2]	// constant_expression..constant_expression
 		// in [0..]		// constant_expression..
 		// in [..2]		// ..constant_expression
+		BigInteger initial = null;
 		if (ctx.domain_open_range_list() != null) {
 			domain = (TypeSpec) visit(ctx.domain_open_range_list());
+			// PSS 3.1 Section 7.2.1 d): the default value of a domain without 0, from the
+			// items as written, before an open end becomes the bound of the type
+			initial = PSSDomainBoundExpression.smallestWithoutZero(domain.ranges,
+				domain.open_ended, width, sign);
 			if ((domain.ranges != null ? 1 : 0) + domain.open_ended.size() > 1)
 				domain = closedDomain(ctx.domain_open_range_list(), width, sign);
 		}
 
-		PSSIntModel model = new PSSIntModel(width, sign);
-		return domain == null ? new TypeSpec(model) : new TypeSpec(model, domain.ranges, domain.open_ended);
+		if (domain == null)
+			return new TypeSpec(new PSSIntModel(width, sign));
+		PSSIntModel model = new PSSIntModel(width, sign, initial);
+		return new TypeSpec(model, domain.ranges, domain.open_ended);
 	}
 
 	/**
@@ -1100,7 +1108,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			if (item instanceof PSSOpenRangeValueExpression) {
 				open_range_list.addOpenRangeValueExpression((PSSOpenRangeValueExpression) item);
 			} else {
-				PSSExpression bound = (PSSExpression) visit(value.constant_expression(0));
+				PSSExpression bound = bound(value.constant_expression(0));
 				if (item instanceof PSSLessEqualExpression)
 					open_range_list.addOpenRangeValueExpression(
 						new PSSOpenRangeValueExpression(new PSSPrimaryExpression(type_range.getMin()), bound));
@@ -1121,7 +1129,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitDomain_open_range_value(PSSParser.Domain_open_range_valueContext ctx) {
 		if (ctx.RANGE().size() == 0 && ctx.constant_expression().size() == 1) {	// constant_expression
-			return new PSSOpenRangeValueExpression((PSSExpression) visit(ctx.constant_expression(0)));
+			return new PSSOpenRangeValueExpression(bound(ctx.constant_expression(0)));
 		}
 		if (ctx.RANGE().size() != 1 || ctx.constant_expression().size() == 0) {
 			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
@@ -1133,16 +1141,24 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		int range_position		= range_node.getSymbol().getTokenIndex();
 
 		if (ctx.constant_expression().size() == 2) {	// constant_expression '..' constant_expression
-			PSSExpression begin = (PSSExpression) visit(ctx.constant_expression(0));
-			PSSExpression end = (PSSExpression) visit(ctx.constant_expression(1));
+			PSSExpression begin = bound(ctx.constant_expression(0));
+			PSSExpression end = bound(ctx.constant_expression(1));
 			return new PSSOpenRangeValueExpression(begin, end);
 		} else if (range_position < exp_position) {	// '..' constant_expression
-			PSSExpression end = (PSSExpression) visit(ctx.constant_expression(0));
+			PSSExpression end = bound(ctx.constant_expression(0));
 			return new PSSLessEqualExpression(null, end);
 		} else {	// constant_expression '..'
-			PSSExpression begin = (PSSExpression) visit(ctx.constant_expression(0));
+			PSSExpression begin = bound(ctx.constant_expression(0));
 			return new PSSGreaterEqualExpression(null, begin);
 		}
+	}
+
+	/**
+	 * PSS 3.1 Section 7.2.1 d): a value or range bound of a domain, evaluated as a
+	 * self-determined expression (see PSSDomainBoundExpression.of).
+	 */
+	private PSSExpression bound(PSSParser.Constant_expressionContext ctx) {
+		return PSSDomainBoundExpression.of((PSSExpression) visit(ctx));
 	}
 
 	@Override

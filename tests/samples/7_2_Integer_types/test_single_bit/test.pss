@@ -8,7 +8,13 @@
 @version
 Portable Test and Stimulus Standard Version 3.1 <br>
 > Section 7.2 : Integer types <br>
+> Section 7.2.1 : Syntax <br>
 
+pre_solve reads each field before it is randomized, so default_N is the default value of the
+type of single_bit_N. 7.2.1 b) and d): the default is 0, except for a type whose value domain
+does not include 0, where it is the smallest value in the domain. The domain [1] of
+single_bit_1 does not include 0, so default_1 = 1; every other field has no domain or a domain
+with 0, so the other defaults are 0.
 
 ---------------------------------------------------------------------------------------------------
 
