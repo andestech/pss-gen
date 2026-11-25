@@ -21,12 +21,13 @@ import pssgen.util.PSSMessage;
  *
  * A sized number keeps the low size bits of the value of its digits ("truncated from the
  * left"); a signed one is then the two's-complement value of those bits, so 4'sd12 is -4.
- * When the size is larger than the digits need, the value is padded to the left with zeros,
- * as Verilog does: 8'shF is 15 and 8'sb101 is 5. 4.6.1 sign-extends a signed number that is
- * smaller than the size by the leftmost bit of the original number, and does not say how
- * many bits the digits have. Read by the width of the digits, 8'shF would be -1, 8'sb101 -3
- * and 8'sb0101 5, so the value would depend on leading zeros, and decimal digits have no bit
- * width.
+ * 4.6.1 pads an unsigned number smaller than the size with zeros and sign-extends a signed
+ * one by the leftmost bit of the original number. The original number of a hexadecimal,
+ * octal or binary number has the bits its digits give, 4, 3 and 1 per digit, every digit
+ * written counted, a leading zero too: 8'shF is -1, 8'sh0F 15, 8'sb101 -3, 8'sb0101 5 and
+ * 8'so17 15. Decimal digits give no bits, so a decimal number is padded with zeros and is
+ * negative only when bit size-1 is set: 8'sd12 is 12 and 8'sd200 -56. 4.6.1 does not say
+ * how many bits the digits of the original number have; these widths are PSSGen's reading.
  */
 public class PSSNumber {
 
@@ -117,12 +118,26 @@ public class PSSNumber {
 		Matcher m = Pattern.compile("^([0-9_]*)'([sS]?)" + digits + "$").matcher(text);
 		if (!m.find()) return null;
 		boolean sign    = !m.group(2).isEmpty();
-		BigInteger val  = new BigInteger(m.group(3).replaceAll("_", ""), radix);
+		String number_s = m.group(3).replaceAll("_", "");
+		BigInteger val  = new BigInteger(number_s, radix);
 		BigInteger size = sizeOf(text);
 		if (size == null) return unsized(val, sign);
 		if (size.compareTo(BigInteger.valueOf(MAX_SIZE)) > 0)
 			PSSMessage.Fatal("'" + text + "' has a size larger than " + MAX_SIZE);
-		return sized(val, size.intValue(), sign);
+		return sized(val, (long) number_s.length() * bitsPerDigit(radix), size.intValue(), sign);
+	}
+
+	/**
+	 * The bits one digit of radix gives: 4 for hexadecimal, 3 for octal, 1 for binary, and 0
+	 * for decimal, whose digits have no bit width.
+	 */
+	private static int bitsPerDigit(int radix) {
+		switch (radix) {
+			case 16: return 4;
+			case 8:  return 3;
+			case 2:  return 1;
+			default: return 0;
+		}
 	}
 
 	private static PSSVal unsized(BigInteger val, boolean sign) {
@@ -131,11 +146,16 @@ public class PSSNumber {
 	}
 
 	/**
-	 * The size bits of val read as the type of a number of that size. Only digits that need
-	 * more bits than the size are masked, and with s only bit size-1 decides the sign, so a
-	 * large size builds no value of that many bits.
+	 * The size bits of val read as the type of a number of that size, where val has digits
+	 * of digit_bits bits (0 for decimal digits). With s, digits narrower than the size are
+	 * sign-extended by their leftmost bit, bit digit_bits-1. Only digits that need more bits
+	 * than the size are masked, and with s only bit digit_bits-1 or bit size-1 decides the
+	 * sign, so a large size builds no value of that many bits.
 	 */
-	private static PSSVal sized(BigInteger val, int width, boolean sign) {
+	private static PSSVal sized(BigInteger val, long digit_bits, int width, boolean sign) {
+		if (sign && digit_bits > 0 && digit_bits < width && val.testBit((int) digit_bits - 1))
+			return new PSSIntVal(val.subtract(BigInteger.ONE.shiftLeft((int) digit_bits)),
+				width, sign);
 		BigInteger bits = val.bitLength() > width ? val.and(BigInteger.ONE.shiftLeft(width).subtract(BigInteger.ONE)) : val;
 		if (sign && bits.testBit(width - 1)) bits = bits.subtract(BigInteger.ONE.shiftLeft(width));
 		return new PSSIntVal(bits, width, sign);
