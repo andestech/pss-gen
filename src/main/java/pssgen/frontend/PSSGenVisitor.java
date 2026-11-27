@@ -235,6 +235,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 * order; checkMutableFields runs them once every declaration is known.
 	 */
 	private final List<Runnable> m_mutable_checks = new ArrayList<Runnable>();
+	/**
+	 * The names of the fields of each type that are not static constants, and the checks
+	 * of the domain bounds that may read one, in source order; checkDomainBounds runs
+	 * them once every declaration is known.
+	 */
+	private final Map<PSSModel, Set<String>> m_plain_field_ids = new IdentityHashMap<PSSModel, Set<String>>();
+	private final List<Runnable> m_bound_checks = new ArrayList<Runnable>();
 	/** The names of the annotation types declared so far, without their package path. */
 	private final Set<String> m_annotation_ids = new HashSet<String>();
 
@@ -431,6 +438,100 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				PSSMessage.Error("PSS 3.1 Section 9.1.6", PSSUnsupportedScan.located(ctx,
 					"The mutable qualifier is not applied to a component instance field: '" + ctx.getText() + "'"));
 		});
+	}
+
+	/**
+	 * Runs the checks of the bounds of the value domains, once every declaration of the
+	 * model is known, and stops at the first that fails (PSS 3.1 Sections 7.2.1 and 8.2).
+	 */
+	public void checkDomainBounds() {
+		for (Runnable check : m_bound_checks)
+			check.run();
+	}
+
+	/**
+	 * PSS 3.1 Section 7.2.1, Syntax 9: a bound of a value domain is a constant expression,
+	 * whose operands Section 8.2 lists; a field that is not a static constant is none. A
+	 * name in a bound of a field declaration resolves first in the type that holds the
+	 * declaration (Section 18.3), so the first name of a path there, also after 'this',
+	 * that this type declares as such a field reads that field: checkDomainBounds stops
+	 * on it, as the field may be declared after the bound. A name that the type does not
+	 * declare itself is not checked.
+	 *
+	 * @param ctx a data declaration among the members of the type being built
+	 */
+	private void checkDomainBounds(PSSParser.Data_declarationContext ctx) {
+		List<PSSParser.Domain_open_range_valueContext> values = new ArrayList<PSSParser.Domain_open_range_valueContext>();
+		collect(ctx.data_type(), PSSParser.Domain_open_range_valueContext.class, values);
+		if (values.isEmpty())
+			return;
+		PSSModel type = root;
+		ParserRuleContext parent = ctx.getParent();
+		ParserRuleContext owner = parent instanceof PSSParser.Attr_fieldContext
+			|| parent instanceof PSSParser.Component_data_declarationContext ? parent : ctx;
+		for (PSSParser.Domain_open_range_valueContext value : values) {
+			List<PSSParser.Ref_pathContext> paths = new ArrayList<PSSParser.Ref_pathContext>();
+			collect(value, PSSParser.Ref_pathContext.class, paths);
+			for (PSSParser.Ref_pathContext path : paths) {
+				PSSParser.Member_path_elemContext head = firstName(path);
+				if (head == null)
+					continue;
+				String name = head.path_identifier().getText();
+				m_bound_checks.add(() -> {
+					Set<String> fields = m_plain_field_ids.get(type);
+					if (fields != null && fields.contains(name))
+						PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(head,
+							"The domain bound '" + PSSUnsupportedScan.sourceText(value) + "' reads the field '" + name
+								+ "' of '" + type.getId() + "'; a domain bound is a constant expression: '"
+								+ PSSUnsupportedScan.sourceText(owner) + "'"));
+				});
+			}
+		}
+	}
+
+	/** Adds to found the nodes of class k in tree, in source order, those inside another such node included. */
+	private static <T extends ParseTree> void collect(ParseTree tree, Class<T> k, List<T> found) {
+		if (k.isInstance(tree))
+			found.add(k.cast(tree));
+		for (int i = 0; i < tree.getChildCount(); i++)
+			collect(tree.getChild(i), k, found);
+	}
+
+	/**
+	 * The element of path that a name resolution starts at: its first element, or the
+	 * one after 'this'; null for a path that starts with a type or package qualifier or
+	 * with 'super', and for one whose first element is a function call.
+	 */
+	private static PSSParser.Member_path_elemContext firstName(PSSParser.Ref_pathContext path) {
+		List<PSSParser.Member_path_elemContext> elems = new ArrayList<PSSParser.Member_path_elemContext>();
+		PSSParser.Static_ref_pathContext s = path.static_ref_path();
+		if (s != null) {
+			if (s.getChildCount() != 1)
+				return null;
+			elems.add(s.member_path_elem());
+		} else if (!(path.getChild(0) instanceof PSSParser.Hierarchical_idContext)) {
+			return null;
+		}
+		if (path.hierarchical_id() != null)
+			elems.addAll(path.hierarchical_id().member_path_elem());
+		int first = elems.size() > 1 && elems.get(0).path_identifier().getText().equals("this") ? 1 : 0;
+		PSSParser.Member_path_elemContext head = elems.get(first);
+		return head.function_parameter_list() == null ? head : null;
+	}
+
+	/** True when ctx, a data declaration, declares fields of a type that are not static constants. */
+	private static boolean declaresPlainFields(PSSParser.Data_declarationContext ctx) {
+		ParserRuleContext parent = ctx.getParent();
+		if (parent instanceof PSSParser.Attr_fieldContext) {
+			PSSParser.Rand_or_static_constContext q = ((PSSParser.Attr_fieldContext) parent).rand_or_static_const();
+			return q == null || q.getText().equals("rand");
+		}
+		if (parent instanceof PSSParser.Component_data_declarationContext) {
+			PSSParser.Component_data_decl_qualifierContext q =
+				((PSSParser.Component_data_declarationContext) parent).component_data_decl_qualifier();
+			return q == null || !q.getChild(0).getText().equals("static");
+		}
+		return false;
 	}
 
 	/**
@@ -3015,11 +3116,15 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSDataDeclModel data_decl = new PSSDataDeclModel(data_type);
 
+		checkDomainBounds(ctx);
+		boolean plain = declaresPlainFields(ctx);
 		boolean domain = type.hasDomain();
 		for (int i = 0; i < ctx.data_instantiation().size(); i++) {
 			PSSParser.Data_instantiationContext data_inst = ctx.data_instantiation(i);
 
 			String id = data_inst.identifier().getText();
+			if (plain)
+				m_plain_field_ids.computeIfAbsent(root, r -> new HashSet<String>()).add(id);
 			// The scan reports every field of more than one dimension before the model is
 			// built, a component instance array with a label of its own; this check, which
 			// does not know the component types, gives any such field the array label.
