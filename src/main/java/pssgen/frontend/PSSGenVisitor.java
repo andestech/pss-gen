@@ -1005,7 +1005,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	/**
 	 * Stops with a PSS-ERROR on the two-bound width of type, bit[msb:lsb], which PSS 3.1
 	 * removed (Section 7.2.1, Syntax 9). The message names the single-bound width to
-	 * write, singleBoundWidth, and quotes the construct that holds the type.
+	 * write, singleBoundWidth, and quotes the construct that holds the type as the source
+	 * writes it (PSSUnsupportedScan.sourceText).
 	 */
 	private static void rejectTwoBoundWidth(PSSParser.Integer_typeContext type) {
 		String atom = type.integer_atom_type().getText();
@@ -1015,7 +1016,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
 			"The two-bound width '" + atom + "[" + msb + ":" + lsb + "]' was removed in PSS 3.1; write the single-bound width '"
 			+ atom + "[" + singleBoundWidth(type.constant_expression().expression(), type.number()) + "]': '"
-			+ owner.getText() + "'"));
+			+ PSSUnsupportedScan.sourceText(owner) + "'"));
 	}
 
 	/**
@@ -1031,7 +1032,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		ParserRuleContext owner = typeOwner(type);
 		PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
 			"The width of '" + type.integer_atom_type().getText() + "[" + type.constant_expression().getText()
-			+ "]' is zero; a width is a constant positive integer value: '" + owner.getText() + "'"));
+			+ "]' is zero; a width is a constant positive integer value: '" + PSSUnsupportedScan.sourceText(owner) + "'"));
 	}
 
 	/**
@@ -2795,9 +2796,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			return null;
 		boolean in_component = scope instanceof PSSComponentModel;
 		boolean in_action = scope instanceof PSSActionModel;
-		if (ctx.getParent().getParent().getParent() == decl) {
-			String name = ((PSSParser.Data_declarationContext) decl).data_instantiation(0).identifier().getText();
-			String square = t + " " + name + "[" + n + "]";
+		String names = squareNames((PSSParser.Data_declarationContext) decl, n);
+		if (ctx.getParent().getParent().getParent() == decl && names != null) {
+			String square = t + " " + names;
 			if (kind.equals("component") && in_component || kind.equals("action") && in_action)
 				return "declare '" + square + "'";
 			if (kind.equals("resource") && in_action)
@@ -2806,6 +2807,23 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				return "declare 'input " + square + "' or 'output " + square + "'";
 		}
 		return kind.equals("component") && (in_component || in_action) ? ref : null;
+	}
+
+	/**
+	 * The names decl declares, each with the size n in the square array syntax, as
+	 * 'a[n], b[n]'; null when a name has a dimension or an initial value of its own, which
+	 * the square array declaration of the element type would not keep.
+	 */
+	private static String squareNames(PSSParser.Data_declarationContext decl, String n) {
+		StringBuilder names = new StringBuilder();
+		for (PSSParser.Data_instantiationContext d : decl.data_instantiation()) {
+			if (d.getChildCount() != 1)
+				return null;
+			if (names.length() > 0)
+				names.append(", ");
+			names.append(d.identifier().getText()).append('[').append(n).append(']');
+		}
+		return names.toString();
 	}
 
 	/**

@@ -9,6 +9,7 @@ import org.antlr.v4.runtime.IntStream;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.TerminalNode;
 
 import pssgen.parser.PSSParser;
 import pssgen.proc.PSSTargetCode;
@@ -244,6 +245,32 @@ public final class PSSUnsupportedScan {
 		if (IntStream.UNKNOWN_SOURCE_NAME.equals(start.getTokenSource().getSourceName()))
 			return text;
 		return new Finding(start, null, text).toString();
+	}
+
+	/**
+	 * The source text of ctx on one line: its tokens in order, with one space between two
+	 * tokens that the source separates by white space or a comment, and none between two
+	 * that it writes together.
+	 */
+	static String sourceText(ParserRuleContext ctx) {
+		StringBuilder text = new StringBuilder();
+		sourceText(ctx, text, new Token[1]);
+		return text.toString();
+	}
+
+	private static void sourceText(ParseTree tree, StringBuilder text, Token[] previous) {
+		if (tree instanceof TerminalNode) {
+			Token t = ((TerminalNode) tree).getSymbol();
+			if (t.getType() == Token.EOF)
+				return;
+			if (previous[0] != null && t.getStartIndex() != previous[0].getStopIndex() + 1)
+				text.append(' ');
+			text.append(t.getText());
+			previous[0] = t;
+			return;
+		}
+		for (int i = 0; i < tree.getChildCount(); i++)
+			sourceText(tree.getChild(i), text, previous);
 	}
 
 	private static String lrmText(ParserRuleContext ctx, String label) {

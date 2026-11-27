@@ -1,0 +1,9 @@
+// PSS 3.1 7.9.2: the template array syntax cannot be used for a component type; the
+// square array declaration the message names declares every name of the field.
+component sub_c { }
+component pss_top {
+    array<sub_c, 2> x, y;
+    action root_a {
+        exec body ASM = """v=1""";
+    }
+}

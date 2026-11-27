@@ -907,6 +907,12 @@ class PSSUnsupportedScanTest {
 				"f0.pss:2:16", "stream type 's_t'; write the reference type 'array<ref s_t,2>'" },
 			{ "state s_t { }\nstruct c_t {\n    list<array<s_t, 2>> l;\n}\n" + top,
 				"f0.pss:3:9", "state type 's_t'" },
+			{ "component sub_c { }\ncomponent pss_top {\n    array<sub_c, 2> x, y;\n    action root_a { }\n}\n",
+				"f0.pss:3:4", "component type 'sub_c'; declare 'sub_c x[2], y[2]'" },
+			{ "buffer b_t { }\ncomponent pss_top {\n    action root_a {\n        array<b_t, 3> a, b, c;\n    }\n}\n",
+				"f0.pss:4:8", "buffer type 'b_t'; declare 'input b_t a[3], b[3], c[3]' or 'output b_t a[3], b[3], c[3]'" },
+			{ "component pss_top {\n    action sub_a { }\n    action root_a {\n        array<sub_a, 2> subs[3];\n    }\n}\n",
+				"f0.pss:4:8", "action type 'sub_a'" },
 		};
 		for (String[] c : cases) {
 			assertEquals("[T] PSS-ERROR: [PSS 3.1 Section 7.9.2] " + c[1] + ": the template array syntax cannot be used for "
