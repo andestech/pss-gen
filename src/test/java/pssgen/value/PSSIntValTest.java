@@ -71,27 +71,52 @@ class PSSIntValTest {
 	}
 
 	@Test
-	void castToNarrowerSignedTypeGivesTheUnsignedBitPattern() {
+	void castToNarrowerSignedTypeReadsTheLowBitsAsTwosComplement() {
 		PSSIntVal v = bits(15, 8);
 		v.setTypeModel(new PSSIntModel(4, true));
-		assertEquals(15, val(v));
+		assertEquals(-1, val(v));
 		assertTrue(model(v).isSigned());
+		PSSIntVal w = bits(200, 65);
+		w.setTypeModel(new PSSIntModel(8, true));
+		assertEquals(-56, val(w));
 	}
 
 	@Test
-	void castOfNegativeToWiderWidthZeroPads() {
+	void castOfNegativeToWiderSignedTypeKeepsTheNumber() {
 		PSSIntVal v = ints(-1, 4);
 		v.setTypeModel(new PSSIntModel(8, true));
-		assertEquals(255, val(v));
+		assertEquals(-1, val(v));
 		assertEquals(8, model(v).getSize());
 	}
 
 	@Test
-	void castToSameWidthKeepsValueAndType() {
-		PSSIntVal v = ints(-1, 8);
-		v.setTypeModel(new PSSIntModel(8, false));
-		assertEquals(-1, val(v));
-		assertTrue(model(v).isSigned(), "the type model is not replaced at equal width");
+	void castOfNegativeToWiderUnsignedTypeGivesTheSignExtendedBits() {
+		PSSIntVal v = ints(-4, 8);
+		v.setTypeModel(new PSSIntModel(16, false));
+		assertEquals(65532, val(v));
+		assertFalse(model(v).isSigned());
+	}
+
+	@Test
+	void castToSameWidthReadsTheBitsAtTheType() {
+		PSSIntVal v = ints(-4, 4);
+		v.setTypeModel(new PSSIntModel(4, false));
+		assertEquals(12, val(v));
+		assertFalse(model(v).isSigned());
+		PSSIntVal w = bits(200, 8);
+		w.setTypeModel(new PSSIntModel(8, true));
+		assertEquals(-56, val(w));
+		assertTrue(model(w).isSigned());
+	}
+
+	@Test
+	void castKeepsANumberThatTheTypeHolds() {
+		PSSIntVal v = ints(-4, 8);
+		v.setTypeModel(new PSSIntModel(32, true));
+		assertEquals(-4, val(v));
+		PSSIntVal w = bits(200, 8);
+		w.setTypeModel(new PSSIntModel(16, true));
+		assertEquals(200, val(w));
 	}
 
 	@Test
