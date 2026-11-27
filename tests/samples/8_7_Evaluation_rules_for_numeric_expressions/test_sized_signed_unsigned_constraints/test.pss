@@ -1,0 +1,110 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/27
+@brief          Test sized signed numbers compared with unsigned operands in constraints.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 4.6.1 : Integer constants <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 13.1 : Constraints <br>
+
+4.6.1: 8'sh80 is the signed 8-bit number -128, 8'shFE is -2, 8'shFF is -1 and 4'sd12 is -4.
+Table 22: the operands of a relational or equality operator, and the left-hand side and the
+items of 'in', are evaluated at their common type, which is unsigned when one of them is;
+8.7.1: an operand whose propagated type is unsigned is zero-extended, so next to an unsigned
+operand 8'sh80 is 128, 8'shFE 254, 8'shFF 255 and 4'sd12 12. PSSGen solves a constraint over
+unbounded integers (docs/SUPPORT.md); a sized signed number in it is still read by the type
+of the comparison it is an operand of.
+
+- With rand bit[8] fields: eq == 8'sh80 gives 128; ne != 8'shFF with ne >= 254 gives 254;
+  ge >= 8'shFF and gt > 8'shFE give 255; le <= 8'sh80 with le >= 128 and lt < 8'sh81 with
+  lt >= 128 give 128; rng in [8'shFE..8'shFF] with rng != 255 gives 254; lst in {8'sh80}
+  gives 128; 8'shFE == lhs gives 254; default dfl == 8'sh80 gives 128.
+- The number keeps its context through an arithmetic operator: with bit[8] u1 = 1,
+  sum == u1 + 4'sd12 is 1 + 12 = 13, and par == (u1 + 4'sd12) is 13 too.
+- In the condition of an if constraint, with bit[8] u80 = 128, u80 == 8'sh80 holds, so
+  cond is 1; with list<bit[8]> bl = {128, 3}, 8'sh80 in bl holds, so coll is 1.
+- An in-line constraint: do sub_a with { x == 8'sh80; } gives x 128.
+- Next to signed operands the number keeps its value: with rand int[8] seq and rand int
+  wide, seq == 8'sh80 and wide == 8'sh80 give -128, and sin in [8'shFE..8'shFF] with
+  sin != -1 gives -2.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action chk_a {
+		bit[8]       u1  = 1;
+		bit[8]       u80 = 128;
+		list<bit[8]> bl  = {128, 3};
+
+		rand bit[8] eq, ne, ge, gt, le, lt, rng, lst, lhs, dfl, sum, par, cond, coll;
+		rand int[8] seq, sin;
+		rand int    wide;
+
+		constraint eq == 8'sh80;
+		constraint ne != 8'shFF;
+		constraint ne >= 254;
+		constraint ge >= 8'shFF;
+		constraint gt > 8'shFE;
+		constraint le <= 8'sh80;
+		constraint le >= 128;
+		constraint lt < 8'sh81;
+		constraint lt >= 128;
+		constraint rng in [8'shFE..8'shFF];
+		constraint rng != 255;
+		constraint lst in {8'sh80};
+		constraint 8'shFE == lhs;
+		constraint default dfl == 8'sh80;
+		constraint sum == u1 + 4'sd12;
+		constraint par == (u1 + 4'sd12);
+
+		constraint {
+			if (u80 == 8'sh80) {
+				cond == 1;
+			} else {
+				cond == 2;
+			}
+			if (8'sh80 in bl) {
+				coll == 1;
+			} else {
+				coll == 2;
+			}
+		}
+
+		constraint seq == 8'sh80;
+		constraint wide == 8'sh80;
+		constraint sin in [8'shFE..8'shFF];
+		constraint sin != -1;
+
+		exec body ASM = """
+eq={{eq}} ne={{ne}} ge={{ge}} gt={{gt}} le={{le}} lt={{lt}} rng={{rng}} lst={{lst}} lhs={{lhs}} dfl={{dfl}}
+sum={{sum}} par={{par}} cond={{cond}} coll={{coll}}
+seq={{seq}} wide={{wide}} sin={{sin}}
+""";
+	}
+
+	action sub_a {
+		rand bit[8] x;
+
+		exec body ASM = """
+x={{x}}
+""";
+	}
+
+	action root_a {
+		activity {
+			do chk_a;
+			do sub_a with { x == 8'sh80; };
+		}
+	}
+}
+
+/**@}*/

@@ -1,0 +1,101 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/27
+@brief          Test sized signed numbers next to unsigned operands with the propagating solver.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 4.6.1 : Integer constants <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 13.1 : Constraints <br>
+
+The constraints of test_sized_signed_unsigned_constraints, with the propagating solver
+(-solver propagate). test_sized_signed_unsigned_constraints runs the default solver; this
+variant checks that the propagating solver, which narrows the domains of the fields of linear
+comparisons before it draws (README.md, Constraint solvers), reads a sized signed number by
+the type of the comparison it is an operand of too, and gives the same values. The reasons
+for each value are in the header of test_sized_signed_unsigned_constraints; in short:
+
+- Next to an unsigned operand 8'sh80 is 128, 8'shFE 254, 8'shFF 255 and 4'sd12 12 (4.6.1,
+  Table 22, 8.7.1): eq, le, lt, lst, dfl and x are 128, ne, rng and lhs 254, ge and gt 255,
+  sum and par 13, cond and coll 1.
+- Next to signed operands the number keeps its value: seq and wide are -128, sin is -2.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action chk_a {
+		bit[8]       u1  = 1;
+		bit[8]       u80 = 128;
+		list<bit[8]> bl  = {128, 3};
+
+		rand bit[8] eq, ne, ge, gt, le, lt, rng, lst, lhs, dfl, sum, par, cond, coll;
+		rand int[8] seq, sin;
+		rand int    wide;
+
+		constraint eq == 8'sh80;
+		constraint ne != 8'shFF;
+		constraint ne >= 254;
+		constraint ge >= 8'shFF;
+		constraint gt > 8'shFE;
+		constraint le <= 8'sh80;
+		constraint le >= 128;
+		constraint lt < 8'sh81;
+		constraint lt >= 128;
+		constraint rng in [8'shFE..8'shFF];
+		constraint rng != 255;
+		constraint lst in {8'sh80};
+		constraint 8'shFE == lhs;
+		constraint default dfl == 8'sh80;
+		constraint sum == u1 + 4'sd12;
+		constraint par == (u1 + 4'sd12);
+
+		constraint {
+			if (u80 == 8'sh80) {
+				cond == 1;
+			} else {
+				cond == 2;
+			}
+			if (8'sh80 in bl) {
+				coll == 1;
+			} else {
+				coll == 2;
+			}
+		}
+
+		constraint seq == 8'sh80;
+		constraint wide == 8'sh80;
+		constraint sin in [8'shFE..8'shFF];
+		constraint sin != -1;
+
+		exec body ASM = """
+eq={{eq}} ne={{ne}} ge={{ge}} gt={{gt}} le={{le}} lt={{lt}} rng={{rng}} lst={{lst}} lhs={{lhs}} dfl={{dfl}}
+sum={{sum}} par={{par}} cond={{cond}} coll={{coll}}
+seq={{seq}} wide={{wide}} sin={{sin}}
+""";
+	}
+
+	action sub_a {
+		rand bit[8] x;
+
+		exec body ASM = """
+x={{x}}
+""";
+	}
+
+	action root_a {
+		activity {
+			do chk_a;
+			do sub_a with { x == 8'sh80; };
+		}
+	}
+}
+
+/**@}*/

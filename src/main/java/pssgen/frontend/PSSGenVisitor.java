@@ -25,6 +25,7 @@ import pssgen.expr.PSSBitwiseNotExpression;
 import pssgen.expr.PSSBitwiseOrExpression;
 import pssgen.expr.PSSBitwiseXorExpression;
 import pssgen.expr.PSSCastExpression;
+import pssgen.expr.PSSComparisonContext;
 import pssgen.expr.PSSDivExpression;
 import pssgen.expr.PSSDomainBoundExpression;
 import pssgen.expr.PSSEqualExpression;
@@ -1581,7 +1582,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			// Syntax: 'default' hierarchical_id '==' constant_expression ';'
 			PSSExpression const_exp = (PSSExpression) visit(ctx.constant_expression());
 			PSSExpression id = (PSSExpression) visit(ctx.hierarchical_id());
-			PSSEqualExpression equal_exp = new PSSEqualExpression(id, const_exp);
+			PSSExpression[] compared = PSSComparisonContext.compared(id, const_exp);
+			PSSEqualExpression equal_exp = new PSSEqualExpression(compared[0], compared[1]);
 			PSSExpressionConstraint item = new PSSExpressionConstraint(equal_exp);
 			item.setWhere(PSSUnsupportedScan.located(ctx, ""));
 			set.defaults.add(item);
@@ -1748,6 +1750,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return null;
 	}
 
+	/** The relational and equality operators (PSS 3.1 Table 22). */
+	private static final Set<String> COMPARISONS = Set.of("==", "!=", ">", ">=", "<", "<=");
+
 	@Override
 	public Object visitExpression(PSSParser.ExpressionContext ctx) {
 		ParserRuleContext binop = getBinaryOperator(ctx);
@@ -1756,6 +1761,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSExpression right = (PSSExpression) visit(ctx.expression(1));
 			String op = binop.getText();
 
+			if (COMPARISONS.contains(op)) {
+				PSSExpression[] compared = PSSComparisonContext.compared(left, right);
+				left = compared[0];
+				right = compared[1];
+			}
 			switch (op) {
 				case "==":
 					return new PSSEqualExpression(left, right);
@@ -1817,11 +1827,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else if (ctx.open_range_list() != null) {
 			PSSExpression left = (PSSExpression) visit(ctx.expression(0));
 			PSSExpression right = (PSSExpression) visit(ctx.open_range_list());
-			return new PSSInExpression(left, right, bareIdentifier(ctx.expression(0)));
+			PSSExpression[] sides = PSSComparisonContext.in(left, right);
+			return new PSSInExpression(sides[0], sides[1], bareIdentifier(ctx.expression(0)));
 		} else if (isInCollection(ctx)) {
 			PSSExpression left = (PSSExpression) visit(ctx.expression(0));
 			PSSExpression right = (PSSExpression) visit(ctx.expression(1));
-			return new PSSInExpression(left, right, bareIdentifier(ctx.expression(0)));
+			PSSExpression[] sides = PSSComparisonContext.in(left, right);
+			return new PSSInExpression(sides[0], sides[1], bareIdentifier(ctx.expression(0)));
 		} else {
 			PSSMessage.Error("VISITOR-0001", "visitExpression is not fully implemented yet");
 			return null;

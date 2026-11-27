@@ -93,10 +93,17 @@ class TypedBoundaryTest {
 	 * domain bound node evaluates a value or range bound of the domain of an integer type
 	 * at its own type, in the constraint that the domain is (PSS 3.1 Section 7.2.1 d)), so
 	 * its eval refers to the typed evaluation, and so does the method that gives PSSLinear
-	 * the typed constant of a bound (see theBoundNodeIsTyped).
+	 * the typed constant of a bound (see theBoundNodeIsTyped). The signed number node and
+	 * the signed cast node give a negative sized signed number and the negative result of a
+	 * cast to a signed type the value that the type of the comparison they are an operand of
+	 * converts it to (PSS 3.1 Section 8.7.1), so their eval asks PSSComparisonContext, which
+	 * reads the types of the operands of that comparison (see theComparisonNodesReadTypesOnly).
+	 * The compared operation node gives the result of an operator on such an operand in the
+	 * bits of that type, which it asks PSSComparisonContext for in the same way.
 	 */
 	private static final List<String> UNGUARDED_NODES = List.of("PSSRefPathExpression",
-		"PSSMemberPathElemExpression", "PSSDomainBoundExpression");
+		"PSSMemberPathElemExpression", "PSSDomainBoundExpression", "PSSSignedNumberExpression",
+		"PSSSignedCastExpression", "PSSComparedOperationExpression");
 
 	/** The classes of the solver side whose every method is guarded, besides pssgen.solver. */
 	private static final List<String> GUARDED_CLASSES = List.of("pssgen.expr.PSSLinear", "pssgen.expr.PSSPathReads",
@@ -365,6 +372,42 @@ class TypedBoundaryTest {
 		assertFalse(typedIn("PSSDomainBoundExpression", bound, Set.of("linear")).isEmpty());
 		assertTrue(code.get("pssgen.expr.PSSLinear").get("of").stream()
 			.anyMatch(l -> l.contains("Method pssgen/expr/PSSDomainBoundExpression.linear:")));
+	}
+
+	/**
+	 * The signed number node and the signed cast node are exempt because their eval calls
+	 * PSSComparisonContext.unsigned, which reads the types of the operands of their
+	 * comparison. It reads types only: no method of PSSComparisonContext refers to the typed
+	 * evaluation of an expression (evalAt, PSSTypedArith). The nodes themselves refer to no
+	 * typed member and have no evalAt or selfType of their own, so their typed evaluation is
+	 * that of the literal and of the cast.
+	 */
+	@Test
+	void theComparisonNodesReadTypesOnly() throws Exception {
+		String context = "pssgen.expr.PSSComparisonContext";
+		List<String> nodes = List.of("pssgen.expr.PSSSignedNumberExpression", "pssgen.expr.PSSSignedCastExpression");
+		String operation = "pssgen.expr.PSSComparedOperationExpression";
+		List<String> names = new ArrayList<String>(nodes);
+		names.add(context);
+		names.add(operation);
+		Map<String, Map<String, List<String>>> code = disassemble(names);
+		Map<String, List<String>> ctx = code.get(context);
+		assertFalse(typedIn("PSSComparisonContext", ctx, Set.of("unsigned")).isEmpty());
+		Pattern evaluation = Pattern.compile("PSSTypedArith|[. ]evalAt:");
+		List<String> typed = typedIn("PSSComparisonContext", ctx, ctx.keySet());
+		assertEquals(List.of(), typed.stream().filter(l -> evaluation.matcher(l).find()).collect(Collectors.toList()));
+		for (String cls : nodes) {
+			Map<String, List<String>> node = code.get(cls);
+			assertTrue(node.get("eval").stream()
+				.anyMatch(l -> l.contains("Method pssgen/expr/PSSComparisonContext.unsigned:")), cls);
+			assertEquals(List.of(), typedIn(cls, node, node.keySet()), cls);
+			assertFalse(node.containsKey("evalAt"), node.keySet().toString());
+			assertFalse(node.containsKey("selfType"), node.keySet().toString());
+		}
+		Map<String, List<String>> node = code.get(operation);
+		assertTrue(node.get("eval").stream()
+			.anyMatch(l -> l.contains("Method pssgen/expr/PSSComparisonContext.result:")), operation);
+		assertEquals(List.of(), typedIn(operation, node, Set.of("eval", "unsigned")), operation);
 	}
 
 	/** Every expression node is on one list or the other, so a new node is classified. */

@@ -526,14 +526,21 @@ at the size of its operands, and a comparison is not unsigned because one operan
 
 ```pss
 bit[4]      n4 = 15;
+int[8]      s8 = -1;
 rand bit[4] a;
 rand bit[8] g;
 
 constraint {
     if ((n4 + 4'h1) == 4'h0) a == 1; else a == 2;   // a is 2; by the LRM the sum is 0 at 4 bits, a is 1
 }
-constraint g == 8'sh80;   // [OVERCONSTRAINT]: no bit[8] value is -128; by the LRM g is 128
+constraint g == s8;   // [OVERCONSTRAINT]: no bit[8] value is -1; by the LRM g is 255
 ```
+
+Two operands of a comparison are read by its type all the same, as their value is fixed where
+they are written: a sized signed number and a cast to a signed type. `constraint g == 8'sh80;`
+gives g 128 and `constraint g == (int[8]) 200;` 200, as the LRM does. An operator on such an
+operand wraps at the size of an unsigned comparison: `constraint g == -8'sh80;` gives g 128
+(docs/SUPPORT.md, Bit size and signedness of an expression).
 
 The type of the field still limits the values it can take. Code that a constraint reads but
 that is not part of it (a field initializer, a field an exec block has set, the body of a

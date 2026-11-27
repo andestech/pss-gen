@@ -12,7 +12,9 @@ import java.util.function.Predicate;
  * evaluation reads neither its context nor an instance when its operands do not. A node
  * of any other kind, such as a reference path, a function call, or a kind this list does
  * not know, makes the expression not one. The kind matches by class, so a subclass is not
- * on the list. The test looks at the nodes only and evaluates nothing.
+ * on the list, but for the nodes a comparison places (PSSComparisonContext): its number
+ * and its cast are a literal and a cast for this test, and its operator node is the
+ * operator in it. The test looks at the nodes only and evaluates nothing.
  */
 public final class PSSLiterals {
 
@@ -50,9 +52,9 @@ public final class PSSLiterals {
         if (leaf.test(x))
             return true;
         Class<?> k = x.getClass();
-        if (k == PSSPrimaryExpression.class)
+        if (k == PSSPrimaryExpression.class || k == PSSSignedNumberExpression.class)
             return true;
-        if (k == PSSCastExpression.class)
+        if (PSSCastExpression.isCast(k))
             return ((PSSCastExpression) x).m_rhs_expression != null
                     && ((PSSCastExpression) x).m_rhs_expression.getClass() == PSSPrimaryExpression.class;
         if (k == PSSInExpression.class) {
@@ -76,6 +78,8 @@ public final class PSSLiterals {
             }
             return true;
         }
+        if (k == PSSComparedOperationExpression.class)
+            return only(((PSSComparedOperationExpression) x).m_operation, leaf);
         PSSExpression[] ops = operands(x);
         if (ops == null)
             return false;

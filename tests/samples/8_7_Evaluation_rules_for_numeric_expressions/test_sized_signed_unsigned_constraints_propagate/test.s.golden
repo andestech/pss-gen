@@ -1,0 +1,8 @@
+
+eq=128 ne=254 ge=255 gt=255 le=128 lt=128 rng=254 lst=128 lhs=254 dfl=128
+sum=13 par=13 cond=1 coll=1
+seq=-128 wide=-128 sin=-2
+
+
+x=128
+

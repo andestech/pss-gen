@@ -37,6 +37,23 @@ public class PSSCastExpression extends PSSExpression {
         m_source           = source;
     }
 
+    /**
+     * Constructs the cast that cast is, for a subclass that evaluates it in another way.
+     *
+     * @param cast the cast as the visitor built it
+     */
+    PSSCastExpression (PSSCastExpression cast) {
+        this(cast.m_lhs_casting_type, cast.m_rhs_expression, cast.m_where, cast.m_source);
+    }
+
+    /**
+     * True for the class of a cast: this class, or the one a comparison places for a cast
+     * to a signed integer type (PSSSignedCastExpression), which reads the same operand.
+     */
+    static boolean isCast (Class<?> k) {
+        return k == PSSCastExpression.class || k == PSSSignedCastExpression.class;
+    }
+
     /** A cast is random when its operand is. */
     @Override
     public boolean isRandomable (PSSInst var) {
@@ -186,7 +203,7 @@ public class PSSCastExpression extends PSSExpression {
         if (e.getClass() == PSSLeftShiftExpression.class)
             return known(((PSSLeftShiftExpression) e).m_left)
                     && known(((PSSLeftShiftExpression) e).m_right);
-        if (e.getClass() == PSSCastExpression.class)
+        if (isCast(e.getClass()))
             return known(((PSSCastExpression) e).m_rhs_expression);
         if (e.getClass() == PSSInExpression.class)
             return isPathOrCall(((PSSInExpression) e).m_right)
@@ -203,7 +220,7 @@ public class PSSCastExpression extends PSSExpression {
         if (isPathOrCall(e))
             return e;
         PSSExpression[] ops;
-        if (e.getClass() == PSSCastExpression.class)
+        if (isCast(e.getClass()))
             ops = new PSSExpression[] { ((PSSCastExpression) e).m_rhs_expression };
         else if (e.getClass() == PSSLeftShiftExpression.class)
             ops = new PSSExpression[] { ((PSSLeftShiftExpression) e).m_left,
