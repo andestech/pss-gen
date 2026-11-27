@@ -1,0 +1,108 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/27
+@brief          Test that a cast to an integer type gives the same value in a constraint as in exec code.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.12 : Data type conversion <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+> Section 13.1 : Constraints <br>
+
+7.12.1 d): a cast to an integer type converts the value as an assignment-like context does
+(8.7.2): the value is truncated or extended to the bit size of the casting type, a signed
+value by its sign, and read as a value of that type. The rule does not depend on where the
+cast is written, so each cast below has one value in a constraint (line c, the fields r1
+to r10) and in an exec block (line e, the fields e1 to e10). Expected: line c and line e
+are 12 -4 -56 252 12 -4 65532 -56 200 52, line g is 200 200 -56 and line x is 1 1 1.
+
+- Casts of numbers: 4'sd12 is -4 (4.6.1); (bit[4]) 4'sd12 keeps the bits 1100, 12 (1);
+  (int[8]) 4'sd12 sign-extends to -4 (2); (int[8]) 200 keeps the bits 1100_1000, -56 (3).
+- Casts of fields: with int[8] s8 = -4, (bit[8]) s8 is the bits 1111_1100, 252 (4),
+  (bit[4]) s8 the bits 1100, 12 (5), (int) s8 is -4 (6), and with int i = -4, (bit[16]) i
+  is 65532 (7). With bit[8] u8 = 200, (int[8]) u8 is -56 (8) and (int[16]) u8 is 200 (9).
+  With bit[16] u16 = 0x1234, (bit[8]) u16 keeps the bits 0x34, 52 (10).
+- A cast to a signed type next to an unsigned operand: Table 22 evaluates the operands of
+  '==' at their common type, unsigned when one of them is, and 8.7.1 zero-extends an operand
+  whose propagated type is unsigned, so the -56 of (int[8]) 200 and of (int[8]) u8 is 200
+  there. PSSGen solves a constraint over unbounded integers (docs/SUPPORT.md); such a cast
+  in it is still read by the type of the comparison it is an operand of: the rand bit[8] g1
+  with g1 == (int[8]) 200 and the rand bit[16] g2 with g2 == (int[8]) u8 are 200, and the
+  rand int[8] q with q == (int[8]) 200 is -56 (line g). In exec code, with bit[16] w = 200,
+  w == (int[8]) 200 and w == (int[8]) u8 hold, so x1 and x2 are 1, and with int[8] m = -56,
+  m == (int[8]) 200 holds, so x3 is 1 (line x).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		int[8]  s8  = -4;
+		int     i   = -4;
+		bit[8]  u8  = 200;
+		bit[16] u16 = 0x1234;
+
+		rand int r1, r2, r3, r4, r5, r6, r7, r8, r9, r10;
+		int      e1, e2, e3, e4, e5, e6, e7, e8, e9, e10;
+
+		constraint r1  == (bit[4]) 4'sd12;
+		constraint r2  == (int[8]) 4'sd12;
+		constraint r3  == (int[8]) 200;
+		constraint r4  == (bit[8]) s8;
+		constraint r5  == (bit[4]) s8;
+		constraint r6  == (int) s8;
+		constraint r7  == (bit[16]) i;
+		constraint r8  == (int[8]) u8;
+		constraint r9  == (int[16]) u8;
+		constraint r10 == (bit[8]) u16;
+
+		bit[16] w = 200;
+		int[8]  m = -56;
+
+		rand bit[8]  g1;
+		rand bit[16] g2;
+		rand int[8]  q;
+		int          x1, x2, x3;
+
+		constraint g1 == (int[8]) 200;
+		constraint g2 == (int[8]) u8;
+		constraint q  == (int[8]) 200;
+
+		exec post_solve {
+			if (w == (int[8]) 200) {
+				x1 = 1;
+			}
+			if (w == (int[8]) u8) {
+				x2 = 1;
+			}
+			if (m == (int[8]) 200) {
+				x3 = 1;
+			}
+			e1  = (bit[4]) 4'sd12;
+			e2  = (int[8]) 4'sd12;
+			e3  = (int[8]) 200;
+			e4  = (bit[8]) s8;
+			e5  = (bit[4]) s8;
+			e6  = (int) s8;
+			e7  = (bit[16]) i;
+			e8  = (int[8]) u8;
+			e9  = (int[16]) u8;
+			e10 = (bit[8]) u16;
+		}
+
+		exec body ASM = """
+c: {{r1}} {{r2}} {{r3}} {{r4}} {{r5}} {{r6}} {{r7}} {{r8}} {{r9}} {{r10}}
+e: {{e1}} {{e2}} {{e3}} {{e4}} {{e5}} {{e6}} {{e7}} {{e8}} {{e9}} {{e10}}
+g: {{g1}} {{g2}} {{q}}
+x: {{x1}} {{x2}} {{x3}}
+""";
+	}
+}
+
+/**@}*/

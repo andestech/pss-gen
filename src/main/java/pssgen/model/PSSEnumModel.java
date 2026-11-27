@@ -119,6 +119,8 @@ public class PSSEnumModel extends PSSModel {
 
 	@Override
 	public boolean isCompatible(PSSModel model) {
+		if (model instanceof PSSDataTypeModel)
+			model = ((PSSDataTypeModel) model).resolve();
 		if (model instanceof PSSEnumModel) {
 			PSSEnumModel m = (PSSEnumModel) model;
 			if (m_items.size() != m.m_items.size())

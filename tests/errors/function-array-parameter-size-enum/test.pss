@@ -1,0 +1,15 @@
+// PSS 3.1 7.9.2, 20.2.2: an array of 2 enumeration items is not a value of the parameter
+// type array<e_t, 3>.
+enum e_t { A, B, C };
+function int f(array<e_t, 3> p) {
+    return p.size();
+}
+component pss_top {
+    action root_a {
+        int x;
+        array<e_t, 2> two;
+        exec post_solve {
+            x = f(two);
+        }
+    }
+}

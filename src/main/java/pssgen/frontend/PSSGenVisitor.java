@@ -25,6 +25,7 @@ import pssgen.expr.PSSBitwiseNotExpression;
 import pssgen.expr.PSSBitwiseOrExpression;
 import pssgen.expr.PSSBitwiseXorExpression;
 import pssgen.expr.PSSCastExpression;
+import pssgen.expr.PSSComparisonContext;
 import pssgen.expr.PSSDivExpression;
 import pssgen.expr.PSSDomainBoundExpression;
 import pssgen.expr.PSSEqualExpression;
@@ -234,6 +235,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 * order; checkMutableFields runs them once every declaration is known.
 	 */
 	private final List<Runnable> m_mutable_checks = new ArrayList<Runnable>();
+	/**
+	 * The names of the fields of each type that are not static constants, and the checks
+	 * of the domain bounds that may read one, in source order; checkDomainBounds runs
+	 * them once every declaration is known.
+	 */
+	private final Map<PSSModel, Set<String>> m_plain_field_ids = new IdentityHashMap<PSSModel, Set<String>>();
+	private final List<Runnable> m_bound_checks = new ArrayList<Runnable>();
 	/** The names of the annotation types declared so far, without their package path. */
 	private final Set<String> m_annotation_ids = new HashSet<String>();
 
@@ -430,6 +438,100 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				PSSMessage.Error("PSS 3.1 Section 9.1.6", PSSUnsupportedScan.located(ctx,
 					"The mutable qualifier is not applied to a component instance field: '" + ctx.getText() + "'"));
 		});
+	}
+
+	/**
+	 * Runs the checks of the bounds of the value domains, once every declaration of the
+	 * model is known, and stops at the first that fails (PSS 3.1 Sections 7.2.1 and 8.2).
+	 */
+	public void checkDomainBounds() {
+		for (Runnable check : m_bound_checks)
+			check.run();
+	}
+
+	/**
+	 * PSS 3.1 Section 7.2.1, Syntax 9: a bound of a value domain is a constant expression,
+	 * whose operands Section 8.2 lists; a field that is not a static constant is none. A
+	 * name in a bound of a field declaration resolves first in the type that holds the
+	 * declaration (Section 18.3), so the first name of a path there, also after 'this',
+	 * that this type declares as such a field reads that field: checkDomainBounds stops
+	 * on it, as the field may be declared after the bound. A name that the type does not
+	 * declare itself is not checked.
+	 *
+	 * @param ctx a data declaration among the members of the type being built
+	 */
+	private void checkDomainBounds(PSSParser.Data_declarationContext ctx) {
+		List<PSSParser.Domain_open_range_valueContext> values = new ArrayList<PSSParser.Domain_open_range_valueContext>();
+		collect(ctx.data_type(), PSSParser.Domain_open_range_valueContext.class, values);
+		if (values.isEmpty())
+			return;
+		PSSModel type = root;
+		ParserRuleContext parent = ctx.getParent();
+		ParserRuleContext owner = parent instanceof PSSParser.Attr_fieldContext
+			|| parent instanceof PSSParser.Component_data_declarationContext ? parent : ctx;
+		for (PSSParser.Domain_open_range_valueContext value : values) {
+			List<PSSParser.Ref_pathContext> paths = new ArrayList<PSSParser.Ref_pathContext>();
+			collect(value, PSSParser.Ref_pathContext.class, paths);
+			for (PSSParser.Ref_pathContext path : paths) {
+				PSSParser.Member_path_elemContext head = firstName(path);
+				if (head == null)
+					continue;
+				String name = head.path_identifier().getText();
+				m_bound_checks.add(() -> {
+					Set<String> fields = m_plain_field_ids.get(type);
+					if (fields != null && fields.contains(name))
+						PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(head,
+							"The domain bound '" + PSSUnsupportedScan.sourceText(value) + "' reads the field '" + name
+								+ "' of '" + type.getId() + "'; a domain bound is a constant expression: '"
+								+ PSSUnsupportedScan.sourceText(owner) + "'"));
+				});
+			}
+		}
+	}
+
+	/** Adds to found the nodes of class k in tree, in source order, those inside another such node included. */
+	private static <T extends ParseTree> void collect(ParseTree tree, Class<T> k, List<T> found) {
+		if (k.isInstance(tree))
+			found.add(k.cast(tree));
+		for (int i = 0; i < tree.getChildCount(); i++)
+			collect(tree.getChild(i), k, found);
+	}
+
+	/**
+	 * The element of path that a name resolution starts at: its first element, or the
+	 * one after 'this'; null for a path that starts with a type or package qualifier or
+	 * with 'super', and for one whose first element is a function call.
+	 */
+	private static PSSParser.Member_path_elemContext firstName(PSSParser.Ref_pathContext path) {
+		List<PSSParser.Member_path_elemContext> elems = new ArrayList<PSSParser.Member_path_elemContext>();
+		PSSParser.Static_ref_pathContext s = path.static_ref_path();
+		if (s != null) {
+			if (s.getChildCount() != 1)
+				return null;
+			elems.add(s.member_path_elem());
+		} else if (!(path.getChild(0) instanceof PSSParser.Hierarchical_idContext)) {
+			return null;
+		}
+		if (path.hierarchical_id() != null)
+			elems.addAll(path.hierarchical_id().member_path_elem());
+		int first = elems.size() > 1 && elems.get(0).path_identifier().getText().equals("this") ? 1 : 0;
+		PSSParser.Member_path_elemContext head = elems.get(first);
+		return head.function_parameter_list() == null ? head : null;
+	}
+
+	/** True when ctx, a data declaration, declares fields of a type that are not static constants. */
+	private static boolean declaresPlainFields(PSSParser.Data_declarationContext ctx) {
+		ParserRuleContext parent = ctx.getParent();
+		if (parent instanceof PSSParser.Attr_fieldContext) {
+			PSSParser.Rand_or_static_constContext q = ((PSSParser.Attr_fieldContext) parent).rand_or_static_const();
+			return q == null || q.getText().equals("rand");
+		}
+		if (parent instanceof PSSParser.Component_data_declarationContext) {
+			PSSParser.Component_data_decl_qualifierContext q =
+				((PSSParser.Component_data_declarationContext) parent).component_data_decl_qualifier();
+			return q == null || !q.getChild(0).getText().equals("static");
+		}
+		return false;
 	}
 
 	/**
@@ -1004,7 +1106,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	/**
 	 * Stops with a PSS-ERROR on the two-bound width of type, bit[msb:lsb], which PSS 3.1
 	 * removed (Section 7.2.1, Syntax 9). The message names the single-bound width to
-	 * write, singleBoundWidth, and quotes the construct that holds the type.
+	 * write, singleBoundWidth, and quotes the construct that holds the type as the source
+	 * writes it (PSSUnsupportedScan.sourceText).
 	 */
 	private static void rejectTwoBoundWidth(PSSParser.Integer_typeContext type) {
 		String atom = type.integer_atom_type().getText();
@@ -1014,7 +1117,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
 			"The two-bound width '" + atom + "[" + msb + ":" + lsb + "]' was removed in PSS 3.1; write the single-bound width '"
 			+ atom + "[" + singleBoundWidth(type.constant_expression().expression(), type.number()) + "]': '"
-			+ owner.getText() + "'"));
+			+ PSSUnsupportedScan.sourceText(owner) + "'"));
 	}
 
 	/**
@@ -1030,7 +1133,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		ParserRuleContext owner = typeOwner(type);
 		PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
 			"The width of '" + type.integer_atom_type().getText() + "[" + type.constant_expression().getText()
-			+ "]' is zero; a width is a constant positive integer value: '" + owner.getText() + "'"));
+			+ "]' is zero; a width is a constant positive integer value: '" + PSSUnsupportedScan.sourceText(owner) + "'"));
 	}
 
 	/**
@@ -1581,7 +1684,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			// Syntax: 'default' hierarchical_id '==' constant_expression ';'
 			PSSExpression const_exp = (PSSExpression) visit(ctx.constant_expression());
 			PSSExpression id = (PSSExpression) visit(ctx.hierarchical_id());
-			PSSEqualExpression equal_exp = new PSSEqualExpression(id, const_exp);
+			PSSExpression[] compared = PSSComparisonContext.compared(id, const_exp);
+			PSSEqualExpression equal_exp = new PSSEqualExpression(compared[0], compared[1]);
 			PSSExpressionConstraint item = new PSSExpressionConstraint(equal_exp);
 			item.setWhere(PSSUnsupportedScan.located(ctx, ""));
 			set.defaults.add(item);
@@ -1748,6 +1852,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return null;
 	}
 
+	/** The relational and equality operators (PSS 3.1 Table 22). */
+	private static final Set<String> COMPARISONS = Set.of("==", "!=", ">", ">=", "<", "<=");
+
 	@Override
 	public Object visitExpression(PSSParser.ExpressionContext ctx) {
 		ParserRuleContext binop = getBinaryOperator(ctx);
@@ -1756,6 +1863,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSExpression right = (PSSExpression) visit(ctx.expression(1));
 			String op = binop.getText();
 
+			if (COMPARISONS.contains(op)) {
+				PSSExpression[] compared = PSSComparisonContext.compared(left, right);
+				left = compared[0];
+				right = compared[1];
+			}
 			switch (op) {
 				case "==":
 					return new PSSEqualExpression(left, right);
@@ -1817,11 +1929,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else if (ctx.open_range_list() != null) {
 			PSSExpression left = (PSSExpression) visit(ctx.expression(0));
 			PSSExpression right = (PSSExpression) visit(ctx.open_range_list());
-			return new PSSInExpression(left, right, bareIdentifier(ctx.expression(0)));
+			PSSExpression[] sides = PSSComparisonContext.in(left, right);
+			return new PSSInExpression(sides[0], sides[1], bareIdentifier(ctx.expression(0)));
 		} else if (isInCollection(ctx)) {
 			PSSExpression left = (PSSExpression) visit(ctx.expression(0));
 			PSSExpression right = (PSSExpression) visit(ctx.expression(1));
-			return new PSSInExpression(left, right, bareIdentifier(ctx.expression(0)));
+			PSSExpression[] sides = PSSComparisonContext.in(left, right);
+			return new PSSInExpression(sides[0], sides[1], bareIdentifier(ctx.expression(0)));
 		} else {
 			PSSMessage.Error("VISITOR-0001", "visitExpression is not fully implemented yet");
 			return null;
@@ -2783,9 +2897,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			return null;
 		boolean in_component = scope instanceof PSSComponentModel;
 		boolean in_action = scope instanceof PSSActionModel;
-		if (ctx.getParent().getParent().getParent() == decl) {
-			String name = ((PSSParser.Data_declarationContext) decl).data_instantiation(0).identifier().getText();
-			String square = t + " " + name + "[" + n + "]";
+		String names = squareNames((PSSParser.Data_declarationContext) decl, n);
+		if (ctx.getParent().getParent().getParent() == decl && names != null) {
+			String square = t + " " + names;
 			if (kind.equals("component") && in_component || kind.equals("action") && in_action)
 				return "declare '" + square + "'";
 			if (kind.equals("resource") && in_action)
@@ -2794,6 +2908,23 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				return "declare 'input " + square + "' or 'output " + square + "'";
 		}
 		return kind.equals("component") && (in_component || in_action) ? ref : null;
+	}
+
+	/**
+	 * The names decl declares, each with the size n in the square array syntax, as
+	 * 'a[n], b[n]'; null when a name has a dimension or an initial value of its own, which
+	 * the square array declaration of the element type would not keep.
+	 */
+	private static String squareNames(PSSParser.Data_declarationContext decl, String n) {
+		StringBuilder names = new StringBuilder();
+		for (PSSParser.Data_instantiationContext d : decl.data_instantiation()) {
+			if (d.getChildCount() != 1)
+				return null;
+			if (names.length() > 0)
+				names.append(", ");
+			names.append(d.identifier().getText()).append('[').append(n).append(']');
+		}
+		return names.toString();
 	}
 
 	/**
@@ -2985,11 +3116,15 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSDataDeclModel data_decl = new PSSDataDeclModel(data_type);
 
+		checkDomainBounds(ctx);
+		boolean plain = declaresPlainFields(ctx);
 		boolean domain = type.hasDomain();
 		for (int i = 0; i < ctx.data_instantiation().size(); i++) {
 			PSSParser.Data_instantiationContext data_inst = ctx.data_instantiation(i);
 
 			String id = data_inst.identifier().getText();
+			if (plain)
+				m_plain_field_ids.computeIfAbsent(root, r -> new HashSet<String>()).add(id);
 			// The scan reports every field of more than one dimension before the model is
 			// built, a component instance array with a label of its own; this check, which
 			// does not know the component types, gives any such field the array label.

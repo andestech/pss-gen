@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 import pssgen.model.PSSArrayModel;
+import pssgen.model.PSSDataTypeModel;
+import pssgen.model.PSSEnumModel;
 import pssgen.model.PSSIntModel;
 import pssgen.model.PSSListModel;
 import pssgen.model.PSSMapModel;
@@ -141,13 +143,14 @@ public class PSSRefInst extends PSSInst {
             m_ref = r;
         } else {
             // Create a new reference. A reference of a declared list, array or map type of
-            // integers in which no array type has a named size (typedTemporary), such as the
-            // parameter or the return value of a function, holds a temporary of that type,
-            // which converts the elements as an assignment does and stops on an array value
-            // of another size (PSS 3.1 Sections 4.8.2, 8.3 and 8.4.3). A named size, as in
-            // array<int, N>, is not evaluated, so a type with one gets no temporary of its
-            // own. Then, and when the declared type does not accept the type the value
-            // carries, the temporary takes the type of the value and holds the value as given.
+            // integers or enumeration items in which no array type has a named size
+            // (typedTemporary), such as the parameter or the return value of a function,
+            // holds a temporary of that type, which converts the elements as an assignment
+            // does and stops on an array value of another size (PSS 3.1 Sections 4.8.2, 8.3
+            // and 8.4.3). A named size, as in array<int, N>, is not evaluated, so a type
+            // with one gets no temporary of its own. Then, and when the declared type does
+            // not accept the type the value carries, the temporary takes the type of the
+            // value and holds the value as given.
             PSSModel declared = getTypeModel().getPlainTypeModel();
             boolean typed = typedTemporary(declared) && declared.isCompatible(val.getTypeModel());
             if (typed && holdsArray(declared))
@@ -164,8 +167,8 @@ public class PSSRefInst extends PSSInst {
 
     /**
      * Returns {@code true} when a value given to a reference of type m is held in a
-     * temporary of type m: m is a list, array or map type of integers (see holdsIntegers),
-     * and no array type in it has a named size. A named size is not evaluated (see
+     * temporary of type m: m is a list, array or map type of integers or enumeration items
+     * (see holdsIntegers), and no array type in it has a named size. A named size is not evaluated (see
      * PSSArrayModel.hasNamedSize): an instance of such a type cannot be made, nor a value
      * checked against its size, so the value is held as given instead.
      *
@@ -178,12 +181,17 @@ public class PSSRefInst extends PSSInst {
 
     /**
      * Returns {@code true} for a list, array or map type whose elements, keys and values
-     * are integers or collections of integers, the types whose temporary converts the
-     * value. A set type does not accept the value list literal it is given.
+     * are integers, enumeration items or collections of them, the types whose temporary
+     * converts the value. An element type of an enumeration is given by its name
+     * (PSSDataTypeModel); a type PSSGen does not support, a subclass of that class, is
+     * not resolved, so a value held as given does not report it. A set type does not
+     * accept the value list literal it is given.
      */
     private static boolean holdsIntegers(PSSModel m) {
-        if (m instanceof PSSIntModel)
+        if (m instanceof PSSIntModel || m instanceof PSSEnumModel)
             return true;
+        if (m.getClass() == PSSDataTypeModel.class)
+            return ((PSSDataTypeModel) m).resolve() instanceof PSSEnumModel;
         if (m instanceof PSSListModel)
             return holdsIntegers(((PSSListModel) m).getElementTypeModel());
         if (m instanceof PSSArrayModel)

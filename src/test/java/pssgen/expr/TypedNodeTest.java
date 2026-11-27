@@ -287,7 +287,9 @@ class TypedNodeTest {
 		assertInt(480, value("(bit[16]) (x8 + x8)"), "(bit[16]) (x8 + x8)");
 		assertInt(224, value("(bit[8]) (x8 + x8)"), "(bit[8]) (x8 + x8)");
 		assertInt(-1, value("(int[128]) i3"), "(int[128]) i3");
-		assertInt(pow2(128).subtract(BigInteger.ONE), eval("(int[128]) i3"), "eval");
+		assertInt(-1, eval("(int[128]) i3"), "eval");
+		assertInt(-56, eval("(int[8]) 200"), "eval");
+		assertInt(224, eval("(bit[8]) (x8 + x8)"), "eval");
 	}
 
 	/**
@@ -324,9 +326,9 @@ class TypedNodeTest {
 
 	/**
 	 * PSS 3.1 Section 7.12.1 a), b), d): an operand that is not of an integer type has the
-	 * value eval of the cast gives, taken at the casting type, wrapped to it. eval takes
-	 * the low bits of an item value as an unsigned value: (int[3]) GREEN is 4, which is
-	 * -4 at int[3]. eval casts a Boolean literal but not a bool field, and a cast to bool
+	 * value eval of the cast gives, taken at the casting type, wrapped to it. eval gives
+	 * the low bits of an item value read at the casting type: (int[3]) GREEN, the bits
+	 * 100, is -4. eval casts a Boolean literal but not a bool field, and a cast to bool
 	 * of an integer fails in eval: the typed evaluation fails as eval fails.
 	 */
 	@Test
@@ -337,7 +339,7 @@ class TypedNodeTest {
 		assertInt(18, eval("(bit[4]) c + (bit[4]) c"), "eval");
 		color("GREEN");
 		assertInt(-4, value("(int[3]) c"), "4 at int[3]");
-		assertInt(4, eval("(int[3]) c"), "eval");
+		assertInt(-4, eval("(int[3]) c"), "eval");
 		assertInt(0, value("(bit[2]) c"), "the low 2 bits of 4");
 		assertInt(0, eval("(bit[2]) c"), "eval");
 		assertInt(2, value("(int) true + 1"), "true is 1");

@@ -1,0 +1,14 @@
+// PSS 3.1 7.2.1 (Syntax 9), 8.2: a bound of a value domain is a constant expression. The
+// field lo is none, so the bound of b that reads it is an error.
+component pss_top {
+    action root_a {
+        bit[8] lo = 4;
+        rand bit[8] in [lo] b;
+
+        exec pre_solve {
+            lo = 6;
+        }
+
+        exec body ASM = """lo={{lo}} b={{b}}""";
+    }
+}

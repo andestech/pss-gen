@@ -41,24 +41,24 @@ public class PSSIntVal extends PSSVal {
 		return new PSSIntVal(BigInteger.ONE);
 	}
 
+	/**
+	 * PSS 3.1 Section 7.12.1 d): makes this the value cast to the integer type type. The
+	 * value is truncated or extended to the bit size of the type (Section 8.7.2: a signed
+	 * value is sign-extended, an unsigned one zero-extended, which both keep the number)
+	 * and read as a value of the type: the low bits of the number, as two's complement
+	 * when the type is signed. So a number that the type holds is kept.
+	 */
 	@Override
 	public void setTypeModel (PSSModel type) {
 		if (!(type instanceof PSSIntModel)) {
 			PSSMessage.Fatal("Casting integer to " + type.getClass().getSimpleName() + " is not yet support");
 		}
-		// LRM v3.1 Section 7.12 Data type conversion
-		PSSModel ori_model = super.getTypeModel();
-		int ori_width = ((PSSIntModel)ori_model).getSize();
-		int new_width = ((PSSIntModel)type).getSize();
-		if        (new_width < ori_width) {
-			// truncated if casting_type width is smaller than original
-			m_val = _extract(new_width - 1, 0);
-			super.setTypeModel(type);
-		} else if (ori_width < new_width) {
-			// left-zero-padded if casting_type width is larger than original
-			m_val = _extract(new_width - 1, 0);
-			super.setTypeModel(type);
-		}
+		PSSIntModel to = (PSSIntModel) type;
+		int width = to.getSize();
+		m_val = _extract(width - 1, 0);
+		if (to.isSigned() && width > 0 && m_val.testBit(width - 1))
+			m_val = m_val.subtract(BigInteger.ONE.shiftLeft(width));
+		super.setTypeModel(type);
 	}
 
 	@Override

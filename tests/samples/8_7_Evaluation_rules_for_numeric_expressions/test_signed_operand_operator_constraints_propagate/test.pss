@@ -1,0 +1,62 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/27
+@brief          Test operators on sized signed numbers in unsigned comparisons with the propagating solver.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 4.6.1 : Integer constants <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 13.1 : Constraints <br>
+
+The constraints of test_signed_operand_operator_constraints, with the propagating solver
+(-solver propagate). test_signed_operand_operator_constraints runs the default solver; this
+variant checks that the propagating solver, which narrows the domains of the fields of linear
+comparisons before it draws (README.md, Constraint solvers), gives an operator on a sized
+signed number or a signed cast the bits of its unsigned comparison too, and gives the same
+values. The reasons for each value are in the header of
+test_signed_operand_operator_constraints; in short:
+
+- At bit[8]: g1 is 4, g2 128, g3 126, g4 56, g5 1, g6 129, g7 66 and g8 2.
+- At bit[16], h1 is 65408; in the signed comparison, q1 is 4.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		bit[8] x  = 5;
+		int[8] sx = 5;
+		int[8] s8 = -4;
+
+		rand bit[8]  g1, g2, g3, g4, g5, g6, g7, g8;
+		rand bit[16] h1;
+		rand bit[4]  r;
+		rand int[8]  q1;
+
+		constraint g1 == x + 8'shFF;
+		constraint g2 == -8'sh80;
+		constraint g3 == ~8'sh81;
+		constraint g4 == -(int[8]) 200;
+		constraint g5 == x + (int[8]) s8;
+		constraint g6 == 8'sh80 + 1;
+		constraint g7 == (8'sh80 + x) / 2;
+		constraint r == 3;
+		constraint g8 == r + 8'shFF;
+		constraint h1 == -8'sh80;
+		constraint q1 == sx + 8'shFF;
+
+		exec body ASM = """
+g1={{g1}} g2={{g2}} g3={{g3}} g4={{g4}} g5={{g5}} g6={{g6}} g7={{g7}} g8={{g8}}
+h1={{h1}} q1={{q1}}
+""";
+	}
+}
+
+/**@}*/

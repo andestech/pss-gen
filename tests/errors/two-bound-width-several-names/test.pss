@@ -1,0 +1,9 @@
+// PSS 3.1 7.2.1 (Syntax 9): the error quotes the declaration that holds the two-bound width
+// on one line: each run of white space is one space, and a comment is left out.
+component pss_top {
+    action root_a {
+        rand bit[8:1] a,   // the first name
+            b;
+        exec body ASM = """a={{a}}""";
+    }
+}

@@ -1,0 +1,31 @@
+// PSS 3.1 7.9, 20.2.2: an array or a list of enumeration items is passed to a function
+// parameter of the same type and returned from a function. f gives the size of its array
+// parameter, 3; h the sizes of its list and array parameters, 2 + 2; ml returns the list
+// {C, A}, whose first element is C, 2. Expected: x=3 y=4 z=2.
+enum e_t { A, B, C };
+function int f(array<e_t, 3> p) {
+    return p.size();
+}
+function int h(list<e_t> l, array<e_t, 2> a) {
+    return l.size() + a.size();
+}
+function list<e_t> ml() {
+    list<e_t> r = {C, A};
+    return r;
+}
+component pss_top {
+    action root_a {
+        int x;
+        int y;
+        e_t z;
+        array<e_t, 2> two;
+        array<e_t, 3> three;
+        list<e_t> li = {A, C};
+        exec post_solve {
+            y = h(li, two);
+            z = ml()[0];
+            x = f(three);
+        }
+        exec body ASM = """x={{x}} y={{y}} z={{z}}""";
+    }
+}

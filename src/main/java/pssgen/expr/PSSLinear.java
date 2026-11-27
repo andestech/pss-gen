@@ -108,7 +108,18 @@ public final class PSSLinear {
 	static PSSLinear of(PSSExpression e, PSSInst scope, Predicate<PSSInst> isVariable,
 			BiFunction<PSSExpression, PSSVal, BigInteger> operand) {
 		if (e instanceof PSSPrimaryExpression) {
-			return ofValue(e, ((PSSPrimaryExpression) e).m_val, operand);
+			// eval, not the value of the literal: a number that a comparison has placed
+			// (PSSSignedNumberExpression) has its value by that comparison
+			return ofValue(e, e.eval(scope), operand);
+		}
+		if (e.getClass() == PSSComparedOperationExpression.class) {
+			// the form of the operator where eval is its result; under an unsigned comparison
+			// eval takes the result modulo 2^N, which only a constant keeps in this form
+			PSSComparedOperationExpression c = (PSSComparedOperationExpression) e;
+			PSSLinear x = of(c.m_operation, scope, isVariable, operand);
+			if (x == null || !c.unsigned(scope))
+				return x;
+			return x.m_terms.isEmpty() ? ofValue(e, e.eval(scope), operand) : null;
 		}
 		if (e instanceof PSSAddExpression) {
 			PSSAddExpression a = (PSSAddExpression) e;
