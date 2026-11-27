@@ -2,9 +2,10 @@
 // value list literal with the same elements, nested literals of element arrays included,
 // and can be indexed, also when its elements are of an enumeration type. The result of a
 // function of an array of integers is an array of that type, so size() and sum() (7.9.2.2)
-// give 3 and 15. 8.4.2 makes mke() == {A, B} an error, as the literal has 2 elements and the
-// array 3; PSSGen does not check the size for an array of enumeration elements, and the
-// comparison is false (docs/SUPPORT.md).
+// give 3 and 15. The result of mke() is an array of enumeration items with the elements A,
+// A and B: it is equal to {A, A, B} (ens is 2), not equal to {A, B, B} (ne is 1), and has 3
+// elements (esz). mkl() returns a value list literal of items, whose first element is C (el
+// is 2). Expected: eq=1 eq2=1 v=5 ev=1 sz=3 sm=15 ens=2 ne=1 esz=3 el=2.
 enum e_t { A, B, C };
 function array<int, 3> mk() {
     array<int, 3> a = {4, 5, 6};
@@ -19,6 +20,9 @@ function array<e_t, 3> mke() {
     r[2] = B;
     return r;
 }
+function array<e_t, 3> mkl() {
+    return {C, B, A};
+}
 component pss_top {
     action root_a {
         int eq = 0;
@@ -27,7 +31,10 @@ component pss_top {
         int sz = 0;
         int sm = 0;
         int ens = 1;
+        int ne = 0;
+        int esz = 0;
         e_t ev;
+        e_t el;
         exec post_solve {
             if (mk() == {4, 5, 6}) {
                 eq = 1;
@@ -39,12 +46,17 @@ component pss_top {
             ev = mke()[2];
             sz = mk().size();
             sm = mk().sum();
-            if (mke() == {A, B}) {
+            if (mke() == {A, A, B}) {
                 ens = 2;
             } else {
                 ens = 0;
             }
+            if (mke() != {A, B, B}) {
+                ne = 1;
+            }
+            esz = mke().size();
+            el = mkl()[0];
         }
-        exec body ASM = """eq={{eq}} eq2={{eq2}} v={{v}} ev={{ev}} sz={{sz}} sm={{sm}} ens={{ens}}""";
+        exec body ASM = """eq={{eq}} eq2={{eq2}} v={{v}} ev={{ev}} sz={{sz}} sm={{sm}} ens={{ens}} ne={{ne}} esz={{esz}} el={{el}}""";
     }
 }

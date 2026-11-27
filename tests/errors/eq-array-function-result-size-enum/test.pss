@@ -1,0 +1,17 @@
+// PSS 3.1 8.4.2: an array compared with a value list literal has the number of elements of
+// the literal, also when the array is the result of a function of an array of enumeration
+// items.
+enum e_t { A, B, C };
+function array<e_t, 3> mke() {
+    array<e_t, 3> r;
+    r[2] = B;
+    return r;
+}
+component pss_top {
+    action root_a {
+        bool eq = false;
+        exec post_solve {
+            eq = (mke() == {A, B});
+        }
+    }
+}

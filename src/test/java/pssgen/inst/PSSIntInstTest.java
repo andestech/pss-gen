@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Test;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSPrimaryExpression;
 import pssgen.model.PSSArrayModel;
+import pssgen.model.PSSBoolModel;
+import pssgen.model.PSSDataTypeModel;
+import pssgen.model.PSSEnumModel;
 import pssgen.model.PSSFloatTypeModel;
 import pssgen.model.PSSIntModel;
 import pssgen.model.PSSListModel;
@@ -16,6 +19,7 @@ import pssgen.model.PSSMapModel;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSRefModel;
 import pssgen.model.PSSSetModel;
+import pssgen.model.PSSStringModel;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSListVal;
 
@@ -241,6 +245,25 @@ class PSSIntInstTest {
 		assertFalse(PSSRefInst.typedTemporary(new PSSListModel(new PSSListModel(array(i8, true)))));
 		assertFalse(PSSRefInst.typedTemporary(i8));
 		assertFalse(PSSRefInst.typedTemporary(new PSSSetModel(i8)));
+	}
+
+	@Test
+	void aCollectionOfEnumerationItemsGetsATemporaryOfItsOwnType() {
+		PSSModel scope = new PSSModel("") {
+			@Override
+			public PSSModel findDeclaration(String id) {
+				return id.equals("e_t") ? new PSSEnumModel("e_t") : id.equals("s_t") ? new PSSStringModel() : null;
+			}
+		};
+		// an element type of an enumeration is given by its name
+		PSSModel e = new PSSDataTypeModel(scope, "e_t");
+		assertTrue(PSSRefInst.typedTemporary(array(e, false)));
+		assertTrue(PSSRefInst.typedTemporary(new PSSListModel(e)));
+		assertTrue(PSSRefInst.typedTemporary(new PSSMapModel(e, array(e, false))));
+		assertFalse(PSSRefInst.typedTemporary(array(e, true)));
+		assertFalse(PSSRefInst.typedTemporary(array(new PSSDataTypeModel(scope, "s_t"), false)));
+		assertFalse(PSSRefInst.typedTemporary(new PSSListModel(new PSSStringModel())));
+		assertFalse(PSSRefInst.typedTemporary(new PSSListModel(new PSSBoolModel())));
 	}
 
 	@Test
