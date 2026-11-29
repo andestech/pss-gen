@@ -58,13 +58,13 @@ public class PSSSolver {
 	// PSSFlowRefInst.isFixed): the solve draws none of their fields and narrows no
 	// domain of them.
 	private final Set<PSSStructInst> m_fixed = Collections.newSetFromMap(new IdentityHashMap<PSSStructInst, Boolean>());
-	// The number of PSSException.failedDraw caught so far, and the last of them.
 	/**
 	 * The bit-selects and part-selects that the constraints of the last deduceOtherDomains()
 	 * leave the variables of PSSPropagator, which handles no selected bits: draw() draws
 	 * such a variable with these bits.
 	 */
 	private final IdentityHashMap<PSSInst, PSSIntDomain> m_selected = new IdentityHashMap<PSSInst, PSSIntDomain>();
+	// The number of PSSException.failedDraw caught so far, and the last of them.
 	private int m_failed_draws = 0;
 	private PSSException m_failed_draw = null;
 
