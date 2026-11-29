@@ -1,0 +1,215 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/30
+@brief          Test issue 74: a constraint compares an aggregate as a whole, element by element
+                (PSS 3.1 Section 8.5.3), and a default value constraint on an aggregate is one on
+                each rand scalar attribute it comprises (PSS 3.1 Section 13.1.11 e)).
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+component pss_top {
+    bit[4] arr[3];
+    bool on = true;
+
+    struct pair_s {
+        rand bit[8] lo;
+        rand bit[8] hi;
+    }
+
+    buffer data_b {
+        rand array<bit[4], 2> v;
+        constraint default v == {5, 6};
+    }
+
+    // --- '==' and '!=' on a whole aggregate ---
+
+    action whole_a {
+        rand bit[4] ra[3];
+        constraint ra == comp.arr;
+        exec body ASM = """whole: ra = {{ra[0]}} {{ra[1]}} {{ra[2]}}""";
+    }
+
+    action literal_a {
+        rand array<bit[8], 3> a;
+        rand list<bit[8]> l = {0, 0, 0};
+        constraint a == {7, 8, 9};
+        constraint l == {4, 5, 6};
+        exec body ASM = """literal: a = {{a[0]}} {{a[1]}} {{a[2]}}, l = {{l[0]}} {{l[1]}} {{l[2]}}""";
+    }
+
+    // b is drawn first in each round; a takes its values.
+    action other_a {
+        rand array<bit[8], 3> a;
+        rand array<bit[8], 3> b;
+        constraint {
+            foreach (b[i]) b[i] in [10..12];
+            a == b;
+        }
+        exec body ASM = """other: a = {{a[0]}} {{a[1]}} {{a[2]}}, b = {{b[0]}} {{b[1]}} {{b[2]}}""";
+    }
+
+    action nested_a {
+        rand array<array<bit[8], 2>, 2> m;
+        array<bit[8], 2> r0;
+        array<bit[8], 2> r1;
+        constraint m == {{1, 2}, {3, 4}};
+        exec post_solve {
+            r0 = m[0];
+            r1 = m[1];
+        }
+        exec body ASM = """nested: m = {{r0[0]}} {{r0[1]}} {{r1[0]}} {{r1[1]}}""";
+    }
+
+    // Three of the four values of a are excluded.
+    action ne_a {
+        rand array<bit[1], 2> a;
+        constraint a != {0, 0};
+        constraint a != {1, 1};
+        constraint a != {0, 1};
+        exec body ASM = """ne: a = {{a[0]}} {{a[1]}}""";
+    }
+
+    action struct_a {
+        rand pair_s p;
+        rand pair_s q;
+        constraint {
+            q.lo == 1;
+            q.hi == 2;
+            p == q;
+        }
+        exec body ASM = """struct: p = {{p.lo}} {{p.hi}}""";
+    }
+
+    action kinds_a {
+        rand array<string, 2> s;
+        rand array<bool, 2> f;
+        constraint s == {"x", "yy"};
+        constraint f == {true, false};
+        exec body ASM = """kinds: s = {{s[0]}} {{s[1]}}, f = {{f[0]}} {{f[1]}}""";
+    }
+
+    // --- default value constraints on a whole aggregate ---
+
+    action default_array_a {
+        rand array<bit[4], 3> a;
+        constraint default a == {1, 2, 3};
+        exec body ASM = """default array: a = {{a[0]}},{{a[1]}},{{a[2]}}""";
+    }
+
+    action default_list_a {
+        rand list<bit[4]> l = {0, 0, 0};
+        constraint default l == {1, 2, 3};
+        exec body ASM = """default list: l = {{l[0]}},{{l[1]}},{{l[2]}}""";
+    }
+
+    // The later default on a[1] overrides that of the whole array for a[1] alone.
+    action element_a {
+        rand array<bit[4], 3> a;
+        constraint default a == {1, 2, 3};
+        constraint default a[1] == 9;
+        exec body ASM = """element: a = {{a[0]}},{{a[1]}},{{a[2]}}""";
+    }
+
+    // The later default on the whole array overrides that of a[1].
+    action element_first_a {
+        rand array<bit[4], 3> a;
+        constraint default a[1] == 9;
+        constraint default a == {1, 2, 3};
+        exec body ASM = """element first: a = {{a[0]}},{{a[1]}},{{a[2]}}""";
+    }
+
+    action disable_element_a {
+        rand array<bit[4], 3> a;
+        constraint default a == {1, 2, 3};
+        constraint default disable a[2];
+        constraint a[2] == 12;
+        exec body ASM = """disable element: a = {{a[0]}},{{a[1]}},{{a[2]}}""";
+    }
+
+    action disable_a {
+        rand array<bit[4], 3> a;
+        constraint default a == {1, 2, 3};
+        constraint default disable a;
+        constraint a == {4, 5, 6};
+        exec body ASM = """disable: a = {{a[0]}},{{a[1]}},{{a[2]}}""";
+    }
+
+    // Only the default of the branch taken applies: b is free to be 1.
+    action guarded_a {
+        rand array<bit[4], 2> a;
+        rand array<bit[4], 2> b;
+        constraint {
+            if (comp.on) {
+                default a == {7, 8};
+            } else {
+                default b == {7, 8};
+            }
+            foreach (b[i]) b[i] == 1;
+            foreach (a[i]) a[i] > 6;
+        }
+        exec body ASM = """guarded: a = {{a[0]}},{{a[1]}}, b = {{b[0]}},{{b[1]}}""";
+    }
+
+    // The default on the struct is one on each of its fields: that on p.hi overrides it there.
+    action default_struct_a {
+        rand pair_s p;
+        pair_s given;
+        constraint default p == given;
+        constraint default p.hi == 8;
+        exec pre_solve {
+            given.lo = 3;
+            given.hi = 4;
+        }
+        exec body ASM = """default struct: p = {{p.lo}} {{p.hi}}""";
+    }
+
+    action flow_a {
+        output data_b o;
+        exec body ASM = """flow: v = {{o.v[0]}},{{o.v[1]}}""";
+    }
+
+    // The default of the action on o.v[0] overrides that of the buffer type.
+    action flow_element_a {
+        output data_b o;
+        constraint default o.v[0] == 9;
+        exec body ASM = """flow element: v = {{o.v[0]}},{{o.v[1]}}""";
+    }
+
+    action root_a {
+        activity {
+            do whole_a;
+            do literal_a;
+            do other_a;
+            do nested_a;
+            do ne_a;
+            do struct_a;
+            do kinds_a;
+            do default_array_a;
+            do default_list_a;
+            do element_a;
+            do element_first_a;
+            do disable_element_a;
+            do disable_a;
+            do guarded_a;
+            do element_a with { default a[0] == 5; };
+            do element_a with { default a == {7, 7, 7}; };
+            do default_struct_a;
+            do flow_a;
+            do flow_element_a;
+        }
+    }
+}
+
+/** @endcond @} */

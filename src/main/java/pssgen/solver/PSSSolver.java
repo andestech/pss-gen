@@ -30,6 +30,9 @@ public class PSSSolver {
 	// those of the other actions that name an attribute of such a flow object through a
 	// reference to it (see addReferenceDefaults).
 	private final List<PSSDefault> m_defaults = new ArrayList<PSSDefault>();
+	/** per default value constraint on an aggregate and scalar attribute of it, its part for that attribute */
+	private final IdentityHashMap<PSSDefault, IdentityHashMap<PSSInst, PSSDefault>> m_default_parts =
+		new IdentityHashMap<PSSDefault, IdentityHashMap<PSSInst, PSSDefault>>();
 	// The flow objects whose other references addReferenceDefaults has visited.
 	private final Set<PSSStructInst> m_flow_objects = Collections.newSetFromMap(new IdentityHashMap<PSSStructInst, Boolean>());
 	// For a reference whose action-level defaults are those of an earlier reference to the
@@ -432,8 +435,19 @@ public class PSSSolver {
 				PSSMessage.Error("PSS 3.1 Section 13.1.11", (d.isDisable() ? "default disable" : "default")
 					+ " constraint on a non-rand attribute: '" + target.getHierarchyId() + "'");
 			}
-			active.add(d);
-			targets.put(d, target);
+			List<PSSInst> scalars = d.isDisable() ? Collections.<PSSInst>emptyList() : PSSDefault.scalarsOf(target);
+			if (scalars.isEmpty()) {
+				active.add(d);
+				targets.put(d, target);
+			}
+			// Rule e): a default value constraint on an aggregate is one on each rand scalar
+			// attribute it comprises, in the place of the whole one.
+			for (PSSInst scalar : scalars) {
+				PSSDefault part = m_default_parts.computeIfAbsent(d, k -> new IdentityHashMap<PSSInst, PSSDefault>())
+					.computeIfAbsent(scalar, k -> d.part(k));
+				active.add(part);
+				targets.put(part, scalar);
+			}
 		}
 
 		Set<PSSDefault> in_effect = Collections.newSetFromMap(new IdentityHashMap<PSSDefault, Boolean>());
@@ -646,6 +660,8 @@ public class PSSSolver {
 				continue;
 			}
 			PSSDomain def_domain = def_map.getMap().get(def_inst);
+			if (def_domain == null)
+				continue;	// an aggregate with no value for the attribute; validate() rejects every draw
 			saveDomain(def_inst);
 			assign(def_inst, def_domain);
 		}

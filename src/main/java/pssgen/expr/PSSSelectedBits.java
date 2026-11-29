@@ -3,6 +3,7 @@ package pssgen.expr;
 import java.util.function.UnaryOperator;
 
 import pssgen.inst.PSSEnumInst;
+import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.solver.PSSDomain;
@@ -38,9 +39,13 @@ final class PSSSelectedBits {
 	 * the field narrowed by narrow when bits is null, else that domain with the selected
 	 * bits in the values that narrow leaves of all values of these bits. Null when the
 	 * comparison narrows nothing here and the evaluation of the constraint decides on it:
-	 * the bits are not bits of an integer field.
+	 * inst is an aggregate, which has the domains of its parts and none of its own (see
+	 * PSSEqualExpression.narrowParts for '=='), or the bits are not bits of an integer
+	 * field.
 	 */
 	static PSSDomain narrow(PSSInst inst, int[] bits, UnaryOperator<PSSDomain> narrow) {
+		if (inst instanceof PSSIAggregate)
+			return null;
 		if (bits == null)
 			return narrow.apply(inst.getInitDomain());
 		if (!(inst instanceof PSSIntInst) || inst instanceof PSSEnumInst)

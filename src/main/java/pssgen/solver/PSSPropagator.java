@@ -7,9 +7,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
+import pssgen.expr.PSSAggregateExpression;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSLinear;
+import pssgen.expr.PSSRefPathExpression;
 import pssgen.expr.PSSRelation;
+import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
 import pssgen.util.PSSException;
 import pssgen.value.PSSIntVal;
@@ -67,6 +70,14 @@ public final class PSSPropagator {
 			for (int i = 0; i < list.size(); i++) {
 				PSSConstraint c = list.get(i);
 				if (c instanceof PSSExpressionConstraint) {
+					try {
+						if (addAggregate((PSSExpressionConstraint) c, scope, isVariable))
+							continue;
+					} catch (RuntimeException ex) {
+						if (!PSSException.isFailedDraw(ex))
+							throw ex;
+						continue;
+					}
 					for (PSSRelation r : PSSRelation.conjuncts(((PSSExpressionConstraint) c).getExpression())) {
 						try {
 							add(r, scope, isVariable);
@@ -80,6 +91,60 @@ public final class PSSPropagator {
 				}
 			}
 		}
+	}
+
+	/**
+	 * '==' of an aggregate, which PSS 3.1 Section 8.5.3 compares element by element: each
+	 * variable that the aggregate comprises is in the values the comparison leaves it, as
+	 * the left operand of 'in' is in its list. That holds for every draw only when the right
+	 * side reads no variable (see isFixed); another right side leaves the comparison to
+	 * the check of the draw.
+	 *
+	 * @return whether c is such a comparison
+	 */
+	private boolean addAggregate(PSSExpressionConstraint c, PSSInst scope, Predicate<PSSInst> isVariable) {
+		PSSRelation r = c.getExpression().relation();
+		if (r == null || r.op != PSSRelation.Op.EQ || r.left == null || r.right == null)
+			return false;
+		if (!(r.left.getInst(scope) instanceof PSSIAggregate))
+			return false;
+		if (!isFixed(r.right, scope, isVariable))
+			return true;
+		for (Map.Entry<PSSInst, PSSDomain> e : c.deduceDomain(scope).getMap().entrySet()) {
+			if (isVariable.test(e.getKey()) && e.getValue() instanceof PSSIntDomain) {
+				addVar(e.getKey());
+				m_items.add(new Item(e.getKey(), ((PSSIntDomain) e.getValue()).getValList()));
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Whether e is an aggregate value that no draw changes: an aggregate instance that
+	 * comprises no variable, named by a path without an index or a call, which a draw
+	 * could give another value, or an aggregate literal of such values and of integer and
+	 * Boolean expressions without a variable.
+	 */
+	private static boolean isFixed(PSSExpression e, PSSInst scope, Predicate<PSSInst> isVariable) {
+		if (e instanceof PSSAggregateExpression) {
+			for (PSSExpression item : ((PSSAggregateExpression) e).getList()) {
+				if (!isFixed(item, scope, isVariable))
+					return false;
+			}
+			return true;
+		}
+		PSSInst inst = e.getInst(scope);
+		if (inst instanceof PSSIAggregate) {
+			if (!(e instanceof PSSRefPathExpression) || ((PSSRefPathExpression) e).plainIds() == null)
+				return false;
+			for (PSSInst part : PSSDefault.scalarsOf(inst)) {
+				if (isVariable.test(part))
+					return false;
+			}
+			return true;
+		}
+		PSSLinear form = PSSLinear.of(e, scope, isVariable);
+		return form != null && form.terms().isEmpty();
 	}
 
 	private void add(PSSRelation r, PSSInst scope, Predicate<PSSInst> isVariable) {

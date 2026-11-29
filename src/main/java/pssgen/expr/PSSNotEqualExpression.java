@@ -41,6 +41,7 @@ public class PSSNotEqualExpression extends PSSExpression {
 		PSSEqualExpression.checkOperands("!=", leftVal instanceof PSSStringVal, rightVal instanceof PSSStringVal,
 			m_left, m_right);
 		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, leftVal, rightVal);
+		PSSEqualExpression.checkArraySizes("!=", m_left, m_right, leftVal, rightVal);
 		PSSEqualExpression.checkCompOperands("!=", m_left, m_right, var, leftVal, rightVal, null);
 
 		return leftVal.NotEqual(rightVal);

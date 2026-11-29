@@ -415,6 +415,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/issues/46
   - Notes: Compared field by field.
 
+- **`==`, `!=` on a rand array, list or struct as a whole in a constraint**: 🟢 supported
+  - LRM: 8.5.3
+  - Message: `[PSS 3.1 Section 8.5.3] '==' compares an array of N elements with an array of M elements: '...'` (`'!='` for `!=`)
+  - Test: tests/issues/74, tests/issues/74_propagate, tests/errors/eq-array-sizes, ne-array-sizes
+  - Notes: `==` gives each element of the aggregate on its left, and each field of a struct, the value that the other side has there, through nested arrays and structs, as 8.5.3 compares aggregates element by element; the other side is a literal or an aggregate, which may be rand too. `!=` is met by drawing again. Two arrays of different sizes are the error under Message, as the LRM requires ("It shall be illegal to compare two fixed-size arrays of different sizes"), in procedural code and in constraints, reported when the comparison is evaluated. A list compared with a value of another size is met by no draw and ends in `randomize fail`. With `-solver propagate`, an element that a linear constraint names too takes its value before the draws when the other side is a literal without a rand field or a plain path to an aggregate without one; with another right side, such as `src[i]` with a rand `i`, such an element is met only by drawing again, which may end in `randomize fail`. The default solver has no such limit.
+
 - **`~`, and `|` through `|=`**: 🟢 supported
   - LRM: 8.5.5
   - Test: tests/issues/22
@@ -916,10 +922,10 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/errors/default-non-rand, default-disable-non-rand
   - Notes: The error rule c) requires, reported when the action that holds the constraint is solved. A `rand` field of a struct instance that is not `rand` is accepted.
 
-- **`default x == {...};` on an array as a whole**: 🔴 unsupported
+- **`default x == {...};` on an array, a list or a struct as a whole**: 🟢 supported
   - LRM: 13.1.11
-  - Message: `PSSInst.getInitDomain()`: `PSSArrayInst::getInitDomain is not implemented`
-  - Notes: Rule e) for a default value. Write a default per element; `default disable` on an aggregate is supported. This includes a default in a struct or flow object type, which was ignored before and now ends in this error.
+  - Test: tests/issues/74, tests/issues/74_propagate
+  - Notes: Rule e): the default is one on each rand scalar attribute that the aggregate comprises. A default on one element (`default a[1] == 9;`) overrides it for that element, and `default disable a[2];` removes it there, while the other elements keep the values of the whole default; a default on the whole aggregate that is later in the same context, or in a higher-level one, overrides those on its elements. The right side is an aggregate literal or another aggregate of the same type. The same holds for a default in a struct or flow object type, and with both solvers. A default that gives a list a value of another size than the list has is met by no draw and ends in `randomize fail`.
 
 - **`default` or `default disable` in the body of a `foreach` constraint**: 🔴 unsupported
   - LRM: 13.1.11

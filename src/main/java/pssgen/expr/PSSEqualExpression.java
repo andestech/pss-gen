@@ -5,12 +5,17 @@ import java.util.List;
 
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSArrayInst;
+import pssgen.inst.PSSBoolInst;
 import pssgen.inst.PSSComponentInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSComponentRefInst;
+import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSIntInst;
+import pssgen.inst.PSSListInst;
 import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSStringInst;
+import pssgen.inst.PSSStructInst;
 import pssgen.model.PSSComponentModel;
 import pssgen.solver.PSSDomain;
 import pssgen.solver.PSSDomainMap;
@@ -128,6 +133,32 @@ public class PSSEqualExpression extends PSSExpression {
 			PSSMessage.Error("PSS 3.1 Section 8.4.2", "'" + op + "' compares an array of " + n
 				+ " elements with a value list literal of " + m + " elements: '" + operandText(left) + " " + op + " "
 				+ operandText(right) + "'");
+	}
+
+	/**
+	 * PSS 3.1 Section 8.5.3: "It shall be illegal to compare two fixed-size arrays of
+	 * different sizes." Checks the values of the operands when both are those of arrays,
+	 * and their elements that are arrays in turn. An array and a value list literal are
+	 * checked by checkArrayLiteralSize.
+	 */
+	static void checkArraySizes(String op, PSSExpression left, PSSExpression right, PSSVal leftVal, PSSVal rightVal) {
+		List<PSSVal> a = arrayElements(leftVal);
+		List<PSSVal> b = arrayElements(rightVal);
+		if (a == null || b == null)
+			return;
+		if (a.size() != b.size())
+			PSSMessage.Error("PSS 3.1 Section 8.5.3", (left.where().isEmpty() ? right.where() : left.where()) + "'" + op
+				+ "' compares an array of " + a.size() + " elements with an array of " + b.size() + " elements: '"
+				+ operandText(left) + " " + op + " " + operandText(right) + "'");
+		for (int i = 0; i < a.size(); i++)
+			checkArraySizes(op, left, right, a.get(i), b.get(i));
+	}
+
+	/** The elements of val when it is the value of an array, else null. */
+	private static List<PSSVal> arrayElements(PSSVal val) {
+		if (referent(val) != null)
+			val = PSSRefVal.deref(val);
+		return val instanceof PSSListVal && ((PSSListVal) val).isArray() ? ((PSSListVal) val).getValList() : null;
 	}
 
 	/**
@@ -288,6 +319,7 @@ public class PSSEqualExpression extends PSSExpression {
 		}
 		checkOperands("==", leftVal instanceof PSSStringVal, rightVal instanceof PSSStringVal, m_left, m_right);
 		checkArrayLiteralSize("==", m_left, m_right, leftVal, rightVal);
+		checkArraySizes("==", m_left, m_right, leftVal, rightVal);
 		checkCompOperands("==", m_left, m_right, var, leftVal, rightVal, null);
 
 		return leftVal.Equal(rightVal);
@@ -312,11 +344,55 @@ public class PSSEqualExpression extends PSSExpression {
 			}
 			checkOperands("==", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal, m_left, m_right);
 			checkCompOperands("==", m_left, m_right, var, null, rightVal, leftInst);
+			if (leftInst instanceof PSSIAggregate) {
+				narrowParts(leftInst, rightVal, map);
+				return map;
+			}
 			PSSDomain left_domain = PSSSelectedBits.narrow(leftInst, bits, d -> d.reduceDomainEqual(rightVal));
 			if (left_domain != null)
 				map.add(leftInst, left_domain);
 		}
 		return map;
+	}
+
+	/**
+	 * PSS 3.1 Section 8.5.3: "Aggregate operands are compared element-by-element to assess
+	 * equality." Gives each integer, Boolean, enumeration and string field that inst
+	 * comprises the domain that '==' with the matching part of val leaves it: the elements
+	 * of an array or a list match in their order, the fields of a struct of one type in
+	 * theirs. A part with no match (a list of another size, a struct of another type) is
+	 * given no domain, nor is a map or a set: the evaluation of the comparison decides
+	 * on those.
+	 *
+	 * @param inst the field that the left operand names, or a part of it
+	 * @param val  the value of the right operand, or the matching part of it
+	 * @param map  the domains, to add to
+	 */
+	private static void narrowParts(PSSInst inst, PSSVal val, PSSDomainMap map) {
+		if (inst instanceof PSSArrayInst || inst instanceof PSSListInst) {
+			List<PSSInst> parts = inst instanceof PSSArrayInst ? ((PSSArrayInst) inst).elements()
+				: ((PSSListInst) inst).elements();
+			PSSVal list = referent(val) != null ? PSSRefVal.deref(val) : val;
+			if (!(list instanceof PSSListVal) || ((PSSListVal) list).getValList().size() != parts.size())
+				return;
+			for (int i = 0; i < parts.size(); i++)
+				narrowParts(parts.get(i), ((PSSListVal) list).getValList().get(i), map);
+		} else if (inst instanceof PSSStructInst) {
+			PSSInst other = referent(val);
+			if (!(other instanceof PSSStructInst) || other == inst || other.getTypeModel() != inst.getTypeModel()
+					|| other.getInsts().size() != inst.getInsts().size())
+				return;
+			for (int i = 0; i < inst.getInsts().size(); i++)
+				narrowParts(inst.getInsts().get(i), other.getInsts().get(i).toVal(), map);
+		} else if (inst instanceof PSSIntInst || inst instanceof PSSBoolInst || inst instanceof PSSStringInst) {
+			PSSVal v = referent(val) != null ? PSSRefVal.deref(val) : val;
+			map.add(inst, inst.getInitDomain().reduceDomainEqual(v));
+		}
+	}
+
+	/** The instance that val refers to, or null when val is no reference to one. */
+	private static PSSInst referent(PSSVal val) {
+		return val instanceof PSSRefVal ? ((PSSRefVal) val).getInst() : null;
 	}
 
 	/** PSS 3.1 Table 22: bool. */
