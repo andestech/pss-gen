@@ -70,10 +70,15 @@ final class PSSDefault {
 		return res;
 	}
 
-	private static void addScalars(PSSInst inst, List<PSSInst> res) {
-		List<PSSInst> parts = inst instanceof PSSArrayInst ? ((PSSArrayInst) inst).elements()
+	/** The elements of an array or a list or the fields of a struct; null for another attribute. */
+	static List<PSSInst> partsOf(PSSInst inst) {
+		return inst instanceof PSSArrayInst ? ((PSSArrayInst) inst).elements()
 			: inst instanceof PSSListInst ? ((PSSListInst) inst).elements()
 			: inst instanceof PSSStructInst ? inst.getInsts() : null;
+	}
+
+	private static void addScalars(PSSInst inst, List<PSSInst> res) {
+		List<PSSInst> parts = partsOf(inst);
 		if (parts == null) {
 			if (inst instanceof PSSIntInst || inst instanceof PSSBoolInst || inst instanceof PSSStringInst)
 				res.add(inst);

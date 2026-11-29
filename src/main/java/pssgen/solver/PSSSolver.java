@@ -58,13 +58,13 @@ public class PSSSolver {
 	// PSSFlowRefInst.isFixed): the solve draws none of their fields and narrows no
 	// domain of them.
 	private final Set<PSSStructInst> m_fixed = Collections.newSetFromMap(new IdentityHashMap<PSSStructInst, Boolean>());
-	// The number of PSSException.failedDraw caught so far, and the last of them.
 	/**
 	 * The bit-selects and part-selects that the constraints of the last deduceOtherDomains()
 	 * leave the variables of PSSPropagator, which handles no selected bits: draw() draws
 	 * such a variable with these bits.
 	 */
 	private final IdentityHashMap<PSSInst, PSSIntDomain> m_selected = new IdentityHashMap<PSSInst, PSSIntDomain>();
+	// The number of PSSException.failedDraw caught so far, and the last of them.
 	private int m_failed_draws = 0;
 	private PSSException m_failed_draw = null;
 
@@ -437,6 +437,12 @@ public class PSSSolver {
 			}
 			List<PSSInst> scalars = d.isDisable() ? Collections.<PSSInst>emptyList() : PSSDefault.scalarsOf(target);
 			if (scalars.isEmpty()) {
+				// Rule e) gives an aggregate that comprises no rand scalar attribute no default.
+				// One without an element stays under the whole constraint, which a value of
+				// another size does not meet.
+				List<PSSInst> parts = d.isDisable() ? null : PSSDefault.partsOf(target);
+				if (parts != null && !parts.isEmpty())
+					continue;
 				active.add(d);
 				targets.put(d, target);
 			}
