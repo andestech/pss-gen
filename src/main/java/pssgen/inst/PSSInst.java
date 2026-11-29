@@ -300,15 +300,26 @@ public class PSSInst {
 		return null;
 	}
 
-	public PSSInst findStaticInst(String hierarchiy_id) {
-		// Currently, find enum items only.
-		PSSInst res = null;
+	/**
+	 * The type model whose declarations are in scope at this instance: the type model of
+	 * this instance or, for an instance without one, such as the scope of a nested
+	 * procedural statement, that of its nearest ancestor that has one; null when no
+	 * ancestor has one.
+	 */
+	public PSSModel scopeModel() {
 		PSSModel m = null;
 		PSSInst base = this;
 		while (m == null && base != null) {
 			m = base.getTypeModel();
 			base = base.m_parent;
 		}
+		return m;
+	}
+
+	public PSSInst findStaticInst(String hierarchiy_id) {
+		// Currently, find enum items only.
+		PSSInst res = null;
+		PSSModel m = scopeModel();
 		PSSRun run = runOrNull();
 		while (m != null) {
 			res = m.findStaticInst(hierarchiy_id, run);

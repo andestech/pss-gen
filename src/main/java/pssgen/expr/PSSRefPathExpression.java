@@ -65,9 +65,14 @@ public class PSSRefPathExpression extends PSSExpression {
 		return ret;
 	}
 
-	/** The declaration the qualifier names; a leading '::' starts at the outermost namespace. */
+	/**
+	 * The declaration the qualifier names, or null when it names none; a leading '::'
+	 * starts at the outermost namespace.
+	 */
 	private PSSModel findQualifier(PSSInst var) {
-		PSSModel scope = var.getTypeModel();
+		PSSModel scope = var.scopeModel();
+		if (scope == null)
+			return null;
 		String qualifier = m_type_identifier_elems;
 		if (qualifier.startsWith("::")) {
 			while (scope.getParent() != null)
@@ -314,7 +319,7 @@ public class PSSRefPathExpression extends PSSExpression {
 			return null;
 		PSSModel pkg = null;
 		if (m_type_identifier_elems != null && !m_type_identifier_elems.equals("")) {
-			if (scope.getTypeModel() == null)
+			if (scope.scopeModel() == null)
 				return null;
 			try {
 				pkg = pssgen.inst.PSSStaticConstInst.unevaluated(() -> findQualifier(scope));
