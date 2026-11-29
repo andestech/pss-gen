@@ -17,3 +17,4 @@ element: a = 7,7,7
 default struct: p = 3 8
 flow: v = 5,6
 flow element: v = 9,6
+non-rand: p = 3 0, q = 0

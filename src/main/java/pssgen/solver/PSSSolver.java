@@ -437,6 +437,12 @@ public class PSSSolver {
 			}
 			List<PSSInst> scalars = d.isDisable() ? Collections.<PSSInst>emptyList() : PSSDefault.scalarsOf(target);
 			if (scalars.isEmpty()) {
+				// Rule e) gives an aggregate that comprises no rand scalar attribute no default.
+				// One without an element stays under the whole constraint, which a value of
+				// another size does not meet.
+				List<PSSInst> parts = d.isDisable() ? null : PSSDefault.partsOf(target);
+				if (parts != null && !parts.isEmpty())
+					continue;
 				active.add(d);
 				targets.put(d, target);
 			}
