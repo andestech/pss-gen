@@ -1,0 +1,15 @@
+// PSS 3.1 11.4.4.1 d): a weight expression evaluates to a non-negative integer value.
+// The weight of the first branch is -2.
+component pss_top {
+    action A { exec body ASM = """pickA"""; }
+    action B { exec body ASM = """pickB"""; }
+    action root_a {
+        int w = 1;
+        activity {
+            select {
+                [w - 3]: do A;
+                [5]: do B;
+            }
+        }
+    }
+}

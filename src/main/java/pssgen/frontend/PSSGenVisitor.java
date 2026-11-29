@@ -2428,7 +2428,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitActivity_select_stmt(PSSParser.Activity_select_stmtContext ctx) {
-		PSSSelectActivity select_stmt = new PSSSelectActivity();
+		PSSSelectActivity select_stmt = new PSSSelectActivity(PSSUnsupportedScan.located(ctx, ""));
 
 		int branches = 0;
 		for (int i = 0; i < ctx.select_branch().size(); i++) {

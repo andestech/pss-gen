@@ -1,11 +1,10 @@
 package pssgen.activity;
 
-import java.util.*;
+import java.math.BigInteger;
 
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
-import pssgen.value.PSSVal;
 
 public class PSSSelectBranchActivity extends PSSActivity {
 	PSSActivity m_stmt;
@@ -33,26 +32,26 @@ public class PSSSelectBranchActivity extends PSSActivity {
 		flushBefore(inst, m_cond, m_weight);
 	}
 
-	public int getWeight(PSSInst inst) {
-		int base = 1;
-		boolean cond = true;
+	/**
+	 * PSS 3.1 Section 11.4.4.1 b): a branch is enabled when it has no guard condition or
+	 * its guard condition evaluates to true.
+	 *
+	 * @param inst the instance the select statement is evaluated in
+	 */
+	public boolean isEnabled(PSSInst inst) {
+		return m_cond == null || PSSTyped.value(m_cond, inst).toBool();
+	}
 
-		if (m_cond != null) {
-			cond = PSSTyped.value(m_cond, inst).toBool();
-		}
-
-		if (cond) {
-			if (m_weight != null) {
-				PSSVal w = PSSTyped.value(m_weight, inst);
-				return w.toInt();
-			}
-			else {
-				return 1;
-			}
-		}
-		else {
-			return 0;
-		}
+	/**
+	 * PSS 3.1 Section 11.4.4.1 d): the value of the weight expression of this branch, or
+	 * 1 for a branch without one.
+	 *
+	 * @param inst the instance the select statement is evaluated in
+	 */
+	public BigInteger getWeight(PSSInst inst) {
+		if (m_weight == null)
+			return BigInteger.ONE;
+		return PSSTyped.value(m_weight, inst).toBigInteger();
 	}
 
 	public void dump(String indent) {
