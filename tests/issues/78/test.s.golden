@@ -1,0 +1,16 @@
+
+in_repeat = 14
+in_if = 7
+in_else = 8
+in_foreach = 21
+in_while = 21
+in_repeat_while = 14
+in_block = 7
+in_nested = 28
+by_call = 14
+by_root = 7
+by_inner = 3
+narrow = 30
+cmp = true
+in_function = 14
+

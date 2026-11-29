@@ -1,0 +1,28 @@
+
+page = 2147508224, page[11:0] = 0
+odd = 1031, odd[0] = 1
+below = -244, below[15:8] = 255
+other = 3, by_other = 57, by_other[7:4] = 3
+free = 36, free[7:4] = 2
+
+
+page = 2147545088, page[11:0] = 0
+odd = 1029, odd[0] = 1
+below = -130, below[15:8] = 255
+other = 2, by_other = 41, by_other[7:4] = 2
+free = 74, free[7:4] = 4
+
+
+page = 2147532800, page[11:0] = 0
+odd = 1035, odd[0] = 1
+below = -118, below[15:8] = 255
+other = 1, by_other = 22, by_other[7:4] = 1
+free = 36, free[7:4] = 2
+
+
+page = 2147483648, page[11:0] = 0
+odd = 1011, odd[0] = 1
+below = -252, below[15:8] = 255
+other = 2, by_other = 46, by_other[7:4] = 2
+free = 47, free[7:4] = 2
+

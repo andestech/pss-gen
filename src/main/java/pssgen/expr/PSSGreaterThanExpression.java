@@ -36,11 +36,12 @@ public class PSSGreaterThanExpression extends PSSExpression {
 		PSSDomainMap map = new PSSDomainMap();
 
 		PSSInst leftInst = m_left.getInst(var);
+		int[] bits = PSSSelectedBits.of(m_left, leftInst, var);
 		if (leftInst != null) {
 			PSSVal rightVal = m_right.eval(var);
-			PSSDomain left_domain = leftInst.getInitDomain();
-			left_domain = left_domain.reduceDomainGreaterThan(rightVal);
-			map.add(leftInst, left_domain);
+			PSSDomain left_domain = PSSSelectedBits.narrow(leftInst, bits, d -> d.reduceDomainGreaterThan(rightVal));
+			if (left_domain != null)
+				map.add(leftInst, left_domain);
 		}
 		return map;
 

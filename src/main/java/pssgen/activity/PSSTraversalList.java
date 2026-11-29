@@ -67,6 +67,72 @@ public class PSSTraversalList {
 	/** per input of a sub-action not solved yet that reads a reused output, the decision */
 	private final IdentityHashMap<PSSFlowRefInst, Reused> m_reused = new IdentityHashMap<PSSFlowRefInst, Reused>();
 
+	/** A schedule statement of the activity (PSS 3.1 Section 11.3.5) that has recorded traversals. */
+	private static final class Schedule {
+		/** the file, line and column of the statement, as a message starts with them */
+		final String where;
+		/** the schedule statement that has this one in a sub-activity, or null */
+		final Schedule outer;
+		/** the sub-activity of outer that has this statement */
+		final int outer_part;
+		/** the sub-activity that is evaluated, counted in the order they are evaluated */
+		int part;
+		/** whether its traversals have the order they are traversed in */
+		boolean ordered;
+
+		Schedule(String where, Schedule outer) {
+			this.where = where;
+			this.outer = outer;
+			this.outer_part = outer == null ? 0 : outer.part;
+		}
+	}
+
+	/** Where a schedule statement recorded a traversal. */
+	private static final class Scheduled {
+		/** the schedule statements around the traversal, the outermost first */
+		final Schedule[] schedules;
+		/** per schedule statement, its sub-activity that recorded the traversal */
+		final int[] parts;
+		/** the place of the traversal among those that schedule statements recorded */
+		final int place;
+
+		Scheduled(Schedule innermost, int place) {
+			int depth = 0;
+			for (Schedule s = innermost; s != null; s = s.outer)
+				depth++;
+			schedules = new Schedule[depth];
+			parts = new int[depth];
+			int part = innermost.part;
+			for (Schedule s = innermost; s != null; s = s.outer) {
+				schedules[--depth] = s;
+				parts[depth] = part;
+				part = s.outer_part;
+			}
+			this.place = place;
+		}
+
+		/**
+		 * Whether a schedule statement leaves this traversal and other, of one outermost
+		 * schedule statement, in any order: they are in two of its sub-activities. Two
+		 * traversals of one sub-activity keep the order they were recorded in, unless a
+		 * schedule statement in it does the same for them.
+		 */
+		boolean inAnyOrderWith(Scheduled other) {
+			for (int i = 0; i < schedules.length && i < other.schedules.length; i++) {
+				if (schedules[i] != other.schedules[i])
+					return false;
+				if (parts[i] != other.parts[i])
+					return true;
+			}
+			return false;
+		}
+	}
+
+	/** the innermost schedule statement that is being evaluated, or null */
+	private Schedule m_schedule;
+	/** per traversal that a schedule statement recorded, where it did */
+	private final IdentityHashMap<PSSTraversal, Scheduled> m_scheduled = new IdentityHashMap<PSSTraversal, Scheduled>();
+
 	public PSSTraversalList(PSSActionInst owner) {
 		m_list = new ArrayList <PSSTraversal>();
 		m_owner = owner;
@@ -80,8 +146,142 @@ public class PSSTraversalList {
 	public void addSequence(PSSActionInst inst) {
 		inst.setScheduled();
 		inst.setHolder(this);
-		m_list.add(new PSSTraversal(inst));
+		PSSTraversal t = new PSSTraversal(inst);
+		m_list.add(t);
+		if (m_schedule != null)
+			m_scheduled.put(t, new Scheduled(m_schedule, m_scheduled.size()));
 		PSSFlowEquality.applyOwn(m_owner, inst);
+	}
+
+	/**
+	 * A schedule statement at where starts to evaluate its sub-activities, in the order
+	 * it has drawn. PSS 3.1 Section 11.3.5.1 b) permits any order of their actions that
+	 * "keeps all scheduling dependencies within the sets and introduces (at least) the
+	 * necessary scheduling dependencies across the sets in order to comply with the rules
+	 * of input-output binding of actions", so the traversals recorded up to endSchedule()
+	 * are traversed in the order of orderScheduled().
+	 */
+	public void beginSchedule(String where) {
+		m_schedule = new Schedule(where, m_schedule);
+	}
+
+	/** The schedule statement that is evaluated goes on to its next sub-activity. */
+	public void nextScheduled() {
+		m_schedule.part++;
+	}
+
+	/** The schedule statement that is evaluated has evaluated its sub-activities. */
+	public void endSchedule() {
+		m_schedule = m_schedule.outer;
+	}
+
+	/**
+	 * Gives the traversals of the outermost schedule statement that recorded the next
+	 * traversal, those not started yet, an order that its rules permit (see
+	 * beginSchedule): the order they were recorded in when that has every action after
+	 * the actions whose outputs it inputs (PSS 3.1 Section 9.3.1.1 e): "Execution of a
+	 * consuming action that inputs a buffer shall not begin until after the execution of
+	 * the producing action completes"), else the first order after it in which each
+	 * traversal comes as early as those actions, and the traversals in front of it in
+	 * its sub-activity, allow. While the activity is evaluated, a later bind statement may
+	 * give an action another output to wait for, so the order is decided again then.
+	 */
+	private void orderScheduled() {
+		if (m_traversed >= m_list.size())
+			return;
+		Scheduled next = m_scheduled.get(m_list.get(m_traversed));
+		if (next == null || next.schedules[0].ordered)
+			return;
+		Schedule outermost = next.schedules[0];
+		outermost.ordered = m_evaluated;
+
+		List<Integer> slots = new ArrayList<Integer>();
+		List<PSSTraversal> rest = new ArrayList<PSSTraversal>();
+		IdentityHashMap<PSSInst, PSSTraversal> of = new IdentityHashMap<PSSInst, PSSTraversal>();
+		for (int i = m_traversed; i < m_list.size(); i++) {
+			PSSTraversal t = m_list.get(i);
+			Scheduled s = m_scheduled.get(t);
+			if (s != null && s.schedules[0] == outermost && !t.m_started) {
+				slots.add(i);
+				rest.add(t);
+				of.put(t.getInst(), t);
+			}
+		}
+		IdentityHashMap<PSSTraversal, Set<PSSTraversal>> producers = new IdentityHashMap<PSSTraversal, Set<PSSTraversal>>();
+		Set<PSSTraversal> front = Collections.newSetFromMap(new IdentityHashMap<PSSTraversal, Boolean>());
+		boolean in_order = true;
+		for (PSSTraversal t : rest) {
+			Set<PSSTraversal> p = producersOf(t, of);
+			producers.put(t, p);
+			in_order &= front.containsAll(p);
+			front.add(t);
+		}
+		if (in_order)
+			return;
+
+		List<PSSTraversal> order = new ArrayList<PSSTraversal>();
+		while (!rest.isEmpty()) {
+			PSSTraversal ready = null;
+			for (int i = 0; ready == null && i < rest.size(); i++) {
+				if (waitsForNone(rest.get(i), rest, producers.get(rest.get(i))))
+					ready = rest.get(i);
+			}
+			if (ready == null) {
+				StringBuilder names = new StringBuilder();
+				for (PSSTraversal t : rest)
+					names.append(names.length() == 0 ? "'" : ", '").append(t.getInst().getHierarchyId()).append("'");
+				PSSMessage.Error("PSS 3.1 Section 11.3.5", outermost.where + "no order of the schedule lets " + names
+					+ " each start after the actions in front of it in its sub-activity and after the action"
+					+ " whose output it inputs");
+			}
+			rest.remove(ready);
+			order.add(ready);
+		}
+		for (int i = 0; i < order.size(); i++)
+			m_list.set(slots.get(i), order.get(i));
+	}
+
+	/**
+	 * Whether none of rest has to be traversed before t: none is in producers, and none
+	 * was recorded in front of t in a sub-activity that keeps its order.
+	 */
+	private boolean waitsForNone(PSSTraversal t, List<PSSTraversal> rest, Set<PSSTraversal> producers) {
+		Scheduled s = m_scheduled.get(t);
+		for (PSSTraversal other : rest) {
+			if (other == t)
+				continue;
+			Scheduled o = m_scheduled.get(other);
+			if (producers.contains(other) || o.place < s.place && !o.inAnyOrderWith(s))
+				return false;
+		}
+		return true;
+	}
+
+	/**
+	 * The traversals among of, other than t, whose actions output a flow object that an
+	 * input of the action of t is bound to; an output of an action inside such an action
+	 * counts as its own.
+	 */
+	private static Set<PSSTraversal> producersOf(PSSTraversal t, IdentityHashMap<PSSInst, PSSTraversal> of) {
+		Set<PSSTraversal> res = Collections.newSetFromMap(new IdentityHashMap<PSSTraversal, Boolean>());
+		for (PSSInst child : t.getInst().getInsts()) {
+			if (!(child instanceof PSSFlowRefInst) || ((PSSFlowRefInst) child).isOutput()
+					|| !(((PSSFlowRefInst) child).getVar() instanceof PSSStructInst))
+				continue;
+			for (PSSFlowRefInst o : ((PSSStructInst) ((PSSFlowRefInst) child).getVar()).getReferences()) {
+				if (!o.isOutput())
+					continue;
+				for (PSSInst a = o.getParent(); a != null; a = a.getParent()) {
+					PSSTraversal producer = of.get(a);
+					if (producer != null) {
+						if (producer != t)
+							res.add(producer);
+						break;
+					}
+				}
+			}
+		}
+		return res;
 	}
 
 	int size() {
@@ -739,14 +939,17 @@ public class PSSTraversalList {
 	public boolean traverseThrough(PSSActionInst handle) {
 		for (int i = 0; i < m_list.size(); i++) {
 			if (m_list.get(i).getInst() == handle) {
+				PSSTraversal t = m_list.get(i);
 				if (!m_evaluated) {
 					for (int j = m_traversed; j <= i; j++) {
 						if (hasUnboundRef(j))
 							return false;
 					}
 				}
-				traverseUpTo(m_list.get(i), true);
-				return true;
+				traverseUpTo(t, true);
+				// A schedule statement may put a sub-action with an unbound flow object in
+				// front of handle, and the traversal stops there.
+				return t.m_started;
 			}
 		}
 		return false;
@@ -766,6 +969,7 @@ public class PSSTraversalList {
 	 */
 	private void traverseUpTo(PSSTraversal last, boolean bound_only) {
 		boolean decide = !bound_only || m_evaluated;
+		orderScheduled();
 		if (reached(last) || (!decide && hasUnboundRef(m_traversed)))
 			return;
 		// A sub-action whose solve reads a handle not yet traversed traverses up to it
@@ -784,6 +988,7 @@ public class PSSTraversalList {
 				break;
 			}
 			start(m_list.get(m_traversed++));
+			orderScheduled();
 		}
 		if (outer) {
 			for (PSSActionInst h : m_handles)

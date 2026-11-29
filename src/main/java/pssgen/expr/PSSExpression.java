@@ -157,6 +157,18 @@ public class PSSExpression {
 	}
 
 	/**
+	 * The bounds {msb, lsb} of the part-select that this expression takes of the field
+	 * getInst gives, evaluated with the current values; null for an expression without a
+	 * part-select.
+	 *
+	 * @param var the instance the expression is evaluated in
+	 * @return the bounds, or null
+	 */
+	public int[] partSelect(PSSInst var) {
+		return null;
+	}
+
+	/**
 	 * Returns the field this expression names, when it is a path without a call or bit
 	 * slice; the indexes on the path are evaluated with the current values. A path with a
 	 * call is left out: its value is a temporary, not a field, and calling it again could

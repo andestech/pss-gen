@@ -2,8 +2,13 @@ package pssgen.solver;
 
 import java.util.*;
 
+import pssgen.inst.PSSArrayInst;
+import pssgen.inst.PSSBoolInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSIntInst;
+import pssgen.inst.PSSListInst;
+import pssgen.inst.PSSStringInst;
 import pssgen.inst.PSSStructInst;
 
 /**
@@ -26,14 +31,58 @@ final class PSSDefault {
 	final PSSFlowRefInst via;
 	/** the level of the context: of two constraints on one attribute the higher overrides */
 	final int level;
+	/** for the part of a constraint on an aggregate that one scalar attribute takes (see part): that attribute */
+	private final PSSInst m_part;
 
 	PSSDefault(PSSInst ctx, PSSExpressionConstraint constraint, PSSStructInst flow_object, PSSFlowRefInst via,
 			int level) {
+		this(ctx, constraint, flow_object, via, level, null);
+	}
+
+	private PSSDefault(PSSInst ctx, PSSExpressionConstraint constraint, PSSStructInst flow_object, PSSFlowRefInst via,
+			int level, PSSInst part) {
 		this.ctx = ctx;
 		this.constraint = constraint;
 		this.flow_object = flow_object;
 		this.via = via;
 		this.level = level;
+		this.m_part = part;
+	}
+
+	/**
+	 * PSS 3.1 Section 13.1.11 e): this default value constraint, on an aggregate, as it
+	 * applies to attribute, one of "the rand scalar attributes it comprises".
+	 */
+	PSSDefault part(PSSInst attribute) {
+		return new PSSDefault(ctx, new PSSDefaultPart(constraint, attribute), flow_object, via, level, attribute);
+	}
+
+	/**
+	 * The rand scalar attributes that target comprises (PSS 3.1 Section 13.1.11 e)): the
+	 * elements of a rand array or list and the rand fields of a struct, down to the
+	 * integer, Boolean, enumeration and string ones. Empty when target is such an
+	 * attribute itself, or comprises none.
+	 */
+	static List<PSSInst> scalarsOf(PSSInst target) {
+		List<PSSInst> res = new ArrayList<PSSInst>();
+		if (target instanceof PSSArrayInst || target instanceof PSSListInst || target instanceof PSSStructInst)
+			addScalars(target, res);
+		return res;
+	}
+
+	private static void addScalars(PSSInst inst, List<PSSInst> res) {
+		List<PSSInst> parts = inst instanceof PSSArrayInst ? ((PSSArrayInst) inst).elements()
+			: inst instanceof PSSListInst ? ((PSSListInst) inst).elements()
+			: inst instanceof PSSStructInst ? inst.getInsts() : null;
+		if (parts == null) {
+			if (inst instanceof PSSIntInst || inst instanceof PSSBoolInst || inst instanceof PSSStringInst)
+				res.add(inst);
+			return;
+		}
+		for (PSSInst part : parts) {
+			if (part.isRand())
+				addScalars(part, res);
+		}
 	}
 
 	boolean isDisable() {
@@ -42,6 +91,8 @@ final class PSSDefault {
 
 	/** The attribute the hierarchical_id of the constraint names; for a flow object reference, the object. */
 	PSSInst target() {
+		if (m_part != null)
+			return m_part;
 		PSSInst target = constraint.getExpression().getInsts(ctx).get(0);
 		if (target instanceof PSSFlowRefInst && ((PSSFlowRefInst) target).isBound())
 			return ((PSSFlowRefInst) target).getVar();

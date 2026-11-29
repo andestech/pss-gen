@@ -1,5 +1,6 @@
 package pssgen.solver;
 
+import java.math.BigInteger;
 import java.util.*;
 import java.util.List;
 
@@ -10,12 +11,61 @@ import pssgen.value.PSSRangeVal;
 import pssgen.value.PSSVal;
 
 /**
- * This class provides a domain of integers.
+ * This class provides a domain of integers: the values of its elements. A domain may
+ * also name selected bits of its values and the values these bits take (see withSelect);
+ * random() then draws a value of the elements with such bits. The elements alone decide
+ * what is in the domain, so the constraint on the selected bits is still to be checked.
  */
 public class PSSIntDomain extends PSSDomain {
 
+	/** The draws that random() makes to find a value of the elements with the selected bits as given. */
+	private static final int PLACE_TRIES = 16;
+
 	/* domain elements, may be a PSSRangeVal or a PSSIntVal */
 	List<PSSVal> m_list;
+
+	/** The selected bits; a domain derived from this one by another method than join(PSSDomain) has none. */
+	private List<Select> m_selects = Collections.emptyList();
+
+	/**
+	 * The bits [msb:lsb] of the values of a domain, in their two's complement form of
+	 * width bits (PSS 3.1 Section 8.6.1), and the values these bits take, read as an
+	 * unsigned number.
+	 */
+	private static final class Select {
+		final int width;
+		final boolean sign;
+		final int msb;
+		final int lsb;
+		final PSSIntDomain values;
+
+		Select(int width, boolean sign, int msb, int lsb, PSSIntDomain values) {
+			this.width = width;
+			this.sign = sign;
+			this.msb = msb;
+			this.lsb = lsb;
+			this.values = values;
+		}
+
+		boolean sameBits(Select o) {
+			return width == o.width && sign == o.sign && msb == o.msb && lsb == o.lsb;
+		}
+
+		private BigInteger mask() {
+			return BigInteger.ONE.shiftLeft(msb - lsb + 1).subtract(BigInteger.ONE);
+		}
+
+		/** v with the selected bits replaced by bits, as a value of width bits. */
+		BigInteger put(BigInteger v, BigInteger bits) {
+			BigInteger u = v.and(BigInteger.ONE.shiftLeft(width).subtract(BigInteger.ONE));
+			u = u.andNot(mask().shiftLeft(lsb)).or(bits.and(mask()).shiftLeft(lsb));
+			return sign && u.testBit(width - 1) ? u.subtract(BigInteger.ONE.shiftLeft(width)) : u;
+		}
+
+		String text() {
+			return "[" + (msb == lsb ? "" + msb : msb + ":" + lsb) + "] in " + values.getText();
+		}
+	}
 
 	/**
 	 * Constructs an empty domain.
@@ -135,10 +185,75 @@ public class PSSIntDomain extends PSSDomain {
 		return result;
 	}
 
+	/**
+	 * The values of both domains. Selected bits that both domains name take the values
+	 * that both give them; the result is empty when no value is left for them.
+	 */
 	@Override
 	public PSSIntDomain join(PSSDomain dom) {
-		List<PSSVal> list = ((PSSIntDomain) dom).getValList();
-		return join(list);
+		PSSIntDomain other = (PSSIntDomain) dom;
+		PSSIntDomain result = join(other.getValList());
+		if (m_selects.isEmpty() && other.m_selects.isEmpty())
+			return result;
+		List<Select> selects = new ArrayList<Select>(m_selects);
+		for (Select s : other.m_selects) {
+			int at = -1;
+			for (int i = 0; i < selects.size() && at < 0; i++) {
+				if (selects.get(i).sameBits(s))
+					at = i;
+			}
+			if (at < 0) {
+				selects.add(s);
+				continue;
+			}
+			PSSIntDomain values = selects.get(at).values.join(s.values);
+			if (values.isEmpty())
+				return new PSSIntDomain();
+			selects.set(at, new Select(s.width, s.sign, s.msb, s.lsb, values));
+		}
+		result.m_selects = selects;
+		return result;
+	}
+
+	/**
+	 * This domain with the bits [msb:lsb] of its values selected to take one of values. A
+	 * value is read in its two's complement form of width bits, and the selected bits as
+	 * an unsigned number (PSS 3.1 Section 8.6.1).
+	 *
+	 * @param width  the bit size of the values of this domain
+	 * @param sign   true when the values of this domain are signed
+	 * @param msb    the most significant selected bit, below width
+	 * @param lsb    the least significant selected bit, from 0 to msb
+	 * @param values the values of the selected bits; not empty
+	 * @return a domain of the same elements with the selected bits
+	 */
+	public PSSIntDomain withSelect(int width, boolean sign, int msb, int lsb, PSSIntDomain values) {
+		PSSIntDomain result = new PSSIntDomain();
+		result.m_list.addAll(m_list);
+		result.m_selects = new ArrayList<Select>(m_selects);
+		result.m_selects.add(new Select(width, sign, msb, lsb, values));
+		return result;
+	}
+
+	/**
+	 * This domain with the selected bits of other added to its own.
+	 *
+	 * @param other a domain of the same variable
+	 * @return a domain of the elements of this one with the selected bits of both
+	 */
+	public PSSIntDomain withSelectsOf(PSSIntDomain other) {
+		if (other.m_selects.isEmpty())
+			return this;
+		PSSIntDomain result = new PSSIntDomain();
+		result.m_list.addAll(m_list);
+		result.m_selects = new ArrayList<Select>(m_selects);
+		result.m_selects.addAll(other.m_selects);
+		return result;
+	}
+
+	/** True when this domain names selected bits. */
+	public boolean hasSelects() {
+		return !m_selects.isEmpty();
 	}
 
 	@Override
@@ -249,11 +364,30 @@ public class PSSIntDomain extends PSSDomain {
 		return join(list);
 	}
 
+	/**
+	 * A value of this domain. With selected bits it is a value of the elements whose
+	 * selected bits are replaced by values drawn for them, when one of PLACE_TRIES such
+	 * values is a value of the elements; a value of the elements as drawn otherwise.
+	 */
 	@Override
 	public PSSVal random(PSSRandom random) {
 		if (isEmpty())
 			return null;
+		if (m_selects.isEmpty())
+			return randomElement(random);
 
+		for (int i = 0; i < PLACE_TRIES; i++) {
+			BigInteger v = randomElement(random).toBigInteger();
+			for (Select s : m_selects)
+				v = s.put(v, s.values.random(random).toBigInteger());
+			PSSVal placed = new PSSIntVal(v);
+			if (InRange(placed).toBool())
+				return placed;
+		}
+		return randomElement(random);
+	}
+
+	private PSSVal randomElement(PSSRandom random) {
 		int size = m_list.size();
 		int randi = random.nextInt(0, size - 1);
 
@@ -290,7 +424,10 @@ public class PSSIntDomain extends PSSDomain {
 				text = text.concat(", " + item.getText());
 			}
 		}
-		return "{" + text + "}";
+		text = "{" + text + "}";
+		for (Select s : m_selects)
+			text += " " + s.text();
+		return text;
 	}
 
 }

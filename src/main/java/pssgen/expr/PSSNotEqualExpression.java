@@ -41,6 +41,7 @@ public class PSSNotEqualExpression extends PSSExpression {
 		PSSEqualExpression.checkOperands("!=", leftVal instanceof PSSStringVal, rightVal instanceof PSSStringVal,
 			m_left, m_right);
 		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, leftVal, rightVal);
+		PSSEqualExpression.checkArraySizes("!=", m_left, m_right, leftVal, rightVal);
 		PSSEqualExpression.checkCompOperands("!=", m_left, m_right, var, leftVal, rightVal, null);
 
 		return leftVal.NotEqual(rightVal);
@@ -51,6 +52,7 @@ public class PSSNotEqualExpression extends PSSExpression {
 		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, var);
 
 		PSSInst leftInst = m_left.getInst(var);
+		int[] bits = PSSSelectedBits.of(m_left, leftInst, var);
 		if (leftInst instanceof PSSFlowRefInst)
 			throw PSSEqualExpression.flowRefCompared(null, m_left, m_right, getText());
 		if (leftInst instanceof PSSComponentInst || PSSEqualExpression.otherComp(leftInst, var))
@@ -65,9 +67,9 @@ public class PSSNotEqualExpression extends PSSExpression {
 			PSSEqualExpression.checkOperands("!=", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal,
 				m_left, m_right);
 			PSSEqualExpression.checkCompOperands("!=", m_left, m_right, var, null, rightVal, leftInst);
-			PSSDomain left_domain = leftInst.getInitDomain();
-			left_domain = left_domain.reduceDomainNotEqual(rightVal);
-			map.add(leftInst, left_domain);
+			PSSDomain left_domain = PSSSelectedBits.narrow(leftInst, bits, d -> d.reduceDomainNotEqual(rightVal));
+			if (left_domain != null)
+				map.add(leftInst, left_domain);
 		}
 		return map;
 	}

@@ -1,0 +1,94 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/30
+@brief          Test issue 78: a package-qualified constant or function is found from a
+                procedural statement nested in another one (PSS 3.1 Section 18.1.3), as it is
+                found from the exec block itself.
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+package p {
+    static const int Q = 7;
+    static const bit[4] N = 15;
+    function int twice(int v) {
+        return v * 2;
+    }
+    package inner {
+        static const int R = 3;
+    }
+}
+
+package q {
+    function int sum(int n) {
+        int s = 0;
+        repeat (n) { s += p::Q; }
+        return s;
+    }
+}
+
+component pss_top {
+    action root_a {
+        int in_function = 0;
+        int in_repeat = 0;
+        int in_if = 0;
+        int in_else = 0;
+        int in_foreach = 0;
+        int in_while = 0;
+        int in_repeat_while = 0;
+        int in_block = 0;
+        int in_nested = 0;
+        int by_call = 0;
+        int by_root = 0;
+        int by_inner = 0;
+        bit[8] narrow = 0;
+        bool cmp = false;
+        array<int, 2> a = {1, 2};
+        exec post_solve {
+            int n = 0;
+            repeat (2) { in_repeat += p::Q; }
+            if (in_repeat == 14) { in_if = p::Q; } else { in_else = p::Q; }
+            if (in_repeat != 14) { in_if = 0; } else { in_else = p::Q + 1; }
+            foreach (e : a) { in_foreach += e * p::Q; }
+            while (n < 3) { in_while += p::Q; n += 1; }
+            repeat { in_repeat_while += p::Q; n -= 1; } while (n > 1);
+            { in_block = p::Q; }
+            repeat (2) { if (true) { foreach (e : a) { in_nested += p::Q; } } }
+            repeat (1) { by_call = p::twice(p::Q); }
+            repeat (1) { by_root = ::p::Q; }
+            repeat (1) { by_inner = p::inner::R; }
+            repeat (1) { narrow = p::N + p::N; }
+            repeat (1) { cmp = (p::N == 15); }
+            in_function = q::sum(2);
+        }
+        exec body ASM = """
+in_repeat = {{in_repeat}}
+in_if = {{in_if}}
+in_else = {{in_else}}
+in_foreach = {{in_foreach}}
+in_while = {{in_while}}
+in_repeat_while = {{in_repeat_while}}
+in_block = {{in_block}}
+in_nested = {{in_nested}}
+by_call = {{by_call}}
+by_root = {{by_root}}
+by_inner = {{by_inner}}
+narrow = {{narrow}}
+cmp = {{cmp}}
+in_function = {{in_function}}
+""";
+    }
+}
+
+/** @endcond @} */

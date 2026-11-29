@@ -1,0 +1,17 @@
+// PSS 3.1 8.5.3: "It shall be illegal to compare two fixed-size arrays of different
+// sizes." The procedural statement compares an array of 2 elements with one of 3.
+component pss_top {
+    action root_a {
+        array<int, 2> a = {1, 2};
+        array<int, 3> b = {1, 2, 3};
+        int r = 0;
+        exec post_solve {
+            if (a != b) {
+                r = 1;
+            }
+        }
+        exec body ASM = """
+r = {{r}}
+""";
+    }
+}

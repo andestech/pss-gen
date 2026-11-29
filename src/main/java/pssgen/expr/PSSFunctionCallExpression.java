@@ -78,14 +78,14 @@ public class PSSFunctionCallExpression extends PSSExpression {
 
 	/** The package model of the qualifier. */
 	private PSSModel findPackage(PSSInst var) {
-		PSSModel scope = var.getTypeModel();
+		PSSModel scope = var.scopeModel();
 		String pkg = m_package;
-		if (pkg.startsWith("::")) {
+		if (scope != null && pkg.startsWith("::")) {
 			while (scope.getParent() != null)
 				scope = scope.getParent();
 			pkg = pkg.substring(2);
 		}
-		PSSModel m = scope.findDeclaration(pkg);
+		PSSModel m = scope == null ? null : scope.findDeclaration(pkg);
 		if (m == null)
 			PSSMessage.Error("", "Function " + getText() + " is not defined.");
 		return m;
@@ -143,7 +143,7 @@ public class PSSFunctionCallExpression extends PSSExpression {
 			return null;
 		if (m_package == null)
 			return m_path.declaredType(null, scope);
-		if (scope.getTypeModel() == null)
+		if (scope.scopeModel() == null)
 			return null;
 		PSSModel pkg;
 		try {

@@ -150,12 +150,16 @@ public class PSSRefInst extends PSSInst {
             // and 8.4.3). A named size, as in array<int, N>, is not evaluated, so a type
             // with one gets no temporary of its own. Then, and when the declared type does
             // not accept the type the value carries, the temporary takes the type of the
-            // value and holds the value as given.
+            // value and holds the value as given. The empty literal {} carries no type: it
+            // is an empty collection of the declared type (PSS 3.1 Section 4.8.1).
             PSSModel declared = getTypeModel().getPlainTypeModel();
-            boolean typed = typedTemporary(declared) && declared.isCompatible(val.getTypeModel());
+            PSSModel given = val.getTypeModel();
+            boolean typed = typedTemporary(declared) && (given == null || declared.isCompatible(given));
+            if (given == null && declared instanceof PSSArrayModel)
+                emptyArrayError((PSSArrayModel) declared, val);
             if (typed && holdsArray(declared))
                 checkSizes(declared, val, null, val);
-            PSSModel m = typed ? declared : val.getTypeModel();
+            PSSModel m = typed || given == null ? declared : given;
             PSSInst inst = m.declInst("", false);
             inst.setOwner(this);
             if (!typed)
@@ -298,15 +302,32 @@ public class PSSRefInst extends PSSInst {
     }
 
     private void sizeError(PSSArrayModel type, PSSListVal v, Part part, PSSVal all) {
-        PSSInst f = getContainer();
-        String where = f instanceof PSSFunctionInst ? ((PSSFunctionInst) f).where() : "";
-        String what = getId().endsWith(":return>") ? "returned by" : "given to parameter '" + getId() + "' of";
         String value = (v.isLiteral() ? "The value " : v.isArray() ? "The array value " : "The list value ")
                 + v.getText();
         if (part != null)
             value += " (" + part.text() + " of " + PSSRefVal.deref(all).getText() + ")";
         PSSMessage.Error(v.isLiteral() ? "PSS 3.1 Section 4.8.2" : "PSS 3.1 Section 8.3",
-                where + value + " " + what + " '" + (f == null ? "" : f.toString()) + "' has " + v.size()
-                        + " elements; a value of type " + type.getText() + " has " + type.getArraySize());
+                given(value) + " has " + v.size() + " elements; a value of type " + type.getText() + " has "
+                        + type.getArraySize());
+    }
+
+    /**
+     * Stops on the empty literal {} given to a parameter or returned as a value of an
+     * array type: the literal is an empty collection of a list, set or map type (PSS 3.1
+     * Section 4.8.1), and an array has the elements of its size. The size is not named
+     * where it is not evaluated (see PSSArrayModel.hasNamedSize).
+     */
+    private void emptyArrayError(PSSArrayModel type, PSSVal val) {
+        PSSMessage.Error("PSS 3.1 Section 4.8.1", given("The value " + PSSRefVal.deref(val).getText())
+                + " is an empty collection; a value of type " + type.getText() + " has "
+                + (type.hasNamedSize() ? "the elements of its size" : type.getArraySize() + " elements"));
+    }
+
+    /** The head of a message on value, given to this parameter or returned by its function. */
+    private String given(String value) {
+        PSSInst f = getContainer();
+        String where = f instanceof PSSFunctionInst ? ((PSSFunctionInst) f).where() : "";
+        String what = getId().endsWith(":return>") ? "returned by" : "given to parameter '" + getId() + "' of";
+        return where + value + " " + what + " '" + (f == null ? "" : f.toString()) + "'";
     }
 }

@@ -78,6 +78,13 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 		return new PSSIntVal(m_BitSelect);
 	}
 
+	/** The bit that indexOf selected for the next read or assignment, or -1 for none; the selection is cleared. */
+	public int takeBitSelect() {
+		int bit = m_BitSelect;
+		m_BitSelect = -1;
+		return bit;
+	}
+
 	public boolean validate() {
 		if (!m_domain.InRange(m_val).toBool()) {
 			return false;

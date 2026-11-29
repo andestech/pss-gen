@@ -1,0 +1,130 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/30
+@brief          Test issue 76: a constraint on a bit-select or a part-select of a field
+                constrains the selected bits only (PSS 3.1 Section 8.6.1); the other bits of the
+                field stay random. Each line of the output gives a field and the selected bits
+                that its constraints name.
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+    }
+
+    // v[7:4] is 3: v is 48 to 63.
+    action cons_a {
+        input data_b i;
+        constraint i.v[7:4] == 3;
+        exec body ASM = """input v = {{i.v}}""";
+    }
+
+    action fields_a {
+        rand bit[8] eq;
+        rand bit[8] one_bit;
+        rand bit[8] ne;
+        rand bit[8] lt;
+        rand bit[8] ge;
+        rand bit[8] inside;
+        rand bit[8] two;
+        rand int[8] negative;
+        rand bit[64] low;
+        rand bit[64] page;
+        rand bit[64] parts;
+        rand bit[8] other;
+        rand bit[8] by_other;
+        int eq_hi;
+        int bit3;
+        int bit0;
+        int ne_hi;
+        int lt_lo;
+        int ge_hi;
+        int inside_mid;
+        int two_hi;
+        int two_lo;
+        int negative_hi;
+        int low_lo;
+        int page_lo;
+        int parts_hi;
+        int parts_lo;
+        int parts_mid;
+        int by_other_hi;
+
+        constraint eq[7:4] == 5;
+        constraint { one_bit[3] == 1; one_bit[0] == 0; }
+        constraint ne[7:4] != 0;
+        constraint lt[3:0] < 2;
+        constraint ge[7:6] >= 2;
+        constraint inside[5:2] in [3, 9..10];
+        constraint { two[7:4] == 9; two[3:0] == 6; }
+        constraint negative[7:6] == 3;
+        constraint low[11:0] == 0x123;
+        constraint { page[11:0] == 0; page >= 0x80000000; page < 0x80010000; }
+        constraint { parts[63:20] == 0; parts[7:0] == 0; parts[19:8] != 1; }
+        constraint { other in [1..3]; by_other[7:4] == other; }
+
+        exec post_solve {
+            eq_hi = eq[7:4];
+            bit3 = one_bit[3];
+            bit0 = one_bit[0];
+            ne_hi = ne[7:4];
+            lt_lo = lt[3:0];
+            ge_hi = ge[7:6];
+            inside_mid = inside[5:2];
+            two_hi = two[7:4];
+            two_lo = two[3:0];
+            negative_hi = negative[7:6];
+            low_lo = low[11:0];
+            page_lo = page[11:0];
+            parts_hi = parts[63:20];
+            parts_lo = parts[7:0];
+            parts_mid = parts[19:8];
+            by_other_hi = by_other[7:4];
+        }
+        exec body ASM = """
+eq = {{eq}}, eq[7:4] = {{eq_hi}}
+one_bit = {{one_bit}}, one_bit[3] = {{bit3}}, one_bit[0] = {{bit0}}
+ne = {{ne}}, ne[7:4] = {{ne_hi}}
+lt = {{lt}}, lt[3:0] = {{lt_lo}}
+ge = {{ge}}, ge[7:6] = {{ge_hi}}
+inside = {{inside}}, inside[5:2] = {{inside_mid}}
+two = {{two}}, two[7:4] = {{two_hi}}, two[3:0] = {{two_lo}}
+negative = {{negative}}, negative[7:6] = {{negative_hi}}
+low = {{low}}, low[11:0] = {{low_lo}}
+page = {{page}}, page[11:0] = {{page_lo}}
+parts = {{parts}}, parts[63:20] = {{parts_hi}}, parts[7:0] = {{parts_lo}}, parts[19:8] = {{parts_mid}}
+other = {{other}}, by_other = {{by_other}}, by_other[7:4] = {{by_other_hi}}
+""";
+    }
+
+    action root_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            p;
+            c;
+            repeat (3) {
+                do fields_a;
+            }
+        }
+    }
+}
+
+/** @endcond @} */

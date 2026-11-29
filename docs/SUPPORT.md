@@ -114,7 +114,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Empty `{}`, value list `{1, 2}` and map `{1: 2}` literals**: 🟢 supported
   - LRM: 4.8.1-4.8.3
-  - Test: tests/samples/test_function_chaining
+  - Message: `[PSS 3.1 Section 4.8.1] <file>:<line>:<col>: The value {  } given to parameter '...' of '...' is an empty collection; a value of type array<...> has <n> elements` (also `returned by '...'`)
+  - Test: tests/samples/test_function_chaining, tests/issues/77, tests/errors/empty-literal-array-parameter, tests/errors/empty-literal-array-named-size
+  - Notes: `{}` is an empty collection of a list, set or map type (4.8.1), also as the argument of a function, as the default value of a parameter and as the value a function returns. An array has the elements of its size, so `{}` given to a parameter of an array type, or returned as one, is the error under Message; for a size that is not built of literals the message ends in `has the elements of its size`.
 
 - **Structure literal `{.a = 1}`**: 🔴 unsupported
   - LRM: 4.8.4
@@ -413,6 +415,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/issues/46
   - Notes: Compared field by field.
 
+- **`==`, `!=` on a rand array, list or struct as a whole in a constraint**: 🟢 supported
+  - LRM: 8.5.3
+  - Message: `[PSS 3.1 Section 8.5.3] '==' compares an array of N elements with an array of M elements: '...'` (`'!='` for `!=`)
+  - Test: tests/issues/74, tests/issues/74_propagate, tests/errors/eq-array-sizes, ne-array-sizes
+  - Notes: `==` gives each element of the aggregate on its left, and each field of a struct, the value that the other side has there, through nested arrays and structs, as 8.5.3 compares aggregates element by element; the other side is a literal or an aggregate, which may be rand too. `!=` is met by drawing again. Two arrays of different sizes are the error under Message, as the LRM requires ("It shall be illegal to compare two fixed-size arrays of different sizes"), in procedural code and in constraints, reported when the comparison is evaluated. A list compared with a value of another size is met by no draw and ends in `randomize fail`. With `-solver propagate`, an element that a linear constraint names too takes its value before the draws when the other side is a literal without a rand field or a plain path to an aggregate without one; with another right side, such as `src[i]` with a rand `i`, such an element is met only by drawing again, which may end in `randomize fail`. The default solver has no such limit.
+
 - **`~`, and `|` through `|=`**: 🟢 supported
   - LRM: 8.5.5
   - Test: tests/issues/22
@@ -477,6 +485,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 8.6.1
   - Test: tests/issues/32, tests/errors/part-select-bool-bound
   - Notes: Part-select assignment is in tests/issues/33, bit-selects in tests/samples/8_6_Primary_expressions/test_bit_selects. A bound of type `bool`, which has no integer value to compare, stops with `PSS-ERROR: [INTVAL] BoolVal cannot be converted to int`: `x[(p::B):0]` with `static const bool B = true` (tests/errors/part-select-bool-bound).
+
+- **Bit-select and part-select of a rand field in a constraint**: 🟢 supported
+  - LRM: 8.6.1
+  - Test: tests/issues/76, tests/issues/76_propagate
+  - Notes: A comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`, `in`) with a bit-select or part-select of a rand field on its left constrains the selected bits only, and the other bits of the field stay random: with `rand bit[8] v`, `v[7:4] == 3` leaves `v` the values 48 to 63. The field is drawn with such bits by both solvers, also when it is in a flow object, when several constraints select bits of it (`f[63:20] == 0; f[7:0] == 0; f[19:8] != 1`) and when other constraints give it a range (`p[11:0] == 0; p >= 0x80000000; p < 0x80010000`). The selected bits are read as an unsigned number of the two's complement form of the field, so `negative[7:6] == 3` leaves an `int[8]` field -64 to -1. `-info` shows them after the domain of the field: `{0..255} [7:4] in {3}`. A select in another place (`3 == v[7:4]`, `v[7:4] + 1 == 4`, an operand of `&&` or `||`) is not used to draw the field: such a constraint is checked on the values drawn and met by drawing again.
 
 - **Indexing arrays, lists and maps, also on call results `m.values()[0]`**: 🟢 supported
   - LRM: 8.6.2
@@ -656,8 +669,10 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Message: `PSSGenVisitor.visitActivity_parallel_stmt()`: `Syntax is not yet supported: '...'`
 
 - **`schedule`**: 🟢 supported
-  - LRM: 11.3.5
-  - Test: tests/samples/test_demo
+  - LRM: 11.3.5, 9.3.1.1
+  - Message: `[PSS 3.1 Section 11.3.5] no order of the schedule lets '...', '...' each start after the actions in front of it in its sub-activity and after the action whose output it inputs`
+  - Test: tests/samples/test_demo, tests/issues/75, tests/errors/schedule-no-legal-order
+  - Notes: The sub-activities are evaluated in an order that is drawn. An action that inputs a buffer object is traversed after the action of the statement that outputs the object, as 9.3.1.1 e) requires, whether the `bind` statement is in front of the `schedule` or after it: the actions of one sub-activity keep their order, and those of different sub-activities are interleaved when that is needed (`schedule { {pa; ca;} {pb; cb;} }` with `ca` reading `pb` and `cb` reading `pa` is traversed as `pa`, `pb`, `ca`, `cb` or with the two producers or the two consumers the other way round). Without such an input the order is the one drawn. An activity expression in a sub-activity that reads a field of an action (`if (p.o.v < 16)`) has the actions in front of it traversed where it is evaluated, so an action among them that inputs the output of an action of a sub-activity evaluated later is traversed before that one. A schedule without a legal order is the error under Message, which starts with the file, line and column of the statement.
 
 - **`atomic` block**: 🔴 unsupported
   - LRM: 11.3.7
@@ -681,8 +696,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`select` with weights and guards**: 🟢 supported
   - LRM: 11.4.4
-  - Test: tests/samples/test_demo, tests/samples/test_select_weight_zero
-  - Notes: A weight is a non-negative integer, and a branch of weight 0 is never chosen (11.4.4.1 d)). When no enabled branch has a weight above 0, because every guard is false, which is illegal (11.4.4.1 f)), or every weight is 0, the run stops with the Java exception `java.lang.IllegalArgumentException: bound must be positive` instead of a PSS-ERROR. A bare `;` between the braces of a `select` is a redundant semicolon and is ignored, so `select { {...}; {...}; }` has two branches; a `;` with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch. A `select` left with fewer than two branches is a `[PSS 3.1 Section 11.4.4]` PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt).
+  - Message: `[PSS 3.1 Section 11.4.4.1] <file>:<line>:<col>: every guard condition of the select is false; a select shall have an enabled branch`, `... the weights of the enabled branches of the select add up to 0; no branch can be chosen`, `... a branch of the select has the weight <n>; a weight is a non-negative integer value`
+  - Test: tests/samples/test_demo, tests/samples/test_select_weight_zero, tests/errors/activity-select-no-enabled-branch, tests/errors/activity-select-weights-zero, tests/errors/activity-select-negative-weight, tests/errors/activity-select-weights-too-large
+  - Notes: A branch is enabled when it has no guard or its guard is true (11.4.4.1 b)); the weight of a branch whose guard is false is not evaluated. A weight is a non-negative integer, and a branch of weight 0 is never chosen (11.4.4.1 d)). A `select` that has no branch to choose when it is evaluated is the error under Message, at the location of the `select`: every guard is false (11.4.4.1 f)), the weights of the enabled branches add up to 0, or an enabled branch has a negative weight. The choice is drawn from a 32-bit signed range, so enabled weights that add up to more than 2147483647 are an `[UNSUPPORTED]` PSS-ERROR. A bare `;` between the braces of a `select` is a redundant semicolon and is ignored, so `select { {...}; {...}; }` has two branches; a `;` with a guard or a weight (`(c): ;`, `[10]: ;`) is an empty branch. A `select` left with fewer than two branches is a `[PSS 3.1 Section 11.4.4]` PSS-ERROR (tests/errors/activity-select-one-branch-after-empty-stmt).
 
 - **`if` / `else`**: 🟢 supported
   - LRM: 11.4.5
@@ -908,10 +924,10 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/errors/default-non-rand, default-disable-non-rand
   - Notes: The error rule c) requires, reported when the action that holds the constraint is solved. A `rand` field of a struct instance that is not `rand` is accepted.
 
-- **`default x == {...};` on an array as a whole**: 🔴 unsupported
+- **`default x == {...};` on an array, a list or a struct as a whole**: 🟢 supported
   - LRM: 13.1.11
-  - Message: `PSSInst.getInitDomain()`: `PSSArrayInst::getInitDomain is not implemented`
-  - Notes: Rule e) for a default value. Write a default per element; `default disable` on an aggregate is supported. This includes a default in a struct or flow object type, which was ignored before and now ends in this error.
+  - Test: tests/issues/74, tests/issues/74_propagate
+  - Notes: Rule e): the default is one on each rand scalar attribute that the aggregate comprises. A default on one element (`default a[1] == 9;`) overrides it for that element, and `default disable a[2];` removes it there, while the other elements keep the values of the whole default; a default on the whole aggregate that is later in the same context, or in a higher-level one, overrides those on its elements. The right side is an aggregate literal or another aggregate of the same type. The same holds for a default in a struct or flow object type, and with both solvers. A default that gives a list a value of another size than the list has is met by no draw and ends in `randomize fail`.
 
 - **`default` or `default disable` in the body of a `foreach` constraint**: 🔴 unsupported
   - LRM: 13.1.11
@@ -1018,8 +1034,8 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`static const` field of a component, action or struct; `const` field of a package; read by name inside the type or a type nested in it, or as `T::name`, `pkg::name`**: 🟢 supported
   - LRM: 7.1.1, 7.9.4, 18.1.1, 18.3, 20.3.2, 20.7.3
   - Message: `[PSS 3.1 Section 20.7.3] A static constant is never assigned: '...' writes static const '...'` (also `writes an element of static const`, `writes a field of static const`); `[PSS 3.1 Section 20.7.3] A static constant is never modified: '...' modifies static const '...'`, through a parameter followed by `, passed to '...' by handle (PSS 3.1 Section 20.3.2)`; `[PSS 3.1 Section 7.9.4] A key that a map does not hold references no element: '...' on static const '...'`. When the root component has a field with the constant's name, each message ends in `; the component field of the same name is 'pss_top.<name>'`.
-  - Test: tests/samples/test_static_const, tests/samples/18_1_1_Package_declarations/test_const_read_only_uses, tests/errors/const-assign, tests/errors/const-compound-assign, tests/errors/const-bit-select-assign, tests/errors/const-part-select-assign, tests/errors/const-map-index-assign, tests/errors/const-struct-field-assign, tests/errors/const-map-insert, tests/errors/const-list-shuffle, tests/errors/const-write-through-parameter, tests/errors/const-write-in-init-down, tests/errors/const-write-in-const-init, tests/errors/const-map-missing-key, tests/errors/const-same-name-field-hint, src/test/java/pssgen/inst/ConstWriteTest.java
-  - Notes: The value is the initializer's, which may name enum items and other constants and call pure functions (see the next entry). In a component or action it is also readable through an instance, e.g. `comp.name`, with the same value (for `comp`, see the entry on a static constant of a component read through `comp`). A constant is never written, in any exec block or function: no assignment or compound assignment to it, to a bit-select, an element or a field of it at any depth; no method that changes a collection (`clear`, `delete`, `insert`, `pop_back`, `pop_front`, `push_back`, `push_front`, `shuffle`) on it or on a collection in it; none of these through an aggregate function parameter, which is passed by handle; no element access with a key a constant map does not hold, read or write. Every read is legal, and a copy of a constant in a local or a field is no constant and may be changed, as may the collection `keys()`, `values()`, `to_list()` or `to_set()` returns. The 2.0 LRM has no sentence that forbids the write; 3.1 20.7.3 lists what an assignment may set, which a constant is not, and 20.2.3 shows such a write as an error. A foreach iterator still reports `[] ... is read-only`.
+  - Test: tests/samples/test_static_const, tests/samples/18_1_1_Package_declarations/test_const_read_only_uses, tests/errors/const-assign, tests/errors/const-compound-assign, tests/errors/const-bit-select-assign, tests/errors/const-part-select-assign, tests/errors/const-map-index-assign, tests/errors/const-struct-field-assign, tests/errors/const-map-insert, tests/errors/const-list-shuffle, tests/errors/const-write-through-parameter, tests/errors/const-write-in-init-down, tests/errors/const-write-in-const-init, tests/errors/const-map-missing-key, tests/errors/const-same-name-field-hint, tests/issues/78, src/test/java/pssgen/inst/ConstWriteTest.java
+  - Notes: The value is the initializer's, which may name enum items and other constants and call pure functions (see the next entry). The qualified forms `T::name`, `pkg::name` and `::pkg::name`, and a qualified call `pkg::f()`, are found from every procedural statement, also one nested in the body of a `repeat`, `while`, `foreach`, `if` or block (`repeat (2) { x = p::Q; }`, tests/issues/78). In a component or action it is also readable through an instance, e.g. `comp.name`, with the same value (for `comp`, see the entry on a static constant of a component read through `comp`). A constant is never written, in any exec block or function: no assignment or compound assignment to it, to a bit-select, an element or a field of it at any depth; no method that changes a collection (`clear`, `delete`, `insert`, `pop_back`, `pop_front`, `push_back`, `push_front`, `shuffle`) on it or on a collection in it; none of these through an aggregate function parameter, which is passed by handle; no element access with a key a constant map does not hold, read or write. Every read is legal, and a copy of a constant in a local or a field is no constant and may be changed, as may the collection `keys()`, `values()`, `to_list()` or `to_set()` returns. The 2.0 LRM has no sentence that forbids the write; 3.1 20.7.3 lists what an assignment may set, which a constant is not, and 20.2.3 shows such a write as an error. A foreach iterator still reports `[] ... is read-only`.
 
 - **Static const initializer that calls a pure function, e.g. `static const set<string> S = mk_set({"a", "b"});`**: 🟢 supported
   - LRM: 8.2, 19.1.2, 20.2.6

@@ -7,6 +7,8 @@ import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 
+import pssgen.util.PSSLog;
+import pssgen.util.PSSRandom;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSRangeVal;
 import pssgen.value.PSSVal;
@@ -127,5 +129,105 @@ class PSSIntDomainTest {
 	void inRange() {
 		assertTrue(dom(r(0, 3), v(7)).InRange(v(7)).toBool());
 		assertFalse(dom(r(0, 3), v(7)).InRange(v(5)).toBool());
+	}
+
+	private static PSSRandom seeded(long seed) {
+		PSSRandom random = new PSSRandom(new PSSLog(System.out));
+		random.initRandom(seed);
+		return random;
+	}
+
+	private static long bits(PSSVal val, int width, int msb, int lsb) {
+		BigInteger u = val.toBigInteger().and(BigInteger.ONE.shiftLeft(width).subtract(BigInteger.ONE));
+		return u.shiftRight(lsb).and(BigInteger.ONE.shiftLeft(msb - lsb + 1).subtract(BigInteger.ONE)).longValue();
+	}
+
+	@Test
+	void selectedBitsAreShownAfterTheElements() {
+		PSSIntDomain d = new PSSIntDomain(8, false).withSelect(8, false, 7, 4, dom(v(3)));
+		assertEquals("{0..255} [7:4] in {3}", d.getText());
+		assertEquals("{0..255} [7:4] in {3} [0] in {1}", d.withSelect(8, false, 0, 0, dom(v(1))).getText());
+		assertTrue(d.hasSelects());
+		assertFalse(new PSSIntDomain(8, false).hasSelects());
+	}
+
+	@Test
+	void selectedBitsLeaveTheElementsAsTheyAre() {
+		PSSIntDomain d = new PSSIntDomain(8, false).withSelect(8, false, 7, 4, dom(v(3)));
+		assertTrue(d.InRange(v(0)).toBool());
+		assertEquals("{0..255}", d.reduceDomainLessEqual(v(255)).getText());
+	}
+
+	@Test
+	void randomDrawsAValueWithTheSelectedBits() {
+		PSSIntDomain d = new PSSIntDomain(8, false).withSelect(8, false, 7, 4, dom(v(3), r(9, 10)))
+				.withSelect(8, false, 0, 0, dom(v(1)));
+		PSSRandom random = seeded(1);
+		boolean other_bits = false;
+		for (int i = 0; i < 100; i++) {
+			PSSVal val = d.random(random);
+			long high = bits(val, 8, 7, 4);
+			assertTrue(high == 3 || high == 9 || high == 10, val.getText());
+			assertEquals(1, bits(val, 8, 0, 0), val.getText());
+			other_bits |= bits(val, 8, 3, 1) != 0;
+		}
+		assertTrue(other_bits);
+	}
+
+	@Test
+	void randomKeepsASignedValueInItsWidth() {
+		PSSIntDomain d = new PSSIntDomain(8, true).withSelect(8, true, 7, 6, dom(v(3)));
+		PSSRandom random = seeded(2);
+		for (int i = 0; i < 50; i++) {
+			long val = d.random(random).toBigInteger().longValue();
+			assertTrue(-64 <= val && val <= -1, "" + val);
+		}
+	}
+
+	@Test
+	void randomDrawsFromTheElementsThatHaveTheSelectedBits() {
+		// Clearing the 12 low bits of an element of the lower half gives 0x80000000, which is
+		// no element; 0x80001000 is the only element that has them clear.
+		PSSIntDomain d = dom(r(0x80000800L, 0x800017FFL)).withSelect(64, false, 11, 0, dom(v(0)));
+		PSSRandom random = seeded(3);
+		for (int i = 0; i < 50; i++) {
+			PSSVal val = d.random(random);
+			assertEquals("2147487744", val.getText());
+		}
+	}
+
+	@Test
+	void randomWithoutSuchAnElementIsAValueOfTheElements() {
+		PSSIntDomain d = dom(r(1, 15)).withSelect(8, false, 3, 0, dom(v(0)));
+		PSSVal val = d.random(seeded(4));
+		assertTrue(d.InRange(val).toBool(), val.getText());
+	}
+
+	@Test
+	void joinMergesTheValuesOfTheSameSelectedBits() {
+		PSSIntDomain full = new PSSIntDomain(8, false);
+		PSSIntDomain a = full.withSelect(8, false, 7, 4, dom(r(2, 9)));
+		PSSIntDomain b = dom(r(0, 100)).withSelect(8, false, 7, 4, dom(r(5, 15)));
+		assertEquals("{0..100} [7:4] in {5..9}", a.join(b).getText());
+		assertEquals("{0..255} [7:4] in {2..9} [3:0] in {6}",
+				a.join(full.withSelect(8, false, 3, 0, dom(v(6)))).getText());
+		assertEquals("{0..100} [7:4] in {2..9}", a.join(dom(r(0, 100))).getText());
+		assertEquals("{0..100} [7:4] in {2..9}", dom(r(0, 100)).join(a).getText());
+	}
+
+	@Test
+	void joinIsEmptyWhenNoValueIsLeftForTheSelectedBits() {
+		PSSIntDomain full = new PSSIntDomain(8, false);
+		PSSIntDomain d = full.withSelect(8, false, 7, 4, dom(v(3))).join(full.withSelect(8, false, 7, 4, dom(v(4))));
+		assertTrue(d.isEmpty());
+		assertEquals("{}", d.getText());
+	}
+
+	@Test
+	void selectedBitsOfAnotherDomainAreAdded() {
+		PSSIntDomain narrowed = dom(r(16, 31));
+		PSSIntDomain selected = new PSSIntDomain(8, false).withSelect(8, false, 0, 0, dom(v(1)));
+		assertEquals("{16..31} [0] in {1}", narrowed.withSelectsOf(selected).getText());
+		assertSame(narrowed, narrowed.withSelectsOf(new PSSIntDomain(8, false)));
 	}
 }
