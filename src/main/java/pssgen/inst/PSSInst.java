@@ -2,6 +2,7 @@ package pssgen.inst;
 
 import java.util.*;
 
+import pssgen.activity.PSSTraversalList;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSModel;
 import pssgen.solver.PSSConstraintList;
@@ -435,6 +436,12 @@ public class PSSInst {
 
 	public void addSequentialTraversal(PSSActionInst inst) {
 		PSSMessage.Fatal(getClass().getSimpleName() + "::addSequentialTraversal is not implemented");
+	}
+
+	/** The traversals that the activity of the enclosing action records. */
+	public PSSTraversalList recordedTraversals() {
+		PSSMessage.Fatal(getClass().getSimpleName() + "::recordedTraversals is not implemented");
+		return null;
 	}
 
 	/**

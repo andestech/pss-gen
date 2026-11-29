@@ -398,6 +398,7 @@
                     m_list: ArrayList[0]
                   m_handle_id: ""
                   m_type_id: "ld_a"
+              m_where: "<input>:51:3: "
             - #115 PSSRepeatActivity
               children: ArrayList[0]
               m_hierarchy_id: ""

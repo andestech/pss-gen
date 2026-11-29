@@ -221,6 +221,11 @@ public class PSSActionInst extends PSSInst {
 	}
 
 	@Override
+	public PSSTraversalList recordedTraversals() {
+		return m_sub_list;
+	}
+
+	@Override
 	public void traverseSubAction() {
 		m_sub_list.traverse();
 	}

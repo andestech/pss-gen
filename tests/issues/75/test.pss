@@ -1,0 +1,190 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/30
+@brief          Test issue 75: a schedule statement orders its actions so that an action that
+                inputs a buffer object starts after the action that outputs it (PSS 3.1 Sections
+                11.3.5.1 b) and 9.3.1.1 e)), and each sub-activity keeps its own order.
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+component pss_top {
+    buffer data_b {
+        rand bit[4] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod v = {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons v = {{i.v}}""";
+    }
+
+    action mid_a {
+        input data_b i;
+        output data_b o;
+        constraint o.v == 15 - i.v;
+        exec body ASM = """mid v = {{i.v}} to {{o.v}}""";
+    }
+
+    action note_a {
+        rand bit[4] k;
+        exec body ASM = """note {{k}}""";
+    }
+
+    // The bind statement follows the schedule statement.
+    action producer_first_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            schedule {
+                p;
+                c;
+            }
+            bind p.o c.i;
+        }
+    }
+
+    action consumer_first_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            schedule {
+                c;
+                p;
+            }
+            bind p.o c.i;
+        }
+    }
+
+    action bound_before_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            bind p.o c.i;
+            schedule {
+                c;
+                p;
+            }
+        }
+    }
+
+    action chain_a {
+        prod_a p;
+        mid_a m;
+        cons_a c;
+        activity {
+            schedule {
+                c;
+                m;
+                p;
+            }
+            bind p.o m.i;
+            bind m.o c.i;
+        }
+    }
+
+    // Each sub-activity keeps its order: note 2, prod, cons, note 1 is the only legal order.
+    action blocks_a {
+        prod_a p;
+        cons_a c;
+        note_a n1;
+        note_a n2;
+        activity {
+            schedule {
+                {
+                    c;
+                    n1 with { k == 1; };
+                }
+                {
+                    n2 with { k == 2; };
+                    p;
+                }
+            }
+            bind p.o c.i;
+        }
+    }
+
+    // The sub-activities interleave: both producers come before both consumers.
+    action interleaved_a {
+        prod_a pa;
+        prod_a pb;
+        cons_a ca;
+        cons_a cb;
+        activity {
+            schedule {
+                {
+                    pa;
+                    ca;
+                }
+                {
+                    pb;
+                    cb;
+                }
+            }
+            bind pb.o ca.i;
+            bind pa.o cb.i;
+        }
+    }
+
+    // The condition reads the output of p, so p is traversed where the statement is reached.
+    action read_a {
+        prod_a p;
+        cons_a c;
+        note_a n;
+        activity {
+            bind p.o c.i;
+            schedule {
+                c;
+                {
+                    p;
+                    if (p.o.v < 16) {
+                        n with { k == 3; };
+                    }
+                }
+            }
+        }
+    }
+
+    // No action inputs an output of another: the actions keep the order that is drawn.
+    action free_a {
+        activity {
+            schedule {
+                do note_a with { k == 4; };
+                do note_a with { k == 5; };
+                do note_a with { k == 6; };
+            }
+        }
+    }
+
+    action root_a {
+        activity {
+            repeat (3) {
+                do producer_first_a;
+                do consumer_first_a;
+                do bound_before_a;
+                do chain_a;
+                do blocks_a;
+                do interleaved_a;
+                do read_a;
+                do free_a;
+            }
+        }
+    }
+}
+
+/** @endcond @} */

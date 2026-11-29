@@ -1,5 +1,6 @@
 package pssgen.inst;
 
+import pssgen.activity.PSSTraversalList;
 import pssgen.model.PSSModel;
 
 /**
@@ -69,6 +70,11 @@ public class PSSNamespaceInst extends PSSInst implements PSSIScope {
 	@Override
 	public void flushTraversals() {
 		getParent().flushTraversals();
+	}
+
+	@Override
+	public PSSTraversalList recordedTraversals() {
+		return getParent().recordedTraversals();
 	}
 
 }

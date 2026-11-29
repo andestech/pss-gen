@@ -2394,7 +2394,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitActivity_schedule_stmt(PSSParser.Activity_schedule_stmtContext ctx) {
-		PSSScheduleActivity schedule_stmt = new PSSScheduleActivity();
+		PSSScheduleActivity schedule_stmt = new PSSScheduleActivity(PSSUnsupportedScan.located(ctx, ""));
 		for (int i = 0; i < ctx.activity_stmt().size(); i++) {
 			if (isEmptyStmt(ctx.activity_stmt(i)))
 				continue;
