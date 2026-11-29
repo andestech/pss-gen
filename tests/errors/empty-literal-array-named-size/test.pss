@@ -1,0 +1,22 @@
+// PSS 3.1 4.8.1: the empty aggregate literal is an empty collection of a list, set or map
+// type. The array type returned here has a size given by a constant.
+package p {
+    static const int N = 4;
+}
+
+function array<int, p::N> make() {
+    return {};
+}
+
+component pss_top {
+    action root_a {
+        int r = -1;
+        exec post_solve {
+            array<int, 4> a = make();
+            r = a[0];
+        }
+        exec body ASM = """
+r = {{r}}
+""";
+    }
+}

@@ -114,7 +114,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Empty `{}`, value list `{1, 2}` and map `{1: 2}` literals**: 🟢 supported
   - LRM: 4.8.1-4.8.3
-  - Test: tests/samples/test_function_chaining
+  - Message: `[PSS 3.1 Section 4.8.1] <file>:<line>:<col>: The value {  } given to parameter '...' of '...' is an empty collection; a value of type array<...> has <n> elements` (also `returned by '...'`)
+  - Test: tests/samples/test_function_chaining, tests/issues/77, tests/errors/empty-literal-array-parameter, tests/errors/empty-literal-array-named-size
+  - Notes: `{}` is an empty collection of a list, set or map type (4.8.1), also as the argument of a function, as the default value of a parameter and as the value a function returns. An array has the elements of its size, so `{}` given to a parameter of an array type, or returned as one, is the error under Message; for a size that is not built of literals the message ends in `has the elements of its size`.
 
 - **Structure literal `{.a = 1}`**: 🔴 unsupported
   - LRM: 4.8.4
