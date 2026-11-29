@@ -41,11 +41,12 @@ public class PSSLessEqualExpression extends PSSExpression {
 		PSSDomainMap map = new PSSDomainMap();
 
 		PSSInst leftInst = m_left.getInst(var);
+		int[] bits = PSSSelectedBits.of(m_left, leftInst, var);
 		if (leftInst != null) {
 			PSSVal rightVal = m_right.eval(var);
-			PSSDomain left_domain = leftInst.getInitDomain();
-			left_domain = left_domain.reduceDomainLessEqual(rightVal);
-			map.add(leftInst, left_domain);
+			PSSDomain left_domain = PSSSelectedBits.narrow(leftInst, bits, d -> d.reduceDomainLessEqual(rightVal));
+			if (left_domain != null)
+				map.add(leftInst, left_domain);
 		}
 		return map;
 	}

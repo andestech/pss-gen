@@ -1,0 +1,43 @@
+input v = 52
+
+eq = 84, eq[7:4] = 5
+one_bit = 126, one_bit[3] = 1, one_bit[0] = 0
+ne = 124, ne[7:4] = 7
+lt = 32, lt[3:0] = 0
+ge = 242, ge[7:6] = 3
+inside = 235, inside[5:2] = 10
+two = 150, two[7:4] = 9, two[3:0] = 6
+negative = -37, negative[7:6] = 3
+low = 8631048404941005091, low[11:0] = 291
+page = 2147512320, page[11:0] = 0
+parts = 810496, parts[63:20] = 0, parts[7:0] = 0, parts[19:8] = 3166
+other = 1, by_other = 20, by_other[7:4] = 1
+
+
+eq = 87, eq[7:4] = 5
+one_bit = 170, one_bit[3] = 1, one_bit[0] = 0
+ne = 79, ne[7:4] = 4
+lt = 208, lt[3:0] = 0
+ge = 235, ge[7:6] = 3
+inside = 207, inside[5:2] = 3
+two = 150, two[7:4] = 9, two[3:0] = 6
+negative = -60, negative[7:6] = 3
+low = 5162602553147527459, low[11:0] = 291
+page = 2147504128, page[11:0] = 0
+parts = 261376, parts[63:20] = 0, parts[7:0] = 0, parts[19:8] = 1021
+other = 1, by_other = 26, by_other[7:4] = 1
+
+
+eq = 95, eq[7:4] = 5
+one_bit = 184, one_bit[3] = 1, one_bit[0] = 0
+ne = 154, ne[7:4] = 9
+lt = 97, lt[3:0] = 1
+ge = 189, ge[7:6] = 2
+inside = 36, inside[5:2] = 9
+two = 150, two[7:4] = 9, two[3:0] = 6
+negative = -64, negative[7:6] = 3
+low = 11908599624760082723, low[11:0] = 291
+page = 2147491840, page[11:0] = 0
+parts = 760064, parts[63:20] = 0, parts[7:0] = 0, parts[19:8] = 2969
+other = 2, by_other = 39, by_other[7:4] = 2
+

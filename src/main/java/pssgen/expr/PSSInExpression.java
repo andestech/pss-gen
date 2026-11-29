@@ -65,14 +65,15 @@ public class PSSInExpression extends PSSExpression {
 		checkLeft(var);
 		PSSDomainMap map = new PSSDomainMap();
 		PSSInst leftInst = m_left.getInst(var);
+		int[] bits = PSSSelectedBits.of(m_left, leftInst, var);
 		if (PSSEqualExpression.otherComp(leftInst, var))
 			return map;
 		if (leftInst != null) {
 			List<PSSVal> rightList = right(var, leftInst).getValList();
 			checkCompElements(var, rightList);
-			PSSDomain left_domain = leftInst.getInitDomain();
-			left_domain = left_domain.reduceDomainIn(rightList);
-			map.add(leftInst, left_domain);
+			PSSDomain left_domain = PSSSelectedBits.narrow(leftInst, bits, d -> d.reduceDomainIn(rightList));
+			if (left_domain != null)
+				map.add(leftInst, left_domain);
 		}
 		return map;
 	}

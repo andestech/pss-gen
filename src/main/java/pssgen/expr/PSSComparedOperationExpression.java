@@ -78,6 +78,11 @@ public final class PSSComparedOperationExpression extends PSSExpression {
 	}
 
 	@Override
+	public int[] partSelect(PSSInst var) {
+		return m_operation.partSelect(var);
+	}
+
+	@Override
 	public PSSInst fieldInst(PSSInst var) {
 		return m_operation.fieldInst(var);
 	}

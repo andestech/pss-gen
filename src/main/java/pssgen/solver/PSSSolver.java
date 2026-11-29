@@ -56,6 +56,12 @@ public class PSSSolver {
 	// domain of them.
 	private final Set<PSSStructInst> m_fixed = Collections.newSetFromMap(new IdentityHashMap<PSSStructInst, Boolean>());
 	// The number of PSSException.failedDraw caught so far, and the last of them.
+	/**
+	 * The bit-selects and part-selects that the constraints of the last deduceOtherDomains()
+	 * leave the variables of PSSPropagator, which handles no selected bits: draw() draws
+	 * such a variable with these bits.
+	 */
+	private final IdentityHashMap<PSSInst, PSSIntDomain> m_selected = new IdentityHashMap<PSSInst, PSSIntDomain>();
 	private int m_failed_draws = 0;
 	private PSSException m_failed_draw = null;
 
@@ -1015,7 +1021,9 @@ public class PSSSolver {
 			// After a dead end the remaining variables come from their base domains;
 			// the check then fails and the next round draws them again.
 			saveDomain(v);
-			assign(v, open ? dom.get(v) : base.get(v));
+			PSSIntDomain d = open ? dom.get(v) : base.get(v);
+			PSSIntDomain selected = m_selected.get(v);
+			assign(v, selected == null ? d : d.withSelectsOf(selected));
 			v.randomize();
 			if (open) {
 				dom.put(v, PSSPropagator.single(v.toVal().toBigInteger()));
@@ -1049,11 +1057,14 @@ public class PSSSolver {
 				}
 			}
 		}
+		m_selected.clear();
 		for (Map.Entry<PSSInst, PSSDomain> e : result.getMap().entrySet()) {
 			if (!propagated.contains(e.getKey()) && !inFixed(e.getKey())) {
 				saveDomain(e.getKey());
 				before.putIfAbsent(e.getKey(), e.getKey().getDomain());
 				assign(e.getKey(), e.getValue());
+			} else if (e.getValue() instanceof PSSIntDomain && ((PSSIntDomain) e.getValue()).hasSelects()) {
+				m_selected.put(e.getKey(), (PSSIntDomain) e.getValue());
 			}
 		}
 	}

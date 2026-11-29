@@ -293,6 +293,11 @@ public final class PSSDomainBoundExpression extends PSSExpression {
 	}
 
 	@Override
+	public int[] partSelect(PSSInst var) {
+		return m_bound.partSelect(var);
+	}
+
+	@Override
 	public PSSInst fieldInst(PSSInst var) {
 		return m_bound.fieldInst(var);
 	}

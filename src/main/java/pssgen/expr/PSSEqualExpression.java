@@ -298,6 +298,7 @@ public class PSSEqualExpression extends PSSExpression {
 		checkArrayLiteralSize("==", m_left, m_right, var);
 
 		PSSInst leftInst = m_left.getInst(var);
+		int[] bits = PSSSelectedBits.of(m_left, leftInst, var);
 		if (leftInst instanceof PSSFlowRefInst)
 			throw flowRefCompared(null, m_left, m_right, getText());
 		if (leftInst instanceof PSSComponentInst || otherComp(leftInst, var))
@@ -311,9 +312,9 @@ public class PSSEqualExpression extends PSSExpression {
 			}
 			checkOperands("==", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal, m_left, m_right);
 			checkCompOperands("==", m_left, m_right, var, null, rightVal, leftInst);
-			PSSDomain left_domain = leftInst.getInitDomain();
-			left_domain = left_domain.reduceDomainEqual(rightVal);
-			map.add(leftInst, left_domain);
+			PSSDomain left_domain = PSSSelectedBits.narrow(leftInst, bits, d -> d.reduceDomainEqual(rightVal));
+			if (left_domain != null)
+				map.add(leftInst, left_domain);
 		}
 		return map;
 	}

@@ -252,6 +252,13 @@ public class PSSRefPathExpression extends PSSExpression {
 		return m_bit_slice_to;
 	}
 
+	@Override
+	public int[] partSelect(PSSInst var) {
+		if (m_bit_slice_from == null || m_bit_slice_to == null)
+			return null;
+		return new int[] { bound(m_bit_slice_to, var), bound(m_bit_slice_from, var) };
+	}
+
 	/**
 	 * PSS 3.1 Table 21: the declared type of the path (see
 	 * PSSMemberPathElemExpression.declaredType); for a part-select, bit[msb-lsb+1] (see

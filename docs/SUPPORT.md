@@ -480,6 +480,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/issues/32, tests/errors/part-select-bool-bound
   - Notes: Part-select assignment is in tests/issues/33, bit-selects in tests/samples/8_6_Primary_expressions/test_bit_selects. A bound of type `bool`, which has no integer value to compare, stops with `PSS-ERROR: [INTVAL] BoolVal cannot be converted to int`: `x[(p::B):0]` with `static const bool B = true` (tests/errors/part-select-bool-bound).
 
+- **Bit-select and part-select of a rand field in a constraint**: 🟢 supported
+  - LRM: 8.6.1
+  - Test: tests/issues/76, tests/issues/76_propagate
+  - Notes: A comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`, `in`) with a bit-select or part-select of a rand field on its left constrains the selected bits only, and the other bits of the field stay random: with `rand bit[8] v`, `v[7:4] == 3` leaves `v` the values 48 to 63. The field is drawn with such bits by both solvers, also when it is in a flow object, when several constraints select bits of it (`f[63:20] == 0; f[7:0] == 0; f[19:8] != 1`) and when other constraints give it a range (`p[11:0] == 0; p >= 0x80000000; p < 0x80010000`). The selected bits are read as an unsigned number of the two's complement form of the field, so `negative[7:6] == 3` leaves an `int[8]` field -64 to -1. `-info` shows them after the domain of the field: `{0..255} [7:4] in {3}`. A select in another place (`3 == v[7:4]`, `v[7:4] + 1 == 4`, an operand of `&&` or `||`) is not used to draw the field: such a constraint is checked on the values drawn and met by drawing again.
+
 - **Indexing arrays, lists and maps, also on call results `m.values()[0]`**: 🟢 supported
   - LRM: 8.6.2
   - Test: tests/samples/test_function_chaining
