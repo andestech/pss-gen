@@ -1,0 +1,15 @@
+// PSS 3.1 4.6.1: 4'sd12 is the 4-bit quantity 1100, which is -4, so the count is negative
+// (11.4.1.1 a)).
+component pss_top {
+    action sub_a {
+        exec body ASM = """sub_a""";
+    }
+
+    action root_a {
+        activity {
+            repeat (i : 4'sd12) {
+                do sub_a;
+            }
+        }
+    }
+}

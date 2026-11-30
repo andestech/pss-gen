@@ -682,7 +682,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`repeat (n)`, `repeat (i : n)`**: 🟢 supported
   - LRM: 11.4.1
-  - Test: tests/samples/test_repeat_count
+  - Message: `[PSS 3.1 Section 11.4.1.1] the count '...' of the repeat is ...; it shall be a non-negative integer`
+  - Test: tests/samples/test_repeat_count, tests/errors/activity-repeat-negative-count, activity-repeat-negative-sized-count
+  - Notes: A count of 0 runs the body no time; a negative count is an error (11.4.1.1 a)). The message starts with the file, line and column of the count.
 
 - **`repeat ... while (c);`**: 🟢 supported
   - LRM: 11.4.2
@@ -1212,8 +1214,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`repeat`, `repeat (i : n)`, `repeat ... while`, `while`**: 🟢 supported
   - LRM: 20.7.6, 20.7.7
   - Message: `[PSS 3.1 Section 20.7.6.1 (c)] The index variable '...' of a repeat statement is read-only and shall not be changed within the loop body: '...'`
-  - Test: tests/samples/test_break, tests/errors/repeat-index-write
-  - Notes: An assignment to the index variable of `repeat (i : n)` in the loop body is the error under Message (20.7.6.1 c)); it is reported when the assignment is evaluated. A variable of the same name declared in the body shadows the index (tests/samples/test_repeat_count), and an assignment to it is legal.
+  - Message: `[PSS 3.1 Section 20.7.6.1] the count '...' of the repeat is ...; it shall be a non-negative integer`
+  - Test: tests/samples/test_break, tests/errors/repeat-index-write, procedural-repeat-negative-count
+  - Notes: A negative count of `repeat` is an error (20.7.6.1 a)), reported with the file, line and column of the count when the statement is evaluated. An assignment to the index variable of `repeat (i : n)` in the loop body is the error under Message (20.7.6.1 c)); it is reported when the assignment is evaluated. A variable of the same name declared in the body shadows the index (tests/samples/test_repeat_count), and an assignment to it is legal.
 
 - **`foreach`**: 🟢 supported
   - LRM: 20.7.8

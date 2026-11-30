@@ -15,6 +15,7 @@ import pssgen.model.PSSMapModel;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSSetModel;
 import pssgen.util.PSSException;
+import pssgen.util.PSSMessage;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSListVal;
 import pssgen.value.PSSRangeVal;
@@ -29,6 +30,26 @@ import pssgen.value.PSSVal;
 public final class PSSTyped {
 
 	private PSSTyped() {
+	}
+
+	/**
+	 * The count of a repeat statement, a self-determined expression. PSS 3.1 Sections
+	 * 11.4.1.1 a) and 20.7.6.1 a): it is a non-negative integer expression, so a
+	 * negative value is an error and not a loop of no iteration.
+	 *
+	 * @param section the section of the repeat form, as the id of the message
+	 * @param where   the location of the count expression, or ""
+	 * @param count   the count expression
+	 * @param scope   the instance the count is evaluated in
+	 * @return the value of the count
+	 */
+	public static PSSVal repeatCount(String section, String where, PSSExpression count, PSSInst scope) {
+		PSSVal value = value(count, scope);
+		if (value.toBigInteger().signum() < 0) {
+			PSSMessage.Error(section, where + "the count '" + count.getText() + "' of the repeat is "
+					+ value.toBigInteger() + "; it shall be a non-negative integer");
+		}
+		return value;
 	}
 
 	/**

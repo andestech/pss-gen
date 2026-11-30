@@ -40,6 +40,8 @@ public class PSSRepeatProcStmt extends PSSProcStmt {
     /** the procedural expression */
     PSSProcStmt m_stmt = null;
 
+    private final transient String m_where;
+
     /**
      * Construct a procedural repeat statement.
      *
@@ -48,7 +50,16 @@ public class PSSRepeatProcStmt extends PSSProcStmt {
      * @param stmt  a procedural statement
      */
     public PSSRepeatProcStmt(String index, PSSExpression count, PSSProcStmt stmt) {
+        this(index, count, stmt, "");
+    }
+
+    /**
+     * @param where the location of the count expression, as the head of an error message
+     *              prints it, or "" for a repeat written in no file
+     */
+    public PSSRepeatProcStmt(String index, PSSExpression count, PSSProcStmt stmt, String where) {
         super();
+        m_where = where;
         m_index_identifier = index;
         m_count = count;
         m_stmt = stmt;
@@ -66,7 +77,7 @@ public class PSSRepeatProcStmt extends PSSProcStmt {
             repeat_inst.addInst(index_inst);
         }
 
-        int count = PSSTyped.value(m_count, inst).toInt();
+        int count = PSSTyped.repeatCount("PSS 3.1 Section 20.7.6.1", m_where, m_count, inst).toInt();
         try {
             for (int i = 0; i < count; i++) {
                 if (index_inst != null) {

@@ -1350,7 +1350,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSProcStmt stmt = (PSSProcStmt) visit(ctx.procedural_stmt());
 
-		return new PSSRepeatProcStmt(index_id, cond, stmt);
+		return new PSSRepeatProcStmt(index_id, cond, stmt, PSSUnsupportedScan.located(ctx.expression(), ""));
 	}
 
 	@Override
@@ -2370,7 +2370,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		// 'repeat activity_stmt while ( expression ) ;' has its body before the expression
 		if (ctx.getChild(1) == ctx.activity_stmt())
 			return new PSSRepeatWhileActivity(count, stmt);
-		return new PSSRepeatActivity(count, stmt, index_id);
+		return new PSSRepeatActivity(count, stmt, index_id, PSSUnsupportedScan.located(ctx.expression(), ""));
 	}
 
 	@Override
