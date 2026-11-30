@@ -82,7 +82,7 @@ class TypedBoundaryTest {
 		"PSSLogicalNotExpression", "PSSLessThanExpression", "PSSLessEqualExpression", "PSSGreaterThanExpression",
 		"PSSGreaterEqualExpression", "PSSEqualExpression", "PSSNotEqualExpression", "PSSInExpression",
 		"PSSOpenRangeListExpression", "PSSOpenRangeValueExpression", "PSSCastExpression", "PSSAggregateExpression",
-		"PSSMapExpression", "PSSPrimaryExpression", "PSSFunctionCallExpression");
+		"PSSMapExpression", "PSSPrimaryExpression", "PSSFunctionCallExpression", "PSSConditionalExpression");
 
 	/**
 	 * The node classes whose eval is not guarded, each exempt by name for one reason: the

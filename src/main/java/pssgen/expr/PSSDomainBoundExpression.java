@@ -118,6 +118,8 @@ public final class PSSDomainBoundExpression extends PSSExpression {
 			((PSSBinaryExpression) x).m_right));
 		m.put(PSSInExpression.class, x -> Arrays.asList(((PSSInExpression) x).m_left,
 			((PSSInExpression) x).m_right));
+		m.put(PSSConditionalExpression.class, x -> Arrays.asList(((PSSConditionalExpression) x).m_cond,
+			((PSSConditionalExpression) x).m_then, ((PSSConditionalExpression) x).m_else));
 		m.put(PSSCastExpression.class,
 			x -> Arrays.asList(((PSSCastExpression) x).m_rhs_expression));
 		m.put(PSSSignedCastExpression.class,

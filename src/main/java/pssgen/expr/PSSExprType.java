@@ -186,8 +186,8 @@ public final class PSSExprType {
 	}
 
 	/**
-	 * Table 22, '?:', which PSSGen rejects: the larger type of the two numeric operands
-	 * (Section 8.5.8: the first operand is of Boolean type).
+	 * Table 22, '?:': the larger type of the two numeric operands (Section 8.5.8: the
+	 * first operand is of Boolean type).
 	 */
 	public static PSSExprType conditional(PSSExprType then_type, PSSExprType else_type) {
 		return larger(then_type, else_type);

@@ -26,6 +26,7 @@ import pssgen.expr.PSSBitwiseOrExpression;
 import pssgen.expr.PSSBitwiseXorExpression;
 import pssgen.expr.PSSCastExpression;
 import pssgen.expr.PSSComparisonContext;
+import pssgen.expr.PSSConditionalExpression;
 import pssgen.expr.PSSDivExpression;
 import pssgen.expr.PSSDomainBoundExpression;
 import pssgen.expr.PSSEqualExpression;
@@ -1936,6 +1937,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSExpression right = (PSSExpression) visit(ctx.expression(1));
 			PSSExpression[] sides = PSSComparisonContext.in(left, right);
 			return new PSSInExpression(sides[0], sides[1], bareIdentifier(ctx.expression(0)));
+		} else if (ctx.expression().size() == 3) {
+			// conditional_expression, the one alternative with three operands
+			PSSExpression cond = (PSSExpression) visit(ctx.expression(0));
+			PSSExpression then_expr = (PSSExpression) visit(ctx.expression(1));
+			PSSExpression else_expr = (PSSExpression) visit(ctx.expression(2));
+			return new PSSConditionalExpression(cond, then_expr, else_expr, PSSUnsupportedScan.located(ctx, ""));
 		} else {
 			PSSMessage.Error("VISITOR-0001", "visitExpression is not fully implemented yet");
 			return null;
