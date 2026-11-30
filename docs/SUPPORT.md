@@ -201,6 +201,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/samples/7_4_Booleans/test_bool_type
   - Notes: `true` equals 1 and `false` equals 0 (tests/samples/7_4_Booleans/test_bool_default_scopes).
 
+> [!WARNING]
+> **`bool` operand of an arithmetic, shift or bitwise operator (`+ - * / % << >> & | ^`)**: 🟡 partial
+> - LRM: 8.4, 7.4
+> - Test: tests/issues/83, tests/issues/83_constraint, tests/issues/83_propagate
+> - Notes: Table 10 of the LRM gives these operators integer operands only and defines no value for a Boolean operand, so such an expression is outside the LRM. PSSGen accepts it without a message and takes the operand as the integer 1 for `true` and 0 for `false`, in either operand position, in procedural code and in constraints with both solvers: with `bool b = true`, `b + 2` and `2 + b` are 3, `b * 3` and `3 * b` are 3, `b - 5` is -4 and `b + b` is 2. The result is an integer, not a `bool`.
+
 - **Non-rand `int`, `bit`, `bool` or `string` field without initializer, referenced in a template or an expression**: 🟢 supported
   - LRM: 7.2, 7.4, 7.6
   - Test: tests/samples/7_4_Booleans/test_bool

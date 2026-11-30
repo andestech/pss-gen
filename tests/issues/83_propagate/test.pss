@@ -1,0 +1,20 @@
+// A Boolean operand of an arithmetic operator in a constraint is 1 for true and 0 for
+// false in either operand position, with the propagate solver.
+component pss_top {
+    action root_a {
+        bool b = true;
+        bool f = false;
+        rand int in [0..10] x;
+        rand int in [0..10] y;
+        rand int in [0..10] m;
+        rand int in [0..10] n;
+        rand int in [0..10] z;
+        constraint x == b + 2;
+        constraint y == 2 + b;
+        constraint m == b * 3;
+        constraint n == 3 * b;
+        constraint z == 4 - f;
+
+        exec body ASM = """x={{x}} y={{y}} m={{m}} n={{n}} z={{z}}""";
+    }
+}
