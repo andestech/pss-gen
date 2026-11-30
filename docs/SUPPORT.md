@@ -438,9 +438,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Message: `PSSGenVisitor.visitExpression()`: `unary operator '...'is not yet supported`
   - Notes: No space before `is` in the message.
 
-- **`<<`**: 🟢 supported
+- **`<<`, `>>`**: 🟢 supported
   - LRM: 8.5.7
-  - Test: tests/issues/35
+  - Message: `PSS-ERROR: [PSS 3.1 Section 8.5.7 Shift operators] the result of a left shift by <n> bit positions is too large to be held`
+  - Test: tests/issues/35, tests/issues/109, tests/issues/109_propagate, tests/errors/shift-left-amount-too-large
+  - Notes: The whole amount is used, whatever its size. In a constraint, where a shift is evaluated on integers of unlimited size, `n >> 0x100000000` is 0, or -1 for a negative `n`; `n << 0x100000000` is 0 for an `n` of 0 and the error for another value, as PSSGen does not hold a result of 2**31 bits or more.
 
 > [!WARNING]
 > **Shift whose result is assigned to a wider target, e.g. `ans = src << 8` with `bit[8] src` and `bit[32] ans`**: 🟡 partial

@@ -300,8 +300,36 @@ public class PSSIntVal extends PSSVal {
 
 	@Override
 	public PSSVal LeftShift (PSSVal rhs) {
-		int rhs_int = rhs.toInt();
-		return LeftShift(rhs_int);
+		return shiftLeft(m_val, rhs);
+	}
+	/**
+	 * v << rhs on integers of unlimited size (PSS 3.1 Section 8.5.7). The amount is not
+	 * narrowed to a Java int: a value of 0 stays 0 by any amount, and the result of
+	 * another value shifted by more than a Java int holds cannot be held.
+	 */
+	static PSSVal shiftLeft(BigInteger v, PSSVal rhs) {
+		BigInteger n = amount(rhs);
+		if (n.signum() < 0) PSSMessage.Error("PSS 3.1 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + n);
+		if (n.bitLength() <= 31)
+			return new PSSIntVal(v.shiftLeft(n.intValue()));
+		if (v.signum() != 0) PSSMessage.Error("PSS 3.1 Section 8.5.7 Shift operators", "the result of a left shift by " + n + " bit positions is too large to be held");
+		return new PSSIntVal(BigInteger.ZERO);
+	}
+	/** The amount of a shift; a value that is no integer value is the error of toInt. */
+	private static BigInteger amount(PSSVal rhs) {
+		return rhs instanceof PSSIntVal ? rhs.toBigInteger() : BigInteger.valueOf(rhs.toInt());
+	}
+	/**
+	 * v >> rhs on integers of unlimited size (PSS 3.1 Section 8.5.7). The amount is not
+	 * narrowed to a Java int: more bit positions than a Java int holds leave no bit of
+	 * the value, 0, or -1 for a negative value, whose sign is kept.
+	 */
+	static BigInteger shiftRight(BigInteger v, PSSVal rhs) {
+		BigInteger n = amount(rhs);
+		if (n.signum() < 0) PSSMessage.Error("PSS 3.1 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + n);
+		if (n.bitLength() <= 31)
+			return v.shiftRight(n.intValue());
+		return v.signum() < 0 ? BigInteger.ONE.negate() : BigInteger.ZERO;
 	}
 	/**
 	 * PSS 3.1 Section 8.7.1, Table 22: the shifted operand is context-determined, so
@@ -319,8 +347,7 @@ public class PSSIntVal extends PSSVal {
 
 	@Override
 	public PSSVal RightShift (PSSVal rhs) {
-		int rhs_int = rhs.toInt();
-		return RightShift(rhs_int);
+		return new PSSIntVal(shiftRight(m_val, rhs), (PSSIntModel)super.getTypeModel());
 	}
 	@Override
 	public PSSVal RightShift (int rhs) {

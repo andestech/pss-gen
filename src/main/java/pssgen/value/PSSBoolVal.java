@@ -286,8 +286,7 @@ public class PSSBoolVal extends PSSVal {
 
 	@Override
 	public PSSVal LeftShift (PSSVal rhs) {
-		int rhs_int = rhs.toInt();
-		return LeftShift(rhs_int);
+		return PSSIntVal.shiftLeft(toBigInteger(), rhs);
 	}
 	@Override
 	public PSSVal LeftShift (int rhs) {
@@ -298,8 +297,7 @@ public class PSSBoolVal extends PSSVal {
 
 	@Override
 	public PSSVal RightShift (PSSVal rhs) {
-		int rhs_int = rhs.toInt();
-		return RightShift(rhs_int);
+		return new PSSIntVal(PSSIntVal.shiftRight(toBigInteger(), rhs));
 	}
 	@Override
 	public PSSVal RightShift (int rhs) {

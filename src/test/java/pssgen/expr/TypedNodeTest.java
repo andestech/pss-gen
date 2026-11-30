@@ -256,7 +256,11 @@ class TypedNodeTest {
 	@Test
 	void wideShiftsAndProductsWrapAt65Bits() {
 		assertInt(0, assign("1 << (0xFFFFFFFF + 1)", bit(64)), "1 << 2^32");
-		assertInt(1, eval("1 << (0xFFFFFFFF + 1)"), "eval reads the amount as a Java int, 2^32 as 0");
+		// eval shifts on integers of unlimited size, which do not hold a result of 2^32 bits
+		assertThrows(PSSException.class, () -> eval("1 << (0xFFFFFFFF + 1)"));
+		assertInt(0, eval("0 << (0xFFFFFFFF + 1)"), "eval, 0 << 2^32");
+		assertInt(0, eval("200 >> (0xFFFFFFFF + 1)"), "eval, 200 >> 2^32");
+		assertInt(-1, eval("(0 - 8) >> (0xFFFFFFFF + 1)"), "eval, -8 >> 2^32");
 		assertInt(pow2(64).negate(), assign("1 << 64", INT), "1 << 64");
 		assertEquals(PSSBoolVal.FALSE, value("(1 << 64) > 0"));
 		assertInt(pow2(64).subtract(BigInteger.ONE), assign("(1 << 64) - 1", INT), "(1 << 64) - 1");
