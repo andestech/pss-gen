@@ -31,6 +31,7 @@ import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSRefVal;
+import pssgen.value.PSSStringVal;
 import pssgen.value.PSSVal;
 
 /**
@@ -84,6 +85,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      * recorded. It is not part of the model.
      */
     private transient String m_call_where;
+
+    /** set by setAddsKey(); follows from the assignment that holds the path */
+    private transient boolean m_adds_key;
 
     /** the string methods of PSS 3.1 Section 7.6.3 that PSSGen does not implement */
     private static final Set<String> STRING_METHODS = Set.of("size", "find", "find_last", "find_all", "lower",
@@ -169,6 +173,14 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      */
     public void setCallSite(String where) {
         m_call_where = where;
+    }
+
+    /**
+     * Makes the index of this element one that adds a key to a map: the element is the
+     * left-hand side of an assignment (PSS 3.1 Section 7.9.4).
+     */
+    public void setAddsKey() {
+        m_adds_key = true;
     }
 
     /** text after the location of the path, when one was recorded */
@@ -720,6 +732,18 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             PSSPathReads.creating(map);
             if (map instanceof PSSMapInst && map.constOf() != null && !((PSSMapInst) map).holds(key))
                 PSSConstWrite.missingKey(map, textUpToHere(), ctx);
+            // PSS 3.1 Section 7.9.4: only the index on the left-hand side of an assignment
+            // adds a key; any other use of a key the map does not hold is illegal. In a
+            // constraint the key may follow from the values the solver has drawn, so
+            // there the draw fails, as for an element past the end of a rand list below.
+            if (map instanceof PSSMapInst && !m_adds_key && ((PSSMapInst) map).lacks(key)) {
+                String msg = pathLocated("A key that a map does not hold references no element: '" + textUpToHere()
+                        + "' with the key "
+                        + (key instanceof PSSStringVal ? "\"" + key.getText() + "\"" : key.getText()));
+                if (inConstraint())
+                    throw PSSException.failedDraw("PSS 3.1 Section 7.9.4", msg, System.currentTimeMillis());
+                PSSMessage.Error("PSS 3.1 Section 7.9.4", msg);
+            }
             // PSS 3.1 Section 13.4.2: a rand list keeps its size while it is randomized,
             // so a constraint on an element past its end can never hold. Whether the
             // index is past the end may follow from the values the solver has drawn, so

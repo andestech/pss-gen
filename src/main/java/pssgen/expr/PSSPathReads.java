@@ -51,10 +51,11 @@ public final class PSSPathReads {
 
     /**
      * The instances the path p resolves to in var, or null when it indexes a map or a
-     * set, or reads a static constant not yet read in the run: the index of a map adds
-     * the element of a missing key, a set has no index operator (PSS 3.1 Section
-     * 7.9.5.1), and a static constant takes its value from its initializer when it is
-     * first read. The resolution ends before such a step, so it creates nothing.
+     * set, or reads a static constant not yet read in the run: the index of a map is an
+     * error for a missing key, or adds its element as the target of an assignment (PSS
+     * 3.1 Section 7.9.4), a set has no index operator (Section 7.9.5.1), and a static
+     * constant takes its value from its initializer when it is first read. The
+     * resolution ends before such a step, so it creates nothing and reports nothing.
      *
      * @param p   a reference path
      * @param var the instance p is resolved in

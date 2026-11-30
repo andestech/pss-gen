@@ -1,0 +1,14 @@
+// PSS 3.1 7.9.4: use of a key that does not exist in the map to reference an element is illegal.
+component pss_top {
+    action root_a {
+        map<int, int> mm = {1: 10};
+        int k = 2;
+        int v = 0;
+
+        exec post_solve {
+            v = mm[k];
+        }
+
+        exec body ASM = """v = {{v}}""";
+    }
+}

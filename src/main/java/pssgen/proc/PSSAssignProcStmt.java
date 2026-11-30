@@ -24,6 +24,8 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 		m_ref = ref;
 		m_op = op;
 		m_expression = expression;
+		if (op.equals("="))
+			ref.addsKey();
 	}
 
 	@Override

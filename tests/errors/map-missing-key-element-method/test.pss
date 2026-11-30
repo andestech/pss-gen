@@ -1,0 +1,13 @@
+// PSS 3.1 7.9.4: a method call on the element of a key the map does not hold references that
+// element; only an assignment to the element itself adds the key.
+component pss_top {
+    action root_a {
+        map<int, list<int>> mm = {1: {10}};
+
+        exec post_solve {
+            mm[2].push_back(3);
+        }
+
+        exec body ASM = """n = {{mm.size()}}""";
+    }
+}

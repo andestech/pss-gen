@@ -209,6 +209,18 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
     }
 
     /**
+     * Tells whether a key of the key type of this map is one the map does not hold. A
+     * key of another type is not: indexOf reports it.
+     *
+     * @param key a key
+     * @return true if the key has the key type and the map has no element for it
+     */
+    public boolean lacks(PSSVal key) {
+        PSSMapModel map_type = getTypeModel();
+        return map_type.getKeyType().isCompatible(key.getTypeModel()) && !holds(key);
+    }
+
+    /**
      * Returns the size of this map instance.
      *
      * @return the size of this map instance

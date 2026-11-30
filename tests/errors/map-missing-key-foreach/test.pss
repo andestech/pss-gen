@@ -1,0 +1,15 @@
+// PSS 3.1 7.9.4: the collection of the foreach is the element of a key the map does not hold.
+component pss_top {
+    action root_a {
+        map<string, list<int>> mm = {"a": {10, 20}};
+        int s = 0;
+
+        exec post_solve {
+            foreach (e : mm["b"]) {
+                s = s + e;
+            }
+        }
+
+        exec body ASM = """s = {{s}}""";
+    }
+}

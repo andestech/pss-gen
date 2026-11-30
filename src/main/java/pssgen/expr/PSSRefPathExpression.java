@@ -163,6 +163,20 @@ public class PSSRefPathExpression extends PSSExpression {
 		return res;
 	}
 
+	/**
+	 * Makes this path the left-hand side of an assignment '=': the index of its last
+	 * element adds a key that a map does not hold (PSS 3.1 Section 7.9.4). A part-select
+	 * of the element reads the element, so it adds none.
+	 */
+	public void addsKey() {
+		if (m_bit_slice_from != null)
+			return;
+		PSSMemberPathElemExpression last = m_ref_path;
+		while (last.getChild() != null)
+			last = last.getChild();
+		last.setAddsKey();
+	}
+
 	public void assign (PSSInst var, PSSVal val) {
 		PSSInst inst = getInst(var);
 

@@ -631,12 +631,12 @@ class FlowConsumersTest {
 	@Test
 	void anIndexIntoAMapFieldIsNotChecked() throws Exception {
 		// the constraint of hi is false on the value lo gives the object, and the run prints
-		// what it prints without the check, the size of mm included
+		// what it prints without the check; mm keeps its one key, as a read adds none
 		String hi = "map<bit[8], bit[8]> mm = {1: 200}; rand bit[8] k; constraint k == 1;"
 			+ " constraint i.v > mm[k];";
 		Result r = objects("", V, hi, "hi {{i.v}} {{mm.size()}}", "constraint i.v < 50;", "lo {{i.v}}");
 		assertEquals(0, r.status, r.out);
-		assertTrue(r.asm.matches("(?s).*hi 36 2\nlo 36\n.*"), r.asm);
+		assertTrue(r.asm.matches("(?s).*hi 1 1\nlo 1\n.*"), r.asm);
 	}
 
 	@Test
