@@ -123,15 +123,18 @@ class DomainBoundTest {
 	}
 
 	/**
-	 * A bound with a part-select whose bound is not built of literals stays as it is
-	 * written; one whose part-select bounds are literals is in a node.
+	 * A bound with a part-select whose bound is not built of literals, operators and
+	 * plain paths (here one with '<<') stays as it is written; one whose part-select
+	 * bounds are literals or name a constant is in a node.
 	 */
 	@Test
-	void nonLiteralPartSelectsAreNotInANode() {
-		PSSGenVisitor.TypeSpec t = type("bit[8] in [p::W[p::K:0] + 4'h1, p::W[3:0] + 4'h1]");
+	void partSelectsWithABoundThatIsNotPlainAreNotInANode() {
+		PSSGenVisitor.TypeSpec t = type(
+			"bit[8] in [p::W[1 << 1:0] + 4'h1, p::W[3:0] + 4'h1, p::W[p::K:0] + 4'h1]");
 		assertSame(PSSAddExpression.class, DomainItems.begin(items(t).get(0)).getClass());
 		assertNode("p::W[3:0] + 4'h1", DomainItems.begin(items(t).get(1)));
-		PSSGenVisitor.TypeSpec from = type("bit[8] in [p::W[p::K:0] + 4'h1..]");
+		assertNode("p::W[p::K:0] + 4'h1", DomainItems.begin(items(t).get(2)));
+		PSSGenVisitor.TypeSpec from = type("bit[8] in [p::W[1 << 1:0] + 4'h1..]");
 		PSSExpression open = DomainItems.openBound(from.open_ended.get(0));
 		assertSame(PSSAddExpression.class, open.getClass());
 	}

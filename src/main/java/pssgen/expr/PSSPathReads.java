@@ -73,6 +73,11 @@ public final class PSSPathReads {
         }
     }
 
+    /** True while resolve() runs: a step that would create an instance or a value ends it. */
+    static boolean resolving() {
+        return s_resolving;
+    }
+
     /**
      * Called before an index selects an element of map, and before a static constant
      * takes its value: under resolve(), that step ends the resolution.

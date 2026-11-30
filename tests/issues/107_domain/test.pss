@@ -1,0 +1,17 @@
+// PSS 3.1 7.2.1: a domain bound is evaluated as a self-determined expression, also when
+// it holds a part-select with a bound that names a constant. p::W[p::K:0] is a bit[4]
+// with the value 15, so p::W[p::K:0] + 4'h1 wraps to 0 and the domain of a is {0}; with
+// the literal bounds [3:0] the domain of b is {0} too.
+package p {
+    const bit[16] W = 0x1FF;
+    const int K = 3;
+}
+
+component pss_top {
+    action root_a {
+        rand bit[8] in [p::W[p::K:0] + 4'h1] a;
+        rand bit[8] in [p::W[3:0] + 4'h1] b;
+
+        exec body ASM = """a = {{a}} b = {{b}}""";
+    }
+}

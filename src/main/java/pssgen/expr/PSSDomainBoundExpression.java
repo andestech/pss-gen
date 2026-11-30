@@ -39,16 +39,16 @@ public final class PSSDomainBoundExpression extends PSSExpression {
 
 	/**
 	 * The bound as a domain holds it: bound itself when its typed value is its eval value
-	 * by construction (see {@link #typedAsEval}), or when {@link #partSelectsOfLiterals}
+	 * by construction (see {@link #typedAsEval}), or when {@link #partSelectsOfPlainBounds}
 	 * is false for it, as for a bound that holds a part-select with a bound that is not
-	 * built of literals only, a node of a class that partSelectsOfLiterals does not know, a
+	 * plain, a node of a class that partSelectsOfPlainBounds does not know, a
 	 * map literal or a node of this class; else the node around it.
 	 *
 	 * @param bound a value or range bound as written
 	 * @return the expression the domain holds for it
 	 */
 	public static PSSExpression of(PSSExpression bound) {
-		if (typedAsEval(bound) || !partSelectsOfLiterals(bound))
+		if (typedAsEval(bound) || !partSelectsOfPlainBounds(bound))
 			return bound;
 		return new PSSDomainBoundExpression(bound);
 	}
@@ -89,7 +89,7 @@ public final class PSSDomainBoundExpression extends PSSExpression {
 	 * subscripts and arguments along a path, and the part-select bounds and path of a
 	 * reference path. A class matches by its exact class; parts that are null are
 	 * skipped. A part function that gives null (a reference path with a part-select bound
-	 * that is not built of literals only, a map literal, a bound node) makes the bound
+	 * that is not plain, a map literal, a bound node) makes the bound
 	 * one that is not put in a node.
 	 */
 	private static final Map<Class<?>, Function<PSSExpression, List<PSSExpression>>> PARTS =
@@ -156,12 +156,14 @@ public final class PSSDomainBoundExpression extends PSSExpression {
 
 	/**
 	 * The part-select bounds and the path of p; null when a part-select bound is not
-	 * built of literals only (PSSLiterals.only).
+	 * plain: built of literals, operators and paths without a part-select, an index or a
+	 * call (PSSDeclaredTypes.plainBound).
 	 */
 	private static List<PSSExpression> refParts(PSSRefPathExpression p) {
 		PSSExpression from = p.getBitSliceFrom();
 		PSSExpression to = p.getBitSliceTo();
-		if ((from != null && !PSSLiterals.only(from)) || (to != null && !PSSLiterals.only(to)))
+		if ((from != null && !PSSDeclaredTypes.plainBound(from))
+				|| (to != null && !PSSDeclaredTypes.plainBound(to)))
 			return null;
 		return Arrays.asList(from, to, p.getRefPath());
 	}
@@ -169,15 +171,16 @@ public final class PSSDomainBoundExpression extends PSSExpression {
 	/**
 	 * True when every node of x is of a class that PARTS lists and no part function of
 	 * x or of a part in it gives null: x holds no part-select with a bound that is not
-	 * built of literals only, at any depth. The type of such a part-select depends on
-	 * whether a static constant in its bounds has been read in the run (see
-	 * PSSDeclaredTypes.constantBound), so it is not put in a node, and eval evaluates it.
+	 * plain, at any depth. A part-select with plain bounds has the same type at every
+	 * evaluation: bit[msb-lsb+1] when its bounds name static constants only, and none when
+	 * a bound reads a field (see PSSDeclaredTypes.constantBound), in which case eval of
+	 * the node is eval of the bound.
 	 * A node of any other class makes the result false too.
 	 *
 	 * @param x an expression, or null
 	 * @return true when x may be put in a node
 	 */
-	static boolean partSelectsOfLiterals(PSSExpression x) {
+	static boolean partSelectsOfPlainBounds(PSSExpression x) {
 		if (x == null)
 			return true;
 		Function<PSSExpression, List<PSSExpression>> parts = PARTS.get(x.getClass());
@@ -185,13 +188,13 @@ public final class PSSDomainBoundExpression extends PSSExpression {
 		if (of == null)
 			return false;
 		for (PSSExpression part : of) {
-			if (!partSelectsOfLiterals(part))
+			if (!partSelectsOfPlainBounds(part))
 				return false;
 		}
 		return true;
 	}
 
-	/** The classes partSelectsOfLiterals knows. */
+	/** The classes partSelectsOfPlainBounds knows. */
 	static Set<Class<?>> knownClasses() {
 		return Collections.unmodifiableSet(PARTS.keySet());
 	}

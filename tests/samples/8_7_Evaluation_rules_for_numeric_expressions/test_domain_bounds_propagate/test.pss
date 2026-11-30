@@ -32,9 +32,9 @@ of test_domain_bounds; in short:
   and lo == 20 holds; lo is 20 (on integers of unlimited size the bound is 6).
 - hi: p::S + p::BB at bit[8] is 12 + 250, 262 kept to 8 bits, 6, so the domain is
   [6..255] and hi == 10 holds; hi is 10 (on integers of unlimited size the bound is 246).
-- a: p::W[p::K:0] + 4'h1 holds a part-select whose bound p::K is not a literal. PSSGen
-  evaluates such a bound on integers of unlimited size (docs/SUPPORT.md): 15 + 1 is 16, so
-  a is 16, PSSGen's value (the LRM value, at bit[4], is 0).
+- a: p::W[p::K:0] + 4'h1 holds a part-select whose bound p::K is not a literal. The
+  part-select is of type bit[4], so the bound is 15 + 1 at bit[4], 0, and a is 0 (on
+  integers of unlimited size 15 + 1 is 16).
 - lt: the bound p::S + p::B is 22, as for lo, and no other constraint reads lt; the
   propagating solver narrows lt to [0..22] before it draws (19 is the draw of PSSGen at its
   default seed).

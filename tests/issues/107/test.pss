@@ -1,0 +1,40 @@
+// PSS 3.1 8.7.1, Table 21: a part-select has the bit size of its range, also when a
+// bound names a constant that no earlier statement has read. Each constant below is
+// read by one part-select only.
+// - xt[p::W:0] is a bit[8]: 255 + 8'hFF keeps 8 bits, 254 (r1).
+// - xt[p::H:p::L] is a bit[4], H and L being given by other constants: 15 + 4'h1 is 0
+//   (r2).
+// - xt[p::F:0], F being given by a function call, is a bit[4]: 15 + 4'h1 is 0 (r3).
+package p {
+    pure function int four() {
+        return 4;
+    }
+    const int W = 7;
+    const int B = 2;
+    const int H = B * 2 + 1;
+    const int L = H - 3;
+    const int F = four() - 1;
+}
+
+component pss_top {
+    action root_a {
+        bit[8] xt = 255;
+        int r1 = 0;
+        int r2 = 0;
+        int r3 = 0;
+
+        exec post_solve {
+            if ((xt[p::W:0] + 8'hFF) == 8'hFE) {
+                r1 = 1;
+            }
+            if ((xt[p::H:p::L] + 4'h1) == 4'h0) {
+                r2 = 1;
+            }
+            if ((xt[p::F:0] + 4'h1) == 4'h0) {
+                r3 = 1;
+            }
+        }
+
+        exec body ASM = """r1 = {{r1}} r2 = {{r2}} r3 = {{r3}}""";
+    }
+}

@@ -79,14 +79,14 @@ class PartSelectTargetTest {
 
 	/**
 	 * A static constant that has no value yet is read, which initializes it: xa[p::M:0] is
-	 * bit[16] where the type query of the expression gives NONE before the read. Once it
-	 * is read, the same target is bit[16] again.
+	 * bit[16]. Once it is read, the same target is bit[16] again, as is the type of the
+	 * expression.
 	 */
 	@Test
 	void aConstantBoundIsEvaluatedWhetherOrNotItWasRead() throws Exception {
 		assertNull(valueOf("M"));
-		assertEquals(PSSExprType.NONE, TypedFixture.expr("xa[p::M:0]").selfType(f.root));
 		assertEquals(b(16), target("xa[p::M:0]"));
+		assertEquals(b(16), TypedFixture.expr("xa[p::M:0]").selfType(f.root));
 		assertNotNull(valueOf("M"));
 		assertEquals(b(16), target("xa[p::M:0]"));
 	}

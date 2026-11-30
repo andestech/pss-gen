@@ -68,9 +68,10 @@ public class PSSExpression {
 	 * 8.7.1, Tables 21 and 22). It is decided from the expression and the declarations:
 	 * it reads no value of an instance and evaluates no operand, subscript, argument or
 	 * call. The one thing it evaluates is a bound of a part-select that is built of
-	 * literals, the operators PSSLiterals.only lists and static constants already read (see
-	 * PSSDeclaredTypes.constantBound), which reads no field and runs no initializer. It has
-	 * no side effect. A kind of expression that does not override this has NONE.
+	 * literals, the operators PSSLiterals.only lists and static constants (see
+	 * PSSDeclaredTypes.constantBound), which reads no field; a static constant that has no
+	 * value yet in the run takes it from its initializer, as on any first read. A kind of
+	 * expression that does not override this has NONE.
 	 *
 	 * @param scope the instance the expression is evaluated in; a path or call has
 	 *              NONE when it is null

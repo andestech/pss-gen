@@ -124,6 +124,11 @@ public class PSSStaticConstInst extends PSSInst {
 		}
 	}
 
+	/** True while a body of unevaluated(body) runs. */
+	public static boolean unevaluated() {
+		return s_unevaluated > 0;
+	}
+
 	/** The declared type of this constant: an array type when it has dimensions. */
 	public PSSModel declaredType() {
 		return m_decl.getDimExp() == null ? m_data_type : new PSSArrayModel(m_data_type, m_decl.getDimExp());

@@ -289,23 +289,35 @@ final class PSSDeclaredTypes {
 	/**
 	 * True when the bound b of a part-select, a constant expression (PSS 3.1 Sections
 	 * 8.6.1 and 8.2), is built of the literals and operators PSSLiterals.only lists and of
-	 * plain paths (no part-select, index or call) that each name a constant whose value
-	 * exists: a path that PSSPathReads.resolve, which creates nothing, resolves to the
-	 * value of a static constant already read in the run. Evaluating such a bound reads
-	 * values only: it initializes no constant and runs no function. A path in a null scope
-	 * is not resolved.
+	 * plain paths (no part-select, index or call) that each name a static constant (see
+	 * namesConstant). Evaluating such a bound reads no field. A path in a null scope is
+	 * not resolved.
 	 */
 	static boolean constantBound(PSSExpression b, PSSInst scope) {
-		return PSSLiterals.only(b, e -> scope != null && namesReadConstant(e, scope));
+		return PSSLiterals.only(b, e -> scope != null && namesConstant(e, scope));
 	}
 
-	/** True when e is a plain path that resolves, creating nothing, to a constant's value. */
-	private static boolean namesReadConstant(PSSExpression e, PSSInst scope) {
+	/**
+	 * True when e is a plain path that names a static constant: one that resolves,
+	 * creating nothing, to the value of a constant, or to the declaration of a constant
+	 * that has no value yet in the run. Reading the second gives it its value: the
+	 * initializer of a constant is a constant expression, which calls pure functions only
+	 * (PSS 3.1 Section 8.2), and its value does not depend on where or when it is first
+	 * read (see PSSStaticConstInst). A constant without a value is not one inside a
+	 * resolution that creates nothing (PSSPathReads.resolve) or a lookup of declarations
+	 * (PSSStaticConstInst.unevaluated), where it cannot take its value.
+	 */
+	private static boolean namesConstant(PSSExpression e, PSSInst scope) {
 		if (!plainPath(e))
 			return false;
 		java.util.List<PSSInst> insts = PSSPathReads.resolve((PSSRefPathExpression) e, scope);
-		return insts != null && insts.size() == 1 && insts.get(0) != null
-				&& insts.get(0).constOf() != null;
+		if (insts != null)
+			return insts.size() == 1 && insts.get(0) != null && insts.get(0).constOf() != null;
+		if (PSSPathReads.resolving() || PSSStaticConstInst.unevaluated())
+			return false;
+		java.util.List<PSSInst> decl = PSSStaticConstInst
+				.unevaluated(() -> PSSPathReads.resolve((PSSRefPathExpression) e, scope));
+		return decl != null && decl.size() == 1 && decl.get(0) instanceof PSSStaticConstInst;
 	}
 
 	/**
@@ -350,7 +362,7 @@ final class PSSDeclaredTypes {
 
 	/**
 	 * The type of a part-select x[msb:lsb] of a path of type path (PSS 3.1 Section 8.6.1):
-	 * bit[msb-lsb+1]. Only bounds whose evaluation initializes and runs nothing are
+	 * bit[msb-lsb+1]. Only bounds built of literals, operators and static constants are
 	 * evaluated (see constantBound), each as a self-determined expression. NONE for any
 	 * other bound, a negative lsb, msb below lsb, an msb that is not below the bit size of
 	 * the path (an out-of-bounds bit index, which Section 8.6.1 makes illegal) and an

@@ -94,34 +94,37 @@ class PSSDomainBoundExpressionTest {
 	}
 
 	/**
-	 * A bound that holds, at any depth, a part-select with a bound that is not built of
-	 * literals only is not put in a node: as an operand, under a cast, in a call argument,
-	 * in a subscript and as an operand of 'in'. One whose part-select bounds are literals
-	 * is. A bound with a node of a class the test does not know, as a subclass of a known
-	 * class, is not put in a node either.
+	 * A bound that holds, at any depth, a part-select with a bound that is not plain (here
+	 * one that calls a function) is not put in a node: as an operand, under a cast, in a
+	 * call argument, in a subscript and as an operand of 'in'. One whose part-select
+	 * bounds are built of literals, operators and plain paths, to a static constant or to
+	 * a field, is. A bound with a node of a class the test does not know, as a subclass of
+	 * a known class, is not put in a node either.
 	 */
 	@Test
 	void aPartSelectWithABoundOfAnotherFormIsNotInANode() {
 		for (String text : List.of("x8[3:0] + 4'h1", "p::M + 4'h1",
-				"x8[(4'hF + 4'h1) >> 1:0] + 1", "p::pf(x8[3:0] + 4'h1)", "fixed[x8[1:1]] + 1")) {
+				"x8[(4'hF + 4'h1) >> 1:0] + 1", "p::pf(x8[3:0] + 4'h1)", "fixed[x8[1:1]] + 1",
+				"x8[p::K:0] + 4'h1", "x8[3:p::K] + 4'h1", "x8[p::M - 12:0] + 4'h1", "-x8[a4:0]")) {
 			assertSame(PSSDomainBoundExpression.class, bound(text).getClass(), text);
 		}
-		for (String text : List.of("x8[p::K:0] + 4'h1", "x8[3:p::K] + 4'h1",
-				"(bit[8]) (x8[p::K:0] + 4'h1)", "p::pf(x8[p::K:0] + 4'h1)",
-				"fixed[x8[p::K:0]] + 1", "(x8[p::K:0] in [1]) + 1", "-x8[a4:0]")) {
+		for (String text : List.of("x8[p::pf(1):0] + 4'h1", "x8[3:p::pf(1)] + 4'h1",
+				"(bit[8]) (x8[p::pf(1):0] + 4'h1)", "p::pf(x8[p::pf(1):0] + 4'h1)",
+				"fixed[x8[p::pf(1):0]] + 1", "(x8[p::pf(1):0] in [1]) + 1", "-x8[fixed[0].f4:0]",
+				"x8[1 << 1:0] + 4'h1")) {
 			PSSExpression e = TypedFixture.expr(text);
 			assertSame(e, PSSDomainBoundExpression.of(e), text);
 		}
 		PSSAddExpression known = (PSSAddExpression) TypedFixture.expr("x8 + 1");
 		PSSExpression unknown = new PSSAddExpression(known.m_left, known.m_right) {
 		};
-		assertTrue(PSSDomainBoundExpression.partSelectsOfLiterals(known));
-		assertFalse(PSSDomainBoundExpression.partSelectsOfLiterals(unknown));
+		assertTrue(PSSDomainBoundExpression.partSelectsOfPlainBounds(known));
+		assertFalse(PSSDomainBoundExpression.partSelectsOfPlainBounds(unknown));
 		assertSame(unknown, PSSDomainBoundExpression.of(unknown));
 	}
 
 	/**
-	 * A part-select with a bound that is not built of literals only leaves the bound
+	 * A part-select with a bound that is not plain leaves the bound
 	 * without a node under each of these parts: either operand of each binary operator and
 	 * the operand of each unary one; the operand of a cast; either side of 'in'; an item
 	 * of a range list, either end of a range and an item of a value list literal; an
@@ -133,7 +136,7 @@ class PSSDomainBoundExpressionTest {
 	 */
 	@Test
 	void aPartSelectWithABoundOfAnotherFormUnderAnOperandItemOrPathPartIsNotInANode() {
-		String ps = "x8[p::K:0]";
+		String ps = "x8[p::pf(1):0]";
 		List<String> texts = new ArrayList<String>();
 		for (String op : List.of("+", "-", "*", "/", "%", ">>", "&", "|", "^", "&&", "||", "<",
 				"<=", ">", ">=", "==", "!=", "<<", "**")) {
@@ -146,7 +149,7 @@ class PSSDomainBoundExpressionTest {
 			"(1 in [" + ps + "]) + 1", "(1 in [2, " + ps + "..9]) + 1",
 			"(1 in [1.." + ps + "]) + 1", "(1 in {2, " + ps + "}) + 1", "{2, " + ps + "}",
 			"p::pf(" + ps + ")", "comp.cf(" + ps + ")", "comp.sa(" + ps + ").f4",
-			"st.arr3[" + ps + "]", "fixed[" + ps + "].f4", "x8[3:p::K]", ps));
+			"st.arr3[" + ps + "]", "fixed[" + ps + "].f4", "x8[3:p::pf(1)]", ps));
 		for (String text : texts) {
 			PSSExpression e = TypedFixture.expr(text);
 			assertTrue(PSSDomainBoundExpression.knownClasses().contains(e.getClass()), text);

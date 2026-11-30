@@ -217,33 +217,45 @@ class SelfTypeTest {
 	}
 
 	/**
-	 * A bound that names a static constant (PSS 3.1 Section 8.2): NONE while the constant
-	 * has no value in the run, since evaluating the bound would evaluate its initializer,
-	 * and selfType leaves the value uncreated; once eval has read it, the bound is
-	 * evaluated: p::M is 15, so xa[p::M:0] is bit[16] and xa[p::M - 8:0] is bit[8]. A
-	 * constant whose value fails (p::K, whose initializer divides by zero) stays NONE
-	 * after eval has tried it.
+	 * A bound that names a static constant (PSS 3.1 Section 8.2) is evaluated, also while
+	 * the constant has no value in the run: the query reads it, which gives it its value.
+	 * p::M is 15, so xa[p::M:0] is bit[16], xa[p::M - 8:0] is bit[8] and xa[p::M:12] is
+	 * bit[4]. A constant whose value fails (p::K, whose initializer divides by zero) gives
+	 * NONE and stays without a value.
 	 */
 	@Test
 	void aPartSelectWithAConstantBound() throws Exception {
-		assertEquals(PSSExprType.NONE, type("xa[p::M:0]"));
 		assertNull(valueOf("M"));
-		assertEquals(15, TypedFixture.expr("p::M").eval(f.root).toInt());
+		assertEquals(b(16), type("xa[p::M:0]"));
+		assertNotNull(valueOf("M"));
 		assertEquals(b(16), type("xa[p::M:0]"));
 		assertEquals(b(8), type("xa[p::M - 8:0]"));
 		assertEquals(b(4), type("xa[p::M:12]"));
-		assertThrows(PSSException.class, () -> TypedFixture.expr("p::K").eval(f.root));
+		assertEquals(PSSExprType.NONE, type("xa[p::K:0]"));
 		assertNull(valueOf("K"));
+		assertThrows(PSSException.class, () -> TypedFixture.expr("p::K").eval(f.root));
 		assertEquals(PSSExprType.NONE, type("xa[p::K:0]"));
 	}
 
 	/**
-	 * A static constant with no value in the run in the lsb: xa[20:p::M] is NONE, and the
-	 * query leaves p::M without a value (read, 15 would give bit[6]).
+	 * A static constant with no value in the run in the lsb is read too: p::M is 15, so
+	 * xa[20:p::M] is bit[6].
 	 */
 	@Test
-	void anUnreadConstantInTheLsbIsNone() throws Exception {
-		assertEquals(PSSExprType.NONE, type("xa[20:p::M]"));
+	void anUnreadConstantInTheLsbIsRead() throws Exception {
+		assertNull(valueOf("M"));
+		assertEquals(b(6), type("xa[20:p::M]"));
+		assertNotNull(valueOf("M"));
+	}
+
+	/**
+	 * Inside a resolution that creates nothing and inside a lookup of declarations, a
+	 * constant with no value in the run cannot take it: the part-select is NONE and the
+	 * constant stays without a value.
+	 */
+	@Test
+	void anUnreadConstantIsNotReadWhereNothingIsCreated() throws Exception {
+		assertEquals(PSSExprType.NONE, PSSStaticConstInst.unevaluated(() -> type("xa[p::M:0]")));
 		assertNull(valueOf("M"));
 	}
 

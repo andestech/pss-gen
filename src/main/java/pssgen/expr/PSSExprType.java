@@ -16,7 +16,7 @@ import pssgen.util.PSSException;
  * floating-point type, an unknown kind), and of an integer expression whose type is not
  * taken from the declarations, among them: an instance that holds values as given (see
  * PSSDeclaredTypes.of), a part-select whose bounds are not built of literals, the
- * operators PSSLiterals.only lists and static constants already read (see
+ * operators PSSLiterals.only lists and static constants (see
  * PSSDeclaredTypes.constantBound) or are no valid bit indices of the path, a path or call
  * evaluated in a null scope or in a scope that is a reference, a path or call whose
  * declared type is not found (a name or member that does not resolve, a slice that is
