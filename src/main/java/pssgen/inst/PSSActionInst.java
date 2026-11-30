@@ -357,6 +357,33 @@ public class PSSActionInst extends PSSInst {
 	private boolean m_recorded;
 	/** for a handle field instance: the instances its traversals recorded, in order */
 	private List<PSSActionInst> m_traversals;
+	/** the scope of the activity statement that traverses this instance, or null */
+	private PSSInst m_traversal_scope;
+
+	/**
+	 * Records the scope of the activity statement that traverses this instance: the
+	 * traversing action, or an instance under it that holds the index of a repeat or the
+	 * iterator of a foreach around the traversal. The instance of a named handle is a
+	 * child of the action and not of that scope, and PSS 3.1 Section 13.1.4 evaluates
+	 * the paths of an in-line constraint that name no field of the sub-action in the
+	 * context of the containing action, where the index is visible (Section 11.4.1.1 b)).
+	 *
+	 * @param scope the instance the traversal statement is evaluated in
+	 */
+	public void setTraversalScope(PSSInst scope) {
+		m_traversal_scope = scope;
+	}
+
+	/**
+	 * The instance at which a name that this action does not declare is looked up next:
+	 * the scope of the activity statement that traverses this instance, or the parent
+	 * when no scope is recorded.
+	 *
+	 * @return the scope, or the parent
+	 */
+	public PSSInst traversalScope() {
+		return m_traversal_scope != null ? m_traversal_scope : getParent();
+	}
 
 	/**
 	 * The instance a traversal of this action handle records. PSS 3.1 Section 11.3.1.1 a):

@@ -212,9 +212,9 @@ public final class PSSScope {
 
 	/**
 	 * The walk of {@link Step#ENCLOSING_SCOPES}: the first instance named id among the
-	 * children of each instance from start up, going on from an action to the action
-	 * that traverses it at most max_traversals times, and only with
-	 * {@link Step#TRAVERSING_ACTION}.
+	 * children of each instance from start up, going on from an action to the scope of
+	 * the activity statement that traverses it, and from there up to the traversing
+	 * action, at most max_traversals times, and only with {@link Step#TRAVERSING_ACTION}.
 	 */
 	private static PSSInst enclosingScopes(PSSInst start, String id, Set<Step> steps, int max_traversals) {
 		PSSInst inst = null;
@@ -245,6 +245,10 @@ public final class PSSScope {
 						|| traversals == max_traversals)
 					break;
 				traversals++;
+				// The index of a repeat and the iterator of a foreach around the
+				// traversal are in the scope of the traversal statement.
+				base = ((PSSActionInst) base).traversalScope();
+				continue;
 			}
 
 			base = base.getParent();

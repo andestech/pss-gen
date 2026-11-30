@@ -99,6 +99,7 @@ public class PSSTraversalActivity extends PSSActivity {
 			PSSMessage.Error("TRAVERSAL", "Cannot action handle '" + m_handle_id + "'");
 		}
 		m_handle_var = m_handle_var.recordTraversal();
+		m_handle_var.setTraversalScope(inst);
 
 		// Add inline constraint
 		m_handle_var.addConstraint(m_constraint);

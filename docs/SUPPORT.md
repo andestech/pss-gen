@@ -679,8 +679,8 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > [!WARNING]
 > **`do T`, handle traversal `h;`, `with { ... }`**: 🟡 partial
 > - LRM: 11.3.1
-> - Test: tests/samples/test_demo
-> - Notes: Each traversal of a handle selects new values (tests/samples/test_handle_retraverse). A handle traversed more than once in one sequential, parallel or schedule scope (11.3.1.1 c)) is not reported.
+> - Test: tests/samples/test_demo, tests/issues/92
+> - Notes: Each traversal of a handle selects new values (tests/samples/test_handle_retraverse). The in-line constraint of a traversal, of a handle or with `do`, reads the index of a `repeat` and the iterator and index of a `foreach` around it, of each such statement when one is in another (13.1.4, 11.4.1.1 b), 11.4.3 e)); such a name hides a field of the containing action of the same name, and a field of the traversed sub-action comes before both (tests/issues/92). A handle traversed more than once in one sequential, parallel or schedule scope (11.3.1.1 c)) is not reported.
 
 - **In-line constraint without a `;` after it: `do A with {...}`, `do A with x == 1;`**: 🟢 supported
   - LRM: 11.3.1, B.9
@@ -915,7 +915,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **A name in an action that is a field of an action traversing it**: 🟢 supported
   - LRM: 18.3, 13.1.4
   - Message: `[PSS 3.1 Section 18.3] '...' is a field of the traversing action '...' and is not visible in '...'; pass the value to '...' with an in-line constraint on its traversal (PSS 3.1 Section 13.1.4)`
-  - Test: tests/issues/49, tests/issues/27, src/test/java/pssgen/inst/NameResolutionTest.java
+  - Test: tests/issues/49, tests/issues/27, tests/errors/traversing-repeat-index-handle-member, traversing-foreach-iterator-handle-member, traversing-repeat-index-handle-two-up, src/test/java/pssgen/inst/NameResolutionTest.java
   - Notes: Rejected, as the LRM requires, in member constraints, activities, exec blocks (read or assigned), templates, field initializers and array sizes, and in the constraints of a struct field of the action, however many traversals up the field is. For an index or iterator of the traversing action's activity the message says `is a repeat index in the activity of` or `is a foreach iterator or index in the activity of`; for a handle traversed in another action's activity it says `is an action handle of the traversing action '...' and is not visible in '...'; traverse it in the activity of '...'`. An in-line `with` constraint sees the fields, handles and activity variables of the containing action, one action up and no further; a name two or more traversals up is reported as `... is not visible in an in-line constraint in '...', which sees the fields of '...' and of the traversed action; ...`. A static const or enum item of the component is found although a traversing action has a field of the same name. A field of the root action or of a component is still reached by its absolute path, `pss_top.root_a.<field>` or `pss_top.<field>` (see the entries in Components And Actions).
 
 - **Unqualified enum item where an enum is expected, while a field or local has the same name**: 🟢 supported
