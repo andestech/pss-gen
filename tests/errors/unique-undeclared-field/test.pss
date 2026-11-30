@@ -1,0 +1,11 @@
+// PSS 3.1 13.1.10: the one operand in the braces of unique names an attribute that is
+// not declared.
+component pss_top {
+    action root_a {
+        rand bit[4] a[2];
+        constraint {
+            unique {nosuch};
+        }
+        exec body ASM = """v = {{a[0]}}""";
+    }
+}

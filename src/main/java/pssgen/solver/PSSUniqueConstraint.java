@@ -69,17 +69,15 @@ public class PSSUniqueConstraint extends PSSConstraint {
 	public boolean validate(PSSInst var) {
 		if (m_collection != null)
 			return elementsUnique(var);
-		for (int i=0; i<m_id_list.size()-1; i++) {
-			PSSMemberPathElemExpression id1 = m_id_list.get(i);
-			PSSInst var1 = id1.getInst(var);
-			PSSVal val1 = var1.toVal();
-			for (int j=i+1; j<m_id_list.size(); j++) {
-				PSSMemberPathElemExpression id2 = m_id_list.get(j);
-				PSSInst var2 = id2.getInst(var);
-				PSSVal val2 = var2.toVal();
-				if (val1.Equal(val2).toBool()) {
+		// Every operand is resolved, also the only one of a list and those after an equal
+		// pair, so a name that is not declared is reported whatever the values are.
+		List<PSSVal> vals = new ArrayList<PSSVal>(m_id_list.size());
+		for (PSSMemberPathElemExpression id : m_id_list)
+			vals.add(id.getInst(var).toVal());
+		for (int i = 0; i < vals.size() - 1; i++) {
+			for (int j = i + 1; j < vals.size(); j++) {
+				if (vals.get(i).Equal(vals.get(j)).toBool())
 					return false;
-				}
 			}
 		}
 		return true;
