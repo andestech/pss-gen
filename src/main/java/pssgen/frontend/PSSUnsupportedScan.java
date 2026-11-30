@@ -29,7 +29,8 @@ import pssgen.util.PSSMessage;
  * stops the run, even when it is the only one: the scan finds these constructs
  * wherever they appear, also in subtrees that the visitor reaches late or not at
  * all, so the run stops before any model is built. A single finding of the first
- * kind is left to the visitor, so that its Fatal message keeps its form. The special
+ * kind is left to the visitor, which reports the line of the finding when it visits
+ * the construct, after any other error it meets before it. The special
  * elements of PSS 3.1 Section 4.7.1 that PSSGen does not implement are found in the
  * text of a triple-quoted string, which the visitor takes as a whole; they are
  * reported by the scan only (specialElement).
@@ -48,7 +49,7 @@ public final class PSSUnsupportedScan {
 		public final int line;
 		public final int col;
 		/**
-		 * the method of PSSGenVisitor that rejects it, as its Fatal message names it,
+		 * the method of PSSGenVisitor that rejects it, as its message names it,
 		 * or null for a PSS 3.1 construct that PSSGen recognizes but does not implement
 		 */
 		public final String method;

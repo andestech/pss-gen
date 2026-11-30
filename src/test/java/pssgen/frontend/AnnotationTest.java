@@ -173,7 +173,7 @@ class AnnotationTest {
 	void compileAssertInAnAnnotationType() throws Exception {
 		generate("annotation a {\n    int v;\n    compile assert (1 > 0, \"one\");\n}\n" + TOP);
 		String text = run("annotation a {\n    compile assert (compile has(pss_top), \"need pss_top\");\n}\n" + TOP);
-		assertTrue(text.matches("PSSGenVisitor\\.visitPrimary\\(\\), Ln\\d+: Syntax is not yet supported: 'compilehas\\(pss_top\\)'\n"), text);
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] f0.pss:2:20: PSSGenVisitor.visitPrimary(): Syntax is not yet supported: 'compilehas(pss_top)'\n", text);
 	}
 
 	/** A super type and attribute types may be declared later, also in a later file. */
@@ -293,6 +293,6 @@ class AnnotationTest {
 	@Test
 	void extendAnnotation() throws Exception {
 		String text = run("annotation a { }\nextend annotation a {\n    int x;\n}\n" + TOP);
-		assertTrue(text.matches("PSSGenVisitor\\.visitExtend_stmt\\(\\), Ln\\d+: Syntax is not yet supported: 'extendannotationa\\{intx;\\}'\n"), text);
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] f0.pss:2:0: PSSGenVisitor.visitExtend_stmt(): Syntax is not yet supported: 'extendannotationa{intx;}'\n", text);
 	}
 }

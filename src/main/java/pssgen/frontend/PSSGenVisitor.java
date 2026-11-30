@@ -361,7 +361,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitExtend_stmt(PSSParser.Extend_stmtContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
@@ -394,13 +394,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitOverride_declaration(PSSParser.Override_declarationContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
 	@Override
 	public Object visitComponent_pool_declaration(PSSParser.Component_pool_declarationContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	};
 
@@ -761,13 +761,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitCovergroup_declaration(PSSParser.Covergroup_declarationContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
 	@Override
 	public Object visitTypedef_declaration(PSSParser.Typedef_declarationContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
@@ -904,26 +904,26 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	// the fields, constraints, exec blocks and activity of its base type.
 	@Override
 	public Object visitComponent_super_spec(PSSParser.Component_super_specContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
 	@Override
 	public Object visitAction_super_spec(PSSParser.Action_super_specContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
 	@Override
 	public Object visitStruct_super_spec(PSSParser.Struct_super_specContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
 	// An abstract action is only usable as a base type, and may not be traversed.
 	@Override
 	public Object visitAbstract_action_declaration(PSSParser.Abstract_action_declarationContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
@@ -979,7 +979,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else if (ctx.collection_type() != null) {
 			return visit(ctx.collection_type());
 		} else if (ctx.reference_type() != null) {
-			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+			unsupported(ctx);
 			return null;
 		} else {
 			rejectTemplateInstances(ctx.type_identifier().type_identifier_elem());
@@ -992,7 +992,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitScalar_data_type(PSSParser.Scalar_data_typeContext ctx) {
 		if (ctx.chandle_type() != null) {
-			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+			unsupported(ctx);
 			return null;
 		} else if (ctx.integer_type() != null) {
 			return visit(ctx.integer_type());
@@ -1005,7 +1005,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				PSSUnsupportedScan.lrmMessage(ctx, PSSUnsupportedScan.FLOAT_TYPE)));
 		} else {
 			if (ctx.enum_type().domain_open_range_list() != null) {
-				PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.enum_type().getText() + "'");
+				unsupported(ctx.enum_type());
 			}
 			annotationAsDataType(ctx.enum_type().enum_type_identifier().type_identifier());
 			String text = ctx.enum_type().getText();
@@ -1254,7 +1254,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			return new PSSOpenRangeValueExpression(bound(ctx.constant_expression(0)));
 		}
 		if (ctx.RANGE().size() != 1 || ctx.constant_expression().size() == 0) {
-			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+			unsupported(ctx);
 		}
 
 		Token exp_node			= ctx.constant_expression(0).getStop();
@@ -1286,7 +1286,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitString_type(PSSParser.String_typeContext ctx) {
 		if (ctx.string_literal().size() != 0) {
-			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+			unsupported(ctx);
 		}
 		return new TypeSpec(m_string_type);
 	}
@@ -1606,7 +1606,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitSymbol_declaration(PSSParser.Symbol_declarationContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
@@ -1746,7 +1746,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitForall_constraint_item(PSSParser.Forall_constraint_itemContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
@@ -1779,7 +1779,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitImplication_constraint_item(PSSParser.Implication_constraint_itemContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
@@ -1983,7 +1983,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else if (ctx.cast_expression() != null) {
 			return visit(ctx.cast_expression());
 		} else {
-			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+			unsupported(ctx);
 			return null;
 		}
 	}
@@ -2376,7 +2376,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			}
 			return exp;
 		} else {
-			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+			unsupported(ctx);
 			return null;
 		}
 	}
@@ -2404,7 +2404,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else if (ctx.type_identifier() != null) {
 			PSSMessage.Fatal("Cast to user-defined type is not yet supported: '" + ctx.getText() + "'");
 		} else {
-			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+			unsupported(ctx);
 		}
 		return null;
 	}
@@ -2429,7 +2429,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSExpression begin = (PSSExpression) visit(ctx.expression(0));
 			return new PSSOpenRangeValueExpression(begin);
 		} else {
-			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+			unsupported(ctx);
 			return null;
 		}
 	}
@@ -2548,7 +2548,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitActivity_parallel_stmt(PSSParser.Activity_parallel_stmtContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
@@ -2669,7 +2669,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 		if (ctx.labeled_activity_stmt() == null && ctx.activity_bind_stmt() == null
 				&& ctx.activity_super_stmt() == null) {
-			PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+			unsupported(ctx);
 		}
 		// PSS 3.1 Section 11.3.1.1: only the traversal of an action type takes a label,
 		// which then names its action handle (c)).
@@ -2759,19 +2759,19 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitSymbol_call(PSSParser.Symbol_callContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
 	@Override
 	public Object visitActivity_replicate_stmt(PSSParser.Activity_replicate_stmtContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
 	@Override
 	public Object visitActivity_super_stmt(PSSParser.Activity_super_stmtContext ctx) {
-		PSSMessage.Fatal("Syntax is not yet supported: '" + ctx.getText() + "'");
+		unsupported(ctx);
 		return null;
 	}
 
@@ -3342,6 +3342,17 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		}
 		return data_decl;
+	}
+
+	/**
+	 * Stops the run for ctx, a construct that the calling visit method does not
+	 * implement. The error is the line that PSSUnsupportedScan prints for such a
+	 * construct: where ctx starts, the calling method and the text of ctx.
+	 */
+	private static void unsupported(ParserRuleContext ctx) {
+		String method = Thread.currentThread().getStackTrace()[2].getMethodName();
+		PSSMessage.Error("UNSUPPORTED", PSSUnsupportedScan.located(ctx,
+			"PSSGenVisitor." + method + "(): Syntax is not yet supported: '" + ctx.getText() + "'"));
 	}
 
 	/** c, located where ctx starts: a constraint that the declaration at ctx stands for. */

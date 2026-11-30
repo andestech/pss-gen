@@ -128,7 +128,7 @@ public class PSSGenMain {
 
 		run.log().Debug("tree_list.size = " + tree_list.size());
 		// With several such constructs, all of them are reported at once. A single one
-		// is left to the visitor, whose message names it, unless it is a PSS 3.1
+		// is left to the visitor, which reports the same line, unless it is a PSS 3.1
 		// construct: its PSS-ERROR is the line of the finding.
 		List<PSSUnsupportedScan.Finding> unsupported = PSSUnsupportedScan.scan(tree_list);
 		if (unsupported.size() > 1) {

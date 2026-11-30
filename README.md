@@ -207,8 +207,8 @@ Messages are printed on standard output with the time since start:
 [0.006s] PSS-ERROR: [OPT] invalid value 'abc' for option '-seed': expected an integer
 ```
 
-Some failures, such as a randomization that finds no solution within the limit of
-`-set_random_limit`, are reported as `<Class>.<method>(), Ln<line>: <message>`.
+Some failures inside PSSGen, such as a method that is not implemented for a
+construct, are reported without an ID as `<Class>.<method>(), Ln<line>: <message>`.
 
 | Exit status | Meaning |
 |---|---|

@@ -33,6 +33,10 @@ Message:
   `<Class>.<method>(), Ln<N>: <text>` and is identified here by
   `<Class>.<method>()` plus the text. The `Ln<N>` part is a source line of
   PSSGen and changes between builds, so do not match on it.
+* A construct that a method of `PSSGenVisitor` rejects is reported as
+  `[UNSUPPORTED] <file>:<line>:<col>: PSSGenVisitor.<method>(): Syntax is not yet supported: '...'`,
+  with the line and the column (counted from 0) where the construct starts.
+  The entries leave out the location.
 * `'...'` (or `...` where the message has no quotes) stands for text copied
   from the input, usually the construct as written with white space removed.
   The messages of PSS 3.1 Section 7.2.1 quote it on one line as the source
@@ -120,7 +124,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Structure literal `{.a = 1}`**: 🔴 unsupported
   - LRM: 4.8.4
-  - Message: `PSSGenVisitor.visitAggregate_literal()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitAggregate_literal(): Syntax is not yet supported: '...'`
 
 ## Data Types
 
@@ -175,12 +179,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Value domain on a `typedef`, `typedef bit[8] in [1, 3] t;`**: 🔴 unsupported
   - LRM: 7.2
-  - Message: `PSSGenVisitor.visitTypedef_declaration()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitTypedef_declaration(): Syntax is not yet supported: '...'`
   - Test: tests/errors/domain-single-value-typedef
 
 - **Value domain item with more than two bounds, `bit[8] in [1..2..3]`**: 🔴 unsupported
   - LRM: 7.2
-  - Message: `PSSGenVisitor.visitDomain_open_range_value()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitDomain_open_range_value(): Syntax is not yet supported: '...'`
   - Test: tests/errors/domain-range-chain
   - Notes: Not an item of the LRM syntax; the grammar accepts it.
 
@@ -224,7 +228,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Enum type with a domain `e in [A, B]`**: 🔴 unsupported
   - LRM: 7.5
-  - Message: `PSSGenVisitor.visitScalar_data_type()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitScalar_data_type(): Syntax is not yet supported: '...'`
 
 - **Enum type with a base type `enum e : bit[4] { ... }`**: 🔴 unsupported
   - LRM: 7.5.1
@@ -238,7 +242,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **String type with a domain `string in ["a", "b"]`**: 🔴 unsupported
   - LRM: 7.6
-  - Message: `PSSGenVisitor.visitString_type()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitString_type(): Syntax is not yet supported: '...'`
 
 - **String methods `size`, `find`, `find_last`, `find_all`, `lower`, `upper`, `split`, `chars`**: 🔴 unsupported
   - LRM: 7.6.3
@@ -248,7 +252,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`chandle`**: 🔴 unsupported
   - LRM: 7.7
-  - Message: `PSSGenVisitor.visitScalar_data_type()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitScalar_data_type(): Syntax is not yet supported: '...'`
 
 - **`struct`: fields, nested field access, struct as function parameter and return value**: 🟢 supported
   - LRM: 7.8
@@ -323,16 +327,16 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Reference type `ref T` as a field or variable type**: 🔴 unsupported
   - LRM: 7.10
-  - Message: `PSSGenVisitor.visitData_type()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitData_type(): Syntax is not yet supported: '...'`
   - Notes: `ref action`, `ref component` function parameters are supported (see Functions).
 
 - **`null`**: 🔴 unsupported
   - LRM: 7.10
-  - Message: `PSSGenVisitor.visitPrimary()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitPrimary(): Syntax is not yet supported: '...'`
 
 - **`typedef`**: 🔴 unsupported
   - LRM: 7.11
-  - Message: `PSSGenVisitor.visitTypedef_declaration()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitTypedef_declaration(): Syntax is not yet supported: '...'`
 
 > [!WARNING]
 > **Cast to an integer type `(bit[4]) x`**: 🟡 partial
@@ -602,7 +606,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`abstract action`**: 🔴 unsupported
   - LRM: 9.2.3.3
-  - Message: `PSSGenVisitor.visitAbstract_action_declaration()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitAbstract_action_declaration(): Syntax is not yet supported: '...'`
   - Test: tests/errors/inheritance
   - Notes: An abstract action is only usable as a base type, and inheritance is not supported.
 
@@ -656,7 +660,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 11.3.1.2
   - Message: `[UNSUPPORTED] action attribute initialization (PSS 3.1 Section 11.3.1.2) is not yet supported: '...'`
   - Test: tests/errors/lrm31-action-initializer, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
-  - Notes: On a traversal of an action type or of a handle, and on the declaration of a handle in the action body; a handle declared in an activity is reported as an activity statement (`PSSGenVisitor.visitActivity_stmt()`: `Syntax is not yet supported: '...'`). The message starts with the file, line and column of the `{` of the list and quotes the list, e.g. `'{.a=3}'`.
+  - Notes: On a traversal of an action type or of a handle, and on the declaration of a handle in the action body; a handle declared in an activity is reported as an activity statement (`[UNSUPPORTED] PSSGenVisitor.visitActivity_stmt(): Syntax is not yet supported: '...'`). The message starts with the file, line and column of the `{` of the list and quotes the list, e.g. `'{.a=3}'`.
 
 - **Traversal of an action handle array: whole `a_arr;`, by index `a_arr[1];`, through a `foreach` iterator**: 🔴 unsupported
   - LRM: 11.3.2
@@ -678,7 +682,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`parallel`**: 🔴 unsupported
   - LRM: 11.3.4
-  - Message: `PSSGenVisitor.visitActivity_parallel_stmt()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitActivity_parallel_stmt(): Syntax is not yet supported: '...'`
 
 - **`schedule`**: 🟢 supported
   - LRM: 11.3.5, 9.3.1.1
@@ -726,24 +730,24 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`replicate`**: 🔴 unsupported
   - LRM: 11.5.1
-  - Message: `PSSGenVisitor.visitActivity_replicate_stmt()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitActivity_replicate_stmt(): Syntax is not yet supported: '...'`
 
 - **`super;` in an activity**: 🔴 unsupported
   - LRM: 11.6
-  - Message: `PSSGenVisitor.visitActivity_super_stmt()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitActivity_super_stmt(): Syntax is not yet supported: '...'`
   - Notes: A labeled `super;` is a `[SYNTAX]` error (tests/errors/activity-label-super): the statement shall not be labeled (11.6).
 
 - **`symbol` declaration**: 🔴 unsupported
   - LRM: 11.7
-  - Message: `PSSGenVisitor.visitSymbol_declaration()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitSymbol_declaration(): Syntax is not yet supported: '...'`
 
 - **Symbol call**: 🔴 unsupported
   - LRM: 11.7
-  - Message: `PSSGenVisitor.visitSymbol_call()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitSymbol_call(): Syntax is not yet supported: '...'`
 
 - **Action handle or data field declared in an activity; `constraint` statement or scheduling constraint in an activity**: 🔴 unsupported
   - LRM: 11.2, 13.2
-  - Message: `PSSGenVisitor.visitActivity_stmt()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitActivity_stmt(): Syntax is not yet supported: '...'`
   - Test: tests/errors/activity-handle-declaration
 
 - **Empty statement `;` in an activity (e.g. `do A with {...};;`, `if (...) {...};`, `repeat (n) ;`)**: 🟢 supported
@@ -822,7 +826,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`pool` declaration**: 🔴 unsupported
   - LRM: 12
-  - Message: `PSSGenVisitor.visitComponent_pool_declaration()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitComponent_pool_declaration(): Syntax is not yet supported: '...'`
 
 - **Range or several indexes in a pool binding path, `bind p mem[0..2].*;`, `bind p mem[0][1].*;`**: 🔴 unsupported
   - LRM: 12.3.1
@@ -878,7 +882,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Implication `a -> b`**: 🔴 unsupported
   - LRM: 13.1.6
-  - Message: `PSSGenVisitor.visitImplication_constraint_item()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitImplication_constraint_item(): Syntax is not yet supported: '...'`
 
 - **`if` / `else if` / `else` constraints**: 🟢 supported
   - LRM: 13.1.7
@@ -891,7 +895,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`forall`**: 🔴 unsupported
   - LRM: 13.1.9
-  - Message: `PSSGenVisitor.visitForall_constraint_item()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitForall_constraint_item(): Syntax is not yet supported: '...'`
 
 - **`unique`**: 🟢 supported
   - LRM: 13.1.10
@@ -1000,7 +1004,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`covergroup` declaration**: 🔴 unsupported
   - LRM: 15.1
-  - Message: `PSSGenVisitor.visitCovergroup_declaration()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitCovergroup_declaration(): Syntax is not yet supported: '...'`
 
 - **`monitor` and `abstract monitor` declarations**: 🔴 unsupported
   - LRM: 16.1, 16.3
@@ -1018,7 +1022,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Base type `: base` of a component, action, struct, flow object or resource**: 🔴 unsupported
   - LRM: 17.1
-  - Message: `PSSGenVisitor.visitComponent_super_spec()`, `PSSGenVisitor.visitAction_super_spec()`, `PSSGenVisitor.visitStruct_super_spec()`: `Syntax is not yet supported: ':...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitComponent_super_spec(): Syntax is not yet supported: ':...'`, with `visitAction_super_spec()` or `visitStruct_super_spec()` for an action or a struct
   - Test: tests/errors/inheritance, tests/errors/inheritance-action
   - Notes: Flow objects and resources use the struct message.
 
@@ -1029,11 +1033,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`extend` of any type, enum extension included**: 🔴 unsupported
   - LRM: 17.2
-  - Message: `PSSGenVisitor.visitExtend_stmt()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitExtend_stmt(): Syntax is not yet supported: '...'`
 
 - **`override` block**: 🔴 unsupported
   - LRM: 17.5
-  - Message: `PSSGenVisitor.visitOverride_declaration()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitOverride_declaration(): Syntax is not yet supported: '...'`
 
 > [!WARNING]
 > **Access modifiers `public`, `protected` and `private` of an attribute, and the block modifiers `private:`, `protected:` and `public:`**: 🟡 partial
@@ -1106,7 +1110,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`compile has`**: 🔴 unsupported
   - LRM: 19.3
-  - Message: `PSSGenVisitor.visitPrimary()`: `Syntax is not yet supported: '...'`
+  - Message: `[UNSUPPORTED] PSSGenVisitor.visitPrimary(): Syntax is not yet supported: '...'`
 
 ## Exec Blocks, Functions And Procedural Statements
 
@@ -1317,10 +1321,10 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/errors/lrm31-target-template-function, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
   - Notes: The message starts with the file, line and column of `target`. A `static` one prints `static function` (see Exec Blocks, Functions And Procedural Statements).
 
-Other Fatal messages of the form `<Class>::<method> is not implemented` or
+Fatal messages of the form `<Class>::<method> is not implemented` or
 `<Class>.<method>() is not implemented`, and the `Syntax is not yet supported`
-branches of `PSSGenVisitor.visitCasting_type()` and
-`PSSGenVisitor.visitOpen_range_value()` that no parse reaches, are internal:
+messages of `PSSGenVisitor.visitCasting_type()` and
+`PSSGenVisitor.visitOpen_range_value()`, which no parse reaches, are internal:
 no PSS construct is known to reach them. Reaching one is a PSSGen bug; please
 report it with the input that caused it.
 
@@ -1402,10 +1406,12 @@ decides that the input cannot be generated:
 | `yield` statement | `[UNSUPPORTED] yield statement (PSS 3.1 Section 20.7.13)` |
 
 The rows with a `PSSGenVisitor` method carry the text `Syntax is not yet
-supported: '...'`; an input with one of them stops with that Fatal message, as
-for any other unsupported construct. The other rows are PSS 3.1 constructs that
-PSSGen parses but does not implement; a single one of them also stops the run,
-with a PSS-ERROR of this form:
+supported: '...'`; an input with one of them stops with a PSS-ERROR that is
+its line of the list shown further down, e.g.
+`[UNSUPPORTED] test.pss:2:4: PSSGenVisitor.visitTypedef_declaration(): Syntax is not yet supported: 'typedefbit[8]byte_t;'`.
+The other rows are PSS 3.1 constructs that PSSGen parses but does not
+implement; a single one of them also stops the run, with a PSS-ERROR of this
+form:
 
 ```
 [0.123s] PSS-ERROR: [UNSUPPORTED] test.pss:5:12: yield statement (PSS 3.1 Section 20.7.13) is not yet supported: 'yield;'

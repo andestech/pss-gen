@@ -86,9 +86,9 @@ class PSSUnsupportedScanTest {
 	}
 
 	@Test
-	void singleUnsupportedKeepsTheVisitorMessage() throws Exception {
+	void singleUnsupportedIsReportedByTheVisitorWithTheLineOfItsFinding() throws Exception {
 		String text = run("component pss_top {\n    typedef bit[8] byte_t;\n    action root_a { }\n}\n");
-		assertTrue(text.matches("PSSGenVisitor\\.visitTypedef_declaration\\(\\), Ln\\d+: Syntax is not yet supported: 'typedefbit\\[8\\]byte_t;'\n"), text);
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] f0.pss:2:4: PSSGenVisitor.visitTypedef_declaration(): Syntax is not yet supported: 'typedefbit[8]byte_t;'\n", text);
 	}
 
 	/** #50: default disable is supported, so it is no finding next to one that is. */
@@ -96,7 +96,7 @@ class PSSUnsupportedScanTest {
 	void defaultDisableIsNotReported() throws Exception {
 		String text = run("component pss_top {\n    typedef bit[8] byte_t;\n    action root_a {\n        rand bit[8] v;\n"
 			+ "        constraint default disable v;\n    }\n}\n");
-		assertTrue(text.matches("PSSGenVisitor\\.visitTypedef_declaration\\(\\), Ln\\d+: Syntax is not yet supported: 'typedefbit\\[8\\]byte_t;'\n"), text);
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] f0.pss:2:4: PSSGenVisitor.visitTypedef_declaration(): Syntax is not yet supported: 'typedefbit[8]byte_t;'\n", text);
 	}
 
 	@Test
@@ -145,19 +145,18 @@ class PSSUnsupportedScanTest {
 	}
 
 	@Test
-	void eachInheritanceConstructAloneKeepsTheVisitorMessage() throws Exception {
+	void eachInheritanceConstructAloneGetsTheLineOfItsFinding() throws Exception {
 		String[][] cases = {
-			{ "component base_c { }\ncomponent pss_top : base_c {\n    action root_a { }\n}\n", "visitComponent_super_spec", ":base_c" },
-			{ "component pss_top {\n    action base_a { }\n    action root_a : base_a { }\n}\n", "visitAction_super_spec", ":base_a" },
+			{ "component base_c { }\ncomponent pss_top : base_c {\n    action root_a { }\n}\n", "2:18", "visitComponent_super_spec", ":base_c" },
+			{ "component pss_top {\n    action base_a { }\n    action root_a : base_a { }\n}\n", "3:18", "visitAction_super_spec", ":base_a" },
 			{ "component pss_top {\n    struct base_s { }\n    struct der_s : base_s { }\n    action root_a { }\n}\n",
-				"visitStruct_super_spec", ":base_s" },
+				"3:17", "visitStruct_super_spec", ":base_s" },
 			{ "component pss_top {\n    abstract action base_a { }\n    action root_a { }\n}\n",
-				"visitAbstract_action_declaration", "abstractactionbase_a{}" },
+				"2:4", "visitAbstract_action_declaration", "abstractactionbase_a{}" },
 		};
 		for (String[] c : cases) {
-			String text = run(c[0]);
-			assertEquals("PSSGenVisitor." + c[1] + "(), Ln" + text.replaceAll("(?s)^.*\\(\\), Ln(\\d+):.*$", "$1")
-				+ ": Syntax is not yet supported: '" + c[2] + "'\n", text);
+			assertEquals("[T] PSS-ERROR: [UNSUPPORTED] f0.pss:" + c[1] + ": PSSGenVisitor." + c[2]
+				+ "(): Syntax is not yet supported: '" + c[3] + "'\n", run(c[0]));
 		}
 	}
 
@@ -615,12 +614,12 @@ class PSSUnsupportedScanTest {
 				+ "    action root_a { }\n}\n"));
 	}
 
-	/** An override block keeps the message of the visitor; an override action is a component item only. */
+	/** An override block alone is reported by the visitor; an override action is a component item only. */
 	@Test
 	void overrideBlockAndOverrideActionInAPackage() throws Exception {
 		String text = run("component pss_top {\n    action root_a { }\n    override { type root_a with root_a; }\n}\n");
-		assertTrue(text.matches("PSSGenVisitor\\.visitOverride_declaration\\(\\), Ln\\d+: Syntax is not yet supported: "
-			+ "'override\\{typeroot_awithroot_a;\\}'\n"), text);
+		assertEquals("[T] PSS-ERROR: [UNSUPPORTED] f0.pss:3:4: PSSGenVisitor.visitOverride_declaration(): Syntax is not yet supported: "
+			+ "'override{typeroot_awithroot_a;}'\n", text);
 		text = run("package p {\n    override action a_t { }\n}\ncomponent pss_top {\n    action root_a { }\n}\n");
 		assertTrue(text.startsWith("[T] PSS-ERROR: [SYNTAX] f0.pss:2:4 : "), text);
 	}
