@@ -1,0 +1,32 @@
+// PSS 3.1 13.1.11 h) and 8.5.3: the bind makes the two references refer to one object,
+// so their defaults are compared. The default of the producer gives the integer
+// attribute x a string, which is no value to compare with the default of the consumer;
+// the bind is reported with that default, its string literal quoted, not taken as
+// agreeing.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] x;
+    }
+
+    action send_a {
+        output msg_buf msg;
+        constraint default msg.x == "a";
+        exec body ASM = """send = {{msg.x}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        constraint default msg.x == 3;
+        exec body ASM = """disp = {{msg.x}}""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        activity {
+            bind send.msg disp.msg;
+            send;
+            disp;
+        }
+    }
+}

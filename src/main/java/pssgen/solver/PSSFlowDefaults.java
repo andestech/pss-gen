@@ -10,11 +10,13 @@ import pssgen.inst.PSSIScalarInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSListInst;
 import pssgen.inst.PSSScope;
+import pssgen.inst.PSSStringInst;
 import pssgen.inst.PSSStructInst;
 import pssgen.model.PSSActionModel;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
+import pssgen.value.PSSStringVal;
 import pssgen.value.PSSVal;
 
 /**
@@ -740,7 +742,9 @@ public final class PSSFlowDefaults {
 				res.values.put(path, new Value(d, target, null, "its attribute is an aggregate"));
 			} else {
 				try {
-					res.values.put(path, new Value(d, target, d.constraint.defaultValue().eval(d.ctx), null));
+					PSSVal val = d.constraint.defaultValue().eval(d.ctx);
+					String why = mixed(target, val);
+					res.values.put(path, new Value(d, target, why == null ? val : null, why));
 				} catch (RuntimeException e) {
 					res.values.put(path, new Value(d, target, null, notConstant("value", e)));
 				}
@@ -761,6 +765,20 @@ public final class PSSFlowDefaults {
 				res.values.putIfAbsent(path, v);
 		}
 		return res;
+	}
+
+	/**
+	 * PSS 3.1 Section 8.5.3 defines '==' on two strings or on two operands of other
+	 * types, so a default that gives a string attribute a value that is not a string, or
+	 * another attribute a string, gives no value to compare.
+	 *
+	 * @return why val is no value for target, or null when it is one
+	 */
+	private static String mixed(PSSInst target, PSSVal val) {
+		boolean string = val instanceof PSSStringVal;
+		if (target instanceof PSSStringInst == string)
+			return null;
+		return string ? "its value is a string and its attribute is not" : "its attribute is a string and its value is not";
 	}
 
 	/**

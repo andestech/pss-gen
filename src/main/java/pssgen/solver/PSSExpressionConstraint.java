@@ -69,7 +69,7 @@ public class PSSExpressionConstraint extends PSSConstraint {
 	 */
 	public String defaultText() {
 		String text = "'" + (this instanceof PSSDefaultDisableConstraint ? getText()
-			: "default " + attribute().getText() + " == " + defaultValue().getText()) + "'";
+			: "default " + attribute().getText() + " == " + PSSEqualExpression.operandText(defaultValue())) + "'";
 		return where().isEmpty() ? text : text + " (" + where().replaceFirst(":\\s*$", "") + ")";
 	}
 

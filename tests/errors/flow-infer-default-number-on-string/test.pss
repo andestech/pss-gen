@@ -1,0 +1,33 @@
+// PSS 3.1 13.1.11 h) and 8.5.3: the defaults of the input and of the candidate send_a
+// are compared to tell whether send_a can serve the input. The default of disp_a gives
+// the string attribute s a number, which is no value to compare with the string
+// default of send_a; the line that leaves send_a out names that default.
+component pss_top {
+    buffer msg_buf {
+        rand string s;
+    }
+
+    action send_a {
+        output msg_buf msg;
+        constraint default msg.s == "a";
+        exec body ASM = """send = {{msg.s}}""";
+    }
+
+    action disp_a {
+        input msg_buf msg;
+        constraint default msg.s == 1;
+        exec body ASM = """disp = {{msg.s}}""";
+    }
+
+    action disp_nested_a {
+        activity {
+            do disp_a;
+        }
+    }
+
+    action root_a {
+        activity {
+            do disp_nested_a;
+        }
+    }
+}

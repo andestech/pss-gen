@@ -301,8 +301,13 @@ public class PSSEqualExpression extends PSSExpression {
 		return PSSFlowRefInst.compared(left.where().isEmpty() ? right.where() : left.where(), text);
 	}
 
-	/** The text of operand e for a message: a string literal keeps its quotes. */
-	static String operandText(PSSExpression e) {
+	/**
+	 * The text of operand e for a message: a string literal keeps its quotes.
+	 *
+	 * @param e an operand
+	 * @return its text
+	 */
+	public static String operandText(PSSExpression e) {
 		if (e instanceof PSSPrimaryExpression && ((PSSPrimaryExpression) e).m_val instanceof PSSStringVal)
 			return "\"" + e.getText() + "\"";
 		return e.getText();

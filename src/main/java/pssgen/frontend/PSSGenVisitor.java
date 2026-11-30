@@ -804,7 +804,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			declareFieldId(ctx.object_ref_field(i).identifier().getText());
 			String id = ctx.object_ref_field(i).getText();
 			PSSFlowRefModel node = new PSSFlowRefModel(id, direction.equals("output"), type);
-			node.setSource(PSSUnsupportedScan.located(ctx, ""), ctx.getText());
+			node.setSource(PSSUnsupportedScan.located(ctx, ""), PSSUnsupportedScan.sourceText(ctx));
 			root.addFlowRef(node);
 		}
 		return null;
