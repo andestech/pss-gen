@@ -1,0 +1,12 @@
+// PSS 3.1 8.6.1: the bounds of a part-select are compared and select bit positions. A
+// string is no integer, so x["a":0] stops with an error that quotes the bound as written.
+component pss_top {
+    action root_a {
+        bit[8] x = 5;
+        int r;
+        exec post_solve {
+            r = x["a":0];
+        }
+        exec body ASM = """r = {{r}}""";
+    }
+}

@@ -1,6 +1,7 @@
 // PSS 3.1 8.6.1: the bounds of a part-select are constant expressions, the first not less
 // than the second. The bound p::B of the target x[(p::B):0] is a constant of type bool,
-// which has no integer value, so the assignment stops with an error when it is executed.
+// which has no integer value, so the assignment stops with an error that names the bound
+// and the part-select when it is executed.
 package p {
     static const bool B = true;
 }

@@ -778,6 +778,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             // the index may follow from the values the solver has drawn, so there the draw
             // fails, as for the map key above.
             if (map instanceof PSSIntInst && !(map instanceof PSSEnumInst)) {
+                // The index is a bit position: one whose value is no integer, such as a
+                // Boolean or a string, is an error, which no draw changes.
+                if (!(key instanceof PSSIntVal))
+                    PSSMessage.Error("PSS 3.1 Section 8.6.1", pathLocated("The index '" + writtenText(m_index)
+                            + "' of the bit-select '" + textUpToHere() + "' is not an integer"));
                 int width = ((PSSIntInst) map).getWidth();
                 BigInteger bit = key.toBigInteger();
                 if (bit.signum() < 0 || bit.compareTo(BigInteger.valueOf(width)) >= 0) {

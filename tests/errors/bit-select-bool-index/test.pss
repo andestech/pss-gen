@@ -1,0 +1,14 @@
+// PSS 3.1 8.6.1: the index of a bit-select "may be any integer expression". The index f
+// is a field of type bool, which names no bit position, so x[f] stops with an error
+// that names the index and the bit-select when it is evaluated.
+component pss_top {
+    action root_a {
+        bit[8] x = 5;
+        bool f = true;
+        bit r;
+        exec post_solve {
+            r = x[f];
+        }
+        exec body ASM = """r = {{r}}""";
+    }
+}

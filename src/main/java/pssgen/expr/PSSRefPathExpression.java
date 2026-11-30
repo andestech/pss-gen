@@ -220,7 +220,7 @@ public class PSSRefPathExpression extends PSSExpression {
 		return (m_type_identifier_elems == null || m_type_identifier_elems.equals("") ? ""
 				: (m_type_identifier_elems + "::")) + m_ref_path.writtenText(null)
 				+ (m_bit_slice_from == null || m_bit_slice_to == null ? ""
-						: "[" + m_bit_slice_to.getText() + ":" + m_bit_slice_from.getText() + "]");
+						: "[" + writtenText(m_bit_slice_to) + ":" + writtenText(m_bit_slice_from) + "]");
 	}
 
 	/**
@@ -347,12 +347,23 @@ public class PSSRefPathExpression extends PSSExpression {
 	/**
 	 * A bound of the part-select, as a Java int: outside a constraint, evaluated as a
 	 * self-determined expression (PSS 3.1 Section 8.7.1); in a constraint, which is solved
-	 * over unbounded integers (docs/SUPPORT.md), as eval evaluates it.
+	 * over unbounded integers (docs/SUPPORT.md), as eval evaluates it. PSS 3.1 Section
+	 * 8.6.1 compares the bounds and has them select bit positions, so a bound whose value
+	 * is no integer, such as a Boolean or a string, is an error; no draw changes the type
+	 * of a bound, so in a constraint it stops the run as well.
 	 */
 	private int bound(PSSExpression b, PSSInst var) {
 		if (m_ref_path.inConstraint())
-			return b.eval(var).toInt();
-		return PSSTyped.value(b, var).toInt();
+			return position(b, b.eval(var));
+		return position(b, PSSTyped.value(b, var));
+	}
+
+	/** The value v of the bound b as a Java int; the error of bound when v is no integer. */
+	private int position(PSSExpression b, PSSVal v) {
+		if (!(v instanceof PSSIntVal))
+			PSSMessage.Error("PSS 3.1 Section 8.6.1", where() + "The bound '" + writtenText(b) + "' of the part-select '"
+					+ writtenText() + "' is not an integer");
+		return v.toInt();
 	}
 
 	/** The declared type of the path; null for a part-select. */
