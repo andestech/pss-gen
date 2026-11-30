@@ -1,0 +1,11 @@
+// PSS 3.1 Section 8.4.4: a false left operand of && is the result, and the right operand
+// is not evaluated. d != 0 is false with d = 0, so y < 10 / d is never divided and the
+// constraint is false in every draw: the solve fails on the constraint, not on a division.
+component pss_top {
+    action root_a {
+        int d = 0;
+        rand bit[4] y;
+        constraint d != 0 && y < 10 / d;
+        exec body ASM = """y = {{y}}""";
+    }
+}

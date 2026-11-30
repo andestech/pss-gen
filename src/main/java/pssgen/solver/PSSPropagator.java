@@ -159,7 +159,7 @@ public final class PSSPropagator {
 						continue;
 					}
 					List<Item> items = new ArrayList<Item>();
-					addRequired(((PSSExpressionConstraint) c).getExpression(), scope, isVariable, items);
+					addRequired(((PSSExpressionConstraint) c).getExpression(), scope, isVariable, false, items);
 					for (Item item : items) {
 						List<PSSInst> of = new ArrayList<PSSInst>();
 						item.variables(of);
@@ -231,15 +231,28 @@ public final class PSSPropagator {
 	 * and for a '||' one item of the comparisons of its operands. A '||' with an operand
 	 * that gives no comparison narrows nothing and is left to the check of the draw, as
 	 * is every expression that is not one of these comparisons.
+	 *
+	 * PSS 3.1 Section 8.4.4 evaluates an operand of '&&' or '||' that is not the first
+	 * only when the operands before it do not decide the result. The current values do
+	 * not tell whether they do in the draw to come, so guarded marks such an operand: a
+	 * comparison in it that these values give an error for is left to the check of the
+	 * draw, which evaluates it, and reports the error, when the draw gets that far.
+	 *
+	 * @param guarded whether e is, or is part of, an operand of '&&' or '||' that is not
+	 *                the first one
 	 */
-	private void addRequired(PSSExpression e, PSSInst scope, Predicate<PSSInst> isVariable, List<Item> items) {
+	private void addRequired(PSSExpression e, PSSInst scope, Predicate<PSSInst> isVariable, boolean guarded,
+			List<Item> items) {
+		boolean first = true;
 		for (PSSExpression part : PSSRelation.required(e)) {
+			boolean part_guarded = guarded || !first;
+			first = false;
 			List<PSSExpression> operands = PSSRelation.alternatives(part);
 			if (operands != null) {
 				List<List<Item>> any = new ArrayList<List<Item>>();
 				for (PSSExpression operand : operands) {
 					List<Item> of = new ArrayList<Item>();
-					addRequired(operand, scope, isVariable, of);
+					addRequired(operand, scope, isVariable, part_guarded || operand != operands.get(0), of);
 					if (of.isEmpty()) {
 						any = null;
 						break;
@@ -260,7 +273,7 @@ public final class PSSPropagator {
 			} catch (RuntimeException ex) {
 				// A path that the current values cannot resolve (PSSException.failedDraw)
 				// leaves the comparison to the check of the draw.
-				if (!PSSException.isFailedDraw(ex))
+				if (!part_guarded && !PSSException.isFailedDraw(ex))
 					throw ex;
 			}
 		}

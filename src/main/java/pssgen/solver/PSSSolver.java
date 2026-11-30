@@ -1249,12 +1249,12 @@ public class PSSSolver {
 				boolean any = false;
 				List<PSSInst> insts;
 				try {
-					// also the operands that the evaluation skipped, as in 'x < 2 && l[x] == 5';
-					// the draw is rejected by the evaluated operands, not by such an element
+					// also the operands that the evaluation skipped, as in 'x < 2 && l[x] == 5'.
+					// The check above resolved the operands that it evaluated, so a path that
+					// does not resolve here is of a skipped one (PSS 3.1 Section 8.4.4): the
+					// draw is rejected by the evaluated operands, not by such an element.
 					insts = ((PSSExpressionConstraint) c).getExpression().getInsts(item);
 				} catch (RuntimeException e) {
-					if (!PSSException.isFailedDraw(e))
-						throw e;
 					return pastEndAfter(item, i);
 				}
 				for (PSSInst v : insts) {

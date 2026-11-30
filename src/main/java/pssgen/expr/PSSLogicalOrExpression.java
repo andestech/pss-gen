@@ -17,19 +17,36 @@ public class PSSLogicalOrExpression extends PSSExpression {
 		m_right = right;
 	}
 
+	/**
+	 * Whether an operand reads a random field. PSS 3.1 Section 8.4.4 leaves the right
+	 * operand out when the left one is true, and its paths need not resolve then, as in
+	 * '(x >= 2 || l[x] == 5) == true': it counts as random, so that no warning about a
+	 * comparison without a random field is given for an operand that is not evaluated.
+	 */
 	@Override
 	public boolean isRandomable (PSSInst var) {
 		boolean left_isRandomable = m_left.isRandomable(var);
-		boolean right_isRandomable = m_right.isRandomable(var);
+		boolean right_isRandomable;
+		try {
+			right_isRandomable = m_right.isRandomable(var);
+		} catch (RuntimeException e) {
+			PSSVal leftVal = m_left.eval(var);
+			if (!(leftVal instanceof PSSBoolVal) || !leftVal.toBool())
+				throw e;
+			right_isRandomable = true;
+		}
 		return (left_isRandomable || right_isRandomable);
 	}
 
+	/**
+	 * PSS 3.1 Section 8.4.4: a true left operand is the result, and the right operand is
+	 * then not evaluated. This is the evaluation of a constraint; see evalAt.
+	 */
 	public PSSVal eval(PSSInst var) {
-		PSSVal result;
 		PSSVal leftVal = m_left.eval(var);
-		PSSVal rightVal = m_right.eval(var);
-
-		return leftVal.LogicalOr(rightVal);
+		if (leftVal instanceof PSSBoolVal && leftVal.toBool())
+			return PSSBoolVal.TRUE;
+		return leftVal.LogicalOr(m_right.eval(var));
 	}
 
 	/**

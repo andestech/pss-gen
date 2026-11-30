@@ -1,0 +1,13 @@
+or_index: x = 2
+or_div: y = 3
+or_rand: x = 2
+and_index: x = 1
+and_div: y = 3
+or_var: a = 0 b = 7
+or_var: a = 3 b = 4
+and_open: x = 1
+and_open: x = 1
+and_open: x = 1
+and_cmp: x = 1
+and_cmp: x = 1
+and_cmp: x = 1

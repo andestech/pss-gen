@@ -1,0 +1,11 @@
+// PSS 3.1 Section 8.4.4: the operators && and || use short-circuit evaluation, which
+// evaluates the left operand first and always. The division by d = 0 is the left operand
+// of the ||, so d == 0 on its right does not guard it and the division is the error.
+component pss_top {
+    action root_a {
+        int d = 0;
+        rand bit[4] y;
+        constraint 10 / d > 1 || d == 0;
+        exec body ASM = """y = {{y}}""";
+    }
+}
