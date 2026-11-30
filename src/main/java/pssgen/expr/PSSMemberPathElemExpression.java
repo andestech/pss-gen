@@ -1,5 +1,6 @@
 package pssgen.expr;
 
+import java.math.BigInteger;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -8,10 +9,12 @@ import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSComponentInst;
 import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSConstWrite;
+import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSListInst;
 import pssgen.inst.PSSMapInst;
 import pssgen.inst.PSSNamespaceInst;
@@ -759,6 +762,20 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                             + " elements when it is randomized, so the constrained element does not exist: '"
                             + textUpToHere() + "'");
                     throw PSSException.failedDraw("PSS 3.1 Section 13.4.2", msg, System.currentTimeMillis());
+                }
+            }
+            // PSS 3.1 Section 8.6.1: a bit-select names a bit of the field. In a constraint
+            // the index may follow from the values the solver has drawn, so there the draw
+            // fails, as for the map key above.
+            if (map instanceof PSSIntInst && !(map instanceof PSSEnumInst)) {
+                int width = ((PSSIntInst) map).getWidth();
+                BigInteger bit = key.toBigInteger();
+                if (bit.signum() < 0 || bit.compareTo(BigInteger.valueOf(width)) >= 0) {
+                    String msg = pathLocated("A bit-select accesses an out-of-bounds bit index: '" + textUpToHere()
+                            + "' with the index " + bit + "; the field has the bits 0 to " + (width - 1));
+                    if (inConstraint())
+                        throw PSSException.failedDraw("PSS 3.1 Section 8.6.1", msg, System.currentTimeMillis());
+                    PSSMessage.Error("PSS 3.1 Section 8.6.1", msg);
                 }
             }
             inst = inst.indexOf(key);

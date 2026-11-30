@@ -484,8 +484,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Bit-select and part-select, read and assigned**: 🟢 supported
   - LRM: 8.6.1
-  - Test: tests/issues/32, tests/errors/part-select-bool-bound
-  - Notes: Part-select assignment is in tests/issues/33, bit-selects in tests/samples/8_6_Primary_expressions/test_bit_selects. A bound of type `bool`, which has no integer value to compare, stops with `PSS-ERROR: [INTVAL] BoolVal cannot be converted to int`: `x[(p::B):0]` with `static const bool B = true` (tests/errors/part-select-bool-bound).
+  - Test: tests/issues/32, tests/issues/97, tests/errors/part-select-bool-bound, tests/errors/bit-select-out-of-bounds, tests/errors/bit-select-negative-index, tests/errors/bit-select-out-of-bounds-assign, tests/errors/bit-select-out-of-bounds-constraint, tests/errors/part-select-out-of-bounds, tests/errors/part-select-out-of-bounds-assign, tests/errors/part-select-out-of-bounds-constraint
+  - Message: `PSS-ERROR: [PSS 3.1 Section 8.6.1] <file>:<line>:<col>: A bit-select accesses an out-of-bounds bit index: 'v[4]' with the index 4; the field has the bits 0 to 3` (a part-select: `A part-select accesses an out-of-bounds bit index: 'v[5:2]' with the bits 5 to 2; ...`)
+  - Notes: A select that names a bit the integer type of the field does not have (an index below 0, or one that is not below the width) is illegal and stops with this error, when it is read, assigned, printed by `{{...}}` or used in a constraint. In a constraint the index may be a rand field: the solver then gives it a value that names a bit (`w[i] == 1` leaves `i` 0 to 3 for a `bit[4] w`), and the error is reported when no value does. Part-select assignment is in tests/issues/33, bit-selects in tests/samples/8_6_Primary_expressions/test_bit_selects. A bound of type `bool`, which has no integer value to compare, stops with `PSS-ERROR: [INTVAL] BoolVal cannot be converted to int`: `x[(p::B):0]` with `static const bool B = true` (tests/errors/part-select-bool-bound).
 
 - **Bit-select and part-select of a rand field in a constraint**: 🟢 supported
   - LRM: 8.6.1

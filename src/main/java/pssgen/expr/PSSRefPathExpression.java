@@ -5,8 +5,10 @@ import java.util.List;
 
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSComponentRefInst;
+import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSIntInst;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
@@ -148,17 +150,23 @@ public class PSSRefPathExpression extends PSSExpression {
 
 	@Override
 	public PSSVal eval(PSSInst var) {
+		boolean part_select = m_bit_slice_from != null && m_bit_slice_to != null;
+		PSSInst inst = null;
 		PSSVal res;
 		try {
-			res = evalOriVal(var);
+			if (part_select) {
+				inst = getInst(var);
+				res = PSSMemberPathElemExpression.valueOf(inst);
+			} else {
+				res = evalOriVal(var);
+			}
 		} catch (PSSException e) {
 			RuntimeException located = PSSFlowRefInst.usedAsValue(e, where(), getText());
 			throw located != null ? located : e;
 		}
-		if (m_bit_slice_from != null && m_bit_slice_to != null) {
-			int msb = bound(m_bit_slice_to, var);
-			int lsb = bound(m_bit_slice_from, var);
-			res = res.extract(msb, lsb, var.run().log());
+		if (part_select) {
+			int[] part = bounds(var, inst);
+			res = res.extract(part[0], part[1], var.run().log());
 		}
 		return res;
 	}
@@ -182,8 +190,9 @@ public class PSSRefPathExpression extends PSSExpression {
 
 		if (val instanceof PSSIntVal || val instanceof PSSBoolVal) {
 			if (m_bit_slice_from != null && m_bit_slice_to != null) {
-				int msb = bound(m_bit_slice_to, var);
-				int lsb = bound(m_bit_slice_from, var);
+				int[] part = bounds(var, inst);
+				int msb = part[0];
+				int lsb = part[1];
 
 				PSSVal ori_val = evalOriVal(var);
 				PSSVal invert_mask = new PSSIntVal(ori_val.extract(msb, lsb, var.run().log()).toBigInteger(), msb + 1, false);
@@ -307,11 +316,32 @@ public class PSSRefPathExpression extends PSSExpression {
 	PSSVal valueOf(PSSInst inst, PSSInst var) {
 		PSSVal res = PSSMemberPathElemExpression.valueOf(inst);
 		if (m_bit_slice_from != null && m_bit_slice_to != null) {
-			int msb = bound(m_bit_slice_to, var);
-			int lsb = bound(m_bit_slice_from, var);
-			res = res.extract(msb, lsb, var.run().log());
+			int[] part = bounds(var, inst);
+			res = res.extract(part[0], part[1], var.run().log());
 		}
 		return res;
+	}
+
+	/**
+	 * The bounds {msb, lsb} of the part-select for a read or an assignment of the selected
+	 * bits of inst, the instance getInst gives for the path. PSS 3.1 Section 8.6.1: a
+	 * part-select accesses no out-of-bounds bit index, so bounds outside the bits of an
+	 * integer field are an error. In a constraint a bound may follow from the values the
+	 * solver has drawn, so there the draw fails (PSSException.failedDraw).
+	 */
+	private int[] bounds(PSSInst var, PSSInst inst) {
+		int msb = bound(m_bit_slice_to, var);
+		int lsb = bound(m_bit_slice_from, var);
+		int width = inst instanceof PSSIntInst && !(inst instanceof PSSEnumInst) ? ((PSSIntInst) inst).getWidth()
+				: Integer.MAX_VALUE;
+		if (lsb < 0 || msb >= width) {
+			String msg = where() + "A part-select accesses an out-of-bounds bit index: '" + writtenText()
+					+ "' with the bits " + msb + " to " + lsb + "; the field has the bits 0 to " + (width - 1);
+			if (m_ref_path.inConstraint())
+				throw PSSException.failedDraw("PSS 3.1 Section 8.6.1", msg, System.currentTimeMillis());
+			PSSMessage.Error("PSS 3.1 Section 8.6.1", msg);
+		}
+		return new int[] { msb, lsb };
 	}
 
 	/**

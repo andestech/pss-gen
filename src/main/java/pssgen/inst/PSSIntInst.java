@@ -58,8 +58,10 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 	@Override
 	public PSSInst indexOf (PSSVal index) {
 		int i = index.toInt();
-		/** [8.6.1 Bit-selects]: It shall be illegal for a bit-select to access on out-of-bounds bit index. */
-		if (i > m_width) {
+		// PSS 3.1 Section 8.6.1: no bit at or past the width. A path reports the index with
+		// its location before it comes here (PSSMemberPathElemExpression); -1 selects no
+		// bit, the state getBitSelect() gives back for a field without a select.
+		if (i >= m_width) {
 			String errObj = "'" + getHierarchyId() + "[" + index.getText() + "]" + "'";
 			String errMsg = "Bit-selects access out-of-bounds bit index.";
 			String errExt = "sizeof(" + getHierarchyId() + ") = " + m_width;

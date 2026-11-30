@@ -1,0 +1,22 @@
+// PSS 3.1 8.6.1: the last bit and the whole range of a field are in bounds, and a rand
+// index of a bit-select in a constraint is given a value that names a bit of the field.
+component pss_top {
+    action root_a {
+        rand bit[4] v;
+        rand bit[4] w;
+        rand bit[3] i;
+        bit b;
+        bit[4] p;
+        constraint v == 5;
+        constraint w[i] == 1;
+        constraint i >= 3;
+
+        exec post_solve {
+            b = v[3];
+            p = v[3:0];
+            v[3] = 1;
+        }
+
+        exec body ASM = """b = {{b}} p = {{p}} v = {{v}} i = {{i}} w[3] = {{w[3]}}""";
+    }
+}

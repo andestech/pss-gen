@@ -1,0 +1,12 @@
+// PSS 3.1 8.6.1: a part-select shall not access an out-of-bounds bit index; a bit[4]
+// has the bits 0 to 3.
+component pss_top {
+    action root_a {
+        bit[4] v = 5;
+        bit[4] p;
+        exec post_solve {
+            p = v[5:2];
+        }
+        exec body ASM = """p = {{p}}""";
+    }
+}
