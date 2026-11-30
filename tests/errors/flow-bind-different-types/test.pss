@@ -1,0 +1,29 @@
+// PSS 3.1 11.9.1 a): reference fields that are bound shall be of the same object type;
+// p.o is a buf_a and c.i a buf_b.
+component pss_top {
+    buffer buf_a {
+        rand bit[8] v;
+    }
+    buffer buf_b {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output buf_a o;
+    }
+
+    action display_a {
+        input buf_b i;
+        exec body ASM = """v = {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p;
+        display_a c;
+        activity {
+            p;
+            c;
+            bind p.o c.i;
+        }
+    }
+}

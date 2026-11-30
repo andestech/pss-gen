@@ -61,6 +61,13 @@ public class PSSBindActivity extends PSSActivity {
 				PSSMessage.Error("BIND-0002", "Cannot find destination instance'" + dst_id + "'");
 			}
 			dst_inst.rejectUnsupportedKind();
+			// PSS 3.1 Section 11.9.1 a): "Reference fields that are bound shall be of the
+			// same object type."
+			if (dst_inst.getTypeModel() != src_inst.getTypeModel())
+				PSSMessage.Error("PSS 3.1 Section 11.9.1", m_where
+					+ "reference fields that are bound shall be of the same object type: '" + m_bind_id
+					+ "' is of type '" + src_inst.getTypeModel().getId() + "' and '" + dst_id + "' of type '"
+					+ dst_inst.getTypeModel().getId() + "': '" + m_text + "'");
 			operands.add(dst_inst);
 		}
 
