@@ -1,0 +1,9 @@
+// PSS 3.1 7.9.2: an array declared with square brackets has an integer constant
+// expression as its size as well. The error names the array, the second name of the
+// declaration, and quotes the declaration.
+component pss_top {
+    action root_a {
+        rand bit[4] a[2], b["ab"];
+        exec body ASM = """n = {{b.size()}}""";
+    }
+}

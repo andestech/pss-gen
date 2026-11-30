@@ -1,0 +1,9 @@
+// PSS 3.1 7.9.2: the size of an array is an integer constant expression. A size built
+// of literals and operators is checked as a whole: an addition with a string operand is
+// no integer expression.
+component pss_top {
+    action root_a {
+        array<int, 1 + "a"> a;
+        exec body ASM = """n = {{a.size()}}""";
+    }
+}

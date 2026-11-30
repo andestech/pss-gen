@@ -6,6 +6,7 @@ import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.junit.jupiter.api.Test;
 
+import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSLiterals;
 import pssgen.model.PSSArrayModel;
 import pssgen.model.PSSModel;
@@ -39,13 +40,16 @@ class ArraySizeTest {
 	}
 
 	/**
-	 * A size of a kind on the list whose value is not a number: it is not named, and the
-	 * type prints its size as the given text, so the size is the whole expression.
+	 * An expression of a kind on the list whose value is not a number: it is built of
+	 * literals and operators only, and prints as the given text, so it is the whole
+	 * expression. As the size of an array it is an error, its value being no integer
+	 * (tests/errors/array-size-bool-local).
 	 */
 	private static void notNamed(String size, String text) {
-		PSSArrayModel a = type("array<int, " + size + ">");
-		assertFalse(a.hasNamedSize(), size);
-		assertEquals("array<int, " + text + ">", a.getText(), size);
+		PSSParser parser = new PSSParser(new CommonTokenStream(new PSSLexer(CharStreams.fromString(size))));
+		PSSExpression e = (PSSExpression) new PSSGenVisitor(new PSSModel("")).visit(parser.constant_expression());
+		assertTrue(PSSLiterals.only(e), size);
+		assertEquals(text, e.getText(), size);
 	}
 
 	@Test

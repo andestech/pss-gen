@@ -38,6 +38,7 @@ import pssgen.expr.PSSInExpression;
 import pssgen.expr.PSSLeftShiftExpression;
 import pssgen.expr.PSSLessEqualExpression;
 import pssgen.expr.PSSLessThanExpression;
+import pssgen.expr.PSSLiterals;
 import pssgen.expr.PSSLogicalAndExpression;
 import pssgen.expr.PSSLogicalNotExpression;
 import pssgen.expr.PSSLogicalOrExpression;
@@ -52,6 +53,7 @@ import pssgen.expr.PSSPrimaryExpression;
 import pssgen.expr.PSSRefPathExpression;
 import pssgen.expr.PSSRightShiftExpression;
 import pssgen.expr.PSSSubExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.expr.PSSUnaryMinusExpression;
 import pssgen.inst.PSSScope;
 import pssgen.model.PSSActionModel;
@@ -114,6 +116,7 @@ import pssgen.solver.PSSIfConstraint;
 import pssgen.solver.PSSUniqueConstraint;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSBoolVal;
+import pssgen.value.PSSIntVal;
 import pssgen.value.PSSNumber;
 import pssgen.value.PSSStringVal;
 import pssgen.value.PSSRangeVal;
@@ -1019,6 +1022,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSModel data_model = elem.model;
 
 		PSSExpression size_exp = (PSSExpression) visit(ctx.array_size_expression());
+		rejectArraySize(typeOwner(ctx), ctx.array_size_expression(), size_exp, "'" + PSSUnsupportedScan.sourceText(ctx) + "'");
 		if (data_model instanceof PSSDataTypeModel)
 			templateArrayElement(ctx, (PSSDataTypeModel) data_model);
 
@@ -1026,6 +1030,39 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		if (elem.hasDomain())
 			type.element = ctx.data_type();
 		return type;
+	}
+
+	/**
+	 * Stops with a PSS-ERROR on an array size that is built of literals and operators only
+	 * and is no integer, such as a string, a Boolean or a value list literal: the size of
+	 * an array is its number of elements (PSS 3.1 Section 7.9.2). Such a size has its
+	 * value without a context (PSSLiterals), and the value tells: 'true + 1' is the
+	 * integer 2. A size without a value is the error when its type is no integer type,
+	 * as for '1 + "a"'; an integer expression without a value, such as a division by
+	 * zero, is reported where the array is used. Any other size has its value only there
+	 * (PSSArrayModel.hasNamedSize) and is not checked: one that names something, and one
+	 * with a left shift, a power operator or a cast of an operand that is no literal.
+	 *
+	 * @param owner the construct that holds the array: the message starts with its place and quotes it
+	 * @param size  the size as the source writes it
+	 * @param exp   the size
+	 * @param array the array for the message, its type or its name, in quotes
+	 */
+	private static void rejectArraySize(ParserRuleContext owner, ParserRuleContext size, PSSExpression exp, String array) {
+		if (!PSSLiterals.only(exp))
+			return;
+		boolean integer;
+		try {
+			integer = PSSTyped.value(exp, null) instanceof PSSIntVal;
+		} catch (RuntimeException e) {
+			integer = exp.selfType(null).isInt();
+		}
+		if (integer)
+			return;
+		PSSMessage.Error("PSS 3.1 Section 7.9.2", PSSUnsupportedScan.located(owner,
+			"The size '" + PSSUnsupportedScan.sourceText(size) + "' of " + array
+			+ " is not an integer; the size of an array is an integer constant expression: '"
+			+ PSSUnsupportedScan.sourceText(owner) + "'"));
 	}
 
 	@Override
@@ -1331,6 +1368,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
             PSSExpression array_dim = null;
             if (!ctx_data_inst.array_dim().isEmpty()) {
                 array_dim = (PSSExpression) visit(ctx_data_inst.array_dim(0).constant_expression());
+                rejectArraySize(ctx, ctx_data_inst.array_dim(0).constant_expression(), array_dim, "the array '" + id + "'");
             }
 
 			PSSExpression expression = null;
@@ -3314,6 +3352,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSExpression array_dim = null;
 			if (!data_inst.array_dim().isEmpty()) {
 				array_dim = (PSSExpression) visit(data_inst.array_dim(0).constant_expression());
+				rejectArraySize(ctx.getParent() != null ? ctx.getParent() : ctx, data_inst.array_dim(0).constant_expression(),
+					array_dim, "the array '" + id + "'");
 			}
 
 			PSSExpression const_expression = null;

@@ -1,0 +1,15 @@
+// PSS 3.1 7.9.2: the size of an array is its number of elements, an integer constant
+// expression (7.9.1, array_size_expression). A string literal as the size of the type of
+// a function parameter is an error on the parameter.
+function int f(array<int, "ab"> a) {
+    return a[0];
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = f({1, 2});
+        }
+        exec body ASM = """r = {{r}}""";
+    }
+}
