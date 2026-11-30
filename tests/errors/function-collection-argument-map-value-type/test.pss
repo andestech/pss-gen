@@ -1,0 +1,18 @@
+// PSS 3.1 20.3.2: a map argument is passed as a handle, so its value type shall be that
+// of the parameter; here it is bit[16] against bit[8].
+function int value_of(map<int, bit[8]> m) {
+    return m[1];
+}
+
+component pss_top {
+    action root_a {
+        int r = 0;
+        map<int, bit[16]> big = {1: 300};
+
+        exec post_solve {
+            r = value_of(big);
+        }
+
+        exec body ASM = """r={{r}}""";
+    }
+}

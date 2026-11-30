@@ -1,0 +1,19 @@
+// PSS 3.1 20.3.2: a collection argument is passed as a handle to the instance in the
+// caller, so a list<int> cannot stand for a list<bit[8]> parameter; PSS has no cast of a
+// collection (7.12.1).
+function int first(list<bit[8]> l) {
+    return l[0];
+}
+
+component pss_top {
+    action root_a {
+        int r = 0;
+
+        exec post_solve {
+            list<int> v = {300};
+            r = first(v);
+        }
+
+        exec body ASM = """r={{r}}""";
+    }
+}

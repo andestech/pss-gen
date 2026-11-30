@@ -686,6 +686,15 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     // the caller. Updates to these parameters in the callee will modify the
                     // instances in the caller.
                     if (arg_inst instanceof PSSIAggregate) {
+                        if (j < params.size() && params.get(j).isPlainDataType() && !PSSRefModel
+                                .holdsSameIntegers(params.get(j).getDataType(), arg_inst.getTypeModel()))
+                            PSSMessage.Error("PSS 3.1 Section 20.3.2", (m_call_where == null ? "" : m_call_where)
+                                    + "the argument '" + arg.getText() + "' of type '"
+                                    + PSSRefModel.written(arg_inst.getTypeModel()) + "' is passed as a handle to"
+                                    + " the parameter '" + params.get(j).getID() + "' of type '"
+                                    + PSSRefModel.written(params.get(j).getDataType()) + "' of function '" + m_id
+                                    + "', and a collection is not cast: declare the argument with the type of"
+                                    + " the parameter");
                         actuals.add(new PSSRefVal(new PSSRefModel(arg_inst.getTypeModel()), arg_inst));
                     } else {
                         actuals.add(actual(arg, j < params.size() ? params.get(j) : null, ctx));

@@ -1,0 +1,56 @@
+// PSS 3.1 20.3.2: collection arguments whose element, key and value types are those of
+// the parameter are passed as handles: a list, an array field, a set, a map and a list
+// of lists. A value list literal is converted to the type of the parameter.
+function int first(list<bit[8]> l) {
+    return l[0];
+}
+
+function int third(array<bit[8], 4> a) {
+    return a[2];
+}
+
+function int count(set<bit[4]> s) {
+    return s.size();
+}
+
+function int value_of(map<int, bit[8]> m) {
+    return m[1];
+}
+
+function int inner(list<list<bit[8]>> ll) {
+    return ll[0].size();
+}
+
+function void put(list<bit[8]> l) {
+    l.push_back(7);
+}
+
+component pss_top {
+    action root_a {
+        int r_list = 0;
+        int r_array = 0;
+        int r_set = 0;
+        int r_map = 0;
+        int r_nested = 0;
+        int r_literal = 0;
+        int r_size = 0;
+        bit[8] arr[4] = {1, 2, 3, 4};
+        map<int, bit[8]> m = {1: 44};
+
+        exec post_solve {
+            list<bit[8]> v = {44};
+            set<bit[4]> s = {1, 2};
+            list<list<bit[8]>> ll = {{1, 2}, {3}};
+            r_list = first(v);
+            r_array = third(arr);
+            r_set = count(s);
+            r_map = value_of(m);
+            r_nested = inner(ll);
+            r_literal = first({300});
+            put(v);
+            r_size = v.size();
+        }
+
+        exec body ASM = """list={{r_list}} array={{r_array}} set={{r_set}} map={{r_map}} nested={{r_nested}} literal={{r_literal}} size={{r_size}}""";
+    }
+}
