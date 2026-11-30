@@ -474,7 +474,7 @@ class FlowDefaultsCompareTest {
 			"    action disp_a { input msg_buf msg; constraint default msg.v == 5; exec body ASM = \"\"\"disp={{msg.v}}\"\"\"; }",
 			"    action root_a {",
 			"        send_a send; disp_a disp;",
-			"        activity { bind send.msg disp.msg; repeat (3) { disp; } send; }",
+			"        activity { bind send.msg disp.msg; send; repeat (3) { disp; } }",
 			"    }",
 			"}",
 			"");

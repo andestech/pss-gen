@@ -601,10 +601,53 @@ public class PSSTraversalList {
 	private void start(PSSTraversal t) {
 		t.m_started = true;
 		PSSActionInst sub = t.getInst();
+		rejectConsumedOutputs(sub);
 		if (sub.getTraversedHandle() != null)
 			m_handles.add(sub.getTraversedHandle());
 		sub.takeHandlePlaceToTraverse();
 		((PSSActionModel) sub.getTypeDecl()).traverse(sub);
+	}
+
+	/**
+	 * PSS 3.1 Section 9.3.1.1 e): "Execution of a consuming action that inputs a buffer
+	 * shall not begin until after the execution of the producing action completes".
+	 * producer is about to be traversed; an action that inputs the object of one of its
+	 * outputs and is solved already has begun before it, and no order is left that
+	 * satisfies the rule. An object that an earlier traversal of producer's handle output,
+	 * in a loop, was produced for that consumer.
+	 */
+	private static void rejectConsumedOutputs(PSSActionInst producer) {
+		for (PSSInst child : producer.getInsts()) {
+			if (!(child instanceof PSSFlowRefInst))
+				continue;
+			PSSFlowRefInst output = (PSSFlowRefInst) child;
+			if (!output.isOutput() || !(output.getVar() instanceof PSSStructInst))
+				continue;
+			PSSStructInst object = (PSSStructInst) output.getVar();
+			PSSFlowRefInst consumed = null;
+			boolean produced = false;
+			for (PSSFlowRefInst r : object.getReferences()) {
+				if (r.getParent() == producer || !(r.getParent() instanceof PSSActionInst))
+					continue;
+				PSSActionInst other = (PSSActionInst) r.getParent();
+				if (!other.isSolved())
+					continue;
+				if (r.isOutput())
+					produced |= producer.isTraversalOfSameHandle(other);
+				else if (consumed == null)
+					consumed = r;
+			}
+			if (consumed == null || produced)
+				continue;
+			PSSFlowRefInst source = consumed.getBindWhere() != null ? consumed : output;
+			String where = source.getBindWhere() != null ? source.getBindWhere()
+				: object.getBindWhere() != null ? object.getBindWhere() : "";
+			String text = source.getBindText() != null ? source.getBindText() : object.getBindText();
+			PSSMessage.Error("PSS 3.1 Section 9.3.1.1", where + "the execution of an action that inputs a buffer"
+				+ " shall not begin until the action that outputs it completes: '" + consumed.getParent().getHierarchyId()
+				+ "', whose input '" + consumed.getId() + "' is the object of the output '" + output.getId() + "' of '"
+				+ producer.getHierarchyId() + "', is traversed before that action" + (text == null ? "" : ": '" + text + "'"));
+		}
 	}
 
 	/** Why r, bound to object, may not read it unchanged (see reuse), or null. */

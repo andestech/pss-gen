@@ -198,11 +198,12 @@ final class PSSFlowJoin {
 	 * statement reaches or one in a select branch that is not chosen, is not produced
 	 * (9.3.1.1 d)). An output that a bind statement names decides the inputs on its object
 	 * all the same, whether or not its action takes part: models rely on a bind to an
-	 * output of a handle that is not traversed, or that is traversed behind the consumer,
-	 * to give the consumer its object without an inferred action, the consumer being the
-	 * first to solve it. The rule of 14.1 a) thus holds only for an output that equality
-	 * constraints alone put on the object, and an object on which a bind statement names
-	 * an output keeps that output as its producer.
+	 * output of a handle that is not traversed to give the consumer its object without
+	 * an inferred action, the consumer being the first to solve it; a handle traversed
+	 * behind the consumer stops the run there (see PSSTraversalList.start). The rule of
+	 * 14.1 a) thus holds only for an output that equality constraints alone put on the
+	 * object, and an object on which a bind statement names an output keeps that output
+	 * as its producer.
 	 */
 	static boolean decidesInputs(PSSFlowRefInst output) {
 		return output.isNamedByBind() || takesPart(output);
