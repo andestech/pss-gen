@@ -157,7 +157,10 @@ the first one reported. `-info` prints a line for each further attempt.
 `-solver propagate` first narrows the domains of the int, bit and bool fields of linear
 comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=` over sums of fields times constants, and
 `in` with constant values) until no domain changes, and reports an over-constrained field
-before any draw. It then draws these fields one by one from what the earlier values leave,
+before any draw. A `||` of such comparisons leaves each field the values that one of its
+operands leaves it, so `v in [1..3] || v in [7]` on a `rand int v` is drawn from 1, 2, 3
+and 7, and in `a == 1 || b == 2` the field drawn second takes the value that the first
+leaves it. It then draws these fields one by one from what the earlier values leave,
 and when a constraint does not hold it draws only the fields of the violated constraints
 again. Fields it does not narrow (strings, enums, fields in `if` or `foreach`
 constraints) get their domains as with the default solver; a draw that leaves one of them

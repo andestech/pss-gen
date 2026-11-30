@@ -16,31 +16,37 @@ import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
 import pssgen.util.PSSException;
 import pssgen.value.PSSIntVal;
+import pssgen.value.PSSRangeVal;
 import pssgen.value.PSSVal;
 
 /**
  * Bounds propagation over the comparisons of a solver's hard constraints: every
  * top-level expression constraint, split at '&&', whose two sides are linear
- * (PSSLinear) or which is 'x in [constant list]'. Other constraints are only
- * checked after sampling.
+ * (PSSLinear) or which is 'x in [constant list]', and every '||' of such comparisons,
+ * each operand split at '&&' too. Other constraints are only checked after sampling.
  */
 public final class PSSPropagator {
 
 	/** at most this many sweeps over the comparisons */
 	static final int MAX_SWEEPS = 64;
 
-	/** 'diff op 0' with diff = left - right, or 'var in list' */
+	/**
+	 * 'diff op 0' with diff = left - right, or 'var in list', or a '||': the comparisons
+	 * of each of its operands, of which those of one operand hold.
+	 */
 	private static final class Item {
 		final PSSRelation.Op op;
 		final PSSLinear diff;
 		final PSSInst var;
 		final List<PSSVal> list;
+		final List<List<Item>> any;
 
 		Item(PSSRelation.Op op, PSSLinear diff) {
 			this.op = op;
 			this.diff = diff;
 			this.var = null;
 			this.list = null;
+			this.any = null;
 		}
 
 		Item(PSSInst var, List<PSSVal> list) {
@@ -48,6 +54,33 @@ public final class PSSPropagator {
 			this.diff = null;
 			this.var = var;
 			this.list = list;
+			this.any = null;
+		}
+
+		Item(List<List<Item>> any) {
+			this.op = null;
+			this.diff = null;
+			this.var = null;
+			this.list = null;
+			this.any = any;
+		}
+
+		/** Adds the variables of this item to vars, in the order they first appear. */
+		void variables(List<PSSInst> vars) {
+			if (any != null) {
+				for (List<Item> operand : any) {
+					for (Item item : operand)
+						item.variables(vars);
+				}
+			} else if (var != null) {
+				if (!vars.contains(var))
+					vars.add(var);
+			} else {
+				for (PSSInst v : diff.terms().keySet()) {
+					if (!vars.contains(v))
+						vars.add(v);
+				}
+			}
 		}
 	}
 
@@ -78,15 +111,11 @@ public final class PSSPropagator {
 							throw ex;
 						continue;
 					}
-					for (PSSRelation r : PSSRelation.conjuncts(((PSSExpressionConstraint) c).getExpression())) {
-						try {
-							add(r, scope, isVariable);
-						} catch (RuntimeException ex) {
-							// A path that the current values cannot resolve (PSSException.failedDraw)
-							// leaves the comparison to the check of the draw.
-							if (!PSSException.isFailedDraw(ex))
-								throw ex;
-						}
+					List<Item> items = new ArrayList<Item>();
+					addRequired(((PSSExpressionConstraint) c).getExpression(), scope, isVariable, items);
+					for (Item item : items) {
+						item.variables(m_vars);
+						m_items.add(item);
 					}
 				}
 			}
@@ -147,29 +176,65 @@ public final class PSSPropagator {
 		return form != null && form.terms().isEmpty();
 	}
 
-	private void add(PSSRelation r, PSSInst scope, Predicate<PSSInst> isVariable) {
+	/**
+	 * Adds to items the comparisons that e requires: those of both sides of each '&&',
+	 * and for a '||' one item of the comparisons of its operands. A '||' with an operand
+	 * that gives no comparison narrows nothing and is left to the check of the draw, as
+	 * is every expression that is not one of these comparisons.
+	 */
+	private void addRequired(PSSExpression e, PSSInst scope, Predicate<PSSInst> isVariable, List<Item> items) {
+		for (PSSExpression part : PSSRelation.required(e)) {
+			List<PSSExpression> operands = PSSRelation.alternatives(part);
+			if (operands != null) {
+				List<List<Item>> any = new ArrayList<List<Item>>();
+				for (PSSExpression operand : operands) {
+					List<Item> of = new ArrayList<Item>();
+					addRequired(operand, scope, isVariable, of);
+					if (of.isEmpty()) {
+						any = null;
+						break;
+					}
+					any.add(of);
+				}
+				if (any != null)
+					items.add(new Item(any));
+				continue;
+			}
+			PSSRelation r = PSSRelation.of(part);
+			if (r == null)
+				continue;
+			try {
+				Item item = item(r, scope, isVariable);
+				if (item != null)
+					items.add(item);
+			} catch (RuntimeException ex) {
+				// A path that the current values cannot resolve (PSSException.failedDraw)
+				// leaves the comparison to the check of the draw.
+				if (!PSSException.isFailedDraw(ex))
+					throw ex;
+			}
+		}
+	}
+
+	/** The item of the comparison r, or null when r is not one that is propagated. */
+	private static Item item(PSSRelation r, PSSInst scope, Predicate<PSSInst> isVariable) {
 		PSSLinear left = PSSLinear.of(r.left, scope, isVariable);
 		if (r.op == PSSRelation.Op.IN) {
 			if (left == null || left.terms().size() != 1 || left.constant().signum() != 0)
-				return;
+				return null;
 			Map.Entry<PSSInst, BigInteger> t = left.terms().entrySet().iterator().next();
 			List<PSSVal> list = PSSLinear.constantList(r.right, scope);
 			if (!t.getValue().equals(BigInteger.ONE) || list == null)
-				return;
-			addVar(t.getKey());
-			m_items.add(new Item(t.getKey(), list));
-			return;
+				return null;
+			return new Item(t.getKey(), list);
 		}
 		PSSLinear right = PSSLinear.of(PSSExpression.expecting(r.right, r.left, scope), scope, isVariable);
 		if (left == null || right == null)
-			return;
+			return null;
 		PSSLinear diff = PSSLinear.difference(left, right);
 		if (diff.terms().isEmpty())
-			return;
-		for (PSSInst v : diff.terms().keySet()) {
-			addVar(v);
-		}
-		m_items.add(new Item(r.op, diff));
+			return null;
+		return new Item(r.op, diff);
 	}
 
 	private void addVar(PSSInst v) {
@@ -194,10 +259,17 @@ public final class PSSPropagator {
 	 */
 	public boolean narrow(Map<PSSInst, PSSIntDomain> dom) {
 		m_empty = null;
+		return narrow(m_items, dom);
+	}
+
+	/** narrow(dom) by items. */
+	private boolean narrow(List<Item> items, Map<PSSInst, PSSIntDomain> dom) {
 		for (int sweep = 0; sweep < MAX_SWEEPS; sweep++) {
 			boolean changed = false;
-			for (Item item : m_items) {
-				if (item.op == PSSRelation.Op.IN) {
+			for (Item item : items) {
+				if (item.any != null) {
+					changed |= narrowAny(dom, item);
+				} else if (item.op == PSSRelation.Op.IN) {
 					changed |= update(dom, item.var, dom.get(item.var).reduceDomainIn(item.list));
 				} else {
 					for (Map.Entry<PSSInst, BigInteger> t : item.diff.terms().entrySet()) {
@@ -211,6 +283,85 @@ public final class PSSPropagator {
 				break;
 		}
 		return true;
+	}
+
+	/**
+	 * Narrows dom by a '||': each variable keeps the values that the comparisons of one
+	 * operand leave it, the operands that empty a domain left out. When every operand
+	 * empties one, the first variable of the item is the empty one.
+	 */
+	private boolean narrowAny(Map<PSSInst, PSSIntDomain> dom, Item item) {
+		List<PSSInst> vars = new ArrayList<PSSInst>();
+		item.variables(vars);
+		Map<PSSInst, List<PSSIntDomain>> left = new LinkedHashMap<PSSInst, List<PSSIntDomain>>();
+		for (PSSInst v : vars)
+			left.put(v, new ArrayList<PSSIntDomain>());
+		boolean open = false;
+		for (List<Item> operand : item.any) {
+			LinkedHashMap<PSSInst, PSSIntDomain> d = copy(dom);
+			boolean holds = narrow(operand, d);
+			m_empty = null;
+			if (!holds)
+				continue;
+			open = true;
+			for (PSSInst v : vars)
+				left.get(v).add(d.get(v));
+		}
+		if (!open) {
+			m_empty = vars.get(0);
+			return true;
+		}
+		boolean changed = false;
+		for (PSSInst v : vars) {
+			PSSIntDomain d = union(left.get(v));
+			if (!sameValues(d, dom.get(v)))
+				changed |= update(dom, v, d);
+		}
+		return changed;
+	}
+
+	/** The values of the domains of list, which is not empty, as ranges in ascending order. */
+	private static PSSIntDomain union(List<PSSIntDomain> list) {
+		if (list.size() == 1)
+			return list.get(0);
+		PSSIntDomain res = new PSSIntDomain();
+		List<PSSVal> all = new ArrayList<PSSVal>();
+		for (PSSIntDomain d : list)
+			all.addAll(d.getValList());
+		for (BigInteger[] r : ranges(all))
+			res.addVal(r[0].equals(r[1]) ? new PSSIntVal(r[0]) : new PSSRangeVal(r[0], r[1]));
+		return res;
+	}
+
+	/** True when a and b hold the same values. */
+	private static boolean sameValues(PSSIntDomain a, PSSIntDomain b) {
+		List<BigInteger[]> x = ranges(a.getValList()), y = ranges(b.getValList());
+		if (x.size() != y.size())
+			return false;
+		for (int i = 0; i < x.size(); i++) {
+			if (!x.get(i)[0].equals(y.get(i)[0]) || !x.get(i)[1].equals(y.get(i)[1]))
+				return false;
+		}
+		return true;
+	}
+
+	/** The values of items as {min, max} ranges in ascending order that neither meet nor touch. */
+	private static List<BigInteger[]> ranges(List<PSSVal> items) {
+		List<BigInteger[]> all = new ArrayList<BigInteger[]>();
+		for (PSSVal item : items) {
+			all.add(new BigInteger[] { item.isRangeVal() ? item.getMin().toBigInteger() : item.toBigInteger(),
+				item.isRangeVal() ? item.getMax().toBigInteger() : item.toBigInteger() });
+		}
+		all.sort((p, q) -> p[0].compareTo(q[0]));
+		List<BigInteger[]> res = new ArrayList<BigInteger[]>();
+		for (BigInteger[] r : all) {
+			BigInteger[] last = res.isEmpty() ? null : res.get(res.size() - 1);
+			if (last != null && r[0].compareTo(last[1].add(BigInteger.ONE)) <= 0)
+				last[1] = last[1].max(r[1]);
+			else
+				res.add(r);
+		}
+		return res;
 	}
 
 	private boolean update(Map<PSSInst, PSSIntDomain> dom, PSSInst v, PSSIntDomain d) {

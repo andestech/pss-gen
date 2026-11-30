@@ -32,26 +32,45 @@ public final class PSSRelation {
 	}
 
 	/**
-	 * Returns the comparisons that e requires: e itself, or both sides of each '&&',
-	 * recursively. An operand that is not a comparison (or an open range
-	 * comparison missing its left side) is left out.
+	 * Returns the expressions that e requires: e itself, or both sides of each '&&',
+	 * recursively.
 	 */
-	public static List<PSSRelation> conjuncts(PSSExpression e) {
-		List<PSSRelation> res = new ArrayList<PSSRelation>();
-		collect(e, res);
+	public static List<PSSExpression> required(PSSExpression e) {
+		List<PSSExpression> res = new ArrayList<PSSExpression>();
+		collect(e, true, res);
 		return res;
 	}
 
-	private static void collect(PSSExpression e, List<PSSRelation> res) {
-		if (e instanceof PSSLogicalAndExpression) {
-			PSSLogicalAndExpression a = (PSSLogicalAndExpression) e;
-			collect(a.m_left, res);
-			collect(a.m_right, res);
-			return;
-		}
+	/**
+	 * Returns the expressions of which e requires one: both sides of each '||',
+	 * recursively. Null when e is no '||'.
+	 */
+	public static List<PSSExpression> alternatives(PSSExpression e) {
+		if (!(e instanceof PSSLogicalOrExpression))
+			return null;
+		List<PSSExpression> res = new ArrayList<PSSExpression>();
+		collect(e, false, res);
+		return res;
+	}
+
+	/**
+	 * Returns the comparison that e is, or null: for an expression that is not a
+	 * comparison, or an open range comparison missing its left side.
+	 */
+	public static PSSRelation of(PSSExpression e) {
 		PSSRelation r = e.relation();
-		if (r != null && r.left != null && r.right != null) {
-			res.add(r);
+		return r != null && r.left != null && r.right != null ? r : null;
+	}
+
+	private static void collect(PSSExpression e, boolean and, List<PSSExpression> res) {
+		if (and && e instanceof PSSLogicalAndExpression) {
+			collect(((PSSLogicalAndExpression) e).m_left, and, res);
+			collect(((PSSLogicalAndExpression) e).m_right, and, res);
+		} else if (!and && e instanceof PSSLogicalOrExpression) {
+			collect(((PSSLogicalOrExpression) e).m_left, and, res);
+			collect(((PSSLogicalOrExpression) e).m_right, and, res);
+		} else {
+			res.add(e);
 		}
 	}
 }

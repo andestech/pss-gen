@@ -32,8 +32,12 @@ public class PSSLogicalOrExpression extends PSSExpression {
 		return leftVal.LogicalOr(rightVal);
 	}
 
+	/**
+	 * No domain: the values drawn for the other fields do not tell which operand is to
+	 * hold, so the draw is checked by eval. The propagating solver narrows the fields of
+	 * a '||' (see PSSPropagator).
+	 */
 	public PSSDomainMap deduceDomain(PSSInst var) {
-		var.run().log().Warning("Domain deduction is not not implementation for '" + getText() + "'");
 		return null;
 	}
 

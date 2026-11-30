@@ -834,8 +834,8 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **Member constraints, named and unnamed, with `==`, relational, `&&`, `||` and `in` expressions**: 🟢 supported
   - LRM: 13.1.1, 13.1.5
-  - Test: tests/samples/test_with_constraint_ops, tests/issues/43, tests/issues/43_product
-  - Notes: Comparisons that share a random field, e.g. `a < b; b < c;`, are solved together: a draw of one field that leaves another no value is drawn again and is not reported as `[OVERCONSTRAINT]` (see README, Constraint solvers).
+  - Test: tests/samples/test_with_constraint_ops, tests/issues/43, tests/issues/43_product, tests/issues/65, tests/issues/65_propagate
+  - Notes: Comparisons that share a random field, e.g. `a < b; b < c;`, are solved together: a draw of one field that leaves another no value is drawn again and is not reported as `[OVERCONSTRAINT]` (see README, Constraint solvers). A `||` of comparisons is solved on a field of any width: `v in [1..3] || v in [7]` on a `rand int v`, `w < 3 || w > 0xFFFFFFF0` on a `rand bit[32] w`, and `a == 1 || b == 2` on two `rand int` fields (tests/issues/65). The first attempt of the default solver narrows no field by a `||` and only checks its draws, so on a wide field it uses up its draws, and the second attempt, `-solver propagate`, which narrows the fields, finds the values.
   - Limitations: a product of fields under `-solver propagate`, and wide fields in a chain inside `if` or `foreach`, can use up `-set_random_limit` (see README, Known limitations).
 
 - **`dynamic constraint`**: 🔴 unsupported
