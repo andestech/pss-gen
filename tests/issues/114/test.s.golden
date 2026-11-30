@@ -1,0 +1,39 @@
+flag: b = true
+cons: b = true
+send: v = 5
+two: v = 5 k = 7
+clear: b = false
+both: b = true c = true k = 5
+pair: f = true n = 2 k = 14
+call: k = 3
+wide: w = 4294967282
+tag: 1
+tag: 2
+edge: f = false k = 14
+any: b = true k = 7 m = 13
+flag: b = true
+cons: b = true
+send: v = 62
+two: v = 62 k = 2
+clear: b = false
+both: b = true c = true k = 5
+pair: f = true n = 2 k = 14
+call: k = 3
+wide: w = 4294967282
+tag: 3
+tag: 2
+edge: f = false k = 14
+any: b = true k = 14 m = 13
+flag: b = true
+cons: b = true
+send: v = 201
+two: v = 201 k = 1
+clear: b = false
+both: b = true c = true k = 5
+pair: f = true n = 2 k = 14
+call: k = 3
+wide: w = 4294967280
+tag: 3
+tag: 2
+edge: f = false k = 14
+any: b = true k = 15 m = 6

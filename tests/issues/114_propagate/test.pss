@@ -1,0 +1,165 @@
+// Issue #114 with -solver propagate, PSS 3.1 Section 13.1.5: "expression may be any
+// logical expression. The constraint is satisfied if the expression evaluates to true." A
+// reference of type bool and a negation are such expressions:
+//   flag_a    b                      the field is true
+//   cons_a    i.b                    a field of the input, so the producer draws true
+//   two_a     !(k == 3)              next to a flow object input
+//   clear_a   !b                     the field is false
+//   both_a    b && k == 5, c || k == 6   a field as an operand
+//   pair_a    p.f, !(k < 14) && !(p.n != 2)   a struct member; negations as operands
+//   call_a    is_small(k), !is_small(k + 2)   a call that gives a bool: k is 2 or 3
+//   wide_a    !(w < 0xfffffff0), !(w > 0xfffffff3)   4 of the 2**32 values: a negated
+//             comparison narrows the field as the comparison with the opposite operator
+//   tag_a     !(comp == pss_top.s2), then !(comp in [pss_top.s1, pss_top.s3])   the
+//             context is s1 or s3, then s2 (PSS 3.1 Section 13.4.5)
+//   edge_a    !p.f, !(k <= 13), !(k >= 15)   a negated struct member; k is 14
+//   any_a     b, !b || k > 3, m < 8 || !(m < 12)   as operands of '||': k is over 3 and
+//             m is not 8 to 11
+function bool is_small(int v) {
+    return v < 4;
+}
+
+component sub_c {
+    int tag = 0;
+
+    action tag_a {
+        exec body ASM = """tag: {{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2, s3;
+
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+        s3.tag = 3;
+    }
+
+    buffer data_b {
+        rand bool b;
+    }
+
+    buffer msg_b {
+        rand bit[8] v;
+    }
+
+    struct pair_s {
+        rand bool f;
+        rand bit[4] n;
+    }
+
+    action flag_a {
+        rand bool b;
+        constraint b;
+        exec body ASM = """flag: b = {{b}}""";
+    }
+
+    action prod_a {
+        output data_b o;
+    }
+
+    action cons_a {
+        input data_b i;
+        constraint i.b;
+        exec body ASM = """cons: b = {{i.b}}""";
+    }
+
+    action pipe_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            p;
+            c;
+            bind p.o c.i;
+        }
+    }
+
+    action send_a {
+        output msg_b o;
+        exec body ASM = """send: v = {{o.v}}""";
+    }
+
+    action two_a {
+        input msg_b i1;
+        rand bit[4] k;
+        constraint !(k == 3);
+        exec body ASM = """two: v = {{i1.v}} k = {{k}}""";
+    }
+
+    action clear_a {
+        rand bool b;
+        constraint !b;
+        exec body ASM = """clear: b = {{b}}""";
+    }
+
+    action both_a {
+        rand bool b;
+        rand bool c;
+        rand bit[4] k;
+        constraint b && k == 5;
+        constraint c || k == 6;
+        exec body ASM = """both: b = {{b}} c = {{c}} k = {{k}}""";
+    }
+
+    action pair_a {
+        rand pair_s p;
+        rand bit[4] k;
+        constraint p.f;
+        constraint !(k < 14) && !(p.n != 2);
+        exec body ASM = """pair: f = {{p.f}} n = {{p.n}} k = {{k}}""";
+    }
+
+    action call_a {
+        rand bit[4] k;
+        constraint is_small(k);
+        constraint !is_small(k + 2);
+        exec body ASM = """call: k = {{k}}""";
+    }
+
+    action wide_a {
+        rand bit[32] w;
+        constraint !(w < 0xfffffff0);
+        constraint !(w > 0xfffffff3);
+        exec body ASM = """wide: w = {{w}}""";
+    }
+
+    action edge_a {
+        rand pair_s p;
+        rand bit[4] k;
+        constraint !p.f;
+        constraint !(k <= 13);
+        constraint !(k >= 15);
+        exec body ASM = """edge: f = {{p.f}} k = {{k}}""";
+    }
+
+    action any_a {
+        rand bool b;
+        rand bit[4] k;
+        rand bit[4] m;
+        constraint b;
+        constraint !b || k > 3;
+        constraint m < 8 || !(m < 12);
+        exec body ASM = """any: b = {{b}} k = {{k}} m = {{m}}""";
+    }
+
+    action root_a {
+        activity {
+            repeat (3) {
+                do flag_a;
+                do pipe_a;
+                do send_a;
+                do two_a;
+                do clear_a;
+                do both_a;
+                do pair_a;
+                do call_a;
+                do wide_a;
+                do sub_c::tag_a with { !(comp == pss_top.s2); };
+                do sub_c::tag_a with { !(comp in [pss_top.s1, pss_top.s3]); };
+                do edge_a;
+                do any_a;
+            }
+        }
+    }
+}

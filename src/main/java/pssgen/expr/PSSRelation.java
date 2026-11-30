@@ -3,6 +3,8 @@ package pssgen.expr;
 import java.util.ArrayList;
 import java.util.List;
 
+import pssgen.inst.PSSInst;
+
 /** A comparison 'left op right' of a constraint, as the propagating solver reads it. */
 public final class PSSRelation {
 
@@ -60,6 +62,19 @@ public final class PSSRelation {
 	public static PSSRelation of(PSSExpression e) {
 		PSSRelation r = e.relation();
 		return r != null && r.left != null && r.right != null ? r : null;
+	}
+
+	/**
+	 * Returns the comparison that e is, or the one that is true exactly when e is (see
+	 * PSSExpression.asComparison), or null for an expression with neither.
+	 *
+	 * @param scope the instance the paths of e are resolved from
+	 */
+	public static PSSRelation of(PSSExpression e, PSSInst scope) {
+		if (e.relation() != null)
+			return of(e);
+		PSSExpression comparison = e.asComparison(scope);
+		return comparison != null ? of(comparison) : null;
 	}
 
 	private static void collect(PSSExpression e, boolean and, List<PSSExpression> res) {

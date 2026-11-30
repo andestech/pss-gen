@@ -1,0 +1,10 @@
+// PSS 3.1 Section 13.1.5: "The constraint is satisfied if the expression evaluates to
+// true." b is no rand field and is false, so no draw satisfies the constraint 'b'.
+component pss_top {
+    action root_a {
+        bool b = false;
+        rand bit[4] k;
+        constraint b;
+        exec body ASM = """k = {{k}}""";
+    }
+}

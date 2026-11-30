@@ -4,12 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 import pssgen.inst.PSSActionInst;
+import pssgen.inst.PSSBoolInst;
 import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.model.PSSModel;
+import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSBoolVal;
@@ -65,6 +67,34 @@ public class PSSRefPathExpression extends PSSExpression {
 		var ret = new ArrayList<PSSInst>();
 		ret.add(getInst(var));
 		return ret;
+	}
+
+	/**
+	 * A reference to a field of type bool is true exactly when '<field> == true' is. A
+	 * reference that calls a function has no such comparison.
+	 */
+	@Override
+	public PSSExpression asComparison(PSSInst scope) {
+		if (!(fieldInst(scope) instanceof PSSBoolInst))
+			return null;
+		return new PSSEqualExpression(this, new PSSPrimaryExpression(PSSBoolVal.TRUE));
+	}
+
+	/**
+	 * PSS 3.1 Section 13.1.5: a constraint, or an operand of its '&&', that is a reference
+	 * of type bool holds when the reference is true. A field is deduced as its
+	 * comparison with true. A call that gives a bool gives no domain, and the check of
+	 * the draw evaluates it; the call is made here to see what it gives, as the
+	 * deduction of '<call> == true' makes it.
+	 */
+	@Override
+	public PSSDomainMap deduceDomain(PSSInst var) {
+		PSSExpression comparison = asComparison(var);
+		if (comparison != null)
+			return comparison.deduceDomain(var);
+		if (m_bit_slice_from == null && !m_ref_path.isCallFree() && getInst(var) instanceof PSSBoolInst)
+			return null;
+		return super.deduceDomain(var);
 	}
 
 	/**

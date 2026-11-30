@@ -1,0 +1,9 @@
+// PSS 3.1 Section 13.1.5: the expression of a constraint is a logical expression. k is
+// an integer field, and a constraint that is such a reference is not supported.
+component pss_top {
+    action root_a {
+        rand bit[4] k;
+        constraint k;
+        exec body ASM = """k = {{k}}""";
+    }
+}

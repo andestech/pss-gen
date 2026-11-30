@@ -274,6 +274,17 @@ public class PSSExpression {
 	}
 
 	/**
+	 * PSS 3.1 Section 13.1.5: a constraint is satisfied if its expression evaluates to
+	 * true. Returns the comparison that is true exactly when this expression is, for an
+	 * expression that is no comparison itself and has one, or null.
+	 *
+	 * @param scope the instance the paths of this expression are resolved from
+	 */
+	public PSSExpression asComparison(PSSInst scope) {
+		return null;
+	}
+
+	/**
 	 * The text of an expression for a message that quotes the input: as getText(), but a
 	 * string literal is in double quotes, as it is written.
 	 *

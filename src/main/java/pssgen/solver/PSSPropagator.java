@@ -159,7 +159,7 @@ public final class PSSPropagator {
 						continue;
 					}
 					List<Item> items = new ArrayList<Item>();
-					addRequired(((PSSExpressionConstraint) c).getExpression(), scope, isVariable, false, items);
+					addRequired(((PSSExpressionConstraint) c).getExpression(), scope, isVariable, false, false, items);
 					for (Item item : items) {
 						List<PSSInst> of = new ArrayList<PSSInst>();
 						item.variables(of);
@@ -238,11 +238,16 @@ public final class PSSPropagator {
 	 * comparison in it that these values give an error for is left to the check of the
 	 * draw, which evaluates it, and reports the error, when the draw gets that far.
 	 *
-	 * @param guarded whether e is, or is part of, an operand of '&&' or '||' that is not
-	 *                the first one
+	 * An operand of a '||' gives its comparisons as they are written only: a reference of
+	 * type bool or a negation in it gives none, so such a '||' is left to the check of
+	 * the draw.
+	 *
+	 * @param guarded     whether e is, or is part of, an operand of '&&' or '||' that is
+	 *                    not the first one
+	 * @param alternative whether e is, or is part of, an operand of a '||'
 	 */
 	private void addRequired(PSSExpression e, PSSInst scope, Predicate<PSSInst> isVariable, boolean guarded,
-			List<Item> items) {
+			boolean alternative, List<Item> items) {
 		boolean first = true;
 		for (PSSExpression part : PSSRelation.required(e)) {
 			boolean part_guarded = guarded || !first;
@@ -252,7 +257,7 @@ public final class PSSPropagator {
 				List<List<Item>> any = new ArrayList<List<Item>>();
 				for (PSSExpression operand : operands) {
 					List<Item> of = new ArrayList<Item>();
-					addRequired(operand, scope, isVariable, part_guarded || operand != operands.get(0), of);
+					addRequired(operand, scope, isVariable, part_guarded || operand != operands.get(0), true, of);
 					if (of.isEmpty()) {
 						any = null;
 						break;
@@ -263,11 +268,9 @@ public final class PSSPropagator {
 					items.add(new Item(any));
 				continue;
 			}
-			PSSRelation r = PSSRelation.of(part);
-			if (r == null)
-				continue;
 			try {
-				Item item = item(r, scope, isVariable);
+				PSSRelation r = alternative ? PSSRelation.of(part) : PSSRelation.of(part, scope);
+				Item item = r == null ? null : item(r, scope, isVariable);
 				if (item != null)
 					items.add(item);
 			} catch (RuntimeException ex) {
