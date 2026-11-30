@@ -14,6 +14,7 @@ import pssgen.frontend.PSSUnsupportedScan;
 import pssgen.frontend.VerboseListener;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSComponentInst;
+import pssgen.inst.PSSFunctionInst;
 import pssgen.model.PSSActionModel;
 import pssgen.model.PSSComponentModel;
 import pssgen.model.PSSModel;
@@ -36,15 +37,17 @@ public class PSSGenMain {
 
 			realizeTest(run, inst, opt.output_file());
 		} catch (PSSException e) { exit(run, e); }
+		catch (StackOverflowError e) { exit(run, stackRanOut(run, e)); }
 	}
 
 	/**
 	 * Runs one generation in this JVM with the command-line arguments args: messages
 	 * and reports go to out, the stack trace of a wrapped exception to err. Returns
-	 * the exit status the command line would have; never ends the JVM. Exceptions
-	 * that are not PSSException propagate, as they end the command line. main does
-	 * not call this method, so that the stack traces of those exceptions stay as they
-	 * are.
+	 * the exit status the command line would have; never ends the JVM. A stack
+	 * of the Java VM that runs out in a function call or an action traversal is a
+	 * PSS-ERROR (stackRanOut). Other exceptions that are not PSSException propagate, as
+	 * they end the command line. main does not call this method, so that the stack
+	 * traces of those exceptions stay as they are.
 	 */
 	public static int run(String[] args, PrintStream out, PrintStream err) throws Exception {
 		PSSRun run = new PSSRun(out);
@@ -61,6 +64,8 @@ public class PSSGenMain {
 			return 0;
 		} catch (PSSException e) {
 			return report(run, e, out, err);
+		} catch (StackOverflowError e) {
+			return report(run, stackRanOut(run, e), out, err);
 		} finally {
 			if (!done) run.test().abandon();
 		}
@@ -194,6 +199,24 @@ public class PSSGenMain {
 		if (e.getCause() != null) e.getCause().printStackTrace(err);
 		if (e.getReport() != null) out.print(e.getReport());
 		return e.getStatus();
+	}
+
+	/**
+	 * The PSS-ERROR of a run whose function calls or action traversals nest deeper than
+	 * the stack of the Java VM holds. It names the innermost of them that recorded itself,
+	 * which need not be the one that recurses, and how many of each kind did, which shows
+	 * the kind that nests. e itself is thrown when the stack ran out in neither.
+	 */
+	private static PSSException stackRanOut(PSSRun run, StackOverflowError e) {
+		Object end = run.stackEnd();
+		if (end == null)
+			throw e;
+		String what = end instanceof PSSFunctionInst
+			? ((PSSFunctionInst) end).where() + "The call of function '" + ((PSSFunctionInst) end).name() + "'"
+			: "The traversal of action '" + ((PSSActionInst) end).getType() + "'";
+		return (PSSException) PSSException.error("STACK", what + " uses up the stack of the Java VM (open function calls: "
+			+ run.stackCalls() + ", open traversals of sub-actions: " + run.stackTraversals()
+			+ "); a recursion that ends needs a larger stack (java -Xss<size>)", System.currentTimeMillis());
 	}
 
 	/** Reports e as report does on stdout and stderr, then exits with its status. */

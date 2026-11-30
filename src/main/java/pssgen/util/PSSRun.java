@@ -51,6 +51,15 @@ public final class PSSRun {
 	/** true once the init_down and init_up exec blocks of the whole component tree have run */
 	private boolean m_constructed;
 
+	/**
+	 * the first function call or action traversal that recorded that the stack of the
+	 * Java VM ran out, i.e. the innermost one that had the room to; null while none has
+	 */
+	private Object m_stack_end;
+
+	/** the function calls and the traversals of sub-actions that recorded it */
+	private int m_stack_calls, m_stack_traversals;
+
 	/** A run whose messages and reports go to out. */
 	public PSSRun(PrintStream out) {
 		m_options = new PSSOptions();
@@ -193,6 +202,37 @@ public final class PSSRun {
 	 */
 	public boolean isConstructed() {
 		return m_constructed;
+	}
+
+	/**
+	 * Records that the stack of the Java VM ran out while construct was open: a function
+	 * call when call is true, else the traversal of a sub-action. Every such construct
+	 * records itself on the way out, the innermost first. It runs on a stack that is
+	 * nearly full, so it calls nothing; a construct whose own recording finds no room
+	 * is left out, which makes the counts lower bounds.
+	 */
+	public void stackRanOut(Object construct, boolean call) {
+		if (m_stack_end == null)
+			m_stack_end = construct;
+		if (call)
+			m_stack_calls++;
+		else
+			m_stack_traversals++;
+	}
+
+	/** The first construct that recorded the end of the stack (see stackRanOut), or null. */
+	public Object stackEnd() {
+		return m_stack_end;
+	}
+
+	/** How many function calls were open when the stack ran out. */
+	public int stackCalls() {
+		return m_stack_calls;
+	}
+
+	/** How many traversals of sub-actions were open when the stack ran out. */
+	public int stackTraversals() {
+		return m_stack_traversals;
 	}
 
 	/** True while the initializer of a static constant is evaluated. */

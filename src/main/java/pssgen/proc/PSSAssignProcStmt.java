@@ -1,5 +1,7 @@
 package pssgen.proc;
 
+import java.util.regex.Pattern;
+
 import pssgen.expr.PSSAggregateExpression;
 import pssgen.expr.PSSExprType;
 import pssgen.expr.PSSExpression;
@@ -15,6 +17,9 @@ import pssgen.value.PSSIntVal;
 import pssgen.value.PSSVal;
 
 public class PSSAssignProcStmt extends PSSProcStmt {
+
+	/** an assign_op that reads its target; compiled once, not at each assignment */
+	private static final Pattern COMPOUND = Pattern.compile("[+-<>|&]+=");
 
 	PSSRefPathExpression m_ref;
 	String m_op;
@@ -85,7 +90,7 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 
 		/** Get LHS value for self assignment */
 		PSSVal leftVal = null;
-		if (m_op.matches("[+-<>|&]+=")) {
+		if (COMPOUND.matcher(m_op).matches()) {
 			if (leftInst instanceof PSSIntInst) {
 				PSSIntVal index_backup = ((PSSIntInst)leftInst).getBitSelect();
 				leftVal = m_ref.eval(inst);

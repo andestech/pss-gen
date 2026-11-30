@@ -633,7 +633,13 @@ public class PSSTraversalList {
 		if (sub.getTraversedHandle() != null)
 			m_handles.add(sub.getTraversedHandle());
 		sub.takeHandlePlaceToTraverse();
-		((PSSActionModel) sub.getTypeDecl()).traverse(sub);
+		try {
+			((PSSActionModel) sub.getTypeDecl()).traverse(sub);
+		} catch (StackOverflowError e) {
+			// PSSGenMain reports the innermost traversal that the stack of the Java VM ends in
+			sub.run().stackRanOut(sub, false);
+			throw e;
+		}
 	}
 
 	/**

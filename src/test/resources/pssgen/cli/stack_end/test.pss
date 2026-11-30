@@ -1,0 +1,42 @@
+// loop_f recurses without end, sum_f ends after n calls, and rec_a traverses itself
+// without end.
+function int loop_f(int n) {
+    return loop_f(n + 1);
+}
+
+function int sum_f(int n) {
+    if (n == 0) {
+        return 0;
+    }
+    return n + sum_f(n - 1);
+}
+
+component pss_top {
+    action root_a {
+        int t;
+        exec post_solve {
+            t = loop_f(0);
+        }
+        exec body ASM = """t = {{t}}""";
+    }
+
+    action root_b {
+        int t;
+        exec post_solve {
+            t = sum_f(50);
+        }
+        exec body ASM = """t = {{t}}""";
+    }
+
+    action rec_a {
+        activity {
+            do rec_a;
+        }
+    }
+
+    action root_c {
+        activity {
+            do rec_a;
+        }
+    }
+}

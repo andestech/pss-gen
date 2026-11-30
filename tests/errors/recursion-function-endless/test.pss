@@ -1,0 +1,18 @@
+// PSS 3.1 20.2.7: "Recursive function calls are allowed." loop_f calls itself and has
+// no statement that ends the recursion, so its calls nest until the stack of the Java
+// VM is used up. The run stops with an error that gives the location of the innermost
+// call, the name of the function and how many calls were open.
+function int loop_f(int n) {
+    return loop_f(n + 1);
+}
+
+component pss_top {
+    action root_a {
+        rand bit[8] v;
+        constraint v == 1;
+        exec post_solve {
+            int t = loop_f(0);
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

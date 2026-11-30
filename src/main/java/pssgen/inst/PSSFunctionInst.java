@@ -18,6 +18,7 @@ import pssgen.proc.PSSContinueException;
 import pssgen.proc.PSSProcStmt;
 import pssgen.proc.PSSReturnException;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 import pssgen.value.PSSVal;
 
 /**
@@ -125,6 +126,15 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
     }
 
     /**
+     * Returns the name of the called function.
+     *
+     * @return the name
+     */
+    public String name() {
+        return ((PSSFunctionModel) super.getTypeModel()).getPrototype().getID();
+    }
+
+    /**
      * Returns the instance that holds the returned value, or null for a void function.
      *
      * @return the result instance
@@ -172,36 +182,45 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
         if (m_actuals.size() > params.size())
             PSSMessage.Error("", "Too many actual parameters passed to function " + m.getPrototype().getID());
 
-        // Assign actual parameters
-        for (int i = 0; i < m_actuals.size(); i++) {
-            m_formals.get(i).assign(m_actuals.get(i));
-        }
-
-        for (int i = m_actuals.size(); i < m_formals.size(); i++) {
-            PSSExpression def = params.get(i).getDefaultValue();
-            if (def == null)
-                PSSMessage.Error("", "Formal parameter " + params.get(i).getID() + " is not initialized.");
-            // The default is the source of an assignment to the type of the formal (Table
-            // 23). The check of PSS 3.1 Section 20.2.4 c) compares that value, so the
-            // default is evaluated once for both.
-            PSSVal val = pssgen.expr.PSSTyped.assign(def, var, params.get(i).getDataType());
-            if (!params.get(i).getOtherDefaults().isEmpty())
-                m.getPrototype().checkDefault(params.get(i), val, var);
-            m_formals.get(i).assign(val);
-        }
-
-        // Evaluate function body
         try {
-            for (PSSProcStmt stmt : stmts) {
-                stmt.eval(this);
+            // Assign actual parameters
+            for (int i = 0; i < m_actuals.size(); i++) {
+                m_formals.get(i).assign(m_actuals.get(i));
             }
-        } catch (PSSReturnException e) {
-            if (m_res != null)
-                m_res.assign(e.getReturnValue());
-        } catch (PSSBreakException e) {
-            PSSProcStmt.outsideLoop("break");
-        } catch (PSSContinueException e) {
-            PSSProcStmt.outsideLoop("continue");
+
+            for (int i = m_actuals.size(); i < m_formals.size(); i++) {
+                PSSExpression def = params.get(i).getDefaultValue();
+                if (def == null)
+                    PSSMessage.Error("", "Formal parameter " + params.get(i).getID() + " is not initialized.");
+                // The default is the source of an assignment to the type of the formal (Table
+                // 23). The check of PSS 3.1 Section 20.2.4 c) compares that value, so the
+                // default is evaluated once for both.
+                PSSVal val = pssgen.expr.PSSTyped.assign(def, var, params.get(i).getDataType());
+                if (!params.get(i).getOtherDefaults().isEmpty())
+                    m.getPrototype().checkDefault(params.get(i), val, var);
+                m_formals.get(i).assign(val);
+            }
+
+            // Evaluate function body
+            try {
+                for (PSSProcStmt stmt : stmts) {
+                    stmt.eval(this);
+                }
+            } catch (PSSReturnException e) {
+                if (m_res != null)
+                    m_res.assign(e.getReturnValue());
+            } catch (PSSBreakException e) {
+                PSSProcStmt.outsideLoop("break");
+            } catch (PSSContinueException e) {
+                PSSProcStmt.outsideLoop("continue");
+            }
+        } catch (StackOverflowError e) {
+            // PSSGenMain reports the innermost call that the stack of the Java VM ends in;
+            // the call is open from the evaluation of its default parameter values on
+            PSSRun run = runOrNull();
+            if (run != null)
+                run.stackRanOut(this, true);
+            throw e;
         }
 
         return m_res;

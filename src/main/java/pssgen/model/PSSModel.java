@@ -255,10 +255,10 @@ public class PSSModel {
 		String id = hierarchy_id;
 		String child_id = "";
 
-		String[] tokens = hierarchy_id.split("\\::", 2);
-		if (tokens.length == 2) {
-			id = tokens[0];
-			child_id = tokens[1];
+		int scope = hierarchy_id.indexOf("::");
+		if (scope >= 0) {
+			id = hierarchy_id.substring(0, scope);
+			child_id = hierarchy_id.substring(scope + 2);
 		}
 		// PSS 3.1 Section 18.3 c) 1), 2) i): the members of the scope come before a
 		// package alias of the same name, which a later source unit may add.
@@ -340,12 +340,12 @@ public class PSSModel {
 			return res;
 
 		if (m_parent == null) {
-			String[] tokens = hierarchy_id.split("\\::", 2);
-			if (m_id.equals(tokens[0]))
-				if (tokens.length <= 1)
+			int scope = hierarchy_id.indexOf("::");
+			if (m_id.equals(scope < 0 ? hierarchy_id : hierarchy_id.substring(0, scope)))
+				if (scope < 0)
 					return this;
 				else
-					return findDeclarationUnder(tokens[1]);
+					return findDeclarationUnder(hierarchy_id.substring(scope + 2));
 			return null;
 		} else
 			return m_parent.findDeclaration(hierarchy_id);
