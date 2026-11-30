@@ -1,0 +1,26 @@
+// A slice whose name is declared a string, or is not declared where the slice is
+// written, is not judged before it is evaluated: a local string of an uncalled function,
+// a local that shadows an array field, and the iterator of a foreach, in a branch that
+// is never taken.
+function string unused_f() {
+    string s = "abcd";
+    return s[1..2];
+}
+component pss_top {
+    action root_a {
+        int arr[5] = {1, 2, 3, 4, 5};
+        list<string> names = {"ab", "cd"};
+        string r = "none";
+        int y = 0;
+        exec post_solve {
+            if (y == 1) {
+                string arr = "abcd";
+                r = arr[1..2];
+                foreach (names : names) {
+                    r = names[0..0];
+                }
+            }
+        }
+        exec body ASM = """y = {{y}} r = {{r}}""";
+    }
+}

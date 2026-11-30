@@ -1,0 +1,14 @@
+// A slice of an array outside 'in' and 'unique' is no legal PSS 3.1, also in a branch
+// that is never taken.
+component pss_top {
+    action root_a {
+        int arr[5] = {1, 2, 3, 4, 5};
+        int y = 0;
+        exec post_solve {
+            if (y == 1) {
+                y = arr[1..2];
+            }
+        }
+        exec body ASM = """y = {{y}}""";
+    }
+}

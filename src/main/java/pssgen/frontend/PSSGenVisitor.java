@@ -2055,7 +2055,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 					PSSMemberPathElemExpression.rejectMisplacedSlice(where, source);
 				if (sliced.getParent() instanceof PSSParser.Procedural_assignment_stmtContext)
 					PSSMemberPathElemExpression.rejectAssignedSlice(where, source);
-				elem.setSlice(sliceUse(sliced));
+				PSSMemberPathElemExpression.SliceUse use = sliceUse(sliced);
+				if (takesNoSlice(sliced, ctx, use))
+					PSSMemberPathElemExpression.rejectMisplacedSlice(where, source);
+				elem.setSlice(use);
 			}
 			elem.setSource(where, source);
 		}
@@ -2151,6 +2154,149 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				&& isInCollection((PSSParser.ExpressionContext) e.getParent()))
 			return PSSMemberPathElemExpression.SliceUse.IN_COLLECTION;
 		return PSSMemberPathElemExpression.SliceUse.OTHER;
+	}
+
+	/** What the declaration of a name says about a slice of the name. */
+	private enum Sliceable {
+		/** a string, whose slice is a sub-string (PSS 3.1 Section 8.6.3) */
+		STRING,
+		/** an array or a list, sliced only as the collection of 'in' or the operand of 'unique' */
+		COLLECTION,
+		/** an integer, a bool, a map or a set, which no slice applies to */
+		NEVER,
+		/** a type that the declaration does not show, or no declaration found */
+		UNKNOWN
+	}
+
+	/**
+	 * True when path, which ends in the slice of elem, is one name whose declaration
+	 * around the path gives it a type that takes no slice there (PSS 3.1 Section 8.6.3).
+	 * Such a slice is no legal PSS 3.1 whether or not it is ever evaluated, so it is
+	 * reported where it is written. Any other slice is judged when it is evaluated, with
+	 * the instance the path names (PSSMemberPathElemExpression.rejectSlice).
+	 */
+	private static boolean takesNoSlice(PSSParser.Ref_pathContext path, PSSParser.Member_path_elemContext elem,
+			PSSMemberPathElemExpression.SliceUse use) {
+		// one name is a static_ref_path of one element, or after 'super.' a hierarchical_id
+		if (path.static_ref_path() == null || path.hierarchical_id() != null
+				|| path.static_ref_path().getChildCount() != 1 || elem.function_parameter_list() != null
+				|| !elem.expression().isEmpty() || elem.path_identifier().identifier() == null)
+			return false;
+		Sliceable kind = declaredSliceable(path, elem.path_identifier().getText());
+		return kind == Sliceable.NEVER
+			|| kind == Sliceable.COLLECTION && use == PSSMemberPathElemExpression.SliceUse.OTHER;
+	}
+
+	/**
+	 * What the declaration that the name at path resolves to says about a slice. Only
+	 * the declarations that are certain to be the one are read: a local variable declared
+	 * before path in a block around it, a parameter of the function around it, and a
+	 * field that the action, struct or component around it declares itself. A name that
+	 * an iterator or index of a statement around path may be, a name in an activity
+	 * (whose in-line constraints resolve in the traversed action), and a name with no
+	 * such declaration or with more than one are UNKNOWN.
+	 */
+	private static Sliceable declaredSliceable(PSSParser.Ref_pathContext path, String name) {
+		int at = path.getStart().getTokenIndex();
+		for (ParserRuleContext a = path.getParent(); a != null; a = a.getParent()) {
+			for (ParserRuleContext it : a.getRuleContexts(PSSParser.Iterator_identifierContext.class)) {
+				if (it.getText().equals(name))
+					return Sliceable.UNKNOWN;
+			}
+			for (ParserRuleContext ix : a.getRuleContexts(PSSParser.Index_identifierContext.class)) {
+				if (ix.getText().equals(name))
+					return Sliceable.UNKNOWN;
+			}
+			List<PSSParser.Procedural_stmtContext> block = null;
+			if (a instanceof PSSParser.Procedural_sequence_block_stmtContext)
+				block = ((PSSParser.Procedural_sequence_block_stmtContext) a).procedural_stmt();
+			else if (a instanceof PSSParser.Exec_blockContext)
+				block = ((PSSParser.Exec_blockContext) a).procedural_stmt();
+			else if (a instanceof PSSParser.Procedural_functionContext)
+				block = ((PSSParser.Procedural_functionContext) a).procedural_stmt();
+			if (block != null) {
+				Sliceable local = localSliceable(block, name, at);
+				if (local != null)
+					return local;
+			}
+			if (a instanceof PSSParser.Procedural_functionContext) {
+				for (PSSParser.Function_parameterContext p : ((PSSParser.Procedural_functionContext) a)
+						.function_prototype().function_parameter_list_prototype().function_parameter()) {
+					if (p.identifier() != null && p.identifier().getText().equals(name))
+						return p.data_type() == null ? Sliceable.UNKNOWN : sliceable(p.data_type(), false);
+				}
+				return Sliceable.UNKNOWN;
+			}
+			if (a instanceof PSSParser.Action_declarationContext || a instanceof PSSParser.Struct_declarationContext
+					|| a instanceof PSSParser.Component_declarationContext)
+				return fieldSliceable(a, name);
+			if (isNameScope(a))
+				return Sliceable.UNKNOWN;
+		}
+		return Sliceable.UNKNOWN;
+	}
+
+	/** A construct other than an action, struct or component whose body resolves names in a scope of its own. */
+	private static boolean isNameScope(ParserRuleContext c) {
+		return c instanceof PSSParser.Activity_declarationContext || c instanceof PSSParser.Extend_stmtContext
+			|| c instanceof PSSParser.Override_action_declarationContext
+			|| c instanceof PSSParser.Covergroup_declarationContext
+			|| c instanceof PSSParser.Covergroup_instantiationContext
+			|| c instanceof PSSParser.Symbol_declarationContext || c instanceof PSSParser.Monitor_declarationContext
+			|| c instanceof PSSParser.Package_declarationContext;
+	}
+
+	/** The local variable name that block declares before the token at, or null. */
+	private static Sliceable localSliceable(List<PSSParser.Procedural_stmtContext> block, String name, int at) {
+		Sliceable found = null;
+		for (PSSParser.Procedural_stmtContext stmt : block) {
+			PSSParser.Procedural_data_declarationContext decl = stmt.procedural_data_declaration();
+			if (decl == null || decl.getStart().getTokenIndex() > at)
+				continue;
+			for (PSSParser.Procedural_data_instantiationContext inst : decl.procedural_data_instantiation()) {
+				if (inst.identifier().getText().equals(name))
+					found = found == null ? sliceable(decl.data_type(), !inst.array_dim().isEmpty()) : Sliceable.UNKNOWN;
+			}
+		}
+		return found;
+	}
+
+	/** The field name that type, an action, struct or component declaration, declares itself. */
+	private static Sliceable fieldSliceable(ParserRuleContext type, String name) {
+		Sliceable found = null;
+		for (ParseTree t : Trees.findAllRuleNodes(type, PSSParser.RULE_data_declaration)) {
+			PSSParser.Data_declarationContext decl = (PSSParser.Data_declarationContext) t;
+			ParserRuleContext owner = decl.getParent();
+			while (owner != type && !(owner instanceof PSSParser.Action_declarationContext)
+					&& !(owner instanceof PSSParser.Struct_declarationContext)
+					&& !(owner instanceof PSSParser.Component_declarationContext) && !isNameScope(owner))
+				owner = owner.getParent();
+			if (owner != type)
+				continue;
+			for (PSSParser.Data_instantiationContext inst : decl.data_instantiation()) {
+				if (inst.identifier().getText().equals(name))
+					found = found == null ? sliceable(decl.data_type(), !inst.array_dim().isEmpty()) : Sliceable.UNKNOWN;
+			}
+		}
+		return found == null ? Sliceable.UNKNOWN : found;
+	}
+
+	/** What a declaration with the type and, when dims, an array dimension says about a slice. */
+	private static Sliceable sliceable(PSSParser.Data_typeContext type, boolean dims) {
+		if (dims)
+			return Sliceable.COLLECTION;
+		if (type.collection_type() != null) {
+			PSSParser.Collection_typeContext c = type.collection_type();
+			return c.array_type() != null || c.list_type() != null ? Sliceable.COLLECTION : Sliceable.NEVER;
+		}
+		if (type.scalar_data_type() != null) {
+			PSSParser.Scalar_data_typeContext s = type.scalar_data_type();
+			if (s.string_type() != null)
+				return Sliceable.STRING;
+			if (s.integer_type() != null || s.bool_type() != null)
+				return Sliceable.NEVER;
+		}
+		return Sliceable.UNKNOWN;
 	}
 
 	@Override
