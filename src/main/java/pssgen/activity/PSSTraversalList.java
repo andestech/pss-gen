@@ -476,6 +476,28 @@ public class PSSTraversalList {
 		return false;
 	}
 
+	/**
+	 * Which traversal of its handle action is, as "traversal 2 of 3", when the handle is
+	 * traversed more than once; the same for each action above it whose handle is, with
+	 * the path of that handle, as the actions under the traversals of one handle have
+	 * the same paths too.
+	 *
+	 * @return the text, or null when no handle on the path of action is traversed more
+	 *         than once
+	 */
+	private static String traversalNumbers(PSSActionInst action) {
+		List<String> parts = new ArrayList<String>();
+		for (PSSInst i = action; i != null; i = i.getParent()) {
+			if (!(i instanceof PSSActionInst))
+				continue;
+			List<PSSActionInst> traversals = ((PSSActionInst) i).getTraversals();
+			if (traversals.size() > 1)
+				parts.add("traversal " + (traversals.indexOf(i) + 1) + " of " + traversals.size()
+					+ (i == action ? "" : " of '" + i.getHierarchyId() + "'"));
+		}
+		return parts.isEmpty() ? null : String.join(", ", parts);
+	}
+
 	private void logRejection(PSSFlowRefInst o, PSSFlowRefInst r, String why) {
 		if (PSSFlowObjects.of(m_owner.run()).firstRejection(o, r))
 			m_owner.run().log().Info("Reuse: output " + outputName(o) + " not reused for '" + r.getHierarchyId()
@@ -485,11 +507,17 @@ public class PSSTraversalList {
 	/**
 	 * The name of output o in a message. An inferred action has no place in the instance
 	 * tree, so its output is also named by the input it was inferred for, the first
-	 * input bound to its object (see infer).
+	 * input bound to its object (see infer). The traversals of one action handle have
+	 * outputs of one path, so the output of a handle traversed more than once is also
+	 * named by its traversal (see traversalNumbers).
 	 */
 	private static String outputName(PSSFlowRefInst o) {
 		String name = "'" + o.getHierarchyId() + "'";
-		if (((PSSActionInst) o.getParent()).getInferringAction() == null)
+		PSSActionInst action = (PSSActionInst) o.getParent();
+		String traversal = traversalNumbers(action);
+		if (traversal != null)
+			return name + " (" + traversal + ")";
+		if (action.getInferringAction() == null)
 			return name;
 		for (PSSFlowRefInst q : ((PSSStructInst) o.getVar()).getReferences()) {
 			if (!q.isOutput())
