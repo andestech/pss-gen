@@ -1,0 +1,72 @@
+// PSS 3.1 13.1.10: the values of the elements of an array, or of the attributes in the
+// braces, are unique, however many of the values of their type that takes.
+// - a: 16 elements of bit[4] take each of the 16 values once.
+// - b: 15 elements of bit[4] take 15 of the 16 values.
+// - c, d: two sets of 8 attributes of bit[3] take each value once, and c[0] is d[7].
+// - e: 6 elements below 6, by a foreach constraint, take each of 0 to 5 once.
+// - f: the three elements of bit[2] and the field k, 1, are unique and f[1] is 2, so
+//   f[0] and f[2] are 0 and 3.
+component pss_top {
+    action root_a {
+        rand bit[4] a[16];
+        rand bit[4] b[15];
+        rand bit[3] c[8];
+        rand bit[3] d[8];
+        rand bit[4] e[6];
+        rand bit[2] f[3];
+        bit[2] k = 1;
+        int ok = 0;
+
+        constraint unique a;
+        constraint unique b;
+        constraint {
+            unique {c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]};
+            unique {d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7]};
+            c[0] == d[7];
+        }
+        constraint unique e;
+        constraint foreach (e[i]) e[i] < 6;
+        constraint unique {f[0], f[1], f[2], k};
+        constraint f[1] == 2;
+
+        exec post_solve {
+            ok = 1;
+            foreach (a[i]) {
+                foreach (a[j]) {
+                    if (i < j && a[i] == a[j]) {
+                        ok = 0;
+                    }
+                }
+            }
+            foreach (b[i]) {
+                foreach (b[j]) {
+                    if (i < j && b[i] == b[j]) {
+                        ok = 0;
+                    }
+                }
+            }
+            foreach (c[i]) {
+                foreach (c[j]) {
+                    if (i < j && (c[i] == c[j] || d[i] == d[j])) {
+                        ok = 0;
+                    }
+                }
+            }
+            if (c[0] != d[7]) {
+                ok = 0;
+            }
+            foreach (e[i]) {
+                foreach (e[j]) {
+                    if (e[i] >= 6 || (i < j && e[i] == e[j])) {
+                        ok = 0;
+                    }
+                }
+            }
+            if (f[1] != 2 || f[0] == f[2] || f[0] == 1 || f[0] == 2 || f[2] == 1 || f[2] == 2) {
+                ok = 0;
+            }
+        }
+
+        exec body ASM = """ok = {{ok}}""";
+    }
+}

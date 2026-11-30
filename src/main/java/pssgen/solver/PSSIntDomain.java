@@ -27,6 +27,9 @@ public class PSSIntDomain extends PSSDomain {
 	/** The selected bits; a domain derived from this one by another method than join(PSSDomain) has none. */
 	private List<Select> m_selects = Collections.emptyList();
 
+	/** True when random() draws every value of the elements with the same probability (see evenly). */
+	private boolean m_even;
+
 	/**
 	 * The bits [msb:lsb] of the values of a domain, in their two's complement form of
 	 * width bits (PSS 3.1 Section 8.6.1), and the values these bits take, read as an
@@ -256,6 +259,48 @@ public class PSSIntDomain extends PSSDomain {
 		return !m_selects.isEmpty();
 	}
 
+	/** A domain of the elements of this one, without selected bits. */
+	PSSIntDomain elements() {
+		if (m_selects.isEmpty())
+			return this;
+		PSSIntDomain result = new PSSIntDomain();
+		result.m_list.addAll(m_list);
+		return result;
+	}
+
+	/**
+	 * This domain, drawn from by value: random() gives every value of the elements the
+	 * same probability, where it otherwise draws an element first, each with the same
+	 * probability, and then a value of it. For a domain that a solver has cut into pieces
+	 * that no constraint names, as PSSPropagator does for 'unique'.
+	 */
+	PSSIntDomain evenly() {
+		PSSIntDomain result = new PSSIntDomain();
+		result.m_list = m_list;
+		result.m_selects = m_selects;
+		result.m_even = true;
+		return result;
+	}
+
+	/** The values of items as {min, max} ranges in ascending order that neither meet nor touch. */
+	static List<BigInteger[]> ranges(List<PSSVal> items) {
+		List<BigInteger[]> all = new ArrayList<BigInteger[]>();
+		for (PSSVal item : items) {
+			all.add(new BigInteger[] { item.isRangeVal() ? item.getMin().toBigInteger() : item.toBigInteger(),
+				item.isRangeVal() ? item.getMax().toBigInteger() : item.toBigInteger() });
+		}
+		all.sort((p, q) -> p[0].compareTo(q[0]));
+		List<BigInteger[]> res = new ArrayList<BigInteger[]>();
+		for (BigInteger[] r : all) {
+			BigInteger[] last = res.isEmpty() ? null : res.get(res.size() - 1);
+			if (last != null && r[0].compareTo(last[1].add(BigInteger.ONE)) <= 0)
+				last[1] = last[1].max(r[1]);
+			else
+				res.add(r);
+		}
+		return res;
+	}
+
 	@Override
 	public PSSIntDomain union(PSSDomain dom) {
 		List<PSSVal> list = ((PSSIntDomain) dom).getValList();
@@ -388,6 +433,8 @@ public class PSSIntDomain extends PSSDomain {
 	}
 
 	private PSSVal randomElement(PSSRandom random) {
+		if (m_even)
+			return randomValue(random);
 		int size = m_list.size();
 		int randi = random.nextInt(0, size - 1);
 
@@ -398,6 +445,22 @@ public class PSSIntDomain extends PSSDomain {
 		} else {
 			return item;
 		}
+	}
+
+	/** A value of the elements, each with the same probability. */
+	private PSSVal randomValue(PSSRandom random) {
+		List<BigInteger[]> ranges = ranges(m_list);
+		BigInteger count = BigInteger.ZERO;
+		for (BigInteger[] r : ranges)
+			count = count.add(r[1].subtract(r[0])).add(BigInteger.ONE);
+		BigInteger k = random.nextBigInteger(BigInteger.ZERO, count.subtract(BigInteger.ONE));
+		for (BigInteger[] r : ranges) {
+			BigInteger size = r[1].subtract(r[0]).add(BigInteger.ONE);
+			if (k.compareTo(size) < 0)
+				return new PSSIntVal(r[0].add(k));
+			k = k.subtract(size);
+		}
+		throw new IllegalStateException("a draw outside the values of a domain");
 	}
 
 	@Override

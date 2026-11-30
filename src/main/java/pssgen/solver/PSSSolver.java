@@ -910,9 +910,9 @@ public class PSSSolver {
 
 	/**
 	 * Solves with -solver propagate: narrows the domains of the variables of linear
-	 * comparisons (PSSPropagator) before the first draw, draws them one by one from
-	 * what the values drawn so far leave, and after a failed check re-draws only the
-	 * variables of the violated constraints.
+	 * comparisons and of 'unique' (PSSPropagator) before the first draw, draws them one
+	 * by one from what the values drawn so far leave, and after a failed check re-draws
+	 * only the variables of the violated constraints.
 	 *
 	 * @return the number of draws
 	 */
@@ -995,10 +995,14 @@ public class PSSSolver {
 			PSSException past_end_here = m_failed_draws != failed_draws ? m_failed_draw : null;
 			if (redraw == null || !redraw.isEmpty()) {
 				try {
-					deduceOtherDomains(prop.variables(), others);
+					deduceOtherDomains(prop, base, others);
 				} catch (PSSException e) {
 					if (!isEmptyDomain(e))
 						throw e;
+					for (PSSInst v : prop.variables()) {
+						if (prop.onlyInUnique(v))
+							base.put(v, (PSSIntDomain) v.getInitDomain());
+					}
 					for (Map.Entry<PSSInst, PSSDomain> d : others.entrySet()) {
 						// An array element that an earlier draw reached through a random
 						// index was first narrowed from its domain of that draw.
@@ -1022,9 +1026,10 @@ public class PSSSolver {
 	}
 
 	/**
-	 * Draws the variables of redraw (all when null): those of the comparisons in their
-	 * order, each from its base domain narrowed by the values of the variables before
-	 * it and of the variables that keep their value; the others with randomize().
+	 * Draws the variables of redraw (all when null): those of prop in their order, each
+	 * from its base domain narrowed by the values of the variables before it and of the
+	 * variables that keep their value, an operand of a 'unique' by value
+	 * (PSSPropagator.inUnique); the others with randomize().
 	 */
 	private void draw(PSSPropagator prop, Map<PSSInst, PSSIntDomain> base, Set<PSSInst> redraw) {
 		LinkedHashMap<PSSInst, PSSIntDomain> dom = new LinkedHashMap<PSSInst, PSSIntDomain>();
@@ -1045,7 +1050,9 @@ public class PSSSolver {
 			saveDomain(v);
 			PSSIntDomain d = open ? dom.get(v) : base.get(v);
 			PSSIntDomain selected = m_selected.get(v);
-			assign(v, selected == null ? d : d.withSelectsOf(selected));
+			if (selected != null)
+				d = d.withSelectsOf(selected);
+			assign(v, prop.inUnique(v) ? d.evenly() : d);
 			v.randomize();
 			if (open) {
 				dom.put(v, PSSPropagator.single(v.toVal().toBigInteger()));
@@ -1065,9 +1072,13 @@ public class PSSSolver {
 	 * Gives the variables that PSSPropagator does not handle (strings, enums, fields
 	 * only in if or foreach constraints, ...) the domains that the constraints leave
 	 * with the values drawn so far, as solve() does for every variable. before keeps
-	 * the domain that each of them had when it was first narrowed here.
+	 * the domain that each of them had when it was first narrowed here. A variable that
+	 * prop holds through 'unique' alone (PSSPropagator.onlyInUnique) gets that domain in
+	 * base: the next draw starts it from there.
 	 */
-	private void deduceOtherDomains(List<PSSInst> propagated, Map<PSSInst, PSSDomain> before) {
+	private void deduceOtherDomains(PSSPropagator prop, Map<PSSInst, PSSIntDomain> base,
+			Map<PSSInst, PSSDomain> before) {
+		List<PSSInst> propagated = prop.variables();
 		PSSDomainMap result = new PSSDomainMap();
 		LinkedHashMap<PSSInst, PSSConstraintList> constraints = withDefaults();
 		for (PSSInst inst : constraints.keySet()) {
@@ -1085,8 +1096,15 @@ public class PSSSolver {
 				saveDomain(e.getKey());
 				before.putIfAbsent(e.getKey(), e.getKey().getDomain());
 				assign(e.getKey(), e.getValue());
-			} else if (e.getValue() instanceof PSSIntDomain && ((PSSIntDomain) e.getValue()).hasSelects()) {
-				m_selected.put(e.getKey(), (PSSIntDomain) e.getValue());
+			} else if (e.getValue() instanceof PSSIntDomain) {
+				PSSIntDomain d = (PSSIntDomain) e.getValue();
+				if (prop.onlyInUnique(e.getKey())) {
+					if (d.isEmpty())
+						assign(e.getKey(), d);	// OVERCONSTRAINT, for this draw
+					base.put(e.getKey(), d.elements());
+				}
+				if (d.hasSelects())
+					m_selected.put(e.getKey(), d);
 			}
 		}
 	}

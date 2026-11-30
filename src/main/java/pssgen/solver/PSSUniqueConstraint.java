@@ -2,11 +2,14 @@ package pssgen.solver;
 
 import java.math.BigInteger;
 import java.util.*;
+import java.util.function.Predicate;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSLinear;
 import pssgen.expr.PSSMemberPathElemExpression;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSListInst;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSIntVal;
@@ -14,8 +17,9 @@ import pssgen.value.PSSVal;
 
 /**
  * PSS 3.1 Section 13.1.10: the values of the attributes named in braces, or of the
- * elements of one array or list (or of a slice of it), are pairwise different. The
- * constraint narrows no domain; a draw that breaks it is rejected.
+ * elements of one array or list (or of a slice of it), are pairwise different. A draw
+ * that breaks the constraint is rejected; PSSPropagator narrows the domains of its
+ * operands (see operands).
  */
 public class PSSUniqueConstraint extends PSSConstraint {
 	ArrayList<PSSMemberPathElemExpression> m_id_list;
@@ -85,33 +89,20 @@ public class PSSUniqueConstraint extends PSSConstraint {
 
 	/**
 	 * The form without braces, with the values the fields have now, the indexes of the
-	 * slice included. A slice keeps the elements from its left index, when that is not
-	 * negative, to its right index, when that is below the size; it is empty, and the
-	 * constraint holds, when the left index is greater than the right one or not below the
-	 * size, or the right index is negative.
+	 * slice included.
 	 */
 	private boolean elementsUnique(PSSInst var) {
-		PSSInst coll = m_collection.getInst(var);
-		List<PSSInst> elems;
-		if (coll instanceof PSSArrayInst)
-			elems = ((PSSArrayInst) coll).elements();
-		else if (coll instanceof PSSListInst)
-			elems = ((PSSListInst) coll).elements();
-		else {
+		List<PSSInst> elems = elements(var);
+		if (elems == null) {
 			PSSMessage.Error("PSS 3.1 Section 13.1.10", m_where
 					+ "the operand of unique without braces shall be an array or a list: '" + m_source + "'");
 			return false;
 		}
-		BigInteger size = BigInteger.valueOf(elems.size());
-		BigInteger from = m_from == null ? BigInteger.ZERO : index(m_from, var);
-		BigInteger to = m_to == null ? size.subtract(BigInteger.ONE) : index(m_to, var);
-		if (from.compareTo(to) > 0 || from.compareTo(size) >= 0 || to.signum() < 0)
-			return true;
-		int first = from.max(BigInteger.ZERO).intValue();
-		int last = to.min(size.subtract(BigInteger.ONE)).intValue();
-		List<PSSVal> vals = new ArrayList<PSSVal>(last - first + 1);
-		for (int i = first; i <= last; i++)
-			vals.add(elems.get(i).toVal());
+		List<PSSInst> kept = slice(elems, m_from == null ? null : index(m_from, var),
+				m_to == null ? null : index(m_to, var));
+		List<PSSVal> vals = new ArrayList<PSSVal>(kept.size());
+		for (PSSInst e : kept)
+			vals.add(e.toVal());
 		for (int i = 0; i < vals.size() - 1; i++) {
 			for (int j = i + 1; j < vals.size(); j++) {
 				if (vals.get(i).Equal(vals.get(j)).toBool())
@@ -119,6 +110,77 @@ public class PSSUniqueConstraint extends PSSConstraint {
 			}
 		}
 		return true;
+	}
+
+	/** The elements of the array or list of the form without braces; null for another operand. */
+	private List<PSSInst> elements(PSSInst var) {
+		PSSInst coll = m_collection.getInst(var);
+		if (coll instanceof PSSArrayInst)
+			return ((PSSArrayInst) coll).elements();
+		if (coll instanceof PSSListInst)
+			return ((PSSListInst) coll).elements();
+		return null;
+	}
+
+	/**
+	 * The elements that a slice keeps: those from the left index, when that is not
+	 * negative, to the right index, when that is below the size. The slice is empty, and
+	 * the constraint holds, when the left index is greater than the right one or not below
+	 * the size, or the right index is negative.
+	 *
+	 * @param from the left index, or null when it is not written
+	 * @param to   the right index, or null when it is not written
+	 */
+	private static List<PSSInst> slice(List<PSSInst> elems, BigInteger from, BigInteger to) {
+		BigInteger size = BigInteger.valueOf(elems.size());
+		if (from == null)
+			from = BigInteger.ZERO;
+		if (to == null)
+			to = size.subtract(BigInteger.ONE);
+		if (from.compareTo(to) > 0 || from.compareTo(size) >= 0 || to.signum() < 0)
+			return Collections.emptyList();
+		return elems.subList(from.max(BigInteger.ZERO).intValue(), to.min(size.subtract(BigInteger.ONE)).intValue() + 1);
+	}
+
+	/**
+	 * The instances whose values the constraint compares in scope, when they are the same
+	 * whatever the solver draws: the attributes in the braces, or the elements that the
+	 * slice keeps. Null when they are not: an operand that is a call or whose index reads a
+	 * variable, a slice index that reads a variable, or an operand of the form without
+	 * braces that is no array or list, which validate reports.
+	 *
+	 * @param scope      the instance the constraint is evaluated in
+	 * @param isVariable the fields the solver draws
+	 */
+	List<PSSInst> operands(PSSInst scope, Predicate<PSSInst> isVariable) {
+		if (m_collection == null) {
+			List<PSSInst> res = new ArrayList<PSSInst>(m_id_list.size());
+			for (PSSMemberPathElemExpression id : m_id_list) {
+				if (!id.namesOneInstance(scope, isVariable))
+					return null;
+				PSSInst inst = id.getInst(scope);
+				if (inst instanceof PSSIntInst && ((PSSIntInst) inst).isAccessBitSelect()) {
+					inst.toVal();	// clears the bit-select that resolving the operand set
+					return null;
+				}
+				res.add(inst);
+			}
+			return res;
+		}
+		BigInteger[] bounds = new BigInteger[2];
+		PSSExpression[] written = { m_from, m_to };
+		for (int i = 0; i < 2; i++) {
+			if (written[i] == null)
+				continue;
+			PSSLinear index = PSSLinear.of(written[i], scope, isVariable);
+			if (index == null || !index.terms().isEmpty())
+				return null;
+			bounds[i] = index.constant();
+		}
+		if (!m_collection.namesOneInstance(scope, isVariable))
+			return null;
+		List<PSSInst> elems = elements(scope);
+		return elems == null ? null : slice(elems, bounds[0], bounds[1]);
 	}
 
 	/** The value of the slice index e; PSS 3.1 Section 8.5.9 makes it an integer expression. */

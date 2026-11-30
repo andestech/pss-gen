@@ -2,6 +2,7 @@ package pssgen.expr;
 
 import java.math.BigInteger;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import pssgen.inst.PSSActionInst;
@@ -988,6 +989,26 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         for (PSSMemberPathElemExpression e = this; e != null; e = e.m_child) {
             if (e.m_index != null || e.m_function_parameter_list != null)
                 return false;
+        }
+        return true;
+    }
+
+    /**
+     * True when the path from this element down names the same instance whatever a solver
+     * draws: no element is a call, and no index reads a variable.
+     *
+     * @param scope      the instance the path is used in
+     * @param isVariable the fields the solver draws
+     */
+    public boolean namesOneInstance(PSSInst scope, Predicate<PSSInst> isVariable) {
+        for (PSSMemberPathElemExpression e = this; e != null; e = e.m_child) {
+            if (e.m_function_parameter_list != null)
+                return false;
+            if (e.m_index != null) {
+                PSSLinear index = PSSLinear.of(e.m_index, scope, isVariable);
+                if (index == null || !index.terms().isEmpty())
+                    return false;
+            }
         }
         return true;
     }

@@ -58,6 +58,48 @@ class PSSPropagateSolverTest {
 	}
 
 	@Test
+	void uniqueTakesTheValuesOfTheOtherOperands() throws Exception {
+		// PSS 3.1 Section 13.1.10: a, pinned to 2, and the field k, 1, leave b and c 0 and 3.
+		String[] r = run("        rand bit [2] a;\n        rand bit [2] b;\n        rand bit [2] c;\n        bit [2] k = 1;\n"
+			+ "        constraint unique {a, b, c, k};\n        constraint a == 2;", "{{a}} {{b}} {{c}}", "-info");
+		assertEquals("0", r[0], r[1]);
+		assertTrue(r[1].contains("PSS-INFO: a domain: {2}\n"), r[1]);
+		assertTrue(r[1].contains("PSS-INFO: b domain: {0, 3}\n"), r[1]);
+		assertTrue(r[1].contains("PSS-INFO: c domain: {0, 3}\n"), r[1]);
+		assertTrue(r[2].equals("2 0 3") || r[2].equals("2 3 0"), r[2]);
+	}
+
+	@Test
+	void uniqueOnEveryValueOfTheTypeIsSolvedInOneDraw() throws Exception {
+		String[] r = run("        rand bit [3] a[8];\n        constraint unique a;",
+			"{{a[0]}} {{a[1]}} {{a[2]}} {{a[3]}} {{a[4]}} {{a[5]}} {{a[6]}} {{a[7]}}");
+		assertEquals("0", r[0], r[1]);
+		long[] v = numbers(r[2]);
+		Arrays.sort(v);
+		assertArrayEquals(new long[] { 0, 1, 2, 3, 4, 5, 6, 7 }, v);
+	}
+
+	@Test
+	void uniqueOfTwoOperandsWithOneValueIsOverConstrained() throws Exception {
+		String[] r = run("        rand bit [4] x;\n        rand bit [4] y;\n        constraint unique {x, y};\n"
+			+ "        constraint x == 3;\n        constraint y == 3;", "{{x}} {{y}}");
+		assertEquals("1", r[0], r[1]);
+		assertTrue(r[1].contains("PSS-ERROR: [OVERCONSTRAINT] 'pss_top.root_a.y' is over-constrained"), r[1]);
+	}
+
+	@Test
+	void uniqueStartsFromTheDomainThatAForeachLeaves() throws Exception {
+		// The foreach constraint is no comparison of the propagator: the elements get its
+		// domain after the first draw, and the six values below 6 are then taken once each.
+		String[] r = run("        rand bit [4] e[6];\n        constraint unique e;\n        constraint foreach (e[i]) e[i] < 6;",
+			"{{e[0]}} {{e[1]}} {{e[2]}} {{e[3]}} {{e[4]}} {{e[5]}}");
+		assertEquals("0", r[0], r[1]);
+		long[] v = numbers(r[2]);
+		Arrays.sort(v);
+		assertArrayEquals(new long[] { 0, 1, 2, 3, 4, 5 }, v);
+	}
+
+	@Test
 	void chainNarrowsToTheOnlyRoom() throws Exception {
 		String[] r = run("        rand bit [2] a;\n        rand bit [2] b;\n        rand bit [2] c;\n        rand bit [2] d;\n"
 			+ "        constraint a < b && b < c;\n        constraint c < d;", "{{a}} {{b}} {{c}} {{d}}", "-info");

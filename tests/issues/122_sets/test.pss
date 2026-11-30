@@ -1,0 +1,32 @@
+// PSS 3.1 13.1.10: "The values of these attributes shall be unique." Each of the two sets
+// of 8 attributes of bit[3] takes each of the values 0 to 7 once, and a[0] is b[7]; run
+// with -seed 1.
+component pss_top {
+    action root_a {
+        rand bit[3] a[8];
+        rand bit[3] b[8];
+        int ok = 0;
+
+        constraint {
+            unique {a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]};
+            unique {b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]};
+            a[0] == b[7];
+        }
+
+        exec post_solve {
+            ok = 1;
+            foreach (a[i]) {
+                foreach (a[j]) {
+                    if (i < j && (a[i] == a[j] || b[i] == b[j])) {
+                        ok = 0;
+                    }
+                }
+            }
+            if (a[0] != b[7]) {
+                ok = 0;
+            }
+        }
+
+        exec body ASM = """ok = {{ok}}""";
+    }
+}

@@ -224,6 +224,40 @@ class PSSIntDomainTest {
 	}
 
 	@Test
+	void evenlyDrawsEachValueWithTheSameProbability() {
+		// Drawn by element, the value 0 comes in half of the draws; by value, in one of 17.
+		PSSIntDomain d = dom(v(0), r(100, 115));
+		PSSRandom random = seeded(5);
+		int by_element = 0, by_value = 0;
+		for (int i = 0; i < 1700; i++) {
+			by_element += d.random(random).toBigInteger().signum() == 0 ? 1 : 0;
+			PSSVal val = d.evenly().random(random);
+			assertTrue(d.InRange(val).toBool(), val.getText());
+			by_value += val.toBigInteger().signum() == 0 ? 1 : 0;
+		}
+		assertTrue(by_element > 700 && by_element < 1000, "" + by_element);
+		assertTrue(by_value > 50 && by_value < 160, "" + by_value);
+	}
+
+	@Test
+	void evenlyCountsAValueOfTwoElementsOnce() {
+		PSSIntDomain d = dom(r(0, 1), r(1, 2), v(1)).evenly();
+		PSSRandom random = seeded(6);
+		int ones = 0;
+		for (int i = 0; i < 900; i++)
+			ones += d.random(random).toBigInteger().intValue() == 1 ? 1 : 0;
+		assertTrue(ones > 230 && ones < 370, "" + ones);
+		assertEquals("{0..1, 1..2, 1}", d.getText());
+	}
+
+	@Test
+	void elementsDropsTheSelectedBits() {
+		PSSIntDomain plain = dom(r(16, 31));
+		assertSame(plain, plain.elements());
+		assertEquals("{16..31}", plain.withSelect(8, false, 0, 0, dom(v(1))).elements().getText());
+	}
+
+	@Test
 	void selectedBitsOfAnotherDomainAreAdded() {
 		PSSIntDomain narrowed = dom(r(16, 31));
 		PSSIntDomain selected = new PSSIntDomain(8, false).withSelect(8, false, 0, 0, dom(v(1)));

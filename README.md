@@ -160,7 +160,10 @@ comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=` over sums of fields times constant
 before any draw. A `||` of such comparisons leaves each field the values that one of its
 operands leaves it, so `v in [1..3] || v in [7]` on a `rand int v` is drawn from 1, 2, 3
 and 7, and in `a == 1 || b == 2` the field drawn second takes the value that the first
-leaves it. It then draws these fields one by one from what the earlier values leave,
+leaves it. The int and bit operands of a `unique` are narrowed as well: a value that one
+operand has is a value of no other, so 16 elements of `bit[4]` under `unique` take each
+of the 16 values once. It then draws these fields one by one from what the earlier values
+leave, the operands of a `unique` each from the values left with the same probability,
 and when a constraint does not hold it draws only the fields of the violated constraints
 again. Fields it does not narrow (strings, enums, fields in `if` or `foreach`
 constraints) get their domains as with the default solver; a draw that leaves one of them

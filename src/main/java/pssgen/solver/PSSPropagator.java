@@ -2,9 +2,13 @@ package pssgen.solver;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Predicate;
 
 import pssgen.expr.PSSAggregateExpression;
@@ -12,8 +16,10 @@ import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSLinear;
 import pssgen.expr.PSSRefPathExpression;
 import pssgen.expr.PSSRelation;
+import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSIntInst;
 import pssgen.util.PSSException;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSRangeVal;
@@ -23,7 +29,8 @@ import pssgen.value.PSSVal;
  * Bounds propagation over the comparisons of a solver's hard constraints: every
  * top-level expression constraint, split at '&&', whose two sides are linear
  * (PSSLinear) or which is 'x in [constant list]', and every '||' of such comparisons,
- * each operand split at '&&' too. Other constraints are only checked after sampling.
+ * each operand split at '&&' too; and over every top-level 'unique' whose operands are
+ * int or bit fields (see Distinct). Other constraints are only checked after sampling.
  */
 public final class PSSPropagator {
 
@@ -31,8 +38,20 @@ public final class PSSPropagator {
 	static final int MAX_SWEEPS = 64;
 
 	/**
+	 * The operands of a 'unique' (PSS 3.1 Section 13.1.10): no two of them have one value.
+	 */
+	private static final class Distinct {
+		/** the operands that are variables, each once */
+		final List<PSSInst> vars = new ArrayList<PSSInst>();
+		/** the values of the operands that are no variables */
+		final TreeSet<BigInteger> values = new TreeSet<BigInteger>();
+		/** two operands are one variable, or two that are no variables have one value */
+		boolean never;
+	}
+
+	/**
 	 * 'diff op 0' with diff = left - right, or 'var in list', or a '||': the comparisons
-	 * of each of its operands, of which those of one operand hold.
+	 * of each of its operands, of which those of one operand hold; or a 'unique'.
 	 */
 	private static final class Item {
 		final PSSRelation.Op op;
@@ -40,6 +59,7 @@ public final class PSSPropagator {
 		final PSSInst var;
 		final List<PSSVal> list;
 		final List<List<Item>> any;
+		final Distinct distinct;
 
 		Item(PSSRelation.Op op, PSSLinear diff) {
 			this.op = op;
@@ -47,6 +67,7 @@ public final class PSSPropagator {
 			this.var = null;
 			this.list = null;
 			this.any = null;
+			this.distinct = null;
 		}
 
 		Item(PSSInst var, List<PSSVal> list) {
@@ -55,6 +76,7 @@ public final class PSSPropagator {
 			this.var = var;
 			this.list = list;
 			this.any = null;
+			this.distinct = null;
 		}
 
 		Item(List<List<Item>> any) {
@@ -63,11 +85,26 @@ public final class PSSPropagator {
 			this.var = null;
 			this.list = null;
 			this.any = any;
+			this.distinct = null;
+		}
+
+		Item(Distinct distinct) {
+			this.op = null;
+			this.diff = null;
+			this.var = null;
+			this.list = null;
+			this.any = null;
+			this.distinct = distinct;
 		}
 
 		/** Adds the variables of this item to vars, in the order they first appear. */
 		void variables(List<PSSInst> vars) {
-			if (any != null) {
+			if (distinct != null) {
+				for (PSSInst v : distinct.vars) {
+					if (!vars.contains(v))
+						vars.add(v);
+				}
+			} else if (any != null) {
 				for (List<Item> operand : any) {
 					for (Item item : operand)
 						item.variables(vars);
@@ -86,6 +123,9 @@ public final class PSSPropagator {
 
 	private final List<Item> m_items = new ArrayList<Item>();
 	private final List<PSSInst> m_vars = new ArrayList<PSSInst>();
+	/** the variables of the comparisons, and those of the 'unique' items */
+	private final Set<PSSInst> m_compared = new HashSet<PSSInst>();
+	private final Set<PSSInst> m_distinct = new HashSet<PSSInst>();
 	private PSSInst m_empty;
 
 	/**
@@ -102,7 +142,14 @@ public final class PSSPropagator {
 			PSSConstraintList list = e.getValue();
 			for (int i = 0; i < list.size(); i++) {
 				PSSConstraint c = list.get(i);
-				if (c instanceof PSSExpressionConstraint) {
+				if (c instanceof PSSUniqueConstraint) {
+					Item item = distinct((PSSUniqueConstraint) c, scope, isVariable);
+					if (item != null) {
+						item.variables(m_vars);
+						m_distinct.addAll(item.distinct.vars);
+						m_items.add(item);
+					}
+				} else if (c instanceof PSSExpressionConstraint) {
 					try {
 						if (addAggregate((PSSExpressionConstraint) c, scope, isVariable))
 							continue;
@@ -114,6 +161,9 @@ public final class PSSPropagator {
 					List<Item> items = new ArrayList<Item>();
 					addRequired(((PSSExpressionConstraint) c).getExpression(), scope, isVariable, items);
 					for (Item item : items) {
+						List<PSSInst> of = new ArrayList<PSSInst>();
+						item.variables(of);
+						m_compared.addAll(of);
 						item.variables(m_vars);
 						m_items.add(item);
 					}
@@ -238,13 +288,64 @@ public final class PSSPropagator {
 	}
 
 	private void addVar(PSSInst v) {
+		m_compared.add(v);
 		if (!m_vars.contains(v))
 			m_vars.add(v);
+	}
+
+	/**
+	 * The item of the 'unique' c, or null when it is left to the check of the draw: its
+	 * operands are not the same in every draw (PSSUniqueConstraint.operands), one of them
+	 * is no int or bit field (an enum field is drawn from its items, not from the values of
+	 * its domain), or none of them is a variable.
+	 */
+	private static Item distinct(PSSUniqueConstraint c, PSSInst scope, Predicate<PSSInst> isVariable) {
+		List<PSSInst> operands;
+		try {
+			operands = c.operands(scope, isVariable);
+		} catch (RuntimeException ex) {
+			if (!PSSException.isFailedDraw(ex))
+				throw ex;
+			return null;
+		}
+		if (operands == null)
+			return null;
+		Distinct d = new Distinct();
+		for (PSSInst inst : operands) {
+			if (!(inst instanceof PSSIntInst) || inst instanceof PSSEnumInst)
+				return null;
+			if (isVariable.test(inst)) {
+				if (d.vars.contains(inst))
+					d.never = true;
+				else
+					d.vars.add(inst);
+			} else if (!d.values.add(inst.toVal().toBigInteger())) {
+				d.never = true;
+			}
+		}
+		return d.vars.isEmpty() ? null : new Item(d);
 	}
 
 	/** The variables of the comparisons, in the order they first appear. */
 	public List<PSSInst> variables() {
 		return m_vars;
+	}
+
+	/**
+	 * True when v is an operand of a 'unique' item. The solver draws such a variable by
+	 * value (PSSIntDomain.evenly): the values that the other operands have taken cut its
+	 * domain into pieces that say nothing about how often a value is to be drawn.
+	 */
+	public boolean inUnique(PSSInst v) {
+		return m_distinct.contains(v);
+	}
+
+	/**
+	 * True when v is a variable through 'unique' items alone. No comparison narrows it
+	 * here, so the solver starts it from the domain that its other constraints leave it.
+	 */
+	public boolean onlyInUnique(PSSInst v) {
+		return m_distinct.contains(v) && !m_compared.contains(v);
 	}
 
 	/** The variable whose domain the last failed narrow() emptied. */
@@ -267,7 +368,9 @@ public final class PSSPropagator {
 		for (int sweep = 0; sweep < MAX_SWEEPS; sweep++) {
 			boolean changed = false;
 			for (Item item : items) {
-				if (item.any != null) {
+				if (item.distinct != null) {
+					changed |= narrowDistinct(dom, item.distinct);
+				} else if (item.any != null) {
 					changed |= narrowAny(dom, item);
 				} else if (item.op == PSSRelation.Op.IN) {
 					changed |= update(dom, item.var, dom.get(item.var).reduceDomainIn(item.list));
@@ -320,6 +423,89 @@ public final class PSSPropagator {
 		return changed;
 	}
 
+	/**
+	 * Narrows dom by a 'unique': a value that one operand has, as its only value or as an
+	 * operand that is no variable, is a value of no other operand. Two operands with one
+	 * such value leave no solution; the second of them is the empty variable.
+	 */
+	private boolean narrowDistinct(Map<PSSInst, PSSIntDomain> dom, Distinct item) {
+		if (item.never) {
+			m_empty = item.vars.get(0);
+			return true;
+		}
+		TreeSet<BigInteger> taken = new TreeSet<BigInteger>(item.values);
+		List<PSSInst> open = new ArrayList<PSSInst>();
+		for (PSSInst v : item.vars) {
+			BigInteger[] b = bounds(dom.get(v));
+			if (!b[0].equals(b[1])) {
+				open.add(v);
+			} else if (!taken.add(b[0])) {
+				m_empty = v;
+				return true;
+			}
+		}
+		boolean changed = false;
+		// A variable left with one value takes it from the others in turn.
+		for (boolean again = !taken.isEmpty(); again;) {
+			again = false;
+			for (Iterator<PSSInst> it = open.iterator(); it.hasNext();) {
+				PSSInst v = it.next();
+				PSSIntDomain d = without(dom.get(v), taken);
+				if (d == null)
+					continue;
+				if (d.isEmpty()) {
+					m_empty = v;
+					return true;
+				}
+				dom.put(v, d);
+				changed = true;
+				BigInteger[] b = bounds(d);
+				if (b[0].equals(b[1])) {
+					taken.add(b[0]);
+					it.remove();
+					again = true;
+				}
+			}
+		}
+		return changed;
+	}
+
+	/** d without the values of taken, or null when d holds none of them. */
+	private static PSSIntDomain without(PSSIntDomain d, TreeSet<BigInteger> taken) {
+		List<PSSVal> list = d.getValList();
+		PSSIntDomain res = null;
+		for (int i = 0; i < list.size(); i++) {
+			PSSVal item = list.get(i);
+			BigInteger lo = item.isRangeVal() ? item.getMin().toBigInteger() : item.toBigInteger();
+			BigInteger hi = item.isRangeVal() ? item.getMax().toBigInteger() : item.toBigInteger();
+			Set<BigInteger> in = taken.subSet(lo, true, hi, true);
+			if (in.isEmpty()) {
+				if (res != null)
+					res.addVal(item);
+				continue;
+			}
+			if (res == null) {
+				res = new PSSIntDomain();
+				for (int j = 0; j < i; j++)
+					res.addVal(list.get(j));
+			}
+			BigInteger from = lo;
+			for (BigInteger t : in) {
+				if (from.compareTo(t) < 0)
+					res.addVal(piece(from, t.subtract(BigInteger.ONE)));
+				from = t.add(BigInteger.ONE);
+			}
+			if (from.compareTo(hi) <= 0)
+				res.addVal(piece(from, hi));
+		}
+		return res;
+	}
+
+	/** The values from min to max as an element of a domain. */
+	private static PSSVal piece(BigInteger min, BigInteger max) {
+		return min.equals(max) ? new PSSIntVal(min) : new PSSRangeVal(min, max);
+	}
+
 	/** The values of the domains of list, which is not empty, as ranges in ascending order. */
 	private static PSSIntDomain union(List<PSSIntDomain> list) {
 		if (list.size() == 1)
@@ -328,14 +514,14 @@ public final class PSSPropagator {
 		List<PSSVal> all = new ArrayList<PSSVal>();
 		for (PSSIntDomain d : list)
 			all.addAll(d.getValList());
-		for (BigInteger[] r : ranges(all))
+		for (BigInteger[] r : PSSIntDomain.ranges(all))
 			res.addVal(r[0].equals(r[1]) ? new PSSIntVal(r[0]) : new PSSRangeVal(r[0], r[1]));
 		return res;
 	}
 
 	/** True when a and b hold the same values. */
 	private static boolean sameValues(PSSIntDomain a, PSSIntDomain b) {
-		List<BigInteger[]> x = ranges(a.getValList()), y = ranges(b.getValList());
+		List<BigInteger[]> x = PSSIntDomain.ranges(a.getValList()), y = PSSIntDomain.ranges(b.getValList());
 		if (x.size() != y.size())
 			return false;
 		for (int i = 0; i < x.size(); i++) {
@@ -343,25 +529,6 @@ public final class PSSPropagator {
 				return false;
 		}
 		return true;
-	}
-
-	/** The values of items as {min, max} ranges in ascending order that neither meet nor touch. */
-	private static List<BigInteger[]> ranges(List<PSSVal> items) {
-		List<BigInteger[]> all = new ArrayList<BigInteger[]>();
-		for (PSSVal item : items) {
-			all.add(new BigInteger[] { item.isRangeVal() ? item.getMin().toBigInteger() : item.toBigInteger(),
-				item.isRangeVal() ? item.getMax().toBigInteger() : item.toBigInteger() });
-		}
-		all.sort((p, q) -> p[0].compareTo(q[0]));
-		List<BigInteger[]> res = new ArrayList<BigInteger[]>();
-		for (BigInteger[] r : all) {
-			BigInteger[] last = res.isEmpty() ? null : res.get(res.size() - 1);
-			if (last != null && r[0].compareTo(last[1].add(BigInteger.ONE)) <= 0)
-				last[1] = last[1].max(r[1]);
-			else
-				res.add(r);
-		}
-		return res;
 	}
 
 	private boolean update(Map<PSSInst, PSSIntDomain> dom, PSSInst v, PSSIntDomain d) {
