@@ -1072,6 +1072,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			rejectTwoBoundWidth(ctx);
 		PSSUnsupportedScan.rejectLrm(ctx);
 		rejectZeroWidth(ctx);
+		rejectLargeWidth(ctx);
 		// bit[7] // [constant_expression]
 		if (ctx.constant_expression() != null) {
 			width = Integer.valueOf(ctx.constant_expression().getText());
@@ -1177,6 +1178,26 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			|| e.binary_operator_precedence8() != null || e.binary_operator_precedence9() != null
 			|| e.binary_operator_precedence10() != null || e.binary_operator_precedence11() != null
 			|| e.binary_operator_precedence12() != null || e.binary_operator_precedence13() != null;
+	}
+
+	/**
+	 * Stops with a PSS-ERROR on a single-bound width of type larger than
+	 * PSSNumber.MAX_SIZE. PSS 3.1 Section 7.2.1 names no largest width; PSSGen takes the
+	 * largest size of a sized number (Section 4.6.1), so that a number can give every bit
+	 * of a field. The message quotes the construct that holds the type. A width that is
+	 * no plain decimal number is not read (PSSUnsupportedScan.WIDTH_EXPRESSION).
+	 */
+	private static void rejectLargeWidth(PSSParser.Integer_typeContext type) {
+		if (type.constant_expression() == null || type.number() != null)
+			return;
+		String width = type.constant_expression().getText();
+		if (!PSSUnsupportedScan.isPlainDecimal(width)
+				|| new BigInteger(width).compareTo(BigInteger.valueOf(PSSNumber.MAX_SIZE)) <= 0)
+			return;
+		ParserRuleContext owner = typeOwner(type);
+		PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
+			"The width " + width + " of '" + type.integer_atom_type().getText() + "[" + width + "]' is larger than "
+			+ PSSNumber.MAX_SIZE + ", the largest width PSSGen takes: '" + PSSUnsupportedScan.sourceText(owner) + "'"));
 	}
 
 	/**

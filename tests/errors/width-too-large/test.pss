@@ -1,0 +1,9 @@
+// PSS 3.1 7.2.1 c) names no largest width. PSSGen takes a width up to 16777216, the
+// largest size of a sized number; a larger one, here 2^32, is an error that names the
+// limit and the declaration.
+component pss_top {
+    action root_a {
+        bit [4294967296] f;
+        exec body ASM = """f = {{f}}""";
+    }
+}

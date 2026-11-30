@@ -1,0 +1,20 @@
+// PSS 3.1 7.2.1 c): 16777216 is the largest width PSSGen takes. f holds a value with
+// only its highest bit set, 1 << 16777215; shifted down by 16777208 it is 128, and
+// shifted up by one the bit leaves the width, so f is 0.
+component pss_top {
+    action root_a {
+        bit [16777216] f;
+        bit [8] top;
+        bit [8] empty;
+        exec post_solve {
+            f = 1;
+            f = f << 16777215;
+            top = f >> 16777208;
+            f = f << 1;
+            if (f == 0) {
+                empty = 1;
+            }
+        }
+        exec body ASM = """top = {{top}} empty = {{empty}}""";
+    }
+}

@@ -16,7 +16,8 @@ import pssgen.cli.PSSGenMain;
 /**
  * The two-bound width bit[msb:lsb], which PSS 3.1 removed (Section 7.2.1, Syntax 9), is an
  * error that names the single-bound width to write instead. A width of zero, bit[0], is
- * an error as well: a width is a positive integer value (Section 7.2.1 c)).
+ * an error as well: a width is a positive integer value (Section 7.2.1 c)). A width over
+ * 16777216, the largest PSSGen takes, is an error that names that limit.
  */
 class IntegerWidthTest {
 
@@ -46,6 +47,11 @@ class IntegerWidthTest {
 	private static String zero(String where, String width, String text) {
 		return "[T] PSS-ERROR: [PSS 3.1 Section 7.2.1] " + where + ": The width of '" + width
 			+ "' is zero; a width is a constant positive integer value: '" + text + "'\n";
+	}
+
+	private static String large(String where, String atom, String width, String text) {
+		return "[T] PSS-ERROR: [PSS 3.1 Section 7.2.1] " + where + ": The width " + width + " of '" + atom + "[" + width
+			+ "]' is larger than 16777216, the largest width PSSGen takes: '" + text + "'\n";
 	}
 
 	private static String notPlainDecimal(String where, String type) {
@@ -197,5 +203,35 @@ class IntegerWidthTest {
 		assertEquals(notPlainDecimal("f0.pss:6:8", "bit[00]"), run(field("bit[00]")));
 		assertEquals(notPlainDecimal("f0.pss:6:8", "bit['h0]"), run(field("bit['h0]")));
 		assertEquals(notPlainDecimal("f0.pss:6:8", "int[1-1]"), run(field("int[1-1]")));
+	}
+
+	/**
+	 * A width over 16777216 in the places of an integer type that PSSGen reads, from the
+	 * smallest such width to one beyond the range of a Java int and of a Java long.
+	 */
+	@Test
+	void largeWidth() throws Exception {
+		String top = "component pss_top {\n    action root_a { }\n}\n";
+		assertEquals(large("f0.pss:6:8", "bit", "16777217", "bit[16777217] w;"), run(field("bit[16777217]")));
+		assertEquals(large("f0.pss:6:8", "int", "2147483647", "int[2147483647] w;"), run(field("int[2147483647]")));
+		assertEquals(large("f0.pss:6:8", "bit", "4294967296", "bit[4294967296] w;"), run(field("bit[4294967296]")));
+		assertEquals(large("f0.pss:6:8", "bit", "99999999999999999999", "bit[99999999999999999999] in [0] w;"),
+			run(field("bit[99999999999999999999] in [0]")));
+		assertEquals(large("f0.pss:3:8", "bit", "16777217", "rand bit[16777217] v;"),
+			run("component pss_top {\n    action root_a {\n        rand bit[16777217] v;\n    }\n}\n"));
+		assertEquals(large("f0.pss:2:4", "int", "16777217", "static const int[16777217] K = 0;"),
+			run("package q {\n    static const int[16777217] K = 0;\n}\n" + top));
+		assertEquals(large("f0.pss:1:9", "bit", "16777217", "bit[16777217] f(int x)"),
+			run("function bit[16777217] f(int x);\n" + top));
+		assertEquals(large("f0.pss:1:16", "int", "16777217", "int[16777217] x"),
+			run("function void f(int[16777217] x);\n" + top));
+		assertEquals(large("f0.pss:3:26", "bit", "16777217", "map<int, bit[16777217]> m;"),
+			run("component pss_top {\n    action root_a {\n        exec post_solve { map<int, bit[16777217]> m; }\n    }\n}\n"));
+		assertEquals(large("f0.pss:3:26", "bit", "16777217", "bit[16777217] n;"),
+			run("component pss_top {\n    action root_a {\n        exec post_solve { bit[16777217] n; }\n    }\n}\n"));
+		assertEquals(large("f0.pss:2:4", "bit", "16777217", "bit[16777217] n;"),
+			run("struct s_t {\n    bit[16777217] n;\n}\n" + top));
+		assertEquals(large("f0.pss:4:30", "int", "16777217", "(int[16777217])3"),
+			run("component pss_top {\n    action root_a {\n        int x;\n        exec post_solve { x = (int[16777217])3; }\n    }\n}\n"));
 	}
 }

@@ -1,0 +1,12 @@
+// PSS 3.1 7.2.1 c): the width 2^31-1 is over the largest width PSSGen takes, 16777216.
+// The error is on the declaration of f, whether or not f is used.
+component pss_top {
+    action root_a {
+        bit [2147483647] f;
+        bit [8] v;
+        exec post_solve {
+            v = f << 4;
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

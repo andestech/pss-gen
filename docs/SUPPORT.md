@@ -149,7 +149,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **`bit` and `int` with a width `[N]`, rand and non-rand**: 🟢 supported
   - LRM: 7.2
   - Test: tests/samples/7_2_Integer_types/test_rules
-  - Notes: `bit` is unsigned and 1 bit wide by default, and `int[N]` is signed. The width must be a decimal number without underscores and without a leading `0`; see the next three entries.
+  - Notes: `bit` is unsigned and 1 bit wide by default, and `int[N]` is signed. The width must be a decimal number without underscores and without a leading `0`, from 1 to 16777216; see the next four entries.
 
 - **Two-bound width `bit[N-1:0]`, `int[msb:lsb]`**: 🟢 supported
   - LRM: 7.2.1
@@ -168,6 +168,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Message: `[PSS 3.1 Section 7.2.1] <file>:<line>:<col>: The width of '...' is zero; a width is a constant positive integer value: '...'`
   - Test: tests/errors/width-zero, width-zero-cast, width-zero-element, src/test/java/pssgen/frontend/IntegerWidthTest.java
   - Notes: Rejected, as the LRM requires: a width is a constant positive integer value (7.2.1 c)). A width written `0` is the error wherever an integer type is written: in a field or variable declaration, a cast, the element or key type of a collection, a function parameter or return type, an annotation attribute and a parameter of an annotation usage. The message starts with the file, line and column of the construct that holds the type (the field declaration with its qualifiers, the cast, the function prototype, ...) and quotes it on one line as the source writes it, as the message of a two-bound width does, e.g. `'rand bit[0] mode;'`. A zero written another way, `bit[0x0]` or `bit[00]`, and an expression of value zero, `bit[1-1]`, get the message of the previous entry.
+
+- **Width over 16777216: `bit[16777217]`, `bit[4294967296]`**: 🔴 unsupported
+  - LRM: 7.2.1
+  - Message: `[PSS 3.1 Section 7.2.1] <file>:<line>:<col>: The width <n> of '...' is larger than 16777216, the largest width PSSGen takes: '...'`
+  - Test: tests/errors/width-too-large, width-too-large-int-range, width-too-large-cast, tests/samples/7_2_Integer_types/test_width_largest, src/test/java/pssgen/frontend/IntegerWidthTest.java
+  - Notes: The LRM names no largest width (7.2.1 c)). PSSGen takes a width up to 16777216, the largest size of a sized number (4.6.1), so that a number can give every bit of a field; `bit[16777216]` is a field of that many bits (test_width_largest). A larger width is the error wherever PSSGen reads an integer type: in a field or variable declaration, a cast, the element or key type of a collection, a function parameter or return type. The message starts with the file, line and column of the construct that holds the type and quotes it on one line as the source writes it, as the message of a two-bound width does, e.g. `'bit [4294967296] f;'`. The width of an annotation attribute is not read and is not checked.
 
 - **Value domain of ranges on the type: `int in [1..5]`, `[100..]`, `[..10]`, `[10..11, 30..31]`**: 🟢 supported
   - LRM: 7.2
