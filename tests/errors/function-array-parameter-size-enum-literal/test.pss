@@ -1,0 +1,16 @@
+// PSS 3.1 4.8.2: "It is an error if the value list literal has more or fewer elements than
+// the array." The literal of 2 enumeration items is given to a parameter of type
+// array<e_t, 3> (8.4.3: the parameter type is the expected type of the argument).
+enum e_t { A, B, C };
+function int f(array<e_t, 3> p) {
+    return p.size();
+}
+component pss_top {
+    action root_a {
+        int x;
+        exec post_solve {
+            x = f({A, B});
+        }
+        exec body ASM = """x = {{x}}""";
+    }
+}

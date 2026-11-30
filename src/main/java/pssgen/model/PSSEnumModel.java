@@ -117,10 +117,19 @@ public class PSSEnumModel extends PSSModel {
 		System.out.println(indent + "}");
 	}
 
+	/**
+	 * A value of this type is an item, which is held as its integer value (see
+	 * declEnumItem) and carries an integer type, as the value of a field of this type
+	 * does. So a value of an integer type is taken as a value of this type; which
+	 * enumeration type an item is of is not looked at. A collection of another
+	 * enumeration type carries that type and is compared by its items.
+	 */
 	@Override
 	public boolean isCompatible(PSSModel model) {
 		if (model instanceof PSSDataTypeModel)
 			model = ((PSSDataTypeModel) model).resolve();
+		if (model instanceof PSSIntModel)
+			return true;
 		if (model instanceof PSSEnumModel) {
 			PSSEnumModel m = (PSSEnumModel) model;
 			if (m_items.size() != m.m_items.size())

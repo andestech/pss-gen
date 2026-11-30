@@ -1,0 +1,16 @@
+// PSS 3.1 4.8.2: "It is an error if the value list literal has more or fewer elements than
+// the array." The literal of 1 enumeration item is returned by a function of type
+// array<e_t, 2> (8.4.3: the return type is the expected type of the return expression).
+enum e_t { A, B, C };
+function array<e_t, 2> one() {
+    return {e_t::C};
+}
+component pss_top {
+    action root_a {
+        int n;
+        exec post_solve {
+            n = one().size();
+        }
+        exec body ASM = """n = {{n}}""";
+    }
+}

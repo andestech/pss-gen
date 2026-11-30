@@ -1,0 +1,21 @@
+// PSS 3.1 Section 7.5: an enumeration type is a distinct type, so an array of f_t is no
+// value of an array of e_t (Section 8.3).
+component pss_top {
+    enum e_t { ZERO, ONE, TWO };
+    enum f_t { FA = 1, FB = 2 };
+
+    action root_a {
+        array<e_t, 2> a;
+        array<f_t, 2> b;
+        e_t v;
+        exec pre_solve {
+            b[0] = f_t::FA;
+            b[1] = f_t::FB;
+            a = b;
+        }
+        exec post_solve {
+            v = a[1];
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

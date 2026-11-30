@@ -1,0 +1,15 @@
+// PSS 3.1 Section 7.9.4, insert: "The arguments shall have the same types as specified in
+// the map declaration." A string value is no value of the enumeration type e_t.
+component pss_top {
+    enum e_t { ZERO, ONE, TWO };
+
+    action root_a {
+        map<int, e_t> m;
+        int n;
+        exec post_solve {
+            m.insert(3, "x");
+            n = m.size();
+        }
+        exec body ASM = """n = {{n}}""";
+    }
+}

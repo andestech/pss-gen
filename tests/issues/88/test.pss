@@ -1,0 +1,191 @@
+// Issue #88, PSS 3.1 Section 8.3: "In an aggregate assignment, assignment is performed
+// element by element", and Section 7.9.2: an array is assigned a copy of the array-type
+// expression on the right-hand side. An item of e_t is a value of every collection whose
+// element, key or value type is e_t:
+//   lit_a    a value list literal of qualified items assigned to an array
+//   bare_a   the same with unqualified items
+//   init_a   the literal as the initializer of both array forms
+//   copy_a   one array assigned to another of the same type
+//   ret_a    the literal returned by a function of the array type
+//   nest_a   a literal of literals assigned to an array of arrays
+//   list_a   push_back, insert, push_front and an element store on a list
+//   set_a    the literal as the initializer of a set, insert and delete
+//   map_a    e_t as the key type and as the value type of a map
+//   param_a  literals given to parameters of collection types of e_t: the parameter has
+//            its declared type, so a value of a bit[4] map value type is stored as one
+//            (200 is 8)
+component pss_top {
+    enum e_t { ZERO, ONE, TWO };
+
+    function array<e_t, 2> mk2() {
+        return {e_t::TWO, e_t::ONE};
+    }
+
+    function int pick(list<e_t> l, array<e_t, 2> a) {
+        return l[0] * 10 + a[1];
+    }
+
+    function int low(map<e_t, bit[4]> m) {
+        return m[e_t::ONE];
+    }
+
+    action lit_a {
+        array<e_t, 2> a;
+        e_t v;
+        exec pre_solve {
+            a = {e_t::ONE, e_t::TWO};
+        }
+        exec post_solve {
+            v = a[1];
+        }
+        exec body ASM = """lit: {{v}}""";
+    }
+
+    action bare_a {
+        array<e_t, 2> a;
+        e_t v;
+        e_t w;
+        exec pre_solve {
+            a = {TWO, ZERO};
+        }
+        exec post_solve {
+            v = a[0];
+            w = a[1];
+        }
+        exec body ASM = """bare: {{v}} {{w}}""";
+    }
+
+    action init_a {
+        e_t a[2] = {ONE, TWO};
+        array<e_t, 2> c = {e_t::TWO, e_t::ONE};
+        e_t v;
+        e_t w;
+        exec post_solve {
+            v = a[1];
+            w = c[1];
+        }
+        exec body ASM = """init: {{v}} {{w}}""";
+    }
+
+    action copy_a {
+        array<e_t, 2> a;
+        array<e_t, 2> b;
+        e_t v;
+        exec pre_solve {
+            a[0] = e_t::ONE;
+            a[1] = e_t::TWO;
+            b = a;
+        }
+        exec post_solve {
+            v = b[1];
+        }
+        exec body ASM = """copy: {{v}}""";
+    }
+
+    action ret_a {
+        array<e_t, 2> a;
+        e_t v;
+        e_t w;
+        exec pre_solve {
+            a = comp.mk2();
+        }
+        exec post_solve {
+            v = a[0];
+            w = a[1];
+        }
+        exec body ASM = """ret: {{v}} {{w}}""";
+    }
+
+    action nest_a {
+        array<array<e_t, 2>, 2> aa;
+        array<e_t, 2> row;
+        e_t v;
+        e_t w;
+        exec pre_solve {
+            aa = {{e_t::ONE, e_t::TWO}, {e_t::TWO, e_t::ZERO}};
+            row = aa[1];
+        }
+        exec post_solve {
+            v = row[0];
+            w = row[1];
+        }
+        exec body ASM = """nest: {{v}} {{w}}""";
+    }
+
+    action list_a {
+        list<e_t> l = {ZERO};
+        e_t x = TWO;
+        int n;
+        e_t v;
+        e_t w;
+        exec post_solve {
+            l.push_back(e_t::ONE);
+            l.push_back(x);
+            l.insert(0, e_t::TWO);
+            l.push_front(e_t::ONE);
+            l[2] = e_t::TWO;
+            n = l.size();
+            v = l[0];
+            w = l[2];
+        }
+        exec body ASM = """list: {{n}} {{v}} {{w}}""";
+    }
+
+    action set_a {
+        set<e_t> s = {ONE, TWO};
+        int n;
+        exec post_solve {
+            s.insert(e_t::ZERO);
+            s.insert(e_t::ONE);
+            s.delete(e_t::TWO);
+            n = s.size();
+        }
+        exec body ASM = """set: {{n}}""";
+    }
+
+    action map_a {
+        map<e_t, int> m;
+        map<int, e_t> r;
+        int n;
+        int k;
+        e_t v;
+        e_t w;
+        exec post_solve {
+            m[e_t::ONE] = 5;
+            m.insert(e_t::TWO, 6);
+            n = m[e_t::ONE] + m[e_t::TWO];
+            m.delete(e_t::ONE);
+            k = m.size();
+            r[3] = e_t::TWO;
+            r.insert(4, e_t::ONE);
+            v = r[3];
+            w = r[4];
+        }
+        exec body ASM = """map: {{n}} {{k}} {{v}} {{w}}""";
+    }
+
+    action param_a {
+        int x;
+        int y;
+        exec post_solve {
+            x = comp.pick({TWO, ZERO}, {ZERO, ONE});
+            y = comp.low({e_t::ONE: 200});
+        }
+        exec body ASM = """param: {{x}} {{y}}""";
+    }
+
+    action root_a {
+        activity {
+            do lit_a;
+            do bare_a;
+            do init_a;
+            do copy_a;
+            do ret_a;
+            do nest_a;
+            do list_a;
+            do set_a;
+            do map_a;
+            do param_a;
+        }
+    }
+}

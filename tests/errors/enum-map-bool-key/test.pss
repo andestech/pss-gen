@@ -1,0 +1,16 @@
+// PSS 3.1 Section 7.9.4, index operator: "Used to access a specific element of a map,
+// given a key of the specified data type." A Boolean value is no value of the enumeration
+// type e_t.
+component pss_top {
+    enum e_t { ZERO, ONE, TWO };
+
+    action root_a {
+        map<e_t, int> m;
+        int n;
+        exec post_solve {
+            m[true] = 5;
+            n = m.size();
+        }
+        exec body ASM = """n = {{n}}""";
+    }
+}

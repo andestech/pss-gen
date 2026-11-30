@@ -1,0 +1,10 @@
+lit: 2
+bare: 2 0
+init: 2 1
+copy: 2
+ret: 2 1
+nest: 2 0
+list: 5 1 2
+set: 2
+map: 11 1 2 1
+param: 21 8

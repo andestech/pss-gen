@@ -1,0 +1,18 @@
+// PSS 3.1 Section 7.5: an enumeration type is a distinct type, so the array of e_t that
+// mk returns is no value of an array of int (Section 8.3); Section 7.5.1 names a cast
+// for an item to become an integer.
+enum e_t { A, B, C };
+function array<e_t, 2> mk() {
+    return {e_t::B, e_t::C};
+}
+component pss_top {
+    action root_a {
+        array<int, 2> x;
+        int v;
+        exec post_solve {
+            x = mk();
+            v = x[1];
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}
