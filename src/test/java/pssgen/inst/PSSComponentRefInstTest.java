@@ -305,7 +305,7 @@ class PSSComponentRefInstTest {
 		comp.exclude(c -> c == last);
 		PSSException fail = (PSSException) PSSException.create(null, "randomize fail", "randomize fail");
 		PSSException e = assertThrows(PSSException.class, () -> comp.abandon(fail));
-		assertNull(e.getID());
+		assertEquals("RANDOMIZE", e.getID());
 		assertTrue(e.getMessage().startsWith("randomize fail: no values found with any candidate of '"), e.getMessage());
 		assertTrue(e.getMessage().endsWith(", and the solve fails with each other candidate, last with "
 			+ last.componentPath() + ": randomize fail"), e.getMessage());

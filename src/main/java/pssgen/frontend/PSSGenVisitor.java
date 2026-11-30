@@ -1700,6 +1700,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else if (ctx.soft_constraint_item() != null) {
 			visit(ctx.soft_constraint_item());
 		}
+		// an if, foreach or unique constraint is located where it starts; the constraints
+		// of a body have their own locations
+		String where = PSSUnsupportedScan.located(ctx, "");
+		for (PSSConstraint c : set.constraints) {
+			if (c.where().isEmpty())
+				c.setWhere(where);
+		}
 		return set;
 	}
 
@@ -3299,7 +3306,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				// open-ended item holds the field it constrains.
 				TypeSpec field_type = i == 0 ? type : (TypeSpec) visit(ctx.data_type());
 				PSSMemberPathElemExpression variable = new PSSMemberPathElemExpression(id, PSSScope.Context.MEMBER_CONSTRAINT);
-				for (PSSConstraint c : domainConstraints(field_type, variable))
+				for (PSSConstraint c : domainConstraints(field_type, variable, PSSUnsupportedScan.located(data_inst, "")))
 					root.addConstraint(c);
 			} else if (array_dim == null && (type.model instanceof PSSSetModel || type.model instanceof PSSMapModel)) {
 				// The elements of a set, and the keys and values of a map, each have the type
@@ -3307,13 +3314,15 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				PSSMemberPathElemExpression coll = new PSSMemberPathElemExpression(id, PSSScope.Context.MEMBER_CONSTRAINT);
 				if (type.key != null) {
 					String index = "$index";
-					root.addConstraint(new PSSForeachConstraint(null, coll, index, domainConstraints(
-							(TypeSpec) visit(type.key), new PSSMemberPathElemExpression(index, PSSScope.Context.MEMBER_CONSTRAINT))));
+					root.addConstraint(at(data_inst, new PSSForeachConstraint(null, coll, index, domainConstraints(
+							(TypeSpec) visit(type.key), new PSSMemberPathElemExpression(index, PSSScope.Context.MEMBER_CONSTRAINT),
+							PSSUnsupportedScan.located(data_inst, "")))));
 				}
 				if (type.element != null) {
 					String iterator = "$element";
-					root.addConstraint(new PSSForeachConstraint(iterator, coll, null, domainConstraints(
-							(TypeSpec) visit(type.element), new PSSMemberPathElemExpression(iterator, PSSScope.Context.MEMBER_CONSTRAINT))));
+					root.addConstraint(at(data_inst, new PSSForeachConstraint(iterator, coll, null, domainConstraints(
+							(TypeSpec) visit(type.element), new PSSMemberPathElemExpression(iterator, PSSScope.Context.MEMBER_CONSTRAINT),
+							PSSUnsupportedScan.located(data_inst, "")))));
 				}
 			} else if (domain || type.element != null) {
 				// The elements of an array field 'T x[N]', or of an array or list type whose
@@ -3323,9 +3332,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				PSSMemberPathElemExpression element = new PSSMemberPathElemExpression(id, null,
 						new PSSMemberPathElemExpression(index, PSSScope.Context.MEMBER_CONSTRAINT),
 						PSSScope.Context.MEMBER_CONSTRAINT);
-				root.addConstraint(new PSSForeachConstraint(null,
+				root.addConstraint(at(data_inst, new PSSForeachConstraint(null,
 						new PSSMemberPathElemExpression(id, PSSScope.Context.MEMBER_CONSTRAINT), index,
-						domainConstraints(elem_type, element)));
+						domainConstraints(elem_type, element, PSSUnsupportedScan.located(data_inst, "")))));
 			}
 
 			PSSDataInstModel inst = new PSSDataInstModel(id, array_dim, const_expression);
@@ -3335,8 +3344,18 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return data_decl;
 	}
 
-	/** The constraints that keep target in the domain of type. */
-	private static List<PSSConstraint> domainConstraints(TypeSpec type, PSSExpression target) {
+	/** c, located where ctx starts: a constraint that the declaration at ctx stands for. */
+	private static PSSConstraint at(ParserRuleContext ctx, PSSConstraint c) {
+		c.setWhere(PSSUnsupportedScan.located(ctx, ""));
+		return c;
+	}
+
+	/**
+	 * The constraints that keep target in the domain of type.
+	 *
+	 * @param where the location of the field declared with the type, as "file:line:col: " or ""
+	 */
+	private static List<PSSConstraint> domainConstraints(TypeSpec type, PSSExpression target, String where) {
 		List<PSSConstraint> constraints = new ArrayList<PSSConstraint>();
 		if (type.ranges != null)
 			constraints.add(new PSSExpressionConstraint(new PSSInExpression(target, type.ranges)));
@@ -3344,6 +3363,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			item.setLeftExpression(target);
 			constraints.add(new PSSExpressionConstraint(item));
 		}
+		for (PSSConstraint c : constraints)
+			c.setWhere(where);
 		return constraints;
 	}
 

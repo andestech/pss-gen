@@ -1,0 +1,12 @@
+// The error of a solve that runs out of draws names the constraint that the last draw
+// does not satisfy. Inside a foreach constraint, that is the constraint of the body
+// that an element fails, at its own location.
+component pss_top {
+    action root_a {
+        array<int, 3> l = {1, 2, 9};
+        constraint foreach (e : l) {
+            e < 5;
+        }
+        exec body ASM = """l""";
+    }
+}

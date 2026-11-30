@@ -61,23 +61,6 @@ public class PSSExpressionConstraint extends PSSConstraint {
 		return m_expression;
 	}
 
-	/** "file:line:col: " of the constraint as written, or "" when it has none */
-	private transient String m_where = "";
-
-	/**
-	 * Sets the location of this constraint, which a message that names it gives.
-	 *
-	 * @param where "file:line:col: " of the constraint, or "" for one parsed from no file
-	 */
-	public void setWhere(String where) {
-		m_where = where;
-	}
-
-	/** @return "file:line:col: " of the constraint as written, or "" when it has none */
-	public String where() {
-		return m_where == null ? "" : m_where;
-	}
-
 	/**
 	 * The default constraint as a message names it: its text, followed by its location
 	 * in parentheses when it has one.
@@ -87,9 +70,7 @@ public class PSSExpressionConstraint extends PSSConstraint {
 	public String defaultText() {
 		String text = "'" + (this instanceof PSSDefaultDisableConstraint ? getText()
 			: "default " + attribute().getText() + " == " + defaultValue().getText()) + "'";
-		if (m_where == null || m_where.isEmpty())
-			return text;
-		return text + " (" + m_where.replaceFirst(":\\s*$", "") + ")";
+		return where().isEmpty() ? text : text + " (" + where().replaceFirst(":\\s*$", "") + ")";
 	}
 
 	/**
@@ -127,7 +108,7 @@ public class PSSExpressionConstraint extends PSSConstraint {
 			String use = relation.op == PSSRelation.Op.IN
 				? "Use 'in' expression to non-random variable"
 				: "Use '" + relation.op.getToken() + "' expression without random variable";
-			log.Warning(use + " in constraint block is meaningless: " + m_expression.getText());
+			log.WarningOnce(where() + use + " in constraint block is meaningless: " + m_expression.getText());
 		}
 
 		return m_expression.eval(var).toBool();

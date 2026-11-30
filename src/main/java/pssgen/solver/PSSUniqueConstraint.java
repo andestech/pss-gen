@@ -35,7 +35,7 @@ public class PSSUniqueConstraint extends PSSConstraint {
 	 * The location of the operand, as "file:line:col: " or empty, and its text without
 	 * white space, for the messages of the form without braces. Not part of the model.
 	 */
-	private transient String m_where;
+	private transient String m_operand_where;
 	private transient String m_source;
 
 	public PSSUniqueConstraint() {
@@ -58,7 +58,7 @@ public class PSSUniqueConstraint extends PSSConstraint {
 		m_collection = collection;
 		m_from = from;
 		m_to = to;
-		m_where = where;
+		m_operand_where = where;
 		m_source = source;
 	}
 
@@ -94,7 +94,7 @@ public class PSSUniqueConstraint extends PSSConstraint {
 	private boolean elementsUnique(PSSInst var) {
 		List<PSSInst> elems = elements(var);
 		if (elems == null) {
-			PSSMessage.Error("PSS 3.1 Section 13.1.10", m_where
+			PSSMessage.Error("PSS 3.1 Section 13.1.10", m_operand_where
 					+ "the operand of unique without braces shall be an array or a list: '" + m_source + "'");
 			return false;
 		}
@@ -187,14 +187,14 @@ public class PSSUniqueConstraint extends PSSConstraint {
 	private BigInteger index(PSSExpression e, PSSInst var) {
 		PSSVal v = e.eval(var);
 		if (!(v instanceof PSSIntVal))
-			PSSMessage.Error("PSS 3.1 Section 8.5.9", m_where
+			PSSMessage.Error("PSS 3.1 Section 8.5.9", m_operand_where
 					+ "an index of an array slice shall be an integer expression: '" + m_source + "'");
 		return v.toBigInteger();
 	}
 
 	public String getText() {
 		if (m_collection != null)
-			return "unique " + collectionText() + ";";
+			return "unique " + collectionText();
 		StringBuilder sb = new StringBuilder("unique { ");
 		for (int i = 0; i < m_id_list.size(); i++) {
 			if (i > 0) {

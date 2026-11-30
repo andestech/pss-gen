@@ -1,0 +1,9 @@
+// PSS 3.1 7.2.1 d), e): the domain of a type is a constraint on the fields declared
+// with it. A field that is not rand keeps its initializer, 7, which is outside the
+// domain: the error names the action and the domain, at the field.
+component pss_top {
+    action root_a {
+        bit[4] in [1..3] v = 7;
+        exec body ASM = """v = {{v}}""";
+    }
+}

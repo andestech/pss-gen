@@ -1,0 +1,12 @@
+// The error of a solve that runs out of draws names the constraint that the last draw
+// does not satisfy. Inside an if constraint, that is the constraint of the branch
+// taken, at its own location.
+component pss_top {
+    action root_a {
+        int k = 5;
+        constraint if (k == 5) {
+            k == 6;
+        }
+        exec body ASM = """k = {{k}}""";
+    }
+}

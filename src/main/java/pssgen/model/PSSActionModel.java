@@ -229,7 +229,7 @@ public class PSSActionModel extends PSSModel {
 					// an error that is not a failure of the solve ends the run, unless an
 					// input reads a reused output: the solve is then tried without it
 					boolean gives_up = PSSSolver.givesUp(e);
-					PSSException failure = gives_up ? solver.withFlowDefaults(e) : e;
+					PSSException failure = gives_up ? solver.withFlowDefaults(solver.noValues(e, inst)) : e;
 					// a PSS-ERROR may come from a constraint that another action declares
 					if (gives_up || failure.getID() != null)
 						failure = flow.withConstraints(failure, inst);

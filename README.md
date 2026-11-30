@@ -154,6 +154,13 @@ the draws of the second run out, a third attempt draws as the first does, with a
 empties a domain counted as a failed draw. Only when every attempt fails is the failure of
 the first one reported. `-info` prints a line for each further attempt.
 
+A solve whose draws run out ends in
+`[RANDOMIZE] <file>:<line>:<col>: randomize fail in the solve of '<action>': the values of the last draw do not satisfy '<constraint>'`.
+The location is that of the constraint named, one that the last draw of the reported
+attempt does not satisfy. It is where to look first, not a proof that this constraint
+cannot hold: the draws can also run out on a model that has a solution (see Solving a
+constraint that draws cannot find).
+
 `-solver propagate` first narrows the domains of the int, bit and bool fields of linear
 comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=` over sums of fields times constants, and
 `in` with constant values) until no domain changes, and reports an over-constrained field

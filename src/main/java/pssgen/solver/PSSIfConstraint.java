@@ -63,6 +63,7 @@ public class PSSIfConstraint extends PSSConstraint {
 		for (int i=0; i<list.size(); i++) {
 			PSSConstraint c = list.get(i);
 			if (c.validate(var) == false) {
+				m_unmet = c.rejecting();
 				return false;
 			}
 		}
@@ -70,6 +71,7 @@ public class PSSIfConstraint extends PSSConstraint {
 	}
 
 	public boolean validate(PSSInst var) {
+		m_unmet = null;
 		PSSVal cond = m_cond.eval(var);
 		
 		if (cond.toBool()) {
@@ -79,6 +81,15 @@ public class PSSIfConstraint extends PSSConstraint {
 			return validate_list(var, m_false);
 		}
 	}
+
+	/** the constraint of the branch taken that the last validate() found not to hold */
+	private transient PSSConstraint m_unmet;
+
+	@Override
+	PSSConstraint rejecting() {
+		return m_unmet != null ? m_unmet : this;
+	}
+
 	public String getText() {
 		return new String("if (" + m_cond.getText() + ")");
 	}

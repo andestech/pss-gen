@@ -73,6 +73,7 @@ public class PSSForeachConstraint extends PSSConstraint {
     @Override
     public boolean validate(PSSInst var) {
 
+        m_unmet = null;
         PSSVal e = m_expression.eval(var);
 
         if (!(e instanceof PSSICollection))
@@ -89,6 +90,8 @@ public class PSSForeachConstraint extends PSSConstraint {
             try {
                 for (PSSConstraint constraint : m_constraints) {
                     if (!constraint.validate(foreach_inst)) {
+                        if (m_unmet == null)
+                            m_unmet = constraint.rejecting();
                         res = false;
                         break;
                     }
@@ -99,6 +102,14 @@ public class PSSForeachConstraint extends PSSConstraint {
 
         }
         return res;
+    }
+
+    /** the first constraint of the body that the last validate() found not to hold */
+    private transient PSSConstraint m_unmet;
+
+    @Override
+    PSSConstraint rejecting() {
+        return m_unmet != null ? m_unmet : this;
     }
 
     /**

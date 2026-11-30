@@ -15,6 +15,34 @@ public abstract class PSSConstraint extends PSSModel {
 
 	public abstract boolean validate(PSSInst var);
 
+	/** "file:line:col: " of the constraint as written, or "" when it has none */
+	private transient String m_where = "";
+
+	/**
+	 * Sets the location of this constraint, which a message that names it gives.
+	 *
+	 * @param where "file:line:col: " of the constraint, or "" for one parsed from no file
+	 */
+	public void setWhere(String where) {
+		m_where = where;
+	}
+
+	/** @return "file:line:col: " of the constraint as written, or "" when it has none */
+	public String where() {
+		return m_where == null ? "" : m_where;
+	}
+
+	/**
+	 * The constraint that a message names after validate() returned false or failed:
+	 * this one, or for a constraint with a body the constraint of the body that the
+	 * last validate() found not to hold.
+	 *
+	 * @return the constraint
+	 */
+	PSSConstraint rejecting() {
+		return this;
+	}
+
 	/**
 	 * Returns true if this constraint refers to search_inst, resolving its names from
 	 * parent_inst. Only an expression constraint is searched: the branches of an if

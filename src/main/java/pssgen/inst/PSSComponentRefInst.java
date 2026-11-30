@@ -545,7 +545,8 @@ public class PSSComponentRefInst extends PSSRefInst {
                     + failed.componentPath() + ": " + reason.getMessage() + ranOnceText();
             if ("OVERCONSTRAINT".equals(reason.getID()))
                 PSSMessage.Error("OVERCONSTRAINT", "'" + componentPath() + "' is over-constrained; " + text);
-            PSSMessage.Fatal("randomize fail: no values found with any candidate of '" + componentPath() + "'; " + text);
+            PSSMessage.Error(PSSSolver.RANDOMIZE, "randomize fail: no values found with any candidate of '" + componentPath()
+                    + "'; " + text);
         }
         setReference(m_left.get(0));
         logContext("the solve with " + failed.componentPath() + " fails: " + reason.getMessage());

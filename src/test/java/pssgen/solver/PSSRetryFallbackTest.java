@@ -81,8 +81,9 @@ class PSSRetryFallbackTest {
 		String[] r = run("        rand bit [4] x;\n        rand bit [4] y;\n        constraint x + y > 40;", "{{x}}", "-info");
 		assertEquals("1", r[0], r[1]);
 		assertTrue(r[1].contains("PSS-INFO: retry solver: randomize fail; solving again with -solver propagate\n"), r[1]);
-		assertTrue(r[1].endsWith("randomize fail\n"), r[1]);
-		assertFalse(r[1].contains("PSS-ERROR"), r[1]);
+		assertTrue(r[1].endsWith("PSS-ERROR: [RANDOMIZE] " + tmp.resolve("test.pss") + ":5:19: randomize fail in the solve of"
+			+ " 'pss_top.root_a': the values of the last draw do not satisfy 'x+y>40'\n"), r[1]);
+		assertFalse(r[1].contains("OVERCONSTRAINT"), r[1]);
 		assertNull(r[2]);
 	}
 
@@ -178,7 +179,10 @@ class PSSRetryFallbackTest {
 		String[] r = run("        rand bit [3] x;\n        rand bit [3] y;\n        rand bit [3] z;\n        constraint x == 1;\n"
 			+ "        constraint x + 1 < y;\n        constraint y * 2 < z;\n        constraint z != 7;", "{{x}} {{y}} {{z}}");
 		assertEquals("1", r[0], r[1]);
-		assertTrue(r[1].endsWith("randomize fail\n"), r[1]);
+		// one of the three constraints that a draw can fail, at its own line
+		String fail = ": randomize fail in the solve of 'pss_top.root_a': the values of the last draw do not satisfy ";
+		String named = "(7:19" + fail + "'x\\+1<y'|8:19" + fail + "'y\\*2<z'|9:19" + fail + "'z!=7')\n";
+		assertTrue(java.util.regex.Pattern.compile("PSS-ERROR: \\[RANDOMIZE\\] \\S*test\\.pss:" + named).matcher(r[1]).find(), r[1]);
 		assertNull(r[2]);
 	}
 }

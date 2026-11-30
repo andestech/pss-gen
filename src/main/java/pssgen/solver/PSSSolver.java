@@ -67,6 +67,19 @@ public class PSSSolver {
 	// The number of PSSException.failedDraw caught so far, and the last of them.
 	private int m_failed_draws = 0;
 	private PSSException m_failed_draw = null;
+	/** the message of the failure that ends a solve out of draws (PSSRandom.limitRetry) */
+	private static final String RANDOMIZE_FAIL = "randomize fail";
+	/** the ID of the error that reports such a solve (see noValues) */
+	public static final String RANDOMIZE = "RANDOMIZE";
+	// For the attempt that ran out of draws: the text and the location ("file:line:col: "
+	// or "") of the constraint that its last draw checked does not satisfy; null when none is
+	// known.
+	private String m_rejection = null;
+	private String m_rejection_where = null;
+	// What the check of the last draw (validate, violatedVariables) found not to hold
+	// first: a default value constraint, or else a constraint.
+	private PSSDefault m_unmet_default = null;
+	private PSSConstraint m_unmet = null;
 
 	public PSSSolver(PSSInst inst) {
 		m_inst_list = new LinkedHashMap<PSSInst, PSSConstraintList>();
@@ -722,6 +735,8 @@ public class PSSSolver {
 	}
 
 	public boolean validate () {
+		m_unmet_default = null;
+		m_unmet = null;
 		// Validate default constraint (PSS 3.1 Section 13.1.11 a): "The equality shall hold")
 		List<PSSDefault> defaults;
 		try {
@@ -731,14 +746,20 @@ public class PSSSolver {
 			return false;
 		}
 		for (PSSDefault d : defaults) {
-			if (holds(d.constraint, d.ctx) == false) return false;
+			if (holds(d.constraint, d.ctx) == false) {
+				unmet(d);
+				return false;
+			}
 		}
 
 		// Validate constraint
 		for (PSSInst item : m_inst_list.keySet()) {
 			PSSConstraintList c_list = m_inst_list.get(item);
 			for (int i = 0; i < c_list.size(); i++) {
-				if (holds(c_list.get(i), item) == false) return false;
+				if (holds(c_list.get(i), item) == false) {
+					unmet(c_list.get(i));
+					return false;
+				}
 			}
 		}
 		return true;
@@ -755,6 +776,56 @@ public class PSSSolver {
 			failedDraw(e);
 			return null;
 		}
+	}
+
+	/**
+	 * Records, when a solve runs out of draws, what the last draw checked does not
+	 * satisfy (see noValues). The check of each draw notes it, so that naming it
+	 * evaluates no constraint again. Nothing is recorded when no check noted one.
+	 */
+	private void recordRejection() {
+		if (m_unmet_default != null) {
+			PSSExpressionConstraint c = m_unmet_default.constraint;
+			m_rejection_where = c.where();
+			m_rejection = c instanceof PSSDefaultDisableConstraint ? c.getText()
+				: "default " + c.attribute().getText() + " == " + c.defaultValue().getText();
+		} else if (m_unmet != null) {
+			m_rejection_where = m_unmet.where();
+			m_rejection = m_unmet.getText();
+		}
+	}
+
+	/** Notes d as what the check of a draw finds not to hold, when it is the first of that check. */
+	private void unmet(PSSDefault d) {
+		if (m_unmet_default == null && m_unmet == null)
+			m_unmet_default = d;
+	}
+
+	/** Notes c, after its validate(), as what the check of a draw finds not to hold, when it is the first of that check. */
+	private void unmet(PSSConstraint c) {
+		if (m_unmet_default == null && m_unmet == null)
+			m_unmet = c.rejecting();
+	}
+
+	/**
+	 * The failure to report when the solve of action ends in failure: a solve that ran
+	 * out of draws (PSSRandom.limitRetry) is reported as a RANDOMIZE error that names
+	 * the action and, when known, the constraint that the last draw checked in the
+	 * attempt reported does not satisfy, with its location; any other failure is
+	 * returned as it is.
+	 *
+	 * @param failure the failure of the solve
+	 * @param action  the action solved
+	 * @return the failure to report
+	 */
+	public PSSException noValues(PSSException failure, PSSInst action) {
+		if (failure.getID() != null || !RANDOMIZE_FAIL.equals(failure.getMessage()))
+			return failure;
+		String text = RANDOMIZE_FAIL + " in the solve of '" + action.getHierarchyId() + "'";
+		if (m_rejection != null)
+			text = (m_rejection_where == null ? "" : m_rejection_where) + text + ": the values of the last draw do not"
+				+ " satisfy '" + m_rejection + "'";
+		return (PSSException) PSSException.error(RANDOMIZE, text, System.currentTimeMillis());
 	}
 
 	/** c.validate(inst); false when c rejects the values drawn (see PSSException.failedDraw). */
@@ -792,6 +863,10 @@ public class PSSSolver {
 	int solve(boolean emptyIsFailedDraw) {
 		int retry = 0;
 		boolean open;
+		m_rejection = null;
+		m_rejection_where = null;
+		m_unmet_default = null;
+		m_unmet = null;
 
 		reduceDefaultDomain();
 
@@ -807,7 +882,12 @@ public class PSSSolver {
 				reduceDefaultDomain();
 				open = false;
 			}
-			m_inst.run().random().limitRetry(++retry);
+			try {
+				m_inst.run().random().limitRetry(++retry);
+			} catch (PSSException e) {
+				recordRejection();
+				throw e;
+			}
 		} while (!open || validate() == false);
 
 		return retry;
@@ -845,6 +925,9 @@ public class PSSSolver {
 		} catch (PSSException e) {
 			if (!givesUp(e))
 				throw e;
+			// the failure reported is that of this attempt, so is the constraint named with it
+			final String rejection = m_rejection;
+			final String rejection_where = m_rejection_where;
 			restoreSavedDomains();
 			m_inst.run().log().Info("retry solver: " + e.getMessage() + "; solving again with -solver propagate");
 			LinkedHashMap<PSSInst, PSSIntDomain> base = new LinkedHashMap<PSSInst, PSSIntDomain>();
@@ -853,13 +936,19 @@ public class PSSSolver {
 				prop = narrowBeforeDraws(base);
 			} catch (PSSException proven) {
 				// No draw is involved: no values satisfy the constraints.
-				throw givesUp(proven) ? raisedNow(e) : proven;
+				if (!givesUp(proven))
+					throw proven;
+				m_rejection = rejection;
+				m_rejection_where = rejection_where;
+				throw raisedNow(e);
 			}
 			try {
 				return drawPropagated(prop, base);
 			} catch (PSSException e2) {
 				if (!givesUp(e2))
 					throw e2;
+				m_rejection = rejection;
+				m_rejection_where = rejection_where;
 				if (!isEmptyDomain(e))
 					throw raisedNow(e);
 				restoreSavedDomains();
@@ -900,7 +989,8 @@ public class PSSSolver {
 
 	/** True for the failures that end a solver without a fault in the model: no value found. */
 	public static boolean givesUp(PSSException e) {
-		return isEmptyDomain(e) || (e.getID() == null && "randomize fail".equals(e.getMessage()));
+		return isEmptyDomain(e) || (e.getID() == null && RANDOMIZE_FAIL.equals(e.getMessage()))
+			|| RANDOMIZE.equals(e.getID());
 	}
 
 	/** True for the failure that assignDomain() raises for an empty domain. */
@@ -973,13 +1063,20 @@ public class PSSSolver {
 
 		int retry = 0;
 		Set<PSSInst> redraw = null;	// null: everything
+		m_rejection = null;
+		m_rejection_where = null;
+		m_unmet_default = null;
+		m_unmet = null;
 		do {
 			try {
 				run.random().limitRetry(++retry);
 			} catch (PSSException e) {
 				if (!in_range && past_end != null)
 					throw raisedNow(past_end);
-				throw empty != null ? raisedNow(empty) : e;
+				if (empty != null)
+					throw raisedNow(empty);
+				recordRejection();
+				throw e;
 			}
 			if (redraw == null) {
 				m_inst.randomize();
@@ -1114,6 +1211,8 @@ public class PSSSolver {
 	 * when a violated constraint names no variable that can be drawn alone.
 	 */
 	private Set<PSSInst> violatedVariables() {
+		m_unmet_default = null;
+		m_unmet = null;
 		Set<PSSInst> res = new LinkedHashSet<PSSInst>();
 		// A failedDraw: the paths of a constraint cannot be resolved with the values drawn,
 		// so no variable of it is known to be wrong alone.
@@ -1127,6 +1226,7 @@ public class PSSSolver {
 		for (PSSDefault d : defaults) {
 			if (holds(d.constraint, d.ctx))
 				continue;
+			unmet(d);
 			// a field read unchanged is not drawn again
 			PSSInst target = d.target();
 			if (inFixed(target))
@@ -1141,8 +1241,10 @@ public class PSSSolver {
 					if (c.validate(item)) continue;
 				} catch (RuntimeException e) {
 					failedDraw(e);
+					unmet(c);
 					return null;
 				}
+				unmet(c);
 				if (!(c instanceof PSSExpressionConstraint)) return pastEndAfter(item, i);
 				boolean any = false;
 				List<PSSInst> insts;

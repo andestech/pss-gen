@@ -1,6 +1,8 @@
 package pssgen.util;
 
 import java.io.PrintStream;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * The PSS-INFO, PSS-WARNING and PSS-DEBUG messages of one run: their switches, the
@@ -13,6 +15,7 @@ public final class PSSLog {
 	private boolean m_printDebugEn = false;	// Control of Debug function
 	private boolean m_printRandEn = false;	// Control of print random sequence
 	private boolean m_warningsMuted = false;	// see muteWarnings
+	private final Set<String> m_warned = new HashSet<String>();	// see WarningOnce
 
 	public PSSLog(PrintStream out) {
 		m_out = out;
@@ -65,6 +68,14 @@ public final class PSSLog {
 		if (m_warningsMuted) return;
 		double elapsedSeconds = (System.currentTimeMillis() - m_startTime) / 1000.0;
 		m_out.printf("[%.3fs] PSS-WARNING: %s\n", elapsedSeconds, msg);
+	}
+	/**
+	 * Warning(msg), unless this run has printed msg before: for a finding about the
+	 * model as written, which every evaluation of the construct meets again.
+	 */
+	public void WarningOnce(String msg) {
+		if (m_warningsMuted || !m_warned.add(msg)) return;
+		Warning(msg);
 	}
 	public void Debug(String msg){
 		double elapsedSeconds = (System.currentTimeMillis() - m_startTime) / 1000.0;
