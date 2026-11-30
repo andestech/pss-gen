@@ -7,10 +7,9 @@
 // bound i.v - 8'd50 is evaluated as a self-determined expression (7.2.1 d), 8.7.1), of
 // type bit[8], so the domain holds 150 for a value of i.v from 50 to 200, and for a value
 // below 50 the bound is 206 or more. The solve of hi gives the object a value from 50 to
-// 200; the solve of lo, which is solved after it, does not apply the domain of lim, so the
-// value it gives the object, below 50, puts lim outside the domain: the run stops at that
-// constraint. On integers of unlimited size the bound would be negative and lim inside
-// the domain.
+// 200; the solve of lo, which is solved after it, also applies the domain of lim, and a
+// value below 50 puts lim outside the domain: that solve finds no solution. On integers
+// of unlimited size the bound would be negative and lim inside the domain.
 component pss_top {
     buffer msg_buf {
         rand bit[8] v;

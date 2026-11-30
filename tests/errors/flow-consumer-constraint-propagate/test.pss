@@ -1,8 +1,8 @@
 // PSS 3.1 13.4.3: the values of a buffer object satisfy the constraints of the action
 // that outputs it and of every action that inputs it. With -solver propagate, as with
 // the default solver, PSSGen solves the object bound to the inputs of hi and lo with
-// each of them in turn, and the solve of lo, the last, does not apply 'i.v > 200' of
-// hi: the value it gives is below 50, and the run stops at that constraint.
+// each of them in turn, and the solve of lo, the last, also applies 'i.v > 200' of hi:
+// no value satisfies it with 'i.v < 50', and the failure of that solve names it.
 component pss_top {
     buffer msg_buf {
         rand bit[8] v;

@@ -1,9 +1,8 @@
 // PSS 3.1 13.4.3: the values of a buffer object satisfy the constraints of every action
 // that inputs it. PSSGen solves the object with each consumer in turn, each solve with
-// the constraints of its own consumer, and checks the constraints of a and b on the
-// values the object has when the scenario is complete. The solve of c, the last, applies
-// both 'i.v > 100' and 'i.v < 200', so the value printed satisfies the constraints of a,
-// b and c, and the run completes.
+// the constraints of its own consumer and of the consumers solved before it: the solve of
+// b applies 'i.v > 100' of a, and the solve of c both 'i.v > 100' and 'i.v < 200', so the
+// value printed satisfies the constraints of a, b and c.
 component pss_top {
     buffer msg_buf {
         rand bit[8] v;

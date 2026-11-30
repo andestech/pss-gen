@@ -1209,13 +1209,15 @@ public class PSSSolver {
 	 * True when m_inst.randomize() draws v: a random scalar whose containers up to the
 	 * solved action, array elements and arrays included, are random too (a field of a
 	 * non-random struct keeps its value, a field of a sub-action is drawn when that
-	 * action is solved).
+	 * action is solved). A flow object that the solve randomizes through a reference of
+	 * the solved action counts as that action: the action that holds the object is
+	 * another one.
 	 */
 	private boolean isDrawn(PSSInst v) {
 		if (!(v instanceof PSSIScalarInst) || !v.isRandomable())
 			return false;
 		for (PSSInst p = v.getContainer(); p != null; p = p.getContainer()) {
-			if (p == m_inst)
+			if (p == m_inst || m_flow_objects.contains(p))
 				return true;
 			if (p instanceof PSSActionInst || !p.isRandomable())
 				return false;

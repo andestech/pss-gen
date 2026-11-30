@@ -1,7 +1,8 @@
 // PSS 3.1 13.4.3: the values of a buffer object satisfy the constraints of every action
-// that inputs it. PSSGen solves the object with each consumer in turn, so the constraint
-// of hi is written again in the with block of lo, which is traversed last: the solve of
-// lo applies both, and the value printed is above 100 and below 120.
+// that inputs it. PSSGen solves the object with each consumer in turn, and the solve of
+// lo, which is traversed last, also applies the constraint of hi. Writing that constraint
+// again in the with block of lo changes nothing: the value printed is above 100 and
+// below 120.
 component pss_top {
     buffer msg_buf {
         rand bit[8] v;

@@ -1,8 +1,8 @@
 // PSS 3.1 13.4.3 and 8.5.1: the values of the buffer object satisfy the constraints of
 // every action that inputs it, and a division by zero is an error. The solve of lo,
-// which is solved after hi, gives the object the value 0 and does not apply
-// '100 / i.v < 50' of hi, which cannot be evaluated on that value: the run stops at that
-// constraint.
+// which is solved after hi, also applies '100 / i.v < 50' of hi, and its own constraint
+// leaves the object the value 0 only, on which that constraint cannot be evaluated: the
+// run stops with the error of the division, which names the constraint of hi.
 component pss_top {
     buffer msg_buf {
         rand bit[8] v;

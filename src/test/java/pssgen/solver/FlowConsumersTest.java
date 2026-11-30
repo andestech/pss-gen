@@ -14,9 +14,10 @@ import org.junit.jupiter.api.io.TempDir;
 import pssgen.cli.PSSGenMain;
 
 /**
- * PSS 3.1 Section 13.4.3: the check, when the scenario is complete, of the values of a
- * buffer object against the constraints of the actions that input it and whose solve is
- * not the last on it (PSSFlowConsumers), and the constraints that check leaves out.
+ * PSS 3.1 Section 13.4.3: the constraints of the actions that input a buffer object
+ * in the solves of the actions that input it after them, the check of the values of the
+ * object when the scenario is complete (PSSFlowConsumers), and the constraints that
+ * these leave out.
  */
 class FlowConsumersTest {
 
@@ -101,22 +102,30 @@ class FlowConsumersTest {
 		return new Result(status, bo.toString("UTF-8"), asm);
 	}
 
-	private static final String LABEL = "a solve of a flow object under the constraints of every action that inputs"
-		+ " it (PSS 3.1 Section 13.4.3) is not yet supported: after the solve of 'pss_top.root_a.lo' the flow object"
-		+ " of 'pss_top.root_a.hi.i' has values on which this constraint of 'pss_top.root_a.hi' ";
+	/** the detail of a failed solve of action that names the constraints solved before */
+	private static String applied(String action, String constraints) {
+		return "; the solve of 'pss_top.root_a." + action + "' also applies these constraints of the actions solved"
+			+ " before on its flow objects (PSS 3.1 Section 13.4.3): " + constraints;
+	}
+
+	/** the detail of a failed solve of lo that names the constraint text of hi */
+	private static String applied(String text) {
+		return applied("lo", "'" + text + "' of 'pss_top.root_a.hi'");
+	}
 
 	@Test
 	void aFalseConstraintOfAnEarlierInputStopsTheRun() throws Exception {
 		Result r = run("constraint i.v > 200;", "i.v < 50", "", "", "");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains("[UNSUPPORTED] ") && r.out.contains(LABEL + "is false: 'i.v>200'"), r.out);
+		assertTrue(r.out.contains("[OVERCONSTRAINT] 'pss_top.root_a.p.o.v' is over-constrained" + applied("i.v>200")),
+			r.out);
 	}
 
 	@Test
 	void aConstraintThatCannotBeEvaluatedStopsTheRun() throws Exception {
 		Result r = run("constraint 100 / i.v < 50;", "i.v == 0", "", "", "");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains(LABEL + "cannot be evaluated (") && r.out.contains("): '100/i.v<50'"), r.out);
+		assertTrue(r.out.contains("division by zero: 100 / 0" + applied("100/i.v<50")), r.out);
 	}
 
 	@Test
@@ -130,7 +139,7 @@ class FlowConsumersTest {
 	void aFieldOfTheInputIsReadWithTheValueItsSolveGave() throws Exception {
 		Result r = run("bit[8] lim = 200; constraint i.v > lim;", "i.v < 50", "", "", "");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains(LABEL + "is false: 'i.v>lim'"), r.out);
+		assertTrue(r.out.contains(applied("i.v>lim")), r.out);
 	}
 
 	@Test
@@ -138,7 +147,7 @@ class FlowConsumersTest {
 		Result r = run("bit[8] lim = 200; constraint i.v > lim; exec post_solve { lim = 0; }", "i.v < 50", "", "",
 			"");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains(LABEL + "is false: 'i.v>lim'"), r.out);
+		assertTrue(r.out.contains(applied("i.v>lim")), r.out);
 	}
 
 	@Test
@@ -189,8 +198,7 @@ class FlowConsumersTest {
 	void aFalseConstraintInTheWithBlockOfAnEarlierInputStopsTheRun() throws Exception {
 		Result r = run("", "i.v < 50", "", " with { i.v > 200; }", "");
 		assertEquals(1, r.status, r.out);
-		// the location is that of the constraint in the with block, line 28 of the source
-		assertTrue(r.out.contains("test.pss:28:22: " + LABEL + "is false: 'i.v>200'"), r.out);
+		assertTrue(r.out.contains(applied("i.v>200")), r.out);
 	}
 
 	@Test
@@ -241,7 +249,7 @@ class FlowConsumersTest {
 		Result r = run("package cfg_pkg { const bit[8] LIM = 200; }", "", "constraint i.v > cfg_pkg::LIM;", "i.v < 50",
 			"", "", "");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains(LABEL + "is false: 'i.v>cfg_pkg::LIM'"), r.out);
+		assertTrue(r.out.contains(applied("i.v>cfg_pkg::LIM")), r.out);
 	}
 
 	@Test
@@ -249,7 +257,7 @@ class FlowConsumersTest {
 		Result r = run("", "struct lim_s { rand bit[8] x; }", "rand lim_s s; constraint s.x == 200; constraint i.v > s.x;",
 			"i.v < 50", "", "", "");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains(LABEL + "is false: 'i.v>s.x'"), r.out);
+		assertTrue(r.out.contains(applied("i.v>s.x")), r.out);
 	}
 
 	@Test
@@ -303,21 +311,19 @@ class FlowConsumersTest {
 	}
 
 	@Test
-	void aLaterSolveThatSatisfiesTheEarlierConstraintsAgainCompletes() throws Exception {
-		// on seed 1 the solve of b gives the object a value of at most 100, on which the
-		// constraint of a is false; the solve of c, the last, gives one on which the
-		// constraints of all three hold, and the output prints it
+	void eachLaterSolveSatisfiesTheEarlierConstraints() throws Exception {
+		// the solve of b applies the constraint of a, and the solve of c those of a and b
 		Result r = runSource(threeInputs("i.v > 100", "i.v < 200", "i.v > 100 && i.v < 200"));
 		assertEquals(0, r.status, r.out);
 		assertTrue(r.asm.matches("(?s).*send (1\\d\\d)\n.*a \\1\n.*b \\1\n.*c \\1\n.*"), r.asm);
 	}
 
 	@Test
-	void theLastSolveOfTheObjectIsNamed() throws Exception {
+	void theFailedSolveNamesTheConstraintsOfTheActionsBeforeIt() throws Exception {
 		Result r = runSource(threeInputs("i.v > 100", "i.v < 200", "i.v < 50"));
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains("after the solve of 'pss_top.root_a.c' the flow object of 'pss_top.root_a.a.i'"
-			+ " has values on which this constraint of 'pss_top.root_a.a' is false: 'i.v>100'"), r.out);
+		assertTrue(r.out.contains(applied("c", "'i.v>100' of 'pss_top.root_a.a', 'i.v<200' of 'pss_top.root_a.b'")),
+			r.out);
 	}
 
 	@Test
@@ -362,6 +368,88 @@ class FlowConsumersTest {
 			+ " 'i.v>100'"), r.out);
 	}
 
+	/**
+	 * A producer p of an object with the attributes v and w, bound to the input of the
+	 * consumer c, with the members of each action and the statements of the activity.
+	 */
+	private static String producer(String prod, String cons, String activity) {
+		return String.join("\n",
+			"component pss_top {",
+			"    buffer msg_buf {",
+			"        rand bit[8] v;",
+			"        rand bit[8] w;",
+			"    }",
+			"    action send_a {",
+			"        output msg_buf o;",
+			"        " + prod,
+			"    }",
+			"    action get_a {",
+			"        input msg_buf i;",
+			"        " + cons,
+			"        exec body ASM = \"\"\"get {{i.v}} {{i.w}}\"\"\";",
+			"    }",
+			"    action root_a {",
+			"        send_a p;",
+			"        get_a c;",
+			"        activity {",
+			"            " + activity,
+			"            bind p.o c.i;",
+			"        }",
+			"    }",
+			"}",
+			"");
+	}
+
+	private static final String SEND = "exec body ASM = \"\"\"send {{o.v}} {{o.w}}\"\"\";";
+
+	@Test
+	void aConstraintOfTheProducerHoldsAfterTheSolveOfAConsumer() throws Exception {
+		Result r = runSource(producer("constraint o.v == 3; " + SEND, "constraint i.w == 4;", "p; c;"));
+		assertEquals(0, r.status, r.out);
+		assertEquals("send 3 4\nget 3 4\n", r.asm.replace("\r", ""), r.out);
+	}
+
+	@Test
+	void aConstraintOfTheProducerOnAFieldOfItsOwnHoldsAfterTheSolveOfAConsumer() throws Exception {
+		String prod = "rand bit[8] x; constraint x > 100; constraint o.v == x;"
+			+ " exec body ASM = \"\"\"send {{o.v}} {{x}}\"\"\";";
+		Result r = runSource(producer(prod, "constraint i.w == 4;", "p; c;"));
+		assertEquals(0, r.status, r.out);
+		assertTrue(r.asm.matches("(?s)send (\\d+) \\1\nget \\1 4\n.*"), r.asm);
+	}
+
+	@Test
+	void aConstraintInTheWithBlockOfTheProducerHoldsAfterTheSolveOfAConsumer() throws Exception {
+		Result r = runSource(producer(SEND, "constraint i.w == 4;", "p with { o.v == 3; }; c;"));
+		assertEquals(0, r.status, r.out);
+		assertEquals("send 3 4\nget 3 4\n", r.asm.replace("\r", ""), r.out);
+	}
+
+	@Test
+	void aConsumerThatContradictsTheProducerStopsItsSolve() throws Exception {
+		Result r = runSource(producer("constraint o.v > 100; " + SEND, "constraint i.v < 50;", "p; c;"));
+		assertEquals(1, r.status, r.out);
+		assertTrue(r.out.contains("[OVERCONSTRAINT] 'pss_top.root_a.p.o.v' is over-constrained"
+			+ applied("c", "'o.v>100' of 'pss_top.root_a.p'")), r.out);
+	}
+
+	@Test
+	void theTraversalsOfTheProducerAndTheConsumerInALoopAgree() throws Exception {
+		String prod = "rand bit[8] x; constraint x > 100; constraint o.v == x; " + SEND;
+		Result r = runSource(producer(prod, "rand bit[8] y; constraint y < 5; constraint i.w == y;",
+			"repeat (3) { p; c; }"));
+		assertEquals(0, r.status, r.out);
+		assertTrue(r.asm.matches("(?s)(send (\\d+) (\\d)\nget \\2 \\3\n)\\1\\1.*"), r.asm);
+	}
+
+	@Test
+	void aConstraintOfTheProducerIsNotCheckedOnAValueItsPostSolveWrites() throws Exception {
+		Result r = runSource(producer("constraint o.v > 100; exec post_solve { o.w = o.v; o.v = 5; } " + SEND,
+			"exec body ASM = \"\"\"only {{i.v}}\"\"\";", "p;"));
+		assertEquals(0, r.status, r.out);
+		assertTrue(r.asm.matches("(?s)send 5 1\\d\\d\n.*"), r.asm);
+	}
+
 	/** A producer whose object is bound to the input of hi, traversed twice, and of lo. */
 	private static String twoTraversals(String lo) {
 		return String.join("\n",
@@ -403,13 +491,13 @@ class FlowConsumersTest {
 	}
 
 	@Test
-	void eachTraversalOfAHandleIsCheckedWithTheValuesOfItsOwnSolve() throws Exception {
+	void eachTraversalOfAHandleIsKeptWithTheValuesOfItsOwnSolve() throws Exception {
 		Result r = runSource(twoTraversals("i.v == 45"));
 		assertEquals(0, r.status, r.out);
 		assertTrue(r.asm.matches("(?s).*hi 45 ([0-9]|[1-3][0-9])\n.*hi 45 ([0-9]|[1-3][0-9])\n.*lo 45\n.*"), r.asm);
 		r = runSource(twoTraversals("i.v == 0"));
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains("values on which this constraint of 'pss_top.root_a.hi' is false: 'i.v>k'"), r.out);
+		assertTrue(r.out.contains(applied("i.v>k")), r.out);
 	}
 
 	@Test
@@ -502,7 +590,7 @@ class FlowConsumersTest {
 		r = objects("", V, "bit[8] lim = 2; constraint i.v == lim[1];", "hi {{i.v}} {{lim}}",
 			"constraint i.v == 0;", "lo {{i.v}}");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains("this constraint of 'pss_top.root_a.hi' is false: 'i.v==lim[1]'"), r.out);
+		assertTrue(r.out.contains(applied("i.v==lim[1]")), r.out);
 	}
 
 	@Test
@@ -514,7 +602,7 @@ class FlowConsumersTest {
 		r = objects("", V, "bit[8] lim = 6; constraint i.v == lim[3:1];", "hi {{i.v}} {{lim}}",
 			"constraint i.v == 5;", "lo {{i.v}}");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains("this constraint of 'pss_top.root_a.hi' is false: 'i.v==lim[3:1]'"), r.out);
+		assertTrue(r.out.contains(applied("i.v==lim[3:1]")), r.out);
 	}
 
 	@Test
@@ -524,7 +612,7 @@ class FlowConsumersTest {
 		assertTrue(r.asm.matches("(?s).*hi 201\nlo 201\n.*"), r.asm);
 		r = objects("", V, "constraint i.v[0] == 1;", "hi {{i.v}}", "constraint i.v == 200;", "lo {{i.v}}");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains("this constraint of 'pss_top.root_a.hi' is false: 'i.v[0]==1'"), r.out);
+		assertTrue(r.out.contains(applied("i.v[0]==1")), r.out);
 	}
 
 	@Test
@@ -538,7 +626,7 @@ class FlowConsumersTest {
 		assertTrue(r.asm.matches("(?s).*hi 7 1\nlo 7\n.*"), r.asm);
 		r = objects("", V, hi, "hi {{i.v}} {{k}}", "constraint i.v == 9;", "lo {{i.v}}");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains("this constraint of 'pss_top.root_a.hi' is false: 'i.v==tab[k]'"), r.out);
+		assertTrue(r.out.contains(applied("i.v==tab[k]")), r.out);
 	}
 
 	@Test
@@ -550,11 +638,11 @@ class FlowConsumersTest {
 		r = objects("", "rand array<bit[8],2> a;", hi, "hi {{k}}",
 			"constraint i.a[0] == 0; constraint i.a[1] == 7;", "lo");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains("this constraint of 'pss_top.root_a.hi' is false: 'i.a[k]>5'"), r.out);
+		assertTrue(r.out.contains(applied("i.a[k]>5")), r.out);
 	}
 
 	@Test
-	void aConstraintThroughTwoInputsOfOneObjectIsKeptAndNamesTheFirst() throws Exception {
+	void aConstraintThroughTwoInputsOfOneObjectIsKept() throws Exception {
 		Result r = runSource(String.join("\n",
 			"component pss_top {",
 			"    buffer msg_buf {",
@@ -589,9 +677,7 @@ class FlowConsumersTest {
 			"}",
 			""));
 		assertEquals(1, r.status, r.out);
-		String m = "after the solve of 'pss_top.root_a.lo' the flow object of 'pss_top.root_a.t.a' has values on which"
-			+ " this constraint of 'pss_top.root_a.t' is false: 'a.v+b.v>300'";
-		assertTrue(r.out.contains(m), r.out);
+		assertTrue(r.out.contains(applied("lo", "'a.v+b.v>300' of 'pss_top.root_a.t'")), r.out);
 	}
 
 	/**
@@ -650,7 +736,7 @@ class FlowConsumersTest {
 		r = objects(comp, "rand color_e c;", "constraint i.c == RED;", "hi {{i.c}}", "constraint i.c != RED;",
 			"lo {{i.c}}");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains("this constraint of 'pss_top.root_a.hi' is false: 'i.c==RED'"), r.out);
+		assertTrue(r.out.contains(applied("i.c==RED")), r.out);
 	}
 
 	@Test
@@ -662,7 +748,7 @@ class FlowConsumersTest {
 		r = objects("", "rand bool b;", "constraint i.b == true;", "hi {{i.b}}", "constraint i.b == false;",
 			"lo {{i.b}}");
 		assertEquals(1, r.status, r.out);
-		assertTrue(r.out.contains("this constraint of 'pss_top.root_a.hi' is false: 'i.b==true'"), r.out);
+		assertTrue(r.out.contains(applied("i.b==true")), r.out);
 	}
 
 	@Test

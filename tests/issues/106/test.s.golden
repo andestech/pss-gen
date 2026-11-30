@@ -1,0 +1,14 @@
+prod 3 4 s 3
+cons 3 4 s 3
+send v 15 w 3 x 15
+above v 15 w 3
+low v 15 w 3 y 3
+send v 33 w 2 x 33
+low v 33 w 2 y 2
+send v 33 w 2 x 33
+low v 33 w 2 y 2
+send v 33 w 2 x 33
+low v 33 w 2 y 2
+send v 178 w 3 x 178
+above v 178 w 3
+send v 150 w 149 x 150

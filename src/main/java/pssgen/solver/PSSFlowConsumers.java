@@ -20,17 +20,19 @@ import pssgen.value.PSSVal;
 /**
  * PSS 3.1 Section 13.4.3: the values of a flow object "shall satisfy all constraints
  * coming from the action that outputs it and actions that input it". PSSGen solves the
- * object with each action that refers to it, one after the other, and the solve of an
- * action applies only its own constraints, so a later solve can give the object values
- * on which a constraint of an action that input it before does not hold. When the
- * scenario is complete, each object has the values that the output prints, and the
- * constraints of the actions that input it are checked on them: the run stops at one
- * that does not hold, whether or not the constraints of the actions have a common
- * solution, which PSSGen does not search for.
+ * object with each action that refers to it, one after the other, so the solve of an
+ * action is given the constraints kept for the actions solved before it on the objects
+ * it randomizes, each in the scope of its own action, whose fields are values in that
+ * solve: the values it gives the object satisfy them with its own constraints, or it
+ * finds none.
+ *
+ * When the scenario is complete, each object has the values that the output prints,
+ * and the constraints kept for the actions that input it are checked on them: the run
+ * stops at one that does not hold, as after an exec block that writes the object.
  *
  * The constraints kept for an action are the expression constraints that its solve
  * applied, those of its type and those of the with block of its traversal, that read
- * attributes of the object of one or more of its inputs and otherwise only static
+ * attributes of the object of one of its inputs or outputs and otherwise only static
  * constants already read in the run and scalar fields of that action, or scalar
  * members and elements of its struct and array fields, through paths that call no
  * function or method and index no map or set (see PSSPathReads.paths and resolve).
@@ -42,26 +44,32 @@ import pssgen.value.PSSVal;
  */
 public final class PSSFlowConsumers {
 
-	/** A constraint of an action on the object of an input, with the values its solve gave the fields it reads. */
+	/**
+	 * A constraint of an action on the object of one of its references, an input or an
+	 * output, with the values its solve gave the fields it reads.
+	 */
 	private static final class Kept {
-		final PSSActionInst consumer;
-		final PSSFlowRefInst input;
+		final PSSActionInst action;
+		final PSSFlowRefInst ref;
 		final PSSExpressionConstraint constraint;
 		final List<PSSInst> own;
 		final List<PSSVal> values;
 
-		Kept(PSSActionInst consumer, PSSFlowRefInst input, PSSExpressionConstraint constraint, List<PSSInst> own,
+		Kept(PSSActionInst action, PSSFlowRefInst ref, PSSExpressionConstraint constraint, List<PSSInst> own,
 				List<PSSVal> values) {
-			this.consumer = consumer;
-			this.input = input;
+			this.action = action;
+			this.ref = ref;
 			this.constraint = constraint;
 			this.own = own;
 			this.values = values;
 		}
 	}
 
-	/** the constraints of the inputs of the actions solved, in the order of their solves */
+	/** the constraints on the flow objects of the actions solved, in the order of their solves */
 	private final List<Kept> m_kept = new ArrayList<Kept>();
+
+	/** the entries of m_kept per reference */
+	private final Map<PSSFlowRefInst, List<Kept>> m_of_ref = new IdentityHashMap<PSSFlowRefInst, List<Kept>>();
 
 	/** per flow object, the action whose solve last gave it values */
 	private final Map<PSSStructInst, PSSActionInst> m_last = new IdentityHashMap<PSSStructInst, PSSActionInst>();
@@ -71,7 +79,7 @@ public final class PSSFlowConsumers {
 
 	/**
 	 * @param run a run
-	 * @return the constraints kept for the inputs of the actions solved in run
+	 * @return the constraints kept for the flow objects of the actions solved in run
 	 */
 	public static PSSFlowConsumers of(PSSRun run) {
 		return run.state(PSSFlowConsumers.class, PSSFlowConsumers::new);
@@ -80,43 +88,151 @@ public final class PSSFlowConsumers {
 	/**
 	 * Called when the solve of action is complete, before its post_solve: the solve is
 	 * the last to give values to each flow object of action that it does not read
-	 * unchanged, and the constraints of action on the objects of its inputs are kept. A
-	 * solve that does not complete, as one that is taken back for another component
-	 * context or another output to read, does not come here.
+	 * unchanged, and the constraints of action on the objects of its inputs and outputs
+	 * are kept. A solve that does not complete, as one that is taken back for another
+	 * component context or another output to read, does not come here.
 	 *
 	 * @param action an action whose solve is complete
 	 * @param member the constraints of the type of action that its solve applied
 	 * @param with   the constraints of the with block of its traversal that its solve applied
 	 */
 	public void solved(PSSActionInst action, PSSConstraintList member, PSSConstraintList with) {
-		List<PSSFlowRefInst> inputs = new ArrayList<PSSFlowRefInst>();
+		List<PSSFlowRefInst> refs = new ArrayList<PSSFlowRefInst>();
 		for (PSSInst child : action.getInsts()) {
 			if (!(child instanceof PSSFlowRefInst) || !(((PSSFlowRefInst) child).getVar() instanceof PSSStructInst))
 				continue;
 			PSSFlowRefInst ref = (PSSFlowRefInst) child;
 			if (!ref.isFixed())
 				m_last.put((PSSStructInst) ref.getVar(), action);
-			if (!ref.isOutput())
-				inputs.add(ref);
+			refs.add(ref);
 		}
-		if (inputs.isEmpty())
+		if (refs.isEmpty())
 			return;
-		keep(action, inputs, member);
-		keep(action, inputs, with);
+		keep(action, refs, member);
+		keep(action, refs, with);
+	}
+
+	/** The values that hold() gave fields of actions solved before, to give back. */
+	public static final class Held {
+		private final List<PSSInst> fields = new ArrayList<PSSInst>();
+		private final List<PSSVal> values = new ArrayList<PSSVal>();
+
+		/** Gives each field back the value it had before hold(). */
+		public void release() {
+			for (int i = 0; i < fields.size(); i++)
+				fields.get(i).assign(values.get(i));
+			fields.clear();
+			values.clear();
+		}
 	}
 
 	/**
-	 * Called when the scenario is complete, before its output is written: each kept
-	 * constraint is checked on the object its input refers to then, whose values the
-	 * output prints. A constraint whose action is the last to solve the object was
-	 * applied by that solve, so it holds and is not evaluated.
+	 * The constraints kept for the actions solved before action on the flow objects that
+	 * the solve of action randomizes: those of its references that do not read their
+	 * object unchanged. Of the entries that one constraint has on one object with the
+	 * same values of the fields it reads, as those of the traversals of one handle in a
+	 * loop, the first stands for all: they hold on the same values of the object.
+	 */
+	private List<Kept> before(PSSActionInst action) {
+		List<Kept> res = new ArrayList<Kept>();
+		if (m_kept.isEmpty())
+			return res;
+		Set<PSSInst> objects = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
+		for (PSSInst child : action.getInsts()) {
+			if (!(child instanceof PSSFlowRefInst) || ((PSSFlowRefInst) child).isFixed()
+					|| !(((PSSFlowRefInst) child).getVar() instanceof PSSStructInst))
+				continue;
+			PSSStructInst object = (PSSStructInst) ((PSSFlowRefInst) child).getVar();
+			if (!objects.add(object))
+				continue;
+			Map<PSSExpressionConstraint, Set<String>> met = new IdentityHashMap<PSSExpressionConstraint, Set<String>>();
+			for (PSSFlowRefInst ref : object.getReferences()) {
+				List<Kept> of_ref = ref.getParent() == action ? null : m_of_ref.get(ref);
+				if (of_ref == null)
+					continue;
+				for (Kept k : of_ref) {
+					StringBuilder values = new StringBuilder();
+					for (PSSVal v : k.values)
+						values.append(v.getText()).append('\n');
+					if (met.computeIfAbsent(k.constraint, c -> new HashSet<String>()).add(values.toString()))
+						res.add(k);
+				}
+			}
+		}
+		return res;
+	}
+
+	/**
+	 * Gives solver, which solves action, the constraints kept for the actions solved
+	 * before on the flow objects it randomizes (PSS 3.1 Section 13.4.3), each in the scope
+	 * of its own action.
+	 *
+	 * @param solver the solver of action
+	 * @param action an action that is about to be solved
+	 */
+	public void addTo(PSSSolver solver, PSSActionInst action) {
+		for (Kept k : before(action))
+			solver.add(k.action, k.constraint);
+	}
+
+	/**
+	 * Gives the fields that the constraints of addTo read in their own actions the values
+	 * the solves of those actions gave them, for the solve of action: a post_solve may
+	 * have written them since.
+	 *
+	 * @param action an action that is about to be solved
+	 * @return the values to give back when the solve ends
+	 */
+	public Held hold(PSSActionInst action) {
+		Held held = new Held();
+		for (Kept k : before(action)) {
+			for (int i = 0; i < k.own.size(); i++) {
+				PSSVal now = k.own.get(i).toVal();
+				if (!now.getText().equals(k.values.get(i).getText())) {
+					held.fields.add(k.own.get(i));
+					held.values.add(now);
+					k.own.get(i).assign(k.values.get(i));
+				}
+			}
+		}
+		return held;
+	}
+
+	/**
+	 * Names, after the failure of the solve of action, the constraints of addTo, which
+	 * are declared in other actions.
+	 *
+	 * @param e      the failure of the solve
+	 * @param action the action solved
+	 * @return the failure to report
+	 */
+	public PSSException withConstraints(PSSException e, PSSActionInst action) {
+		List<String> items = new ArrayList<String>();
+		for (Kept k : before(action)) {
+			String item = "'" + k.constraint.getText() + "' of '" + k.action.getHierarchyId() + "'";
+			if (!items.contains(item))
+				items.add(item);
+		}
+		if (items.isEmpty())
+			return e;
+		return e.withDetail("; the solve of '" + action.getHierarchyId() + "' also applies these constraints of the"
+			+ " actions solved before on its flow objects (PSS 3.1 Section 13.4.3): " + String.join(", ", items));
+	}
+
+	/**
+	 * Called when the scenario is complete, before its output is written: each constraint
+	 * kept for an input is checked on the object the input refers to then, whose values
+	 * the output prints. A constraint whose action is the last to solve the object was
+	 * applied by that solve, so it holds and is not evaluated. The constraints kept for
+	 * an output are not checked: the post_solve of a producer may give the attributes of
+	 * its object the values that the consumers read.
 	 */
 	public void complete() {
 		for (Kept k : m_kept) {
-			if (!(k.input.getVar() instanceof PSSStructInst))
+			if (k.ref.isOutput() || !(k.ref.getVar() instanceof PSSStructInst))
 				continue;
-			PSSActionInst later = m_last.get(k.input.getVar());
-			if (later != null && later != k.consumer)
+			PSSActionInst later = m_last.get(k.ref.getVar());
+			if (later != null && later != k.action)
 				check(k, later);
 		}
 	}
@@ -130,7 +246,7 @@ public final class PSSFlowConsumers {
 		// the values may come from that solve or from a later write, as a post_solve, so the
 		// message places them in time rather than naming what gave them
 		String what = "after the solve of '" + later.getHierarchyId() + "' the flow object of '"
-			+ k.input.getHierarchyId() + "' has values on which this constraint of '" + k.consumer.getHierarchyId() + "' ";
+			+ k.ref.getHierarchyId() + "' has values on which this constraint of '" + k.action.getHierarchyId() + "' ";
 		try {
 			for (int i = 0; i < k.own.size(); i++) {
 				PSSVal v = k.own.get(i).toVal();
@@ -140,7 +256,7 @@ public final class PSSFlowConsumers {
 					k.own.get(i).assign(k.values.get(i));
 				}
 			}
-			if (k.constraint.getExpression().eval(k.consumer).toBool())
+			if (k.constraint.getExpression().eval(k.action).toBool())
 				return;
 			what += "is false";
 		} catch (PSSException e) {
@@ -161,37 +277,39 @@ public final class PSSFlowConsumers {
 	private static final String LABEL = "a solve of a flow object under the constraints of every action that inputs"
 		+ " it (PSS 3.1 Section 13.4.3)";
 
-	private void keep(PSSActionInst consumer, List<PSSFlowRefInst> inputs, PSSConstraintList list) {
+	private void keep(PSSActionInst action, List<PSSFlowRefInst> refs, PSSConstraintList list) {
 		for (int i = 0; i < list.size(); i++) {
 			PSSConstraint c = list.get(i);
 			if (!(c instanceof PSSExpressionConstraint) || c instanceof PSSDefaultDisableConstraint)
 				continue;
-			Kept k = kept(consumer, inputs, (PSSExpressionConstraint) c);
-			if (k != null)
+			Kept k = kept(action, refs, (PSSExpressionConstraint) c);
+			if (k != null) {
 				m_kept.add(k);
+				m_of_ref.computeIfAbsent(k.ref, r -> new ArrayList<Kept>()).add(k);
+			}
 		}
 	}
 
 	/**
-	 * The entry for c, a constraint of consumer, or null when c is not kept: when a path
-	 * in it cannot be read without a call, reads no attribute of the object of an input
+	 * The entry for c, a constraint of action, or null when c is not kept: when a path
+	 * in it cannot be read without a call, reads no attribute of the object of one of refs
 	 * or of more than one object, or reads an instance other than those and static
-	 * constants and scalar instances of consumer. The paths are resolved as the solve of
-	 * consumer has just resolved them, by PSSPathReads.resolve, which creates nothing: a
+	 * constants and scalar instances of action. The paths are resolved as the solve of
+	 * action has just resolved them, by PSSPathReads.resolve, which creates nothing: a
 	 * path it does not resolve, as one that indexes a map, makes c not kept. A
 	 * bit-select of an integer is resolved as a mark on the integer that the read of its
 	 * value clears, so that read follows each resolution.
 	 */
-	private static Kept kept(PSSActionInst consumer, List<PSSFlowRefInst> inputs, PSSExpressionConstraint c) {
+	private static Kept kept(PSSActionInst action, List<PSSFlowRefInst> refs, PSSExpressionConstraint c) {
 		List<PSSExpression> paths = PSSPathReads.paths(c.getExpression());
 		if (paths == null)
 			return null;
-		PSSFlowRefInst input = null;
+		PSSFlowRefInst ref = null;
 		Set<PSSInst> fields = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
 		for (PSSExpression p : paths) {
 			List<PSSInst> insts;
 			try {
-				insts = PSSPathReads.resolve(p, consumer);
+				insts = PSSPathReads.resolve(p, action);
 			} catch (PSSException e) {
 				// a PSS-ERROR is met by an operand that the evaluation does not reach on these
 				// values, as an element past the end of a rand list behind a false operand of
@@ -207,25 +325,25 @@ public final class PSSFlowConsumers {
 					i.toVal();
 			}
 			for (PSSInst i : insts) {
-				PSSFlowRefInst on = inputOf(i, inputs);
+				PSSFlowRefInst on = refOf(i, refs);
 				if (on != null) {
-					if (input != null && input.getVar() != on.getVar())
+					if (ref != null && ref.getVar() != on.getVar())
 						return null;
-					if (input == null)
-						input = on;
-				} else if (i == null || isObject(i, inputs)) {
+					if (ref == null)
+						ref = on;
+				} else if (i == null || isObject(i, refs)) {
 					return null;
 				} else if (i instanceof PSSIScalarInst && (i.constOf() != null || i instanceof PSSEnumItemInst)) {
 					continue; // a static constant is never written (18.1.1.1 b)), so its value needs no record
 				} else {
-					PSSInst field = ownField(i, consumer);
+					PSSInst field = ownField(i, action);
 					if (field == null)
 						return null;
 					fields.add(field);
 				}
 			}
 		}
-		if (input == null)
+		if (ref == null)
 			return null;
 		List<PSSInst> own = new ArrayList<PSSInst>();
 		for (PSSInst f : fields)
@@ -233,23 +351,23 @@ public final class PSSFlowConsumers {
 		List<PSSVal> values = new ArrayList<PSSVal>(own.size());
 		for (PSSInst f : own)
 			values.add(f.toVal());
-		return new Kept(consumer, input, c, own, values);
+		return new Kept(action, ref, c, own, values);
 	}
 
-	/** The first of inputs whose object holds inst as an attribute, or null. */
-	private static PSSFlowRefInst inputOf(PSSInst inst, List<PSSFlowRefInst> inputs) {
+	/** The first of refs whose object holds inst as an attribute, or null. */
+	private static PSSFlowRefInst refOf(PSSInst inst, List<PSSFlowRefInst> refs) {
 		if (inst == null)
 			return null;
-		for (PSSFlowRefInst in : inputs) {
+		for (PSSFlowRefInst in : refs) {
 			if (inst != in.getVar() && PSSDefault.isUnder(inst, in.getVar()))
 				return in;
 		}
 		return null;
 	}
 
-	/** True when inst is the object of one of inputs. */
-	private static boolean isObject(PSSInst inst, List<PSSFlowRefInst> inputs) {
-		for (PSSFlowRefInst in : inputs) {
+	/** True when inst is the object of one of refs. */
+	private static boolean isObject(PSSInst inst, List<PSSFlowRefInst> refs) {
+		for (PSSFlowRefInst in : refs) {
 			if (inst == in.getVar())
 				return true;
 		}

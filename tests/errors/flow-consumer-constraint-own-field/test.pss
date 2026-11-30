@@ -1,8 +1,8 @@
 // PSS 3.1 13.4.3: the values of the buffer object satisfy the constraints of every action
 // that inputs it, also a constraint that reads a field of that action. The solve of hi
 // gives the object a value above its field lim, 200; the solve of lo, which is solved
-// after it, does not apply 'i.v > lim', so the value it gives the object, below 50,
-// cannot satisfy it with the value of lim in hi: the run stops at that constraint.
+// after it, also applies 'i.v > lim' with the value of lim in hi: no value below 50
+// satisfies it, and the failure of that solve names it.
 component pss_top {
     buffer msg_buf {
         rand bit[8] v;

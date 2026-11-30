@@ -1,8 +1,8 @@
 // PSS 3.1 14.1 a) and 13.4.3: the bind makes the inputs of hi and lo one object, which
 // gets one inferred send_a, and the values of the object satisfy the constraints of both
 // consumers. PSSGen solves the object with each consumer in turn, and the solve of lo
-// does not apply 'i.v > 200' of hi, which was solved before it, so the values that solve
-// gives cannot satisfy it: the run stops at that constraint.
+// also applies 'i.v > 200' of hi, which was solved before it: no value satisfies it with
+// 'i.v < 50', and the failure of that solve names it.
 component pss_top {
     buffer msg_buf {
         rand bit[8] v;

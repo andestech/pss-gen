@@ -191,6 +191,9 @@ public class PSSActionModel extends PSSModel {
 		// inline constraint
 		solver.add(inst, PSSFlowEquality.withoutApplied((PSSActionInst) inst, inst.getConstraintList(), false));
 		solver.addDefaultConstraint(inst, ((PSSActionInst) inst).getDefaultConstraintList());
+		// PSS 3.1 Section 13.4.3: the constraints of the actions solved before on the flow
+		// objects that this solve randomizes hold on the values it gives them
+		PSSFlowConsumers.of(inst.run()).addTo(solver, (PSSActionInst) inst);
 
 		return solver;
 	}
@@ -216,6 +219,8 @@ public class PSSActionModel extends PSSModel {
 			long drawn = inst.run().random().state();
 			// rand lists take part with the size pre_solve left them (PSS 3.1 Section 7.9.3.4)
 			solver.expandRandomLists();
+			PSSFlowConsumers flow = PSSFlowConsumers.of(inst.run());
+			PSSFlowConsumers.Held held = flow.hold(inst);
 			try {
 				inst.comp().keepFeasible(solver);
 				try {
@@ -225,11 +230,15 @@ public class PSSActionModel extends PSSModel {
 					// input reads a reused output: the solve is then tried without it
 					boolean gives_up = PSSSolver.givesUp(e);
 					PSSException failure = gives_up ? solver.withFlowDefaults(e) : e;
+					// a PSS-ERROR may come from a constraint that another action declares
+					if (gives_up || failure.getID() != null)
+						failure = flow.withConstraints(failure, inst);
 					solver.restoreSavedDomains();
 					if (!PSSTraversalList.retryInput(inst, failure, drawn) && !(gives_up && inst.comp().abandon(failure)))
 						throw failure;
 				}
 			} finally {
+				held.release();
 				solver.releaseRandomLists();
 			}
 			solver = createSolver(inst);
@@ -272,8 +281,9 @@ public class PSSActionModel extends PSSModel {
 		log.Info("solve action '" + inst.getType()+ "'");
 		int interation = solve(inst, solver);
 		log.Debug("solve iteration: " + String.valueOf(interation));
-		// PSS 3.1 Section 13.4.3: the constraints of inst on its inputs, those the solver was
-		// given, are checked on the values of their objects when the scenario is complete
+		// PSS 3.1 Section 13.4.3: the constraints of inst on its flow objects, those the
+		// solver was given, are kept for the later solves of these objects, and those on its
+		// inputs are checked on the values of their objects when the scenario is complete
 		PSSFlowConsumers.of(inst.run()).solved(inst, PSSFlowEquality.withoutApplied(inst, m_constraint, true),
 			PSSFlowEquality.withoutApplied(inst, inst.getConstraintList(), false));
 

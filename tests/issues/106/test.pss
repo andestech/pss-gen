@@ -1,0 +1,118 @@
+// PSS 3.1 13.4.3: the values of a flow object satisfy the constraints of the action that
+// outputs it and of the actions that input it. PSSGen solves the object with each of
+// these actions in turn, and each solve also applies the constraints of the actions
+// solved before it.
+// - array_a: the producer gives l[0] and s, the consumer l[1].
+// - range_a: two consumers each narrow the range that the producer leaves.
+// - loop_a: the producer and the consumer of one object are traversed three times, and
+//   every traversal prints the same values.
+// - field_a: the producer bounds w by its field x, and the consumer narrows w.
+// - alone_a: an output with no consumer, bounded by a field of its action.
+component pss_top {
+    buffer data_b {
+        rand bit[4] l[2];
+        rand bit[4] s;
+        constraint { foreach (l[i]) { l[i] > 0; } }
+        constraint s > 0;
+    }
+
+    buffer pair_b {
+        rand bit[8] v;
+        rand bit[8] w;
+    }
+
+    action prod_a {
+        output data_b o;
+        constraint o.l[0] == 3;
+        constraint o.s == 3;
+        exec body ASM = """prod {{o.l[0]}} {{o.l[1]}} s {{o.s}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        constraint i.l[1] == 4;
+        exec body ASM = """cons {{i.l[0]}} {{i.l[1]}} s {{i.s}}""";
+    }
+
+    action array_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            p;
+            c;
+            bind p.o c.i;
+        }
+    }
+
+    action send_a {
+        output pair_b o;
+        rand bit[8] x;
+        constraint x in [10..200];
+        constraint o.v == x;
+        exec body ASM = """send v {{o.v}} w {{o.w}} x {{x}}""";
+    }
+
+    action low_a {
+        input pair_b i;
+        rand bit[8] y;
+        constraint y < 5;
+        constraint i.w == y;
+        exec body ASM = """low v {{i.v}} w {{i.w}} y {{y}}""";
+    }
+
+    action above_a {
+        input pair_b i;
+        constraint i.w > 2;
+        exec body ASM = """above v {{i.v}} w {{i.w}}""";
+    }
+
+    action range_a {
+        send_a p;
+        above_a c1;
+        low_a c2;
+        activity {
+            p;
+            c1;
+            c2;
+            bind p.o {c1.i, c2.i};
+        }
+    }
+
+    action loop_a {
+        send_a p;
+        low_a c;
+        activity {
+            repeat (3) {
+                p;
+                c;
+            }
+            bind p.o c.i;
+        }
+    }
+
+    action field_a {
+        send_a p;
+        above_a c;
+        activity {
+            p with { o.w < x; };
+            c with { i.w < 9; };
+            bind p.o c.i;
+        }
+    }
+
+    action alone_a {
+        activity {
+            do send_a with { o.w < x; o.w > x - 3; };
+        }
+    }
+
+    action root_a {
+        activity {
+            do array_a;
+            do range_a;
+            do loop_a;
+            do field_a;
+            do alone_a;
+        }
+    }
+}

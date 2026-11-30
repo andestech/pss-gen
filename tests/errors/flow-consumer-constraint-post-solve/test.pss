@@ -1,0 +1,40 @@
+// PSS 3.1 13.4.3: the values of a buffer object satisfy the constraints of every action
+// that inputs it. The post_solve of b, which is solved after a, writes 5 to the object,
+// the value that the output prints, on which 'i.v > 100' of a is false: the run stops
+// at that constraint when the scenario is complete.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action a_a {
+        input msg_buf i;
+        constraint i.v > 100;
+        exec body ASM = """a {{i.v}}""";
+    }
+
+    action b_a {
+        input msg_buf i;
+        exec post_solve {
+            i.v = 5;
+        }
+        exec body ASM = """b {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p;
+        a_a a;
+        b_a b;
+        activity {
+            p;
+            a;
+            b;
+            bind p.o {a.i, b.i};
+        }
+    }
+}
