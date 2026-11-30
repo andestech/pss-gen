@@ -1,0 +1,37 @@
+component pss_top {
+    action legend_a {
+        exec body ASM = """
+# The order in which a schedule traverses its actions.
+# order: schedule of the 3 actions a, b and c, in the order traversed; 6 orders
+""";
+    }
+
+    action step_a {
+        rand string s;
+        exec body ASM = """order+={{s}}""";
+    }
+
+    action end_a {
+        exec body ASM = """order=""";
+    }
+
+    action round_a {
+        activity {
+            schedule {
+                do step_a with { s == "a"; };
+                do step_a with { s == "b"; };
+                do step_a with { s == "c"; };
+            }
+            do end_a;
+        }
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (2500) {
+                do round_a;
+            }
+        }
+    }
+}

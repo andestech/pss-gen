@@ -43,6 +43,7 @@ $ java -classpath src/pssgen_$(bash make/build-name.sh).jar:antlr4/antlr-4.9.3-c
 | Build | JDK 17 to 27 (the range Gradle 9.8.0 supports), GNU Make 3.82 or later, bash |
 | Run the jar | Java 13 or later (the classes target Java 13) |
 | Native executable (optional) | GraalVM Community Edition 17.0.9 with `native-image` |
+| Random report (optional) | Python 3.6 or later |
 | First build | Network access to services.gradle.org (Gradle 9.8.0) and Maven Central (ANTLR 4.9.3) |
 
 Gradle is not installed separately: the wrapper `./gradlew` downloads the pinned version,
@@ -165,7 +166,8 @@ draw is reported as over-constrained. It solves constraints such as
 `a == b` or `a + b == 1000` on wide fields, on which the first attempt of the default
 solver can use up `-set_random_limit`; for a given seed it produces other values than the
 default solver. Neither solver guarantees that every solution is drawn with the same
-probability.
+probability; `make -C tests random` shows what each of them draws (see Random distribution
+and run time).
 
 ### File list
 
@@ -309,6 +311,91 @@ output is in `build/compare/<base>_vs_<new>/`; `report.md` there counts the test
 (`STATUS`, `OUTPUT`, `MESSAGE`, `SAME`, `SKIP`) and shows the first lines of each difference.
 The exit status is 0 whenever the comparison ran. `docs/RELEASE.md` describes the classes.
 
+### Random distribution and run time
+
+The cases in `tests/random/` show which values PSSGen draws, how often, and how long a run
+takes. They have no expected result and are not part of `make -C tests`: each case draws one
+kind of random value some thousand times in one run, and a report counts the values per
+solver.
+
+```
+$ make -C src                                       # build the jar first
+$ make -C tests random                              # every case, both solvers, seed 1234
+$ make -C tests random CASES="domain select"        # the named cases only
+$ make -C tests random SOLVERS=retry SEEDS="1 2 3"  # one solver; the samples of the seeds are added up
+$ make -C tests random TIMEOUT=60                   # seconds allowed per run; default 300
+$ make -C tests random-bin                          # with the native executable (make -C src bin)
+```
+
+It needs Python 3.6 or later (`PYTHON=<command>` selects it). Every run prints a line with
+its wall time, the number of output lines that hold a sample, and `ok`, `exit <n>` or
+`timeout`; a run that fails does not stop the others. The report is
+`build/random/<build name>/report.md` (`<build name>_bin` for `random-bin`), and the output
+and the messages of each run are next to it, in `<case>/<solver>/seed_<n>.s` and
+`seed_<n>.log`.
+
+| Case | What is drawn |
+|---|---|
+| `baseline` | Nothing: an action with no random field, as the reference for the run time |
+| `scalar` | `bit`, `int`, `bool` and enum fields without a constraint |
+| `domain` | A field compared with constants: `in` with ranges and single values, relational bounds, `!=`, strings, enum items |
+| `relation` | Fields compared with each other: `lo < hi`, a chain `a < b; b < c;`, `==`, `!=` |
+| `sum` | `x + y == 100` and `s + t <= 10` |
+| `conditional` | `if` / `else` constraints, where one field selects the constraint on another |
+| `unique` | `unique` on fields and on an array |
+| `array` | Elements of rand arrays under `foreach` constraints |
+| `bit_select` | Constraints on a bit-select or a part-select |
+| `inline_with` | In-line `with` constraints of a traversal |
+| `flow` | A rand field of a buffer, constrained by the buffer, its producer and its consumer |
+| `select` | The branch of a `select`: without weights, with weights, with a guard |
+| `schedule` | The order in which a `schedule` traverses three actions |
+| `wide_relation` | `a == b`, `x + y == 1000` and `lo < hi` on `bit[32]` fields, which a draw of both fields rarely satisfies |
+
+`report.md` has two parts. **Run time** has one row per case and solver: the number of
+runs (one per seed), the sample lines of a run, the wall and CPU time of a run as the mean
+of the runs, and the wall time per line. The times include the start of PSSGen, the parsing
+of the case and the traversals; `baseline` has these costs without any draw. **Distribution**
+has one table per value that a case prints, with the solvers side by side:
+
+```
+#### pieces
+
+rand bit[8], in [1..3, 10, 20..35], 20 values in pieces of 3, 1 and 16
+
+- retry: <n> samples, <n> different values, min <n>, max <n>, mean <x>, chi-square <x> on <n> degrees of freedom
+- propagate: <n> samples, ...
+
+value    even  | retry: count, share                   | propagate: count, share
+1        5.0%  |    <n>  <x>% #######               |    <n>  <x>% ######
+2        5.0%  |    <n>  <x>% #######               |    <n>  <x>% #######
+...
+```
+
+A table has a row per different value; an integer value with more than 32 different values
+is grouped into 10 ranges between the smallest and the largest value drawn. `count` and `share`
+are the samples of the row, and the bar is the count relative to the largest count of the
+column. `even` is the share the row has when the values drawn are all equally likely, and
+chi-square compares the counts with it: for an even draw it is near the number of degrees of
+freedom, and it grows with the number of samples for any other draw. `even` is a reference,
+not the expected result: the weights of a `select` are not even on purpose, and for fields
+that limit each other (`lo < hi`) equally likely solutions do not give each field an even
+share.
+
+To add a case, create `tests/random/<case>/draw.pss` with the root action `pss_top::root_a`,
+which traverses, in a `repeat`, an action that prints what it drew. `tests/random-report.py`
+reads the output line by line:
+
+| Line | Meaning |
+|---|---|
+| `# <text>` | Describes the case |
+| `# <name>: <text>` | Describes the value `<name>` |
+| `<name>=<value>` | A sample of `<name>`; a line may hold several, split at white space |
+| `<name>+=<value>` | Appends `<value>` to the open sample of `<name>`, a sequence such as the order of a `schedule` |
+| `<name>=` | Ends the open sample of `<name>` |
+
+Every other line is skipped. The existing cases print the `#` lines once, from an action
+`legend_a` in front of the `repeat`.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push, on pull requests and on demand. Its job
@@ -346,7 +433,7 @@ annotated tag, the `^{}` line), and replace both the SHA and the comment.
 | `src/Makefile` | `make`, `make bin` and `make unit-test`; the jar and the native executable are installed next to it |
 | `make/common.mk`, `make/jdk.mk` | Settings shared by `src/Makefile` and `tests/Makefile`: paths, version, JDK |
 | `make/build-name.sh` | Prints the build name: `VERSION` on the release commit, else `git describe` |
-| `tests/` | Regression tests (`samples/`, `issues/`, `cli/`, `errors/`) and their runner `run-tests.sh` |
+| `tests/` | Regression tests (`samples/`, `issues/`, `cli/`, `errors/`) and their runner `run-tests.sh`; the cases of `random/` and their report `random-report.py` |
 | `antlr4/` | License of ANTLR; `make -C src` installs the ANTLR jar here |
 | `docs/SUPPORT.md` | Support matrix: LRM sections, their status, messages and tests |
 | `docs/RELEASE.md` | Branches, versions and the release flow |

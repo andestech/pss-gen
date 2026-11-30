@@ -1,0 +1,30 @@
+component pss_top {
+    action legend_a {
+        exec body ASM = """
+# A sum of two fields compared with a constant.
+# x: rand bit[8], x + y == 100
+# y: rand bit[8], x + y == 100
+# s: rand bit[4], s + t <= 10
+# t: rand bit[4], s + t <= 10
+""";
+    }
+
+    action draw_a {
+        rand bit[8] x;
+        rand bit[8] y;
+        rand bit[4] s;
+        rand bit[4] t;
+        constraint x + y == 100;
+        constraint s + t <= 10;
+        exec body ASM = """x={{x}} y={{y}} s={{s}} t={{t}}""";
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (2000) {
+                do draw_a;
+            }
+        }
+    }
+}

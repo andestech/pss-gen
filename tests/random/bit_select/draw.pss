@@ -1,0 +1,32 @@
+component pss_top {
+    action legend_a {
+        exec body ASM = """
+# Constraints on a bit-select or a part-select: the other bits of the field stay random.
+# nibble: rand bit[8], nibble[7:4] == 3; the 16 values 48 to 63
+# odd: rand bit[8], odd[0] == 1; the 128 odd values
+# middle: rand bit[8], middle[3:2] in [1, 2]; 128 values
+# page: rand bit[64], page[11:0] == 0 and page < 0x10000; 16 values
+""";
+    }
+
+    action draw_a {
+        rand bit[8] nibble;
+        rand bit[8] odd;
+        rand bit[8] middle;
+        rand bit[64] page;
+        constraint nibble[7:4] == 3;
+        constraint odd[0] == 1;
+        constraint middle[3:2] in [1, 2];
+        constraint { page[11:0] == 0; page < 0x10000; }
+        exec body ASM = """nibble={{nibble}} odd={{odd}} middle={{middle}} page={{page}}""";
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (5000) {
+                do draw_a;
+            }
+        }
+    }
+}

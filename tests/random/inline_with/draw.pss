@@ -1,0 +1,40 @@
+component pss_top {
+    action legend_a {
+        exec body ASM = """
+# In-line with constraints of a traversal, added to the constraints of the action.
+# v: rand bit[8] with v < 100 in the action and v >= 90 in the with block; 10 values
+# cap: rand bit[4] of the traversing action, cap > 0, passed in the with block
+# u: rand bit[4] with u < cap in the with block
+""";
+    }
+
+    action fixed_a {
+        rand bit[8] v;
+        constraint v < 100;
+        exec body ASM = """v={{v}}""";
+    }
+
+    action capped_a {
+        rand bit[4] cap;
+        rand bit[4] u;
+        exec body ASM = """cap={{cap}} u={{u}}""";
+    }
+
+    action round_a {
+        rand bit[4] limit;
+        constraint limit > 0;
+        activity {
+            do fixed_a with { v >= 90; };
+            do capped_a with { cap == limit; u < cap; };
+        }
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (2500) {
+                do round_a;
+            }
+        }
+    }
+}

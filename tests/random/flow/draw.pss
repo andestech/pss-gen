@@ -1,0 +1,44 @@
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+        constraint v < 200;
+    }
+
+    action legend_a {
+        exec body ASM = """
+# A rand field of a buffer object, constrained by the buffer type, the action that
+# outputs it and the action that inputs it.
+# v: rand bit[8]; v < 200 in the buffer, v >= 100 in the producer, v in [150..249] in the consumer; 50 values
+""";
+    }
+
+    action prod_a {
+        output data_b o;
+        constraint o.v >= 100;
+    }
+
+    action cons_a {
+        input data_b i;
+        constraint i.v in [150..249];
+        exec body ASM = """v={{i.v}}""";
+    }
+
+    action pair_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            p;
+            c;
+            bind p.o c.i;
+        }
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (2500) {
+                do pair_a;
+            }
+        }
+    }
+}

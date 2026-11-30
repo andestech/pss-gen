@@ -1,0 +1,21 @@
+component pss_top {
+    action legend_a {
+        exec body ASM = """
+# Reference for the run time: traversals of an action that has no random field.
+# n: the constant 1, once per traversal
+""";
+    }
+
+    action draw_a {
+        exec body ASM = """n=1""";
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (5000) {
+                do draw_a;
+            }
+        }
+    }
+}

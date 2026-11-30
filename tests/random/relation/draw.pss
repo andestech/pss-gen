@@ -1,0 +1,41 @@
+component pss_top {
+    action legend_a {
+        exec body ASM = """
+# Fields compared with each other: the value of one field limits the others.
+# lo: rand bit[4], lo < hi
+# hi: rand bit[4], lo < hi
+# a: rand bit[4], first of the chain a < b < c
+# b: rand bit[4], middle of the chain a < b < c
+# c: rand bit[4], last of the chain a < b < c
+# p: rand bit[4], p == q
+# m: rand bit[2], m != n
+# n: rand bit[2], m != n
+""";
+    }
+
+    action draw_a {
+        rand bit[4] lo;
+        rand bit[4] hi;
+        rand bit[4] a;
+        rand bit[4] b;
+        rand bit[4] c;
+        rand bit[4] p;
+        rand bit[4] q;
+        rand bit[2] m;
+        rand bit[2] n;
+        constraint lo < hi;
+        constraint { a < b; b < c; }
+        constraint p == q;
+        constraint m != n;
+        exec body ASM = """lo={{lo}} hi={{hi}} a={{a}} b={{b}} c={{c}} p={{p}} m={{m}} n={{n}}""";
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (5000) {
+                do draw_a;
+            }
+        }
+    }
+}

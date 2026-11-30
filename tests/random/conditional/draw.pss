@@ -1,0 +1,42 @@
+component pss_top {
+    action legend_a {
+        exec body ASM = """
+# if / else constraints: the value of one field selects the constraint on another.
+# mode: rand bool; v is in [0..9] when it is true, else in [100..199]
+# v: rand bit[8], 10 values for one mode and 100 for the other
+# kind: rand bit[2]; w is 0 when it is 0, else in [1..255]
+# w: rand bit[8], 1 value for one kind and 255 for each of the three others
+""";
+    }
+
+    action draw_a {
+        rand bool mode;
+        rand bit[8] v;
+        rand bit[2] kind;
+        rand bit[8] w;
+        constraint {
+            if (mode) {
+                v in [0..9];
+            } else {
+                v in [100..199];
+            }
+        }
+        constraint {
+            if (kind == 0) {
+                w == 0;
+            } else {
+                w in [1..255];
+            }
+        }
+        exec body ASM = """mode={{mode}} v={{v}} kind={{kind}} w={{w}}""";
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (5000) {
+                do draw_a;
+            }
+        }
+    }
+}
