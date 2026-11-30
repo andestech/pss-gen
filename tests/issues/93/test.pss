@@ -1,0 +1,110 @@
+// Issue #93, PSS 3.1 Section 20.2.4 a): "A default parameter value shall be specified
+// as a constant expression". Section 18.3 resolves a name by the scope it is written
+// in, so a name in a default is a member of the scope that declares the function:
+//   fe     e x = B         an enum item of the package (18.3 a))
+//   ff     int y = one()   a pure function of the package (18.3 c))
+//   fk     int y = K       the constant of the package: the K of pss_top and the field
+//                          K of the calling action are not in that scope
+//   cfun   int y = K       the constant of the component, not the field K of the action
+//                          that calls it
+//   fs     int K = K       the constant of the package: a parameter is no member of the
+//                          scope that declares the function
+package p {
+    enum e { A, B };
+    static const int K = 5;
+
+    pure function int one() {
+        return 1;
+    }
+
+    function int fe(e x = B) {
+        if (x == B) {
+            return 11;
+        }
+        return 10;
+    }
+
+    function int ff(int y = one()) {
+        return y + 20;
+    }
+
+    function int fk(int y = K) {
+        return y + 30;
+    }
+
+    function int fs(int K = K) {
+        return K + 50;
+    }
+}
+
+component pss_top {
+    static const int K = 7;
+
+    function int cfun(int y = K) {
+        return y + 40;
+    }
+
+    action enum_a {
+        int v;
+        exec post_solve {
+            v = p::fe();
+        }
+        exec body ASM = """fe: {{v}}""";
+    }
+
+    action call_a {
+        int v;
+        exec post_solve {
+            v = p::ff();
+        }
+        exec body ASM = """ff: {{v}}""";
+    }
+
+    action const_a {
+        int v;
+        exec post_solve {
+            v = p::fk();
+        }
+        exec body ASM = """fk: {{v}}""";
+    }
+
+    action field_a {
+        int v;
+        int w;
+        int K = 100;
+        exec post_solve {
+            v = p::fk();
+            w = cfun();
+        }
+        exec body ASM = """fk: {{v}} cfun: {{w}}""";
+    }
+
+    action given_a {
+        int v;
+        exec post_solve {
+            v = p::fe(p::A) + p::ff(2) + p::fk(3) + comp.cfun(4);
+        }
+        exec body ASM = """given: {{v}}""";
+    }
+
+    action shadow_a {
+        int v;
+        int w;
+        exec post_solve {
+            v = p::fs();
+            w = p::fs(1);
+        }
+        exec body ASM = """fs: {{v}} {{w}}""";
+    }
+
+    action root_a {
+        activity {
+            do enum_a;
+            do call_a;
+            do const_a;
+            do field_a;
+            do given_a;
+            do shadow_a;
+        }
+    }
+}

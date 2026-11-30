@@ -91,7 +91,7 @@ class DefaultValueOnceTest {
 	void aCheckedDefaultIsEvaluatedOnce() throws Exception {
 		Counting def = new Counting();
 		PSSFunctionModel h = h(3, def);
-		PSSInst res = new PSSFunctionInst(h, new ArrayList<PSSVal>()).eval(null);
+		PSSInst res = new PSSFunctionInst(h, new ArrayList<PSSVal>()).eval();
 		assertEquals(1, def.evaluations);
 		assertEquals(3, res.toVal().toInt());
 	}
@@ -102,7 +102,7 @@ class DefaultValueOnceTest {
 		Counting def = new Counting();
 		PSSFunctionModel h = h(4, def);
 		PSSException e = assertThrows(PSSException.class,
-			() -> new PSSFunctionInst(h, new ArrayList<PSSVal>()).eval(null));
+			() -> new PSSFunctionInst(h, new ArrayList<PSSVal>()).eval());
 		assertEquals("The default value of parameter 'y' in the redeclaration of function 'h'"
 			+ " shall be equal to the original one", e.getMessage());
 		assertEquals(1, def.evaluations);

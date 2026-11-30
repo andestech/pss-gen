@@ -591,6 +591,10 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             if (inst == null && m_parent != null)
                 rejectUid(parent);
             if (inst == null && m_parent == null && pkg == null) {
+                String in_default = ctx instanceof PSSFunctionInst ? ((PSSFunctionInst) ctx).undefinedInDefault(m_id)
+                        : null;
+                if (in_default != null)
+                    PSSMessage.Error("PSS 3.1 Section 18.3", in_default);
                 String field = PSSScope.componentFieldOfCaller(ctx, m_id);
                 if (field != null)
                     PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; " + field
@@ -714,7 +718,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 fi.setExecKind(k);
                 boolean recorded = run != null && run.enterFunction(m_id);
                 try {
-                    inst = fi.eval(parent);
+                    inst = fi.eval();
                 } finally {
                     if (recorded)
                         run.leaveFunction();

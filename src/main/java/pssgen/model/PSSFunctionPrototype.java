@@ -170,8 +170,8 @@ public class PSSFunctionPrototype {
     }
 
     /**
-     * Checks val, the default value of the parameter param of this function that a call
-     * in the instance var uses, against the default values that the other declarations
+     * Checks val, the default value of the parameter param of this function that the
+     * invocation var uses, against the default values that the other declarations
      * of the function give param with a text that differs from that of the default the
      * call uses, where one of the two holds a path or a call (PSS 3.1 Section 20.2.4 c)).
      * Each default is evaluated as the source of an assignment to the type of param
@@ -181,7 +181,7 @@ public class PSSFunctionPrototype {
      * @param param a parameter of this function
      * @param val   the value of the default value of param as the source of an assignment
      *              to its type, before the store
-     * @param var   the instance where the call occurs
+     * @param var   the invocation of this function, in which a default is evaluated
      */
     public void checkDefault(PSSFunctionParameter param, PSSVal val, PSSInst var) {
         for (PSSExpression other : param.getOtherDefaults()) {

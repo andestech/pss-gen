@@ -38,6 +38,9 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
     /** the location of the call, as "file:line:col: ", or empty */
     private String m_where = "";
 
+    /** the parameter whose default value is being evaluated, or null */
+    private PSSFunctionParameter m_default_of;
+
     /**
      * the optional exec kind of the block containing the invocation of this
      * function
@@ -162,12 +165,49 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
     }
 
     /**
+     * PSS 3.1 Section 20.2.4 a): a default parameter value is a constant expression, and
+     * Section 18.3 resolves a name in it in the scope that declares the function. The
+     * parameters are the children of this invocation, in which the default is
+     * evaluated, so they are no children while it is.
+     */
+    @Override
+    protected PSSInst findChild(String id) {
+        PSSInst child = super.findChild(id);
+        return m_default_of != null && isFormal(child) ? null : child;
+    }
+
+    private boolean isFormal(PSSInst inst) {
+        for (PSSInst formal : m_formals)
+            if (formal == inst)
+                return true;
+        return false;
+    }
+
+    /**
+     * Returns the message for the name id that a default parameter value of this
+     * function uses and that is not defined, or null when no default is being evaluated.
+     *
+     * @param id the name, a single token
+     * @return the message, which starts with the location of the call
+     */
+    public String undefinedInDefault(String id) {
+        if (m_default_of == null)
+            return null;
+        String subject = m_where + "The default value of parameter '" + m_default_of.getID() + "' of function '"
+                + name() + "' ";
+        if (isFormal(super.findChild(id)))
+            return subject + "reads the parameter '" + id + "'; a default parameter value is a constant expression"
+                    + " (PSS 3.1 Section 20.2.4 a))";
+        return subject + "names '" + id + "', which is not defined where the function is declared; a name in a"
+                + " default parameter value is resolved in the scope that declares the function";
+    }
+
+    /**
      * Evaluates this function invocation.
      *
-     * @param var the instance where this function invocation occurs
      * @return the returned value
      */
-    public PSSInst eval(PSSInst var) {
+    public PSSInst eval() {
         PSSFunctionModel m = (PSSFunctionModel) super.getTypeModel();
         List<PSSFunctionParameter> params = m.getPrototype().getParameters();
         List<PSSProcStmt> stmts = m.getStatements();
@@ -194,10 +234,18 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
                     PSSMessage.Error("", "Formal parameter " + params.get(i).getID() + " is not initialized.");
                 // The default is the source of an assignment to the type of the formal (Table
                 // 23). The check of PSS 3.1 Section 20.2.4 c) compares that value, so the
-                // default is evaluated once for both.
-                PSSVal val = pssgen.expr.PSSTyped.assign(def, var, params.get(i).getDataType());
-                if (!params.get(i).getOtherDefaults().isEmpty())
-                    m.getPrototype().checkDefault(params.get(i), val, var);
+                // default is evaluated once for both. PSS 3.1 Section 18.3: a name in the
+                // default is resolved where the function is declared, as a name in its
+                // body is, and not where the call is written.
+                PSSVal val;
+                m_default_of = params.get(i);
+                try {
+                    val = pssgen.expr.PSSTyped.assign(def, this, params.get(i).getDataType());
+                    if (!params.get(i).getOtherDefaults().isEmpty())
+                        m.getPrototype().checkDefault(params.get(i), val, this);
+                } finally {
+                    m_default_of = null;
+                }
                 m_formals.get(i).assign(val);
             }
 
