@@ -37,6 +37,20 @@ Message:
   `[UNSUPPORTED] <file>:<line>:<col>: PSSGenVisitor.<method>(): Syntax is not yet supported: '...'`,
   with the line and the column (counted from 0) where the construct starts.
   The entries leave out the location.
+* `[OVERCONSTRAINT] '...' is over-constrained` names the field by its path
+  from the root component, `pss_top.root_a.sub_a.k`, and the `[RANDOMIZE]`
+  message of a solve names the action so, `pss_top.root_a.sub_a`. An element
+  of an array or list has the path of the collection and its index,
+  `pss_top.root_a.sub_a.a[0]`
+  (tests/errors/overconstraint-element-path, rand-list-overconstraint). An
+  attribute of a flow object is named through the output reference to the
+  object, or else through the first reference bound to it,
+  `pss_top.root_a.send_a.o.v`. An inferred action, which no handle names, has
+  the name of its type under the action whose activity it completes, where
+  `do <type>;` would put it
+  (tests/errors/overconstraint-inferred-action-path,
+  overconstraint-inferred-action-array, randomize-inferred-action-path,
+  flow-reuse-no-completion-propagate).
 * `'...'` (or `...` where the message has no quotes) stands for text copied
   from the input, usually the construct as written with white space removed.
   The messages of PSS 3.1 Section 7.2.1 quote it on one line as the source

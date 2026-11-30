@@ -83,6 +83,18 @@ public class PSSActionInst extends PSSInst {
 		return m_inferring;
 	}
 
+	/**
+	 * An inferred action is the child of no instance. It is named as a sub-action of the
+	 * action whose activity it completes, where an explicit traversal of its type would
+	 * be.
+	 */
+	@Override
+	public String getMessageId() {
+		if (getParent() == null && m_inferring != null)
+			return m_inferring.getMessageId() + "." + getId();
+		return super.getMessageId();
+	}
+
 	/** whether a traversal list holds this instance, to be traversed */
 	private boolean m_scheduled;
 

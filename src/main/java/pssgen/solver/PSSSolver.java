@@ -821,7 +821,7 @@ public class PSSSolver {
 	public PSSException noValues(PSSException failure, PSSInst action) {
 		if (failure.getID() != null || !RANDOMIZE_FAIL.equals(failure.getMessage()))
 			return failure;
-		String text = RANDOMIZE_FAIL + " in the solve of '" + action.getHierarchyId() + "'";
+		String text = RANDOMIZE_FAIL + " in the solve of '" + action.getMessageId() + "'";
 		if (m_rejection != null)
 			text = (m_rejection_where == null ? "" : m_rejection_where) + text + ": the values of the last draw do not"
 				+ " satisfy '" + m_rejection + "'";

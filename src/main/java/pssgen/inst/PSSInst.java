@@ -246,16 +246,18 @@ public class PSSInst {
 	/**
 	 * The name of this instance in an error message: its hierarchical path, in which a
 	 * flow object, an instance without a name of its own, is named by a reference to it
-	 * (see PSSStructInst).
+	 * (see PSSStructInst), an inferred action is named under the action whose activity
+	 * it completes (see PSSActionInst), and an element of an array or list, whose id
+	 * holds the name of the collection and the index, follows the path of the parent of
+	 * the collection.
 	 *
 	 * @return the name
 	 */
 	public String getMessageId() {
-		if (m_parent != null) {
-			return m_parent.getMessageId() + "." + m_id;
-		} else {
-			return getId();
-		}
+		PSSInst i = this;
+		while (i.m_parent == null && (i.m_owner instanceof PSSArrayInst || i.m_owner instanceof PSSListInst))
+			i = i.m_owner;
+		return i.m_parent != null ? i.m_parent.getMessageId() + "." + getId() : getId();
 	}
 
 	/**

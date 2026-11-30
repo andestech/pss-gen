@@ -55,9 +55,9 @@ public class PSSStructInst extends PSSInst implements PSSIAggregate {
 		if ("".equals(getId()) && m_references != null && !m_references.isEmpty()) {
 			for (PSSFlowRefInst r : m_references) {
 				if (r.isOutput())
-					return r.getHierarchyId();
+					return r.getMessageId();
 			}
-			return m_references.get(0).getHierarchyId();
+			return m_references.get(0).getMessageId();
 		}
 		return super.getMessageId();
 	}
