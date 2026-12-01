@@ -1,0 +1,9 @@
+// PSS 3.1 7.9.2: an array of the template syntax whose size names a constant of value 0
+// has no elements.
+component pss_top {
+    static const int Z = 0;
+    action root_a {
+        array<int, Z> a;
+        exec body ASM = """n = {{a.size()}}""";
+    }
+}

@@ -54,11 +54,12 @@ public class PSSDataInstModel extends PSSModel {
 	 * @return the new instance
 	 */
 	public PSSInst newInst(PSSInst scope_inst, PSSModel type, boolean rand) {
+		PSSModel sized = PSSArrayModel.sizedIn(type, scope_inst);
 		if (m_dim_exp == null)
-			return type.declInst(getId(), rand, scope_inst.runOrNull());
+			return sized.declInst(getId(), rand, scope_inst.runOrNull());
 		// the size, a self-determined expression (PSS 3.1 Section 8.7.1)
 		PSSVal dim_val = PSSTyped.value(m_dim_exp, scope_inst);
-		return PSSArrayInst.ofElementDataType(getId(), type, dim_val.toInt(), rand);
+		return PSSArrayInst.ofElementDataType(getId(), sized, dim_val.toInt(), rand);
 	}
 
 	public String getText() {
