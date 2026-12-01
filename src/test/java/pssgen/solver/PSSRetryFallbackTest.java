@@ -19,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 import pssgen.cli.PSSGenMain;
 
 /**
- * The default solver: retry first, propagate when retry fails, retry with an empty domain as a
+ * -solver retry: retry first, propagate when retry fails, retry with an empty domain as a
  * failed draw when propagate fails too, and the failure of the first attempt when all fail.
  */
 class PSSRetryFallbackTest {
@@ -34,7 +34,8 @@ class PSSRetryFallbackTest {
 			+ template + "\n\"\"\";\n    }\n}\n").getBytes(StandardCharsets.UTF_8));
 		Path out = tmp.resolve("test.s");
 		Files.deleteIfExists(out);
-		List<String> args = new ArrayList<>(Arrays.asList(options));
+		List<String> args = new ArrayList<>(Arrays.asList("-solver", "retry"));
+		args.addAll(Arrays.asList(options));
 		args.addAll(Arrays.asList(in.toString(), "-o", out.toString()));
 		ByteArrayOutputStream bo = new ByteArrayOutputStream();
 		int status;

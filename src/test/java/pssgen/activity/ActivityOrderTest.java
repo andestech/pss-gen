@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -32,7 +33,7 @@ class ActivityOrderTest {
 	private static final Pattern SOLVE = Pattern.compile("(?m)^PSS-INFO: solve action '(\\w+)'$");
 
 	/** exit status, stdout without the elapsed-time prefix, and test.s (null if not written) */
-	private String[] run(String name, int seed) throws Exception {
+	private String[] run(String name, int seed, String... options) throws Exception {
 		Path in = tmp.resolve("test.pss");
 		try (InputStream s = getClass().getResourceAsStream(name + ".pss")) {
 			assertNotNull(s, name);
@@ -40,11 +41,13 @@ class ActivityOrderTest {
 		}
 		Path out = tmp.resolve("test.s");
 		Files.deleteIfExists(out);
-		String[] args = { "-info", "-seed", String.valueOf(seed), in.toString(), "-o", out.toString(), "-root", "pss_top::root_a" };
+		List<String> args = new ArrayList<>(Arrays.asList(options));
+		args.addAll(Arrays.asList("-info", "-seed", String.valueOf(seed), in.toString(), "-o", out.toString(), "-root",
+			"pss_top::root_a"));
 		ByteArrayOutputStream bo = new ByteArrayOutputStream();
 		int status;
 		try (PrintStream o = new PrintStream(bo, true, "UTF-8")) {
-			status = PSSGenMain.run(args, o, o);
+			status = PSSGenMain.run(args.toArray(new String[0]), o, o);
 		}
 		String text = bo.toString("UTF-8").replaceAll("(?m)^\\[\\d+\\.\\d{3}s\\] ", "");
 		String testS = Files.exists(out) ? new String(Files.readAllBytes(out), StandardCharsets.UTF_8) : null;
@@ -78,7 +81,8 @@ class ActivityOrderTest {
 
 	@Test
 	void literalCountAndWeightLeaveTheSolveWhereItWas() throws Exception {
-		String[] r = run("literal_count", 1);
+		// the values are those that the retry solver draws with this seed
+		String[] r = run("literal_count", 1, "-solver", "retry");
 		assertEquals("0", r[0], r[1]);
 		assertEquals("rnd_a 2291\nprint_s: A\nprint_s: B\nprint_s: B\nrnd_a 84525\n", r[2], r[1]);
 	}

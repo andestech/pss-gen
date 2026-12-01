@@ -356,7 +356,7 @@ solver.
 
 ```
 $ make -C src                                       # build the jar first
-$ make -C tests random                              # every case, both solvers, seed 1234
+$ make -C tests random                              # every case, solvers uniform, retry and propagate, seed 1234
 $ make -C tests random CASES="domain select"        # the named cases only
 $ make -C tests random SOLVERS=retry SEEDS="1 2 3"  # one solver; the samples of the seeds are added up
 $ make -C tests random TIMEOUT=60                   # seconds allowed per run; default 300

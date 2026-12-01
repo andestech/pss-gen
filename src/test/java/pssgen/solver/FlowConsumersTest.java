@@ -7,6 +7,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -447,7 +449,9 @@ class FlowConsumersTest {
 		Result r = runSource(producer("constraint o.v > 100; exec post_solve { o.w = o.v; o.v = 5; } " + SEND,
 			"exec body ASM = \"\"\"only {{i.v}}\"\"\";", "p;"));
 		assertEquals(0, r.status, r.out);
-		assertTrue(r.asm.matches("(?s)send 5 1\\d\\d\n.*"), r.asm);
+		Matcher m = Pattern.compile("(?s)send 5 (\\d+)\n.*").matcher(r.asm);
+		assertTrue(m.matches(), r.asm);
+		assertTrue(Integer.parseInt(m.group(1)) > 100, r.asm);
 	}
 
 	/** A producer whose object is bound to the input of hi, traversed twice, and of lo. */
@@ -722,7 +726,9 @@ class FlowConsumersTest {
 			+ " constraint i.v > mm[k];";
 		Result r = objects("", V, hi, "hi {{i.v}} {{mm.size()}}", "constraint i.v < 50;", "lo {{i.v}}");
 		assertEquals(0, r.status, r.out);
-		assertTrue(r.asm.matches("(?s).*hi 1 1\nlo 1\n.*"), r.asm);
+		Matcher m = Pattern.compile("(?s).*hi (\\d+) 1\nlo \\1\n.*").matcher(r.asm);
+		assertTrue(m.matches(), r.asm);
+		assertTrue(Integer.parseInt(m.group(1)) < 50, r.asm);
 	}
 
 	@Test

@@ -213,8 +213,21 @@ class NameResolutionTest {
 	/** PSS 3.1 13.1.4: a handle, this.field, a struct path and activity names of the containing action. */
 	@Test
 	void inlineConstraintSeesNamesOfTheContainingAction() throws Exception {
-		assertGenerates("inline_containing_action_names",
-			"val=120", "val=121", "val=6", "val=9", "val=6", "val=0", "val=1");
+		String[] r = run("inline_containing_action_names");
+		assertEquals("0", r[0], r[1]);
+		String[] lines = r[2].split("\n");
+		assertEquals(7, lines.length, r[2]);
+		int[] v = new int[lines.length];
+		for (int i = 0; i < lines.length; i++) {
+			assertTrue(lines[i].startsWith("val="), r[2]);
+			v[i] = Integer.parseInt(lines[i].substring(4));
+		}
+		assertEquals(v[0] + 1, v[1], r[2]);		// s1.val
+		assertTrue(v[2] >= 4 && v[2] <= 6, r[2]);	// this.root_val
+		assertTrue(v[3] >= 1 && v[3] <= 15, r[2]);	// cfg.hi, above cfg.lo
+		assertEquals(v[2], v[4], r[2]);			// root_val under the if
+		assertEquals(0, v[5], r[2]);			// the repeat index
+		assertEquals(1, v[6], r[2]);
 	}
 
 	/** An inferred action is no traversal of root_a's activity, so it sees no field of root_a either. */

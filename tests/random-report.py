@@ -305,7 +305,7 @@ def main():
                                                  "of the cases of tests/random.")
     parser.add_argument("--cmd", required=True, help="command that starts PSSGen")
     parser.add_argument("--out", required=True, help="directory of the outputs and report.md")
-    parser.add_argument("--solvers", nargs="+", default=["retry", "propagate"])
+    parser.add_argument("--solvers", nargs="+", default=["uniform", "retry", "propagate"])
     parser.add_argument("--seeds", nargs="+", type=int, default=[1234])
     parser.add_argument("--timeout", type=float, default=300, help="seconds per run")
     parser.add_argument("--cases", nargs="*", default=[], help="cases to run; default: all")
