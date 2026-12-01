@@ -23,7 +23,9 @@ import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
 import pssgen.inst.PSSStringInst;
 import pssgen.inst.PSSStructInst;
+import pssgen.model.PSSActionModel;
 import pssgen.model.PSSComponentModel;
+import pssgen.model.PSSDataTypeModel;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSFunctionModel;
 import pssgen.model.PSSFunctionParameter;
@@ -503,6 +505,13 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         } else if (inst instanceof PSSActionInst) {
             if (action != null && inst.getParent() == action)
                 kind = "the action handle";
+        } else if (inst instanceof PSSArrayInst && m_index != null && action != null && inst.getParent() == action) {
+            // an element of an array of action handles is an action handle
+            PSSModel elem = ((PSSArrayInst) inst).getElementTypeModel();
+            if (elem instanceof PSSDataTypeModel)
+                elem = ((PSSDataTypeModel) elem).resolve();
+            if (elem instanceof PSSActionModel)
+                kind = "an element of the action handle array";
         }
         if (kind != null)
             PSSMessage.Error("PSS 3.1 Section 13.4.12", located("pre_solve cannot access " + kind + " '" + m_id
@@ -511,8 +520,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 
     /**
      * Stops when this element reads comp of an action handle, parent, that is not
-     * traversed yet: PSS 3.1 Section 11.3.1.1 f) chooses the component context of an
-     * action when it is traversed, so before that comp has no value. An activity
+     * traversed yet, or, in an in-line constraint, another field of it: PSS 3.1 Section
+     * 11.3.1.1 f) chooses the component context of an action when it is traversed, so
+     * before that comp has no value. An activity
      * expression reads the handle after the activity has traversed it, and the handle
      * is solved on that read (Section 13.4.8), as for its other fields. An in-line
      * constraint is evaluated at its traversal, where a sub-action it names "shall
@@ -522,7 +532,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      * PSSGen does not do; any other read comes before the traversal, where Section
      * 11.3.1.1 a) leaves the handle uninitialized.
      */
-    private void rejectUntraversedComp(PSSInst parent) {
+    private void rejectUntraversed(PSSInst parent) {
         if (!(parent instanceof PSSActionInst) || parent.isTraversed())
             return;
         if (m_context == PSSScope.Context.ACTIVITY && parent.getParent() instanceof PSSActionInst
@@ -604,11 +614,19 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; a struct type declared in"
                             + " component '" + comp + "' shall not reference its non-static member '" + m_id
                             + "' (PSS 3.1 Section 9.1.4.1 g))");
+                String of_action = PSSScope.componentOfAction(ctx, m_id);
+                if (of_action != null)
+                    PSSMessage.Error("PSS 3.1 Section 9.1.4.1 e)", located("'" + m_id + "' is a field of component '"
+                            + of_action + "'; an action shall access it as 'comp." + m_id + "'"));
             }
+            // The fields of an action handle are made when it is traversed.
+            if (inst == null && m_parent != null && m_context == PSSScope.Context.INLINE_CONSTRAINT
+                    && parent instanceof PSSActionInst && parent.getTypeModel().declaresField(m_id))
+                rejectUntraversed(parent);
             if (inst == null)
                 PSSMessage.Error("PSSMemberPathElemExpression", getUpperHierarchicalID() + " is not defined.");
             if (inst instanceof PSSComponentRefInst && m_parent != null)
-                rejectUntraversedComp(parent);
+                rejectUntraversed(parent);
         } else if (m_parent == null || parent instanceof PSSComponentInst || parent instanceof PSSComponentRefInst) {
             // PSS 3.1 Section 9.1.5: comp is the component instance of the action, so
             // comp.f() calls a function of that component.

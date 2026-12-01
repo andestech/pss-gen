@@ -1,0 +1,13 @@
+// PSS 3.1 Section 9.1.4.1 e): "Component data fields are accessed from actions relative
+// to the comp field, which is a handle to the component context in which the action is
+// executing." An exec block of the action reads the component field lim without comp.
+component pss_top {
+    int lim = 5;
+    action root_a {
+        int v = 0;
+        exec post_solve {
+            v = lim;
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

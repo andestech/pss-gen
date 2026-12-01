@@ -254,10 +254,14 @@ class NameResolutionTest {
 		assertGenerates("pss_top_keyword", "x=11 tv=11");
 	}
 
-	/** An action does not see its component's fields without comp., this. or pss_top. */
+	/**
+	 * An action does not see its component's fields without comp., this. or pss_top.
+	 * (PSS 3.1 Section 9.1.4.1 e)).
+	 */
 	@Test
 	void componentFieldWithoutCompIsNotFound() throws Exception {
-		assertFails("component_field_unqualified", "PSS-ERROR: [PSSMemberPathElemExpression] cv is not defined.");
+		assertFails("component_field_unqualified", "PSS-ERROR: [PSS 3.1 Section 9.1.4.1 e)] " + tmp.resolve("test.pss")
+				+ ":6:24: 'cv' is a field of component 'pss_top'; an action shall access it as 'comp.cv'");
 	}
 
 	// --- paths, enum items, package statics

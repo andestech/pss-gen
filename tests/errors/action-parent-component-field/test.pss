@@ -1,0 +1,20 @@
+// PSS 3.1 Section 9.1.4.1 e): an action reaches component data fields through its comp
+// field. top_lim is a field of pss_top, which instantiates the component of root_s, so
+// the name is not a field of the action's comp either and is not defined.
+component sub_c {
+    action root_s {
+        rand int in [1..10] v;
+        constraint v <= top_lim;
+        exec body ASM = """s: {{v}}""";
+    }
+}
+component pss_top {
+    int top_lim = 4;
+    sub_c c1;
+    action root_a {
+        sub_c::root_s s;
+        activity {
+            s;
+        }
+    }
+}

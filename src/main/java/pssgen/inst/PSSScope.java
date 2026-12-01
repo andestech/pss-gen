@@ -373,6 +373,41 @@ public final class PSSScope {
 	}
 
 	/**
+	 * Finds the component whose data field a bare name in an action may have meant.
+	 * PSS 3.1 Section 9.1.4.1 e): "Component data fields are accessed from actions
+	 * relative to the comp field", so an action names a field of its component as
+	 * comp.f.
+	 *
+	 * @param start the instance where the name is used
+	 * @param id    the name, a single token
+	 * @return the name of the component type of the comp of the action whose scope start
+	 *         is in, when that component instance has a data field id; null otherwise,
+	 *         also when start is in a function or a struct
+	 */
+	public static String componentOfAction(PSSInst start, String id) {
+		PSSInst action = start;
+		while (action != null && !(action instanceof PSSActionInst)) {
+			if (action instanceof PSSFunctionInst || action instanceof PSSComponentInst
+					|| action.getTypeModel() instanceof PSSStructModel)
+				return null;
+			action = action.getParent();
+		}
+		if (action == null)
+			return null;
+		PSSInst comp = action.findChild("comp");
+		if (!(comp instanceof PSSComponentRefInst))
+			return null;
+		PSSInst c = ((PSSComponentRefInst) comp).getReference();
+		if (c == null)
+			return null;
+		PSSInst field = c.findChild(id);
+		if (field == null || field instanceof PSSActionInst || field instanceof PSSFunctionInst
+				|| field instanceof PSSComponentInst)
+			return null;
+		return c.getTypeModel().getId();
+	}
+
+	/**
 	 * Tells whether a bare name that names nothing where it is used is a label in the
 	 * activities of the action whose scope that is, or, in an in-line constraint, of the
 	 * action that contains the traversal (PSS 3.1 Sections 11.3.1.1 c), 11.8.3 and
