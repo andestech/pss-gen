@@ -213,7 +213,7 @@ public class PSSActionModel extends PSSModel {
 	 * @return the number of draws of the solve that succeeded
 	 */
 	private int solve(PSSActionInst inst, PSSSolver solver) {
-		boolean propagate = inst.run().options().solver().equals("propagate");
+		String mode = inst.run().options().solver();
 		inst.comp().beginSolve();
 		for (;;) {
 			long drawn = inst.run().random().state();
@@ -224,7 +224,8 @@ public class PSSActionModel extends PSSModel {
 			try {
 				inst.comp().keepFeasible(solver);
 				try {
-					return propagate ? solver.solvePropagate() : solver.solveRetryThenPropagate();
+					return mode.equals("propagate") ? solver.solvePropagate()
+						: mode.equals("uniform") ? solver.solveUniform() : solver.solveRetryThenPropagate();
 				} catch (PSSException e) {
 					// an error that is not a failure of the solve ends the run, unless an
 					// input reads a reused output: the solve is then tried without it

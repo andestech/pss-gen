@@ -37,7 +37,7 @@ public final class PSSOptions {
 	public void setSeed(long seed) {
 		m_seed = seed;
 	}
-	/** "retry" (default) or "propagate"; see PSSSolver.solveRetryThenPropagate and solvePropagate */
+	/** "retry" (default), "propagate" or "uniform"; see PSSSolver.solveRetryThenPropagate, solvePropagate and solveUniform */
 	public String solver() {
 		return m_solver;
 	}

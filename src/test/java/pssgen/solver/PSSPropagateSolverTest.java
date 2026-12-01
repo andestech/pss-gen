@@ -171,7 +171,7 @@ class PSSPropagateSolverTest {
 			status = PSSGenMain.run(new String[] { "-solver", "exact", "x.pss", "-o", "x.s" }, o, o);
 		}
 		assertEquals(1, status);
-		assertTrue(bo.toString("UTF-8").contains("PSS-ERROR: [OPT] invalid value 'exact' for option '-solver': expected retry or propagate"));
+		assertTrue(bo.toString("UTF-8").contains("PSS-ERROR: [OPT] invalid value 'exact' for option '-solver': expected uniform, retry or propagate"));
 	}
 
 	@Test

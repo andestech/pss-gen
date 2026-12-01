@@ -504,13 +504,18 @@ public class PSSIntDomain extends PSSDomain {
 		}
 	}
 
+	/** The number of values of the elements, a value in two elements counted once. */
+	BigInteger count() {
+		BigInteger count = BigInteger.ZERO;
+		for (BigInteger[] r : ranges(m_list))
+			count = count.add(r[1].subtract(r[0])).add(BigInteger.ONE);
+		return count;
+	}
+
 	/** A value of the elements, each with the same probability. */
 	private PSSVal randomValue(PSSRandom random) {
 		List<BigInteger[]> ranges = ranges(m_list);
-		BigInteger count = BigInteger.ZERO;
-		for (BigInteger[] r : ranges)
-			count = count.add(r[1].subtract(r[0])).add(BigInteger.ONE);
-		BigInteger k = random.nextBigInteger(BigInteger.ZERO, count.subtract(BigInteger.ONE));
+		BigInteger k = random.nextBigInteger(BigInteger.ZERO, count().subtract(BigInteger.ONE));
 		for (BigInteger[] r : ranges) {
 			BigInteger size = r[1].subtract(r[0]).add(BigInteger.ONE);
 			if (k.compareTo(size) < 0)

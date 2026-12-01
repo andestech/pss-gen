@@ -128,7 +128,7 @@ pssgen_<name> [options] file...
 | `-root <action>` | Root action, as a qualified name. Default: `pss_top::root_a`. |
 | `-seed <integer>` | Seed of the random generator (64-bit). Default: `1234`. |
 | `-set_random_limit <integer>` | Maximum number of attempts per randomization. Default: `2000`. |
-| `-solver <name>` | Constraint solver: `retry` (default; falls back to `propagate`) or `propagate` (see below). |
+| `-solver <name>` | Constraint solver: `retry` (default; falls back to `propagate`), `propagate` or `uniform` (falls back to `retry`; see below). |
 | `-info` | Print `PSS-INFO` messages. |
 | `-debug` | Print `PSS-DEBUG` messages. |
 | `-debug_random` | Print the randomization sequence; implies `-debug`. |
@@ -185,6 +185,25 @@ of the field narrows it.
 Neither solver guarantees that every solution of several fields is drawn with the same
 probability; `make -C tests random` shows what each of them draws (see Random distribution
 and run time).
+
+`-solver uniform` draws every solution of a solve with the same probability: of the int,
+bit and bool fields that the constraints of the action read, each assignment that
+satisfies them is as likely as any other, given the values that earlier solves drew (each
+traversal of an action is a solve of its own, so `a < b` on a field of another action is
+solved for the value that action already has). It narrows the domains as
+`-solver propagate` does and then draws each such field from its narrowed domain by value,
+except a field that an equality gives with coefficient 1 or -1 (`a == b`,
+`a + b == 1000`), which is computed from the others; a draw that does not satisfy every
+constraint is drawn again as a whole, up to 500 draws or `-set_random_limit`, whichever
+is lower. A solve it cannot draw so is solved by `-solver retry` from the same point of the
+random sequence, so it gets the output that `-solver retry` gives (after the `-debug`
+lines of the draws it rejected), and `-info` prints
+`uniform solver: <reason>; solving with -solver retry`. That is a solve with a default
+constraint, a rand list, an `if` or `foreach` constraint, a call or a conditional operator
+in a constraint, an index that reads a random field, a random string or enum field that a
+constraint reads, a bit-select, a part-select or an operand of `%`, a shift or a bitwise
+operator that reads a random field, a constraint that reads no random field and does not
+hold, or a solve whose 500 draws find no solution.
 
 ### File list
 

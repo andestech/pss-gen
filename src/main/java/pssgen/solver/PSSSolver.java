@@ -1,13 +1,19 @@
 package pssgen.solver;
 
+import java.math.BigInteger;
 import java.util.*;
 import java.util.LinkedHashMap;
 
+import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSLinear;
+import pssgen.expr.PSSPathReads;
 import pssgen.expr.PSSPrimaryExpression;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSBoolInst;
+import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSFlowRefInst;
+import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSIScalarInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
@@ -16,7 +22,10 @@ import pssgen.inst.PSSStructInst;
 import pssgen.util.PSSException;
 import pssgen.util.PSSLog;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRandom;
 import pssgen.util.PSSRun;
+import pssgen.value.PSSIntVal;
+import pssgen.value.PSSVal;
 
 public class PSSSolver {
 	PSSInst m_inst;
@@ -1031,6 +1040,279 @@ public class PSSSolver {
 	}
 
 	/**
+	 * The default solver: each assignment of the int, bit and bool fields that the
+	 * constraints read, and that satisfies them, has the same probability, given the
+	 * values of the fields this solve does not draw. PSSPropagator narrows the fields to
+	 * a box that holds every solution; each draw then takes every field of the box by
+	 * value (PSSIntDomain.evenly), except that an equality with a field of coefficient 1
+	 * or -1 computes that field from the others; a draw that is no solution is rejected
+	 * as a whole and drawn again. Every solution is the image of one draw of the fields
+	 * not computed, so each is accepted with the same probability.
+	 *
+	 * A solve whose constraints this does not hold for (see outsideUniform), or with no
+	 * solution in UNIFORM_DRAWS draws, is solved by solveRetryThenPropagate() from the
+	 * state before this one, the random sequence included, with an Info line that names
+	 * the reason: the output is then that of -solver retry, after the Debug lines of the
+	 * draws of this one.
+	 *
+	 * @return the number of draws of the attempt that succeeded
+	 */
+	public int solveUniform() {
+		PSSRandom random = m_inst.run().random();
+		long entry = random.state();
+		String reason;
+		try {
+			reason = outsideUniform();
+			if (reason == null) {
+				int draws = drawUniform();
+				if (draws > 0)
+					return draws;
+				reason = "no draw met the constraints in " + uniformDraws() + " draws";
+			}
+		} catch (PSSException e) {
+			// The fallback meets the same error, or none, at the point -solver retry does.
+			reason = e.getMessage();
+		}
+		restoreSavedDomains();
+		random.restore(entry);
+		m_failed_draws = 0;
+		m_failed_draw = null;
+		m_inst.run().log().Info("uniform solver: " + reason + "; solving with -solver retry");
+		return solveRetryThenPropagate();
+	}
+
+	/** at most this many draws of solveUniform(), and at most the retry limit */
+	static final int UNIFORM_DRAWS = 500;
+
+	/** Sends every solve of solveUniform() to the fallback; for tests only. */
+	static boolean s_uniform_off = false;
+
+	/**
+	 * The drawn int, bit and bool fields that the constraints read, in the order the
+	 * constraints read them, and the scalars they read that this solve does not draw;
+	 * filled by outsideUniform().
+	 */
+	private final LinkedHashSet<PSSInst> m_uniform_reads = new LinkedHashSet<PSSInst>();
+	private final LinkedHashSet<PSSInst> m_uniform_constants = new LinkedHashSet<PSSInst>();
+
+	private int uniformDraws() {
+		return Math.min(UNIFORM_DRAWS, m_inst.run().random().retryLimit());
+	}
+
+	/**
+	 * Null when solveUniform() can draw this solve, else the reason it cannot: no default
+	 * constraint (whether one applies depends on the values drawn) and no rand list (its
+	 * elements depend on its size), and every constraint a comparison or a 'unique' whose
+	 * paths name the same instances whatever is drawn, and that reads, of the fields this
+	 * solve draws, int, bit and bool fields only, not by their bits. A constraint that reads
+	 * no such field holds. Fills m_uniform_reads and m_uniform_constants; draws nothing.
+	 */
+	private String outsideUniform() {
+		m_uniform_reads.clear();
+		m_uniform_constants.clear();
+		if (s_uniform_off)
+			return "the uniform solver is off";
+		if (!m_defaults.isEmpty())
+			return "a default constraint applies";
+		if (!m_randomized_lists.isEmpty())
+			return "'" + m_randomized_lists.iterator().next().getMessageId() + "' is a rand list";
+		for (Map.Entry<PSSInst, PSSConstraintList> e : m_inst_list.entrySet()) {
+			PSSInst scope = e.getKey();
+			PSSConstraintList list = e.getValue();
+			for (int i = 0; i < list.size(); i++) {
+				PSSConstraint c = list.get(i);
+				String reason;
+				if (c instanceof PSSUniqueConstraint)
+					reason = uniqueOutside((PSSUniqueConstraint) c, scope);
+				else if (c.getClass() == PSSExpressionConstraint.class)
+					reason = expressionOutside((PSSExpressionConstraint) c, scope);
+				else
+					reason = "'" + c.getText() + "' is no comparison and no unique constraint";
+				if (reason != null)
+					return reason;
+			}
+		}
+		return null;
+	}
+
+	/** outsideUniform() for the expression constraint c evaluated in scope. */
+	private String expressionOutside(PSSExpressionConstraint c, PSSInst scope) {
+		List<PSSExpression> paths = PSSPathReads.paths(c.getExpression());
+		if (paths == null)
+			return "'" + c.getText() + "' reads through a call or an operator that the uniform solver does not read";
+		Set<PSSExpression> bits = Collections.newSetFromMap(new IdentityHashMap<PSSExpression, Boolean>());
+		bits.addAll(PSSPathReads.bitPaths(c.getExpression()));
+		boolean reads_drawn = false;
+		for (PSSExpression p : paths) {
+			if (!PSSPathReads.fixedIndexes(p, scope, this::isDrawnScalar))
+				return "'" + p.getText() + "' has an index that reads a random field";
+			List<PSSInst> insts = PSSPathReads.resolve(p, scope);
+			if (insts == null)
+				return "'" + c.getText() + "' reads a map, a set or a static constant";
+			for (PSSInst inst : insts) {
+				boolean by_bits = bits.contains(p);
+				if (inst instanceof PSSIntInst && ((PSSIntInst) inst).takeBitSelect() >= 0)
+					by_bits = true;
+				for (PSSInst s : scalars(inst)) {
+					String reason = readOutside(s);
+					if (reason != null)
+						return reason;
+					if (!isDrawn(s))
+						continue;
+					if (by_bits)
+						return "'" + c.getText() + "' reads the bits of the random field '" + s.getMessageId() + "'";
+					reads_drawn = true;
+				}
+			}
+		}
+		if (!reads_drawn && !holds(c, scope))
+			return "'" + c.getText() + "' does not hold";
+		return null;
+	}
+
+	/** outsideUniform() for the 'unique' u evaluated in scope. */
+	private String uniqueOutside(PSSUniqueConstraint u, PSSInst scope) {
+		List<PSSInst> operands = u.operands(scope, this::isDrawnScalar);
+		if (operands == null)
+			return "'" + u.getText() + "' has an operand that the uniform solver does not read";
+		for (PSSInst inst : operands) {
+			for (PSSInst s : scalars(inst)) {
+				String reason = readOutside(s);
+				if (reason != null)
+					return reason;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Notes s, a scalar that a constraint reads, in m_uniform_reads or m_uniform_constants;
+	 * the reason the uniform solver cannot draw it when it is drawn and no int, bit or bool
+	 * field, or a field of a flow object read unchanged.
+	 */
+	private String readOutside(PSSInst s) {
+		if (!isDrawn(s)) {
+			if (s instanceof PSSIScalarInst)
+				m_uniform_constants.add(s);
+			return null;
+		}
+		if (!isDrawnScalar(s) || s instanceof PSSEnumInst)
+			return "'" + s.getMessageId() + "' is a random " + (s instanceof PSSEnumInst ? "enum" : s.getType())
+				+ " field";
+		if (inFixed(s))
+			return "'" + s.getMessageId() + "' is read unchanged";
+		m_uniform_reads.add(s);
+		return null;
+	}
+
+	/** The scalars of an aggregate, or inst itself. */
+	private static List<PSSInst> scalars(PSSInst inst) {
+		List<PSSInst> parts = PSSDefault.scalarsOf(inst);
+		return parts.isEmpty() && !(inst instanceof PSSIAggregate) ? List.of(inst) : parts;
+	}
+
+	/**
+	 * The draws of solveUniform(), for a solve that outsideUniform() takes: the number of
+	 * draws when one is a solution, or 0 when none of uniformDraws() draws is, or when a
+	 * draw changes a field the constraints read that is no variable, or fails
+	 * (PSSException.failedDraw).
+	 */
+	private int drawUniform() {
+		LinkedHashMap<PSSInst, PSSIntDomain> base = new LinkedHashMap<PSSInst, PSSIntDomain>();
+		PSSPropagator prop = narrowUnlogged(base);
+		for (PSSInst v : m_uniform_reads)
+			base.putIfAbsent(v, (PSSIntDomain) v.getInitDomain());
+		for (Map.Entry<PSSInst, PSSIntDomain> b : base.entrySet()) {
+			saveDomain(b.getKey());
+			assign(b.getKey(), b.getValue().evenly());
+		}
+		LinkedHashMap<PSSInst, PSSLinear> computed = computedFields(prop.equalities(), base);
+		List<String> constants = constantValues();
+		int failed_draws = m_failed_draws;
+		int limit = uniformDraws();
+		for (int draws = 1; draws <= limit; draws++) {
+			m_inst.randomize();
+			if (!constants.equals(constantValues()))
+				return 0;
+			boolean solution = compute(computed, base) && validate();
+			if (m_failed_draws != failed_draws)
+				return 0;
+			if (solution) {
+				for (Map.Entry<PSSInst, PSSIntDomain> b : base.entrySet())
+					assign(b.getKey(), b.getValue());
+				logDomains(base);
+				return draws;
+			}
+		}
+		return 0;
+	}
+
+	/**
+	 * The fields that the equalities compute, each with its equality, in the order to
+	 * compute them: for each equality in turn, of its fields with coefficient 1 or -1 in
+	 * base that no equality taken before reads, the one with the most values. A field
+	 * computed reads only fields drawn and fields computed before it.
+	 */
+	private static LinkedHashMap<PSSInst, PSSLinear> computedFields(List<PSSLinear> equalities,
+			Map<PSSInst, PSSIntDomain> base) {
+		LinkedHashMap<PSSInst, PSSLinear> res = new LinkedHashMap<PSSInst, PSSLinear>();
+		Set<PSSInst> read = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
+		for (PSSLinear e : equalities) {
+			PSSInst best = null;
+			BigInteger most = null;
+			for (Map.Entry<PSSInst, BigInteger> t : e.terms().entrySet()) {
+				PSSInst v = t.getKey();
+				if (t.getValue().abs().equals(BigInteger.ONE) && !read.contains(v) && base.containsKey(v)) {
+					BigInteger count = base.get(v).count();
+					if (most == null || count.compareTo(most) > 0) {
+						best = v;
+						most = count;
+					}
+				}
+			}
+			if (best != null) {
+				res.put(best, e);
+				read.addAll(e.terms().keySet());
+			}
+		}
+		return res;
+	}
+
+	/**
+	 * Gives each field of computed the value its equality 'e == 0' leaves it with the
+	 * values drawn; false when that value is not in its domain of base.
+	 */
+	private static boolean compute(LinkedHashMap<PSSInst, PSSLinear> computed, Map<PSSInst, PSSIntDomain> base) {
+		for (Map.Entry<PSSInst, PSSLinear> c : computed.entrySet()) {
+			PSSInst v = c.getKey();
+			BigInteger rest = c.getValue().constant();
+			BigInteger coefficient = null;
+			for (Map.Entry<PSSInst, BigInteger> t : c.getValue().terms().entrySet()) {
+				if (t.getKey() == v)
+					coefficient = t.getValue();
+				else
+					rest = rest.add(t.getValue().multiply(t.getKey().toVal().toBigInteger()));
+			}
+			// coefficient * v + rest == 0, with coefficient 1 or -1
+			PSSIntVal value = new PSSIntVal(rest.multiply(coefficient).negate());
+			if (!base.get(v).InRange(value).toBool())
+				return false;
+			v.assign(value);
+		}
+		return true;
+	}
+
+	/** The values of m_uniform_constants. */
+	private List<String> constantValues() {
+		List<String> res = new ArrayList<String>(m_uniform_constants.size());
+		for (PSSInst s : m_uniform_constants) {
+			PSSVal v = s.toVal();
+			res.add(v == null ? null : v.getText());
+		}
+		return res;
+	}
+
+	/**
 	 * e to throw after later messages: a PSS-ERROR is stamped again, so that its time
 	 * follows theirs.
 	 */
@@ -1085,8 +1367,13 @@ public class PSSSolver {
 	 * follows from the constraints alone and is reported as OVERCONSTRAINT.
 	 */
 	private PSSPropagator narrowBeforeDraws(LinkedHashMap<PSSInst, PSSIntDomain> base) {
-		PSSRun run = m_inst.run();
+		PSSPropagator prop = narrowUnlogged(base);
+		logDomains(base);
+		return prop;
+	}
 
+	/** narrowBeforeDraws() without the log of the domains. */
+	private PSSPropagator narrowUnlogged(LinkedHashMap<PSSInst, PSSIntDomain> base) {
 		// Default value constraints, as solve() applies them; PSSPropagator then
 		// narrows every variable by its hard and default comparisons together.
 		reduceDefaultDomain();
@@ -1096,14 +1383,21 @@ public class PSSSolver {
 			base.put(v, (PSSIntDomain) v.getInitDomain());
 		}
 		if (!prop.narrow(base)) {
+			// saved, so that a solver that draws after this error draws from the domain before it
+			saveDomain(prop.emptyVariable());
 			assign(prop.emptyVariable(), new PSSIntDomain());	// reports OVERCONSTRAINT
 		}
 		for (PSSInst v : prop.variables()) {
 			saveDomain(v);
 			assign(v, base.get(v));
-			run.log().Info(v.getId() + " domain: " + base.get(v).getText());
 		}
 		return prop;
+	}
+
+	/** Logs the domain of each variable of base, as reduceDomain() does. */
+	private void logDomains(Map<PSSInst, PSSIntDomain> base) {
+		for (Map.Entry<PSSInst, PSSIntDomain> d : base.entrySet())
+			m_inst.run().log().Info(d.getKey().getId() + " domain: " + d.getValue().getText());
 	}
 
 	/**

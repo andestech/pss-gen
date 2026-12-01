@@ -63,6 +63,10 @@ public final class PSSRandom {
 		}
 		return schedule;
 	}
+	/** The number of draws after which limitRetry ends a randomization. */
+	public int retryLimit() {
+		return i_RetryLimit;
+	}
 	public void limitRetry(int retry) {
 		if (retry > i_RetryLimit) {
 			PSSMessage.Fatal("randomize fail");

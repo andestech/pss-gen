@@ -80,8 +80,8 @@ public class PSSGenOpt {
 			}
 			else if (arg.equals("-solver")) {
 				String solver = value(args, i);
-				if (!solver.equals("retry") && !solver.equals("propagate")) {
-					PSSMessage.Error("OPT", "invalid value '" + solver + "' for option '" + arg + "': expected retry or propagate");
+				if (!solver.equals("uniform") && !solver.equals("retry") && !solver.equals("propagate")) {
+					PSSMessage.Error("OPT", "invalid value '" + solver + "' for option '" + arg + "': expected uniform, retry or propagate");
 				}
 				m_opt.setSolver(solver);
 				i+=2;
@@ -254,7 +254,7 @@ public class PSSGenOpt {
 			+ "	-set_random_limit <val>		change max. iterations of randomization (default: 2000)" + nl
 			+ "	-root <root_action>" + nl
 			+ "	-seed <seed>" + nl
-			+ "	-solver <name>		constraint solver: retry (default, then propagate when retry fails) or propagate" + nl
+			+ "	-solver <name>		constraint solver: retry (default, then propagate when retry fails), propagate, or uniform (each solution of a solve equally likely, else retry)" + nl
 			+ "	-help			print this text and exit" + nl;
 		throw requested ? PSSException.stop(usage) : PSSException.create(null, "usage", usage);
 	}

@@ -546,6 +546,21 @@ public final class PSSPropagator {
 	}
 
 	/**
+	 * The forms 'diff' of the equalities 'diff == 0' that every solution satisfies, in the
+	 * order of the constraints: those of the top-level comparisons, split at '&&'. Those
+	 * of a '||', of 'in' and of a side read by its bits are left out, as one operand of
+	 * them holds and not each.
+	 */
+	List<PSSLinear> equalities() {
+		List<PSSLinear> res = new ArrayList<PSSLinear>();
+		for (Item item : m_items) {
+			if (item.op == PSSRelation.Op.EQ && item.diff != null)
+				res.add(item.diff);
+		}
+		return res;
+	}
+
+	/**
 	 * True when v is an operand of a 'unique' item. The solver draws such a variable by
 	 * value (PSSIntDomain.evenly): the values that the other operands have taken cut its
 	 * domain into pieces that say nothing about how often a value is to be drawn.
