@@ -178,7 +178,11 @@ an empty domain is a failed draw, and when the draws run out the field of the la
 draw is reported as over-constrained. It solves constraints such as
 `a == b` or `a + b == 1000` on wide fields, on which the first attempt of the default
 solver can use up `-set_random_limit`; for a given seed it produces other values than the
-default solver. Neither solver guarantees that every solution is drawn with the same
+default solver. Both solvers draw an int, bit or bool field from the values its domain
+holds at that draw, each with the same probability however the values are split
+(`in [1..3, 10, 20..35]`, `!= 2`), unless a constraint on a bit-select or a part-select
+of the field narrows it.
+Neither solver guarantees that every solution of several fields is drawn with the same
 probability; `make -C tests random` shows what each of them draws (see Random distribution
 and run time).
 

@@ -1,7 +1,7 @@
 flag: b = true
 cons: b = true
 send: v = 236
-two: v = 236 k = 13
+two: v = 236 k = 4
 clear: b = false
 both: b = true c = true k = 5
 pair: f = true n = 2 k = 14
@@ -14,7 +14,7 @@ any: b = true k = 15 m = 0
 flag: b = true
 cons: b = true
 send: v = 175
-two: v = 175 k = 7
+two: v = 175 k = 4
 clear: b = false
 both: b = true c = true k = 5
 pair: f = true n = 2 k = 14
@@ -27,7 +27,7 @@ any: b = true k = 4 m = 3
 flag: b = true
 cons: b = true
 send: v = 213
-two: v = 213 k = 1
+two: v = 213 k = 12
 clear: b = false
 both: b = true c = true k = 5
 pair: f = true n = 2 k = 14

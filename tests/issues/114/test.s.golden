@@ -14,7 +14,7 @@ any: b = true k = 7 m = 13
 flag: b = true
 cons: b = true
 send: v = 62
-two: v = 62 k = 2
+two: v = 62 k = 8
 clear: b = false
 both: b = true c = true k = 5
 pair: f = true n = 2 k = 14

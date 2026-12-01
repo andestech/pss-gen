@@ -250,30 +250,62 @@ class PSSIntDomainTest {
 	}
 
 	@Test
-	void evenlyDrawsEachValueWithTheSameProbability() {
-		// Drawn by element, the value 0 comes in half of the draws; by value, in one of 17.
+	void aDomainOfSeveralElementsDrawsEachValueWithTheSameProbability() {
+		// The value 0 is one of 17 values: drawn by element it would come in half of the draws.
 		PSSIntDomain d = dom(v(0), r(100, 115));
 		PSSRandom random = seeded(5);
-		int by_element = 0, by_value = 0;
+		int plain = 0, even = 0;
 		for (int i = 0; i < 1700; i++) {
-			by_element += d.random(random).toBigInteger().signum() == 0 ? 1 : 0;
-			PSSVal val = d.evenly().random(random);
+			PSSVal val = d.random(random);
 			assertTrue(d.InRange(val).toBool(), val.getText());
-			by_value += val.toBigInteger().signum() == 0 ? 1 : 0;
+			plain += val.toBigInteger().signum() == 0 ? 1 : 0;
+			val = d.evenly().random(random);
+			assertTrue(d.InRange(val).toBool(), val.getText());
+			even += val.toBigInteger().signum() == 0 ? 1 : 0;
 		}
-		assertTrue(by_element > 700 && by_element < 1000, "" + by_element);
-		assertTrue(by_value > 50 && by_value < 160, "" + by_value);
+		assertTrue(plain > 50 && plain < 160, "" + plain);
+		assertTrue(even > 50 && even < 160, "" + even);
 	}
 
 	@Test
-	void evenlyCountsAValueOfTwoElementsOnce() {
-		PSSIntDomain d = dom(r(0, 1), r(1, 2), v(1)).evenly();
-		PSSRandom random = seeded(6);
-		int ones = 0;
-		for (int i = 0; i < 900; i++)
-			ones += d.random(random).toBigInteger().intValue() == 1 ? 1 : 0;
-		assertTrue(ones > 230 && ones < 370, "" + ones);
+	void aDomainOfSeveralElementsWeighsEachElementByItsValues() {
+		// 1..3, 10 and 20..35 hold 3, 1 and 16 of the 20 values.
+		PSSIntDomain d = dom(r(1, 3), v(10), r(20, 35));
+		PSSRandom random = seeded(1234);
+		int[] count = new int[3];
+		int draws = 20000;
+		for (int i = 0; i < draws; i++) {
+			long x = d.random(random).toBigInteger().longValue();
+			count[x <= 3 ? 0 : x == 10 ? 1 : 2]++;
+		}
+		double[] share = { 3 / 20.0, 1 / 20.0, 16 / 20.0 };
+		for (int k = 0; k < 3; k++)
+			assertEquals(share[k], (double) count[k] / draws, 0.01, "element " + k);
+	}
+
+	@Test
+	void aValueOfTwoElementsIsCountedOnce() {
+		PSSIntDomain d = dom(r(0, 1), r(1, 2), v(1));
+		for (PSSIntDomain drawn : new PSSIntDomain[] { d, d.evenly() }) {
+			PSSRandom random = seeded(6);
+			int ones = 0;
+			for (int i = 0; i < 900; i++)
+				ones += drawn.random(random).toBigInteger().intValue() == 1 ? 1 : 0;
+			assertTrue(ones > 230 && ones < 370, "" + ones);
+		}
 		assertEquals("{0..1, 1..2, 1}", d.getText());
+	}
+
+	/** A domain of one element draws its index and then a value of the element. */
+	@Test
+	void aDomainOfOneElementDrawsItsIndexFirst() {
+		PSSIntDomain d = dom(r(10, 20));
+		PSSRandom random = seeded(7), ref = seeded(7);
+		for (int i = 0; i < 50; i++) {
+			ref.nextInt(0, 0);
+			assertEquals(ref.nextBigInteger(BigInteger.valueOf(10), BigInteger.valueOf(20)),
+					d.random(random).toBigInteger());
+		}
 	}
 
 	@Test

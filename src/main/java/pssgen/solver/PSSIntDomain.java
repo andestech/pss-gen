@@ -320,10 +320,10 @@ public class PSSIntDomain extends PSSDomain {
 	}
 
 	/**
-	 * This domain, drawn from by value: random() gives every value of the elements the
-	 * same probability, where it otherwise draws an element first, each with the same
-	 * probability, and then a value of it. For a domain that a solver has cut into pieces
-	 * that no constraint names, as PSSPropagator does for 'unique'.
+	 * This domain, drawn from by value whatever the number of its elements: random() of a
+	 * domain of one element otherwise draws its index first and then a value of it (see
+	 * randomElement). For a domain that a solver has cut into pieces that no constraint
+	 * names, as PSSPropagator does for 'unique'.
 	 */
 	PSSIntDomain evenly() {
 		PSSIntDomain result = new PSSIntDomain();
@@ -483,8 +483,14 @@ public class PSSIntDomain extends PSSDomain {
 		return randomElement(random);
 	}
 
+	/**
+	 * A value of the elements, each with the same probability. A domain of several elements
+	 * is drawn by value (randomValue), so that an element holding more values is taken more
+	 * often. A domain of one element draws its index and then a value of it, the sequence
+	 * of draws that the values of a seed for a field of one range rest on.
+	 */
 	private PSSVal randomElement(PSSRandom random) {
-		if (m_even)
+		if (m_even || m_list.size() > 1)
 			return randomValue(random);
 		int size = m_list.size();
 		int randi = random.nextInt(0, size - 1);
