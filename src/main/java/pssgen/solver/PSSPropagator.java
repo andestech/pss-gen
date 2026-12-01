@@ -31,9 +31,11 @@ import pssgen.value.PSSVal;
 /**
  * Bounds propagation over the comparisons of a solver's hard constraints: every
  * top-level expression constraint, split at '&&', whose two sides are linear
- * (PSSLinear) or which is 'x in [constant list]' or 'x in coll' over an array or a list
- * (see Member), and every '||' of such comparisons, each operand split at '&&' too; and
- * over every top-level 'unique' whose operands are int or bit fields (see Distinct).
+ * (PSSLinear) or which is 'x in [constant list]', 'x in [list]' with values and range
+ * bounds in linear form that read a variable (see ranges), or 'x in coll' over an array
+ * or a list (see Member), and every '||' of such comparisons, each operand split at
+ * '&&' too; and over every top-level 'unique' whose operands are int or bit fields (see
+ * Distinct).
  * Other constraints are only checked after sampling.
  */
 public final class PSSPropagator {
@@ -337,9 +339,11 @@ public final class PSSPropagator {
 			if (left == null || left.terms().size() != 1 || left.constant().signum() != 0)
 				return null;
 			Map.Entry<PSSInst, BigInteger> t = left.terms().entrySet().iterator().next();
-			List<PSSVal> list = PSSLinear.constantList(r.right, scope);
-			if (!t.getValue().equals(BigInteger.ONE) || list == null)
+			if (!t.getValue().equals(BigInteger.ONE))
 				return null;
+			List<PSSVal> list = PSSLinear.constantList(r.right, scope, isVariable);
+			if (list == null)
+				return ranges(left, r, scope, isVariable);
 			return new Item(t.getKey(), list);
 		}
 		PSSLinear right = PSSLinear.of(PSSExpression.expecting(r.right, r.left, scope), scope, isVariable);
@@ -349,6 +353,35 @@ public final class PSSPropagator {
 		if (diff.terms().isEmpty())
 			return null;
 		return new Item(r.op, diff);
+	}
+
+	/**
+	 * The item of 'left in [list]' with a list that reads a variable (see
+	 * PSSLinear.constantList), as a '||' of one operand per item of the list (PSS 3.1
+	 * Section 8.5.9): 'left == value' for a value, 'left >= low' and 'left <= high' for a
+	 * range, as those comparisons give their items with the forms of PSSLinear.of. Null,
+	 * leaving the comparison to the check of the draw, when a bound has no linear form or
+	 * a comparison is one that reads no variable.
+	 */
+	private static Item ranges(PSSLinear left, PSSRelation r, PSSInst scope, Predicate<PSSInst> isVariable) {
+		List<PSSLinear[]> bounds = PSSLinear.rangeBounds((PSSOpenRangeListExpression) r.right, scope, isVariable,
+				r.left);
+		if (bounds == null)
+			return null;
+		List<List<Item>> any = new ArrayList<List<Item>>();
+		for (PSSLinear[] b : bounds) {
+			List<Item> operand = new ArrayList<Item>();
+			PSSRelation.Op[] ops = b.length == 1 ? new PSSRelation.Op[] { PSSRelation.Op.EQ }
+					: new PSSRelation.Op[] { PSSRelation.Op.GE, PSSRelation.Op.LE };
+			for (int i = 0; i < b.length; i++) {
+				PSSLinear diff = PSSLinear.difference(left, b[i]);
+				if (diff.terms().isEmpty())
+					return null;
+				operand.add(new Item(ops[i], diff));
+			}
+			any.add(operand);
+		}
+		return any.isEmpty() ? null : new Item(any);
 	}
 
 	/**

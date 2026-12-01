@@ -1,6 +1,7 @@
 package pssgen.expr;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -210,12 +211,51 @@ public final class PSSLinear {
 
 	/**
 	 * Returns the values of a constant open range list (the right side of 'in'), or
-	 * null when it is not constant.
+	 * null when it is not constant: when its evaluation sees a variable
+	 * (PSSPathReads.evalObserved), read by a bound or by an index of a path in a bound,
+	 * which gives it other values in another draw. A list with a node that
+	 * PSSPathReads.closed does not know, e.g. a conditional operator, may read instances
+	 * that the evaluation does not report; it is evaluated once and counts as constant.
+	 *
+	 * @param e          the right side of 'in'
+	 * @param scope      the instance e is evaluated in
+	 * @param isVariable the fields the solver draws
+	 * @return the values and ranges of the list, or null
 	 */
-	public static List<PSSVal> constantList(PSSExpression e, PSSInst scope) {
-		if (!(e instanceof PSSOpenRangeListExpression) || !e.getInsts(scope).isEmpty()) {
+	public static List<PSSVal> constantList(PSSExpression e, PSSInst scope, Predicate<PSSInst> isVariable) {
+		if (!(e instanceof PSSOpenRangeListExpression)) {
 			return null;
 		}
-		return e.eval(scope).getValList();
+		if (!PSSPathReads.closed(e)) {
+			return e.eval(scope).getValList();
+		}
+		boolean[] reads_variable = { false };
+		PSSVal v = PSSPathReads.evalObserved(e, scope, i -> reads_variable[0] |= i != null && isVariable.test(i));
+		return reads_variable[0] ? null : v.getValList();
+	}
+
+	/**
+	 * The bounds of each item of an open range list in linear form, as of(e, scope,
+	 * isVariable) gives them, an expected type of expected (PSS 3.1 Section 18.3 a));
+	 * a value item has one bound. Null when a bound has no linear form.
+	 *
+	 * @param list       the open range list
+	 * @param scope      the instance the list is evaluated in
+	 * @param isVariable the fields the solver draws
+	 * @param expected   the left side of 'in'
+	 * @return for each item, its low and high bound, or its value
+	 */
+	public static List<PSSLinear[]> rangeBounds(PSSOpenRangeListExpression list, PSSInst scope,
+			Predicate<PSSInst> isVariable, PSSExpression expected) {
+		List<PSSLinear[]> out = new ArrayList<PSSLinear[]>();
+		for (PSSOpenRangeValueExpression item : list.getList()) {
+			PSSLinear lo = of(PSSExpression.expecting(item.m_begin, expected, scope), scope, isVariable);
+			PSSLinear hi = item.m_end == null ? null
+					: of(PSSExpression.expecting(item.m_end, expected, scope), scope, isVariable);
+			if (lo == null || (item.m_end != null && hi == null))
+				return null;
+			out.add(item.m_end == null ? new PSSLinear[] { lo } : new PSSLinear[] { lo, hi });
+		}
+		return out;
 	}
 }
