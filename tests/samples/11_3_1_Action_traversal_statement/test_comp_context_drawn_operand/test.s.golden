@@ -1,8 +1,8 @@
 range_a tag=3 lo=3 hi=3
-call_a tag=1 x=3
-range_a tag=3 lo=3 hi=3
-call_a tag=2 x=2
-range_a tag=1 lo=1 hi=1
 call_a tag=3 x=1
-range_a tag=1 lo=1 hi=1
+range_a tag=2 lo=2 hi=2
+call_a tag=2 x=2
+range_a tag=2 lo=2 hi=2
+call_a tag=2 x=2
+range_a tag=2 lo=2 hi=2
 call_a tag=3 x=1

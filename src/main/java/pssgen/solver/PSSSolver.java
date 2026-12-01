@@ -980,7 +980,7 @@ public class PSSSolver {
 	}
 
 	/**
-	 * The default solver, up to three attempts, each from the domains the fields had
+	 * -solver retry, up to three attempts, each from the domains the fields had
 	 * before the first: solve() ending at the first empty domain; when it gives up
 	 * (randomize fail or an empty domain), solvePropagate(); and when the draws of that
 	 * run out after solve() ended at an empty domain, solve() again with an empty

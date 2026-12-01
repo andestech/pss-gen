@@ -128,7 +128,7 @@ pssgen_<name> [options] file...
 | `-root <action>` | Root action, as a qualified name. Default: `pss_top::root_a`. |
 | `-seed <integer>` | Seed of the random generator (64-bit). Default: `1234`. |
 | `-set_random_limit <integer>` | Maximum number of attempts per randomization. Default: `2000`. |
-| `-solver <name>` | Constraint solver: `retry` (default; falls back to `propagate`), `propagate` or `uniform` (falls back to `retry`; see below). |
+| `-solver <name>` | Constraint solver: `uniform` (default; falls back to `retry`; see below), `retry` (falls back to `propagate`) or `propagate`. |
 | `-info` | Print `PSS-INFO` messages. |
 | `-debug` | Print `PSS-DEBUG` messages. |
 | `-debug_random` | Print the randomization sequence; implies `-debug`. |
@@ -141,18 +141,19 @@ gives instead is equally valid for the input.
 
 ### Constraint solvers
 
-`-solver retry`, the default, draws every random field of an action, narrows the domains
-of fields compared with a value, and draws again until all constraints hold or
-`-set_random_limit` draws have failed. Its random sequence, together with the order in
-which an activity and the actions it traverses take their random values, decides the
-output of every existing test and pattern for a given seed. When it fails (the draws run
-out, or a narrowed domain becomes empty) it solves the action again with
-`-solver propagate`, starting from the domains the fields had before. A domain narrowed by
-the value drawn for another field (`a < b` narrows `a` by the `b` of this draw) is empty
-for that draw, not for the model; so when the first attempt ended at an empty domain and
-the draws of the second run out, a third attempt draws as the first does, with a draw that
-empties a domain counted as a failed draw. Only when every attempt fails is the failure of
-the first one reported. `-info` prints a line for each further attempt.
+`-solver retry` draws every random field of an action, narrows the domains of fields
+compared with a value, and draws again until all constraints hold or `-set_random_limit`
+draws have failed. It was the default solver of the versions before 3.1.0, so its random
+sequence, together with the order in which an activity and the actions it traverses take
+their random values, gives the output those versions give for a given seed, apart from
+the changes their release notes list. When it fails (the draws run out, or a narrowed
+domain becomes empty) it solves the action again with `-solver propagate`, starting from
+the domains the fields had before. A domain narrowed by the value drawn for another field
+(`a < b` narrows `a` by the `b` of this draw) is empty for that draw, not for the model;
+so when the first attempt ended at an empty domain and the draws of the second run out, a
+third attempt draws as the first does, with a draw that empties a domain counted as a
+failed draw. Only when every attempt fails is the failure of the first one reported.
+`-info` prints a line for each further attempt.
 
 A solve whose draws run out ends in
 `[RANDOMIZE] <file>:<line>:<col>: randomize fail in the solve of '<action>': the values of the last draw do not satisfy '<constraint>'`.
@@ -173,12 +174,12 @@ of the 16 values once. It then draws these fields one by one from what the earli
 leave, the operands of a `unique` each from the values left with the same probability,
 and when a constraint does not hold it draws only the fields of the violated constraints
 again. Fields it does not narrow (strings, enums, fields in `if` or `foreach`
-constraints) get their domains as with the default solver; a draw that leaves one of them
+constraints) get their domains as with `-solver retry`; a draw that leaves one of them
 an empty domain is a failed draw, and when the draws run out the field of the last such
 draw is reported as over-constrained. It solves constraints such as
-`a == b` or `a + b == 1000` on wide fields, on which the first attempt of the default
-solver can use up `-set_random_limit`; for a given seed it produces other values than the
-default solver. Both solvers draw an int, bit or bool field from the values its domain
+`a == b` or `a + b == 1000` on wide fields, on which the first attempt of `-solver retry`
+can use up `-set_random_limit`; for a given seed it produces other values than
+`-solver retry`. Both solvers draw an int, bit or bool field from the values its domain
 holds at that draw, each with the same probability however the values are split
 (`in [1..3, 10, 20..35]`, `!= 2`), unless a constraint on a bit-select or a part-select
 of the field narrows it.
@@ -186,11 +187,11 @@ Neither solver guarantees that every solution of several fields is drawn with th
 probability; `make -C tests random` shows what each of them draws (see Random distribution
 and run time).
 
-`-solver uniform` draws every solution of a solve with the same probability: of the int,
-bit and bool fields that the constraints of the action read, each assignment that
-satisfies them is as likely as any other, given the values that earlier solves drew (each
-traversal of an action is a solve of its own, so `a < b` on a field of another action is
-solved for the value that action already has). It narrows the domains as
+`-solver uniform`, the default, draws every solution of a solve with the same
+probability: of the int, bit and bool fields that the constraints of the action read, each
+assignment that satisfies them is as likely as any other, given the values that earlier
+solves drew (each traversal of an action is a solve of its own, so `a < b` on a field of
+another action is solved for the value that action already has). It narrows the domains as
 `-solver propagate` does and then draws each such field from its narrowed domain by value,
 except a field that an equality gives with coefficient 1 or -1 (`a == b`,
 `a + b == 1000`), which is computed from the others; a draw that does not satisfy every
@@ -748,18 +749,18 @@ action main {
 
 ### Solving a constraint that draws cannot find
 
-Both solvers find a solution by drawing values and checking the constraints, so a model
+Every solver finds a solution by drawing values and checking the constraints, so a model
 whose solutions are a tiny part of the value space can use up `-set_random_limit` draws:
 
 - A chain of comparisons that share a field (`a < b; b < c;`) inside an `if` or `foreach`
   constraint on wide fields, e.g. `bit[31]` fields with `a in [100]` and `c <= 102`, ends
-  in `[OVERCONSTRAINT]` at the default limit for both solvers. The same chain outside
+  in `[OVERCONSTRAINT]` at the default limit for every solver. The same chain outside
   `if` and `foreach` is narrowed first and works. Raise the limit, e.g.
   `-set_random_limit 200000`, or write the constraint outside the `if`.
 - With `-solver propagate`, a product of two fields (`a * b > 1`) can end in
   `randomize fail`: after a failed check only the fields of the violated constraints are
-  drawn again, and the kept value of another field can leave no solution. The default
-  solver solves it.
+  drawn again, and the kept value of another field can leave no solution.
+  `-solver retry` solves it.
 - A model that no values satisfy and that only draws can show this ends in an error after
   up to three attempts (see Constraint solvers) of `-set_random_limit` draws each, so the
   time to the error is up to about three times that of a single attempt.

@@ -78,7 +78,7 @@ class PSSRetryFallbackTest {
 
 	@Test
 	void whenBothFailTheRetryFailureIsReported() throws Exception {
-		// propagate alone reports OVERCONSTRAINT on y; the default reports what retry reported
+		// propagate alone reports OVERCONSTRAINT on y; -solver retry reports what its first attempt reported
 		String[] r = run("        rand bit [4] x;\n        rand bit [4] y;\n        constraint x + y > 40;", "{{x}}", "-info");
 		assertEquals("1", r[0], r[1]);
 		assertTrue(r[1].contains("PSS-INFO: retry solver: randomize fail; solving again with -solver propagate\n"), r[1]);

@@ -254,7 +254,7 @@ public class PSSGenOpt {
 			+ "	-set_random_limit <val>		change max. iterations of randomization (default: 2000)" + nl
 			+ "	-root <root_action>" + nl
 			+ "	-seed <seed>" + nl
-			+ "	-solver <name>		constraint solver: retry (default, then propagate when retry fails), propagate, or uniform (each solution of a solve equally likely, else retry)" + nl
+			+ "	-solver <name>		constraint solver: uniform (default; each solution of a solve equally likely, else retry), retry (then propagate when retry fails), or propagate" + nl
 			+ "	-help			print this text and exit" + nl;
 		throw requested ? PSSException.stop(usage) : PSSException.create(null, "usage", usage);
 	}

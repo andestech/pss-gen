@@ -215,29 +215,28 @@
 		
 .text
 		main:
-	li	t0, -7433180879890868956
-	li	t1, 1
+	li	t0, 14560815025380096743
+	li	t0, 1
 	li	t0, 2
-	li	t0, 3
-	add	x16, x21, x3
-	sub	x5, x31, x24
-	add	x10, x4, x30
-	sub	x8, x7, x19
-	add	x27, x2, x21
-	sub	x7, x9, x7
+	add	x1, x22, x18
+	sub	x20, x14, x21
+	add	x29, x1, x15
+	sub	x16, x15, x20
+	add	x31, x1, x29
+	sub	x18, x25, x7
 	li	a0, 0	
-	ld	t0, 0(a0)	
-	lh	t0, 0(a0)	
-	lw	t0, 0(a0)	
-	lb	t0, 0(a0)	
-	ld	t0, 0(a0)	
-	lw	t0, 0(a0)	
-	lb	t0, 0(a0)	
-	lw	t0, 0(a0)	
 	lw	t0, 0(a0)	
 	ld	t0, 0(a0)	
-	lw	t0, 0(a0)	
-	lw	t0, 0(a0)	
 	lb	t0, 0(a0)	
 	lh	t0, 0(a0)	
+	ld	t0, 0(a0)	
+	ld	t0, 0(a0)	
+	ld	t0, 0(a0)	
+	lw	t0, 0(a0)	
+	ld	t0, 0(a0)	
+	ld	t0, 0(a0)	
+	ld	t0, 0(a0)	
+	ld	t0, 0(a0)	
+	lw	t0, 0(a0)	
+	ld	t0, 0(a0)	
 	j	_EXIT_POINT	

@@ -1,9 +1,9 @@
 
             # v keeps its solved value after the casts
-            v        = 254
-            narrowed = 14
-            widened  = 254
-            sum      = 15
+            v        = 241
+            narrowed = 1
+            widened  = 241
+            sum      = 2
             lit      = 11
-            nested   = 14
+            nested   = 1
         

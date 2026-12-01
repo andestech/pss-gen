@@ -9,7 +9,7 @@ public final class PSSOptions {
 	private String m_output_file = "";
 	private String m_root_action = "pss_top::root_a";
 	private long m_seed = 1234;
-	private String m_solver = "retry";
+	private String m_solver = "uniform";
 
 	/** the input files, in command-line order; library files are appended last */
 	public ArrayList<String> inputFiles() {
@@ -37,7 +37,7 @@ public final class PSSOptions {
 	public void setSeed(long seed) {
 		m_seed = seed;
 	}
-	/** "retry" (default), "propagate" or "uniform"; see PSSSolver.solveRetryThenPropagate, solvePropagate and solveUniform */
+	/** "uniform" (default), "retry" or "propagate"; see PSSSolver.solveUniform, solveRetryThenPropagate and solvePropagate */
 	public String solver() {
 		return m_solver;
 	}
