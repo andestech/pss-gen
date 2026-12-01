@@ -918,6 +918,12 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 13.1.4
   - Test: tests/samples/test_pss3.1_example143_name_resolution_inside_with_constraint_block
 
+- **An in-line constraint that the values of a random field of the containing action, drawn before the traversal, cannot satisfy, e.g. `do sub_a with { q in [7..9]; };` with `rand bit[4] q;` in the containing action**: 🔴 unsupported
+  - LRM: 13.1.4, 13.4.9
+  - Message: `[UNSUPPORTED] in-line constraint of the traversal of '...' on the random field '...' of a containing action, which is solved before the traversal (PSS 3.1 Sections 13.1.4, 13.4.9) is not yet supported: '...'`
+  - Test: tests/errors/inline-with-containing-rand-list, inline-with-containing-rand-nested; tests/issues/91
+  - Notes: The containing action is solved before its activity traverses the sub-action, and the in-line constraints of that traversal do not take part in its solve; the solve of the sub-action keeps the value of the field. An in-line constraint that the fields of the traversed action can satisfy for that value holds (`v == q`, tests/issues/91). When every draw of the solve of the sub-action fails and the constraint the last draw does not satisfy is an expression constraint of the `with` block that reads a random scalar field of an action that contains the traversed one, the solve stops with this message instead of `[RANDOMIZE] ... randomize fail`; it starts with the file, line and column of the constraint. A field that is not random keeps the `[RANDOMIZE]` message, as does an `if` or `foreach` constraint of the `with` block. With several candidates for the `comp` of the traversed action (13.4.5), each candidate is tried in turn and this message ends the run when the solve with the last candidate tried fails this way; otherwise the run ends with the `[RANDOMIZE]` message that names the candidates.
+
 - **A name in an action that is a field of an action traversing it**: 🟢 supported
   - LRM: 18.3, 13.1.4
   - Message: `[PSS 3.1 Section 18.3] '...' is a field of the traversing action '...' and is not visible in '...'; pass the value to '...' with an in-line constraint on its traversal (PSS 3.1 Section 13.1.4)`

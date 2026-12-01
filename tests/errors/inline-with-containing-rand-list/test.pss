@@ -1,0 +1,21 @@
+// PSS 3.1 13.1.4, 13.4.9: an in-line constraint of the traversal of sub_a on q, a random
+// field of the containing action root_a. PSSGen solves root_a before the traversal,
+// without the with block, and the solve of sub_a keeps the value of q; q < 7 leaves it
+// outside nl, so that solve is reported as unsupported.
+component pss_top {
+    action sub_a {
+        rand bit[4] v;
+        exec body ASM = """v = {{v}}""";
+    }
+    action root_a {
+        rand bit[4] q;
+        list<bit[4]> nl = {7, 8, 9};
+        constraint q < 7;
+        activity {
+            do sub_a with {
+                q in nl;
+            };
+        }
+        exec body ASM = """q = {{q}}""";
+    }
+}

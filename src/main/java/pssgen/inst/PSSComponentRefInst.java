@@ -522,9 +522,10 @@ public class PSSComponentRefInst extends PSSRefInst {
      * Section 13.4.5: the solve with the context has failed, so the context is given up
      * and the next candidate of the order becomes the context; the caller solves again
      * from the state before the solve. With one candidate or none there is nothing to
-     * give up. When every candidate is given up, the run ends in one error that names
-     * comp, the candidates and the failure of the last one tried: an OVERCONSTRAINT
-     * error when that was an empty domain, else a randomize fail.
+     * give up. When every candidate is given up, the run ends with the failure of the
+     * last one tried when it is UNSUPPORTED (see PSSSolver.noValues), and otherwise in
+     * one error that names comp, the candidates and that failure: an OVERCONSTRAINT
+     * error when it was an empty domain, else a randomize fail.
      *
      * @param reason the failure of the solve
      * @return true when there is a next candidate; false when there is no choice
@@ -535,6 +536,8 @@ public class PSSComponentRefInst extends PSSRefInst {
         PSSComponentInst failed = m_left.remove(0);
         m_domain = null;
         if (m_left.isEmpty()) {
+            if ("UNSUPPORTED".equals(reason.getID()))
+                throw reason;
             String text = candidatesText() + "; ";
             if (!m_excluded.isEmpty()) {
                 List<PSSComponentInst> excluded = new ArrayList<PSSComponentInst>(m_candidates);

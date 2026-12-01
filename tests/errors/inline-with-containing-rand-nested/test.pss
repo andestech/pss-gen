@@ -1,0 +1,22 @@
+// PSS 3.1 13.1.4, 13.4.9: the with block of the traversal of sub_a in the activity of
+// mid_a constrains m, a random field of mid_a, which mid_a's solve has drawn before that
+// traversal, so a value of m other than 3 is reported as unsupported.
+component pss_top {
+    action sub_a {
+        rand bit[4] v;
+    }
+    action mid_a {
+        rand bit[4] m;
+        constraint m != 3;
+        activity {
+            do sub_a with {
+                m == 3;
+            };
+        }
+    }
+    action root_a {
+        activity {
+            do mid_a;
+        }
+    }
+}

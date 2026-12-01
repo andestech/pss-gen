@@ -1,0 +1,19 @@
+// PSS 3.1 13.1.4: an in-line constraint that reads a random field of the containing
+// action, solved before the traversal, holds when the traversed action's own fields can
+// satisfy it: v takes the value of q.
+component pss_top {
+    action sub_a {
+        rand bit[4] v;
+        exec body ASM = """v = {{v}}""";
+    }
+    action root_a {
+        rand bit[4] q;
+        constraint q == 6;
+        activity {
+            do sub_a with {
+                v == q;
+            };
+        }
+        exec body ASM = """q = {{q}}""";
+    }
+}

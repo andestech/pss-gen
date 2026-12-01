@@ -80,6 +80,12 @@ public class PSSSolver {
 	// first: a default value constraint, or else a constraint.
 	private PSSDefault m_unmet_default = null;
 	private PSSConstraint m_unmet = null;
+	// The constraint of m_inst_list that holds m_unmet and the instance it is evaluated on;
+	// and, for the attempt that ran out of draws, the random field of a containing action
+	// that such a constraint of the with block of the traversal reads (see heldField).
+	private PSSConstraint m_unmet_whole = null;
+	private PSSInst m_unmet_item = null;
+	private PSSInst m_rejection_held = null;
 
 	public PSSSolver(PSSInst inst) {
 		m_inst_list = new LinkedHashMap<PSSInst, PSSConstraintList>();
@@ -737,6 +743,8 @@ public class PSSSolver {
 	public boolean validate () {
 		m_unmet_default = null;
 		m_unmet = null;
+		m_unmet_whole = null;
+		m_unmet_item = null;
 		// Validate default constraint (PSS 3.1 Section 13.1.11 a): "The equality shall hold")
 		List<PSSDefault> defaults;
 		try {
@@ -757,7 +765,7 @@ public class PSSSolver {
 			PSSConstraintList c_list = m_inst_list.get(item);
 			for (int i = 0; i < c_list.size(); i++) {
 				if (holds(c_list.get(i), item) == false) {
-					unmet(c_list.get(i));
+					unmet(c_list.get(i), item);
 					return false;
 				}
 			}
@@ -792,6 +800,7 @@ public class PSSSolver {
 		} else if (m_unmet != null) {
 			m_rejection_where = m_unmet.where();
 			m_rejection = m_unmet.getText();
+			m_rejection_held = heldField(m_unmet_whole, m_unmet_item);
 		}
 	}
 
@@ -801,18 +810,64 @@ public class PSSSolver {
 			m_unmet_default = d;
 	}
 
-	/** Notes c, after its validate(), as what the check of a draw finds not to hold, when it is the first of that check. */
-	private void unmet(PSSConstraint c) {
-		if (m_unmet_default == null && m_unmet == null)
+	/**
+	 * Notes c, after its validate() on item, as what the check of a draw finds not to
+	 * hold, when it is the first of that check.
+	 */
+	private void unmet(PSSConstraint c, PSSInst item) {
+		if (m_unmet_default == null && m_unmet == null) {
 			m_unmet = c.rejecting();
+			m_unmet_whole = c;
+			m_unmet_item = item;
+		}
+	}
+
+	/**
+	 * A random field of an action that contains the solved one, which c, an expression
+	 * constraint of the with block of the traversal of the solved action evaluated on
+	 * item, reads; null when c is no such constraint or reads no such field. That field
+	 * is drawn in the solve of its own action, before this traversal, and keeps its
+	 * value in this solve, so no draw of this solve can satisfy c when that value does
+	 * not (PSS 3.1 Section 13.4.9 would have the solve of its action take c into
+	 * account).
+	 */
+	private PSSInst heldField(PSSConstraint c, PSSInst item) {
+		if (item != m_inst || !(m_inst instanceof PSSActionInst) || !(c instanceof PSSExpressionConstraint))
+			return null;
+		PSSConstraintList inline = ((PSSActionInst) m_inst).getConstraintList();
+		boolean in_with = false;
+		for (int i = 0; i < inline.size() && !in_with; i++)
+			in_with = inline.get(i) == c;
+		if (!in_with)
+			return null;
+		List<PSSInst> insts;
+		try {
+			insts = ((PSSExpressionConstraint) c).getExpression().getInsts(item);
+		} catch (RuntimeException e) {
+			return null;
+		}
+		for (PSSInst v : insts) {
+			if (!(v instanceof PSSIScalarInst) || !v.isRandomable() || isDrawn(v))
+				continue;
+			PSSInst owner = v.getContainer();
+			while (owner != null && !(owner instanceof PSSActionInst))
+				owner = owner.getContainer();
+			for (PSSInst p = m_inst.getContainer(); owner != null && p != null; p = p.getContainer()) {
+				if (p == owner)
+					return v;
+			}
+		}
+		return null;
 	}
 
 	/**
 	 * The failure to report when the solve of action ends in failure: a solve that ran
 	 * out of draws (PSSRandom.limitRetry) is reported as a RANDOMIZE error that names
 	 * the action and, when known, the constraint that the last draw checked in the
-	 * attempt reported does not satisfy, with its location; any other failure is
-	 * returned as it is.
+	 * attempt reported does not satisfy, with its location. When that constraint is one
+	 * of the with block of the traversal and reads a random field of a containing action
+	 * (see heldField), the solve is reported as [UNSUPPORTED] instead. Any other failure
+	 * is returned as it is.
 	 *
 	 * @param failure the failure of the solve
 	 * @param action  the action solved
@@ -821,6 +876,12 @@ public class PSSSolver {
 	public PSSException noValues(PSSException failure, PSSInst action) {
 		if (failure.getID() != null || !RANDOMIZE_FAIL.equals(failure.getMessage()))
 			return failure;
+		if (m_rejection_held != null)
+			return (PSSException) PSSException.error("UNSUPPORTED", (m_rejection_where == null ? "" : m_rejection_where)
+				+ PSSMessage.unsupported("in-line constraint of the traversal of '" + action.getMessageId()
+					+ "' on the random field '" + m_rejection_held.getMessageId() + "' of a containing action, which is"
+					+ " solved before the traversal (PSS 3.1 Sections 13.1.4, 13.4.9)", m_rejection),
+				System.currentTimeMillis());
 		String text = RANDOMIZE_FAIL + " in the solve of '" + action.getMessageId() + "'";
 		if (m_rejection != null)
 			text = (m_rejection_where == null ? "" : m_rejection_where) + text + ": the values of the last draw do not"
@@ -865,8 +926,11 @@ public class PSSSolver {
 		boolean open;
 		m_rejection = null;
 		m_rejection_where = null;
+		m_rejection_held = null;
 		m_unmet_default = null;
 		m_unmet = null;
+		m_unmet_whole = null;
+		m_unmet_item = null;
 
 		reduceDefaultDomain();
 
@@ -928,6 +992,7 @@ public class PSSSolver {
 			// the failure reported is that of this attempt, so is the constraint named with it
 			final String rejection = m_rejection;
 			final String rejection_where = m_rejection_where;
+			final PSSInst rejection_held = m_rejection_held;
 			restoreSavedDomains();
 			m_inst.run().log().Info("retry solver: " + e.getMessage() + "; solving again with -solver propagate");
 			LinkedHashMap<PSSInst, PSSIntDomain> base = new LinkedHashMap<PSSInst, PSSIntDomain>();
@@ -940,6 +1005,7 @@ public class PSSSolver {
 					throw proven;
 				m_rejection = rejection;
 				m_rejection_where = rejection_where;
+				m_rejection_held = rejection_held;
 				throw raisedNow(e);
 			}
 			try {
@@ -949,6 +1015,7 @@ public class PSSSolver {
 					throw e2;
 				m_rejection = rejection;
 				m_rejection_where = rejection_where;
+				m_rejection_held = rejection_held;
 				if (!isEmptyDomain(e))
 					throw raisedNow(e);
 				restoreSavedDomains();
@@ -1065,8 +1132,11 @@ public class PSSSolver {
 		Set<PSSInst> redraw = null;	// null: everything
 		m_rejection = null;
 		m_rejection_where = null;
+		m_rejection_held = null;
 		m_unmet_default = null;
 		m_unmet = null;
+		m_unmet_whole = null;
+		m_unmet_item = null;
 		do {
 			try {
 				run.random().limitRetry(++retry);
@@ -1213,6 +1283,8 @@ public class PSSSolver {
 	private Set<PSSInst> violatedVariables() {
 		m_unmet_default = null;
 		m_unmet = null;
+		m_unmet_whole = null;
+		m_unmet_item = null;
 		Set<PSSInst> res = new LinkedHashSet<PSSInst>();
 		// A failedDraw: the paths of a constraint cannot be resolved with the values drawn,
 		// so no variable of it is known to be wrong alone.
@@ -1241,10 +1313,10 @@ public class PSSSolver {
 					if (c.validate(item)) continue;
 				} catch (RuntimeException e) {
 					failedDraw(e);
-					unmet(c);
+					unmet(c, item);
 					return null;
 				}
-				unmet(c);
+				unmet(c, item);
 				if (!(c instanceof PSSExpressionConstraint)) return pastEndAfter(item, i);
 				boolean any = false;
 				List<PSSInst> insts;
