@@ -1,0 +1,12 @@
+// PSS 3.1 Section 8.5.9: 'w in k' holds when the value of w is one of the elements of k.
+// No element of k meets the other constraint on w, so no value of w satisfies both; with
+// -solver propagate the elements of k bound w before it is drawn.
+component pss_top {
+    action root_a {
+        array<bit[8], 3> k = {11, 22, 33};
+        rand bit[8] w;
+        constraint w in k;
+        constraint w > 40;
+        exec body ASM = """w={{w}}""";
+    }
+}

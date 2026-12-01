@@ -14,12 +14,15 @@ import java.util.function.Predicate;
 import pssgen.expr.PSSAggregateExpression;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSLinear;
+import pssgen.expr.PSSOpenRangeListExpression;
 import pssgen.expr.PSSRefPathExpression;
 import pssgen.expr.PSSRelation;
+import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
+import pssgen.inst.PSSListInst;
 import pssgen.util.PSSException;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSRangeVal;
@@ -28,9 +31,10 @@ import pssgen.value.PSSVal;
 /**
  * Bounds propagation over the comparisons of a solver's hard constraints: every
  * top-level expression constraint, split at '&&', whose two sides are linear
- * (PSSLinear) or which is 'x in [constant list]', and every '||' of such comparisons,
- * each operand split at '&&' too; and over every top-level 'unique' whose operands are
- * int or bit fields (see Distinct). Other constraints are only checked after sampling.
+ * (PSSLinear) or which is 'x in [constant list]' or 'x in coll' over an array or a list
+ * (see Member), and every '||' of such comparisons, each operand split at '&&' too; and
+ * over every top-level 'unique' whose operands are int or bit fields (see Distinct).
+ * Other constraints are only checked after sampling.
  */
 public final class PSSPropagator {
 
@@ -50,8 +54,28 @@ public final class PSSPropagator {
 	}
 
 	/**
+	 * 'left in coll' over the elements of an array or a list (PSS 3.1 Section 8.5.9): the
+	 * value of left is the value of one of the elements. Left is a variable or a value.
+	 */
+	private static final class Member {
+		/** the variable of left; null when left is the value leftValue */
+		final PSSInst left;
+		final BigInteger leftValue;
+		/** the elements that are variables, each once */
+		final List<PSSInst> vars = new ArrayList<PSSInst>();
+		/** the values of the elements that are no variables */
+		final TreeSet<BigInteger> values = new TreeSet<BigInteger>();
+
+		Member(PSSInst left, BigInteger leftValue) {
+			this.left = left;
+			this.leftValue = leftValue;
+		}
+	}
+
+	/**
 	 * 'diff op 0' with diff = left - right, or 'var in list', or a '||': the comparisons
-	 * of each of its operands, of which those of one operand hold; or a 'unique'.
+	 * of each of its operands, of which those of one operand hold; or a 'unique'; or a
+	 * 'left in coll' over the elements of a collection.
 	 */
 	private static final class Item {
 		final PSSRelation.Op op;
@@ -60,6 +84,7 @@ public final class PSSPropagator {
 		final List<PSSVal> list;
 		final List<List<Item>> any;
 		final Distinct distinct;
+		final Member member;
 
 		Item(PSSRelation.Op op, PSSLinear diff) {
 			this.op = op;
@@ -68,6 +93,7 @@ public final class PSSPropagator {
 			this.list = null;
 			this.any = null;
 			this.distinct = null;
+			this.member = null;
 		}
 
 		Item(PSSInst var, List<PSSVal> list) {
@@ -77,6 +103,7 @@ public final class PSSPropagator {
 			this.list = list;
 			this.any = null;
 			this.distinct = null;
+			this.member = null;
 		}
 
 		Item(List<List<Item>> any) {
@@ -86,6 +113,7 @@ public final class PSSPropagator {
 			this.list = null;
 			this.any = any;
 			this.distinct = null;
+			this.member = null;
 		}
 
 		Item(Distinct distinct) {
@@ -95,11 +123,29 @@ public final class PSSPropagator {
 			this.list = null;
 			this.any = null;
 			this.distinct = distinct;
+			this.member = null;
+		}
+
+		Item(Member member) {
+			this.op = null;
+			this.diff = null;
+			this.var = null;
+			this.list = null;
+			this.any = null;
+			this.distinct = null;
+			this.member = member;
 		}
 
 		/** Adds the variables of this item to vars, in the order they first appear. */
 		void variables(List<PSSInst> vars) {
-			if (distinct != null) {
+			if (member != null) {
+				if (member.left != null && !vars.contains(member.left))
+					vars.add(member.left);
+				for (PSSInst v : member.vars) {
+					if (!vars.contains(v))
+						vars.add(v);
+				}
+			} else if (distinct != null) {
 				for (PSSInst v : distinct.vars) {
 					if (!vars.contains(v))
 						vars.add(v);
@@ -285,6 +331,8 @@ public final class PSSPropagator {
 	/** The item of the comparison r, or null when r is not one that is propagated. */
 	private static Item item(PSSRelation r, PSSInst scope, Predicate<PSSInst> isVariable) {
 		PSSLinear left = PSSLinear.of(r.left, scope, isVariable);
+		if (r.op == PSSRelation.Op.IN && !(r.right instanceof PSSOpenRangeListExpression))
+			return member(left, r.right.fieldInst(scope), isVariable);
 		if (r.op == PSSRelation.Op.IN) {
 			if (left == null || left.terms().size() != 1 || left.constant().signum() != 0)
 				return null;
@@ -301,6 +349,65 @@ public final class PSSPropagator {
 		if (diff.terms().isEmpty())
 			return null;
 		return new Item(r.op, diff);
+	}
+
+	/**
+	 * The item of 'left in coll' with coll an array or a list (PSS 3.1 Section 8.5.9: the
+	 * value of left is one of the elements; see Member). Values are compared as numbers,
+	 * as the check of the draw (PSSInExpression.eval) compares them. The draw of the
+	 * elements one after the other then narrows the last one that can take the value of
+	 * left to it when none before it has that value. Null, leaving the comparison to the
+	 * check of the draw, when:
+	 * <ul>
+	 * <li>left is neither a value nor a variable of its own (as 'x', not 'x + 1'), or it
+	 * is a variable that is no int or bit field (an enum field is drawn from its items);
+	 * a left value, of whatever field, counts as its number;</li>
+	 * <li>coll is no field (a call, say) or another collection than an array or a list,
+	 * or an element is no int or bit field, is an enum field, or is read by a bit-select
+	 * (PSSLinear.ofInst);</li>
+	 * <li>an element is left itself, or a value equal to left, so that the comparison
+	 * holds in every draw;</li>
+	 * <li>no element is a variable and left is none either; with an empty coll, or with
+	 * no element equal to a left value, this is a comparison that holds in no draw, which
+	 * the check of the draw reports.</li>
+	 * </ul>
+	 */
+	private static Item member(PSSLinear left, PSSInst coll, Predicate<PSSInst> isVariable) {
+		List<PSSInst> elements = coll instanceof PSSArrayInst ? ((PSSArrayInst) coll).elements()
+				: coll instanceof PSSListInst ? ((PSSListInst) coll).elements() : null;
+		if (left == null || elements == null)
+			return null;
+		Member m;
+		if (left.terms().isEmpty()) {
+			m = new Member(null, left.constant());
+		} else {
+			Map.Entry<PSSInst, BigInteger> t = left.terms().entrySet().iterator().next();
+			if (left.terms().size() != 1 || !t.getValue().equals(BigInteger.ONE) || left.constant().signum() != 0
+					|| !(t.getKey() instanceof PSSIntInst) || t.getKey() instanceof PSSEnumInst)
+				return null;
+			m = new Member(t.getKey(), null);
+		}
+		for (PSSInst element : elements) {
+			if (!(element instanceof PSSIntInst) || element instanceof PSSEnumInst)
+				return null;
+			PSSLinear form = PSSLinear.ofInst(element, isVariable);
+			if (form == null)
+				return null;
+			if (form.terms().isEmpty()) {
+				if (m.left == null && form.constant().equals(m.leftValue))
+					return null;
+				m.values.add(form.constant());
+			} else {
+				PSSInst v = form.terms().keySet().iterator().next();
+				if (v == m.left)
+					return null;
+				if (!m.vars.contains(v))
+					m.vars.add(v);
+			}
+		}
+		if (m.left == null && m.vars.isEmpty())
+			return null;
+		return new Item(m);
 	}
 
 	private void addVar(PSSInst v) {
@@ -384,7 +491,9 @@ public final class PSSPropagator {
 		for (int sweep = 0; sweep < MAX_SWEEPS; sweep++) {
 			boolean changed = false;
 			for (Item item : items) {
-				if (item.distinct != null) {
+				if (item.member != null) {
+					changed |= narrowMember(dom, item.member);
+				} else if (item.distinct != null) {
 					changed |= narrowDistinct(dom, item.distinct);
 				} else if (item.any != null) {
 					changed |= narrowAny(dom, item);
@@ -435,6 +544,53 @@ public final class PSSPropagator {
 			PSSIntDomain d = union(left.get(v));
 			if (!sameValues(d, dom.get(v)))
 				changed |= update(dom, v, d);
+		}
+		return changed;
+	}
+
+	/**
+	 * Narrows dom by a Member: the elements that can have a value of left are its
+	 * candidates. Left keeps the values that a candidate can have; a candidate that is the
+	 * only one, no element value being a value of left, keeps the values of left. With no
+	 * candidate the variable of left, or else the first element variable, is the empty
+	 * one. One sweep reads each element domain once or twice.
+	 */
+	private boolean narrowMember(Map<PSSInst, PSSIntDomain> dom, Member m) {
+		PSSIntDomain left = m.left != null ? dom.get(m.left) : single(m.leftValue);
+		List<PSSVal> fits = new ArrayList<PSSVal>();
+		for (BigInteger value : m.values) {
+			if (left.InRange(new PSSIntVal(value)).toBool())
+				fits.add(new PSSIntVal(value));
+		}
+		boolean valueFits = !fits.isEmpty();
+		PSSInst only = null;
+		int candidates = 0;
+		for (PSSInst v : m.vars) {
+			PSSIntDomain d = dom.get(v).join(left.getValList());
+			if (d.isEmpty())
+				continue;
+			candidates++;
+			only = v;
+			if (m.left != null)
+				fits.addAll(d.getValList());
+		}
+		if (candidates == 0 && !valueFits) {
+			m_empty = m.left != null ? m.left : m.vars.get(0);
+			return true;
+		}
+		boolean changed = false;
+		if (m.left != null) {
+			PSSIntDomain d = new PSSIntDomain();
+			for (BigInteger[] r : PSSIntDomain.ranges(fits))
+				d.addVal(r[0].equals(r[1]) ? new PSSIntVal(r[0]) : new PSSRangeVal(r[0], r[1]));
+			if (!sameValues(d, left))
+				changed |= update(dom, m.left, d);
+			left = dom.get(m.left);
+		}
+		if (candidates == 1 && !valueFits) {
+			PSSIntDomain d = dom.get(only).join(left.getValList());
+			if (!sameValues(d, dom.get(only)))
+				changed |= update(dom, only, d);
 		}
 		return changed;
 	}

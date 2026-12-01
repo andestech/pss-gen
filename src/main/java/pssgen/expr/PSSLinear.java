@@ -163,6 +163,15 @@ public final class PSSLinear {
 		return null;
 	}
 
+	/**
+	 * Returns the form of the scalar instance inst as a path to it gives it: the variable
+	 * itself, or its current value when it is not a variable; null when it is not an
+	 * int, bit or bool instance, or when it is read by a bit-select.
+	 */
+	public static PSSLinear ofInst(PSSInst inst, Predicate<PSSInst> isVariable) {
+		return ofVariable(null, inst, isVariable, VALUE);
+	}
+
 	private static PSSLinear combine(PSSLinear l, PSSLinear r, BigInteger k) {
 		return (l == null || r == null) ? null : l.plus(r, k);
 	}
