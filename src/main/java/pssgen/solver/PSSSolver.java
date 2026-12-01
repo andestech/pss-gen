@@ -1167,6 +1167,17 @@ public class PSSSolver {
 		}
 		if (!reads_drawn && !holds(c, scope))
 			return "'" + c.getText() + "' does not hold";
+		// A constraint that -solver retry cannot narrow by (one that is no logical
+		// expression, say) ends the solve there: the fallback reports it the same way. A
+		// PSS-ERROR here may come from the values before the draws, as a division by a
+		// field not yet drawn, so it is left to the check of the draws, which meets an
+		// error that does not depend on them as well and falls back.
+		try {
+			c.deduceDomain(scope);
+		} catch (PSSException e) {
+			if (e.getID() == null && !PSSException.isFailedDraw(e))
+				throw e;
+		}
 		return null;
 	}
 
@@ -1240,7 +1251,10 @@ public class PSSSolver {
 			if (solution) {
 				for (Map.Entry<PSSInst, PSSIntDomain> b : base.entrySet())
 					assign(b.getKey(), b.getValue());
-				logDomains(base);
+				// A later solve that randomizes a flow object of this one again draws its
+				// attributes from the domains this solve leaves them, as after -solver retry:
+				// those that the constraints give each field for the values of the others.
+				reduceDomain();
 				return draws;
 			}
 		}

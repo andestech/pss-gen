@@ -180,6 +180,44 @@ class PSSUniformSolverTest {
 		assertEquals(run(pss, "-solver", "uniform", "-seed", "9")[2], run(pss, "-solver", "uniform", "-seed", "9")[2]);
 	}
 
+	/** A division by a field that is 0 before the draws is read with the values drawn. */
+	@Test
+	void aDivisionByARandomFieldIsDrawn() throws Exception {
+		String[] r = run(model("        rand bit [4] b;\n        rand bit [4] a;\n        constraint b in [1..4];\n"
+			+ "        constraint a < 12 / b;", "{{a}} {{b}}", 50), "-solver", "uniform", "-seed", "7", "-info");
+		assertEquals("0", r[0], r[1]);
+		assertFalse(r[1].contains("uniform solver:"), r[1]);
+		for (long[] v : rows(r[2]))
+			assertTrue(v[1] >= 1 && v[1] <= 4 && v[0] < 12 / v[1], Arrays.toString(v));
+	}
+
+	/**
+	 * The consumer of a buffer solves its object again after the action that outputs it:
+	 * it draws the attribute from the domain that the constraint of that action leaves it.
+	 */
+	@Test
+	void aLaterSolveOfAFlowObjectKeepsAnEquality() throws Exception {
+		String pss = "component pss_top {\n    buffer data_b { rand bit[4] v; }\n"
+			+ "    action prod_a { output data_b o; exec body ASM = \"\"\"p {{o.v}}\"\"\"; }\n"
+			+ "    action cons_a { input data_b i; exec body ASM = \"\"\"c {{i.v}}\"\"\"; }\n"
+			+ "    action mid_a {\n        input data_b i;\n        output data_b o;\n"
+			+ "        constraint o.v == 15 - i.v;\n        exec body ASM = \"\"\"m {{i.v}} {{o.v}}\"\"\";\n    }\n"
+			+ "    action root_a {\n        prod_a p;\n        mid_a m;\n        cons_a c;\n"
+			+ "        activity {\n            repeat (20) {\n                p;\n                m;\n                c;\n"
+			+ "                bind p.o m.i;\n                bind m.o c.i;\n            }\n        }\n    }\n}\n";
+		String[] r = run(pss, "-solver", "uniform", "-seed", "6", "-info");
+		assertEquals("0", r[0], r[1]);
+		assertFalse(r[1].contains("uniform solver:"), r[1]);
+		String[] lines = r[2].split("\n");
+		assertEquals(60, lines.length);
+		for (int i = 0; i < lines.length; i += 3) {
+			String[] p = lines[i].trim().split(" "), m = lines[i + 1].trim().split(" "), c = lines[i + 2].trim().split(" ");
+			assertEquals(p[1], m[1], lines[i + 1]);
+			assertEquals(15, Integer.parseInt(m[1]) + Integer.parseInt(m[2]), lines[i + 1]);
+			assertEquals(m[2], c[1], lines[i + 2]);
+		}
+	}
+
 	/**
 	 * A solve outside the fragment of the uniform solver logs why and gets the output of
 	 * -solver retry with the same seed.
@@ -257,6 +295,13 @@ class PSSUniformSolverTest {
 	void anOverconstraintFallsBack() throws Exception {
 		fallsBack("        rand bit [4] x;\n        constraint x > 5;\n        constraint x < 3;", "{{x}}",
 			"'pss_top.root_a.draw_a.x' is over-constrained");
+	}
+
+	/** An int field as a whole constraint is no logical expression: retry reports it as it does alone. */
+	@Test
+	void anIntFieldAsAConstraintFallsBack() throws Exception {
+		fallsBack("        rand bit [4] k;\n        constraint k;", "{{k}}",
+			"PSSRefPathExpression.deduceDomain() is not implemented");
 	}
 
 	@Test
