@@ -16,23 +16,23 @@ prod v = 7
 cons v = 7
 cons v = 13
 prod v = 9
-note 3
 cons v = 9
-note 4
-note 6
+note 3
 note 5
-prod v = 14
-cons v = 14
-prod v = 15
-cons v = 15
+note 6
+note 4
+prod v = 12
+cons v = 12
+prod v = 2
+cons v = 2
 prod v = 15
 cons v = 15
 prod v = 6
 mid v = 6 to 9
 cons v = 9
 note 2
-prod v = 15
-cons v = 15
+prod v = 11
+cons v = 11
 note 1
 prod v = 7
 prod v = 2
@@ -48,22 +48,22 @@ prod v = 4
 cons v = 4
 prod v = 2
 cons v = 2
-prod v = 5
-cons v = 5
+prod v = 8
+cons v = 8
 prod v = 10
 mid v = 10 to 5
 cons v = 5
 note 2
-prod v = 14
-cons v = 14
+prod v = 11
+cons v = 11
 note 1
-prod v = 0
 prod v = 10
+prod v = 5
+cons v = 5
 cons v = 10
-cons v = 0
 prod v = 9
 note 3
 cons v = 9
+note 4
 note 5
 note 6
-note 4

@@ -117,6 +117,36 @@ class PSSRandomTest {
 		assertEquals(List.of(0, 1, 2, 3, 4, 5), sorted);
 	}
 
+	/** Chi-square of the counts of each order of size elements against the even share. */
+	private double scheduleChiSquare(int size, int orders, int draws) {
+		java.util.Map<List<Integer>, Integer> count = new java.util.HashMap<>();
+		for (int i = 0; i < draws; i++)
+			count.merge(random.nextSchedule(size), 1, Integer::sum);
+		assertEquals(orders, count.size());
+		double even = (double) draws / orders, chi = 0;
+		for (int c : count.values())
+			chi += (c - even) * (c - even) / even;
+		return chi;
+	}
+
+	/** Each order of a schedule has the same probability (bounds: p = 0.001). */
+	@Test
+	void scheduleTakesEveryOrderEvenly() {
+		random.initRandom(1234);
+		assertTrue(scheduleChiSquare(3, 6, 60000) < 20.5);
+		assertTrue(scheduleChiSquare(4, 24, 48000) < 49.7);
+	}
+
+	/** A schedule of one element has one order and draws nothing. */
+	@Test
+	void scheduleOfOneDrawsNothing() {
+		random.initRandom(3);
+		long at = random.state();
+		assertEquals(List.of(0), random.nextSchedule(1));
+		assertEquals(List.of(), random.nextSchedule(0));
+		assertEquals(at, random.state());
+	}
+
 	@Test
 	void stringLengthAndDefaultLength() {
 		random.initRandom(9);

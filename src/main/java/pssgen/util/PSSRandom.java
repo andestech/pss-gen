@@ -44,6 +44,13 @@ public final class PSSRandom {
 		int len = nextInt(1, 16);
 		return nextString(len);
 	}
+	/**
+	 * A random order of 0 .. size-1, each of the size! orders with the same probability:
+	 * position i takes one of the indices not yet placed, drawn uniformly (Fisher-Yates).
+	 *
+	 * @param size the number of indices
+	 * @return the indices in the order drawn
+	 */
 	public ArrayList<Integer> nextSchedule(int size) {
 		ArrayList<Integer> schedule = new ArrayList<Integer>();
 
@@ -51,11 +58,8 @@ public final class PSSRandom {
 			schedule.add(i);
 		}
 
-		for (int i=0; i<size; i++) {
-			int idx = nextInt(0, size-1);
-
-			int item = schedule.remove(idx);
-			schedule.add(item);
+		for (int i=0; i+1<size; i++) {
+			Collections.swap(schedule, i, nextInt(i, size-1));
 		}
 		return schedule;
 	}

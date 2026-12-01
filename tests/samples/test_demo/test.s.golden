@@ -219,25 +219,25 @@
 	li	t0, 1
 	li	t1, 2
 	li	t0, 3
-	add	x19, x24, x20
-	sub	x31, x25, x30
-	add	x30, x22, x26
-	sub	x12, x18, x6
-	add	x13, x27, x22
-	sub	x11, x7, x18
+	add	x24, x18, x9
+	sub	x25, x9, x20
+	add	x6, x24, x11
+	sub	x10, x4, x30
+	add	x8, x7, x19
+	sub	x27, x2, x21
 	li	a0, 0	
 	lh	t0, 0(a0)	
+	ld	t0, 0(a0)	
 	lw	t0, 0(a0)	
 	lb	t0, 0(a0)	
 	ld	t0, 0(a0)	
-	lw	t0, 0(a0)	
-	ld	t0, 0(a0)	
-	lw	t0, 0(a0)	
-	lw	t0, 0(a0)	
-	lb	t0, 0(a0)	
+	lh	t0, 0(a0)	
+	lh	t0, 0(a0)	
 	lh	t0, 0(a0)	
 	lw	t0, 0(a0)	
-	ld	t0, 0(a0)	
 	lw	t0, 0(a0)	
+	ld	t0, 0(a0)	
+	lh	t0, 0(a0)	
+	lb	t0, 0(a0)	
 	ld	t0, 0(a0)	
 	j	_EXIT_POINT	
