@@ -12,7 +12,7 @@ component pss_top {
         rand bit[4] arr[3];
         rand bit[4] x;
         rand bit[4] y;
-        rand bool flag;
+        static const bool flag = true;
         constraint c1 {
             x < 10;
             if (flag) {

@@ -53,6 +53,11 @@ class FlowDefaultsCompareTest {
 	 * constraints added to each action.
 	 */
 	private Result run(String send, String display) throws Exception {
+		return run(send, display, "");
+	}
+
+	/** The same, with the traversal of send followed by sendWith. */
+	private Result run(String send, String display, String sendWith) throws Exception {
 		String src = String.join("\n",
 			"component pss_top {",
 			"    struct inner_s {",
@@ -79,7 +84,7 @@ class FlowDefaultsCompareTest {
 			"        send_a send;",
 			"        display_a disp;",
 			"        activity {",
-			"            send;",
+			"            send" + sendWith + ";",
 			"            disp;",
 			"            bind send.msg disp.msg;",
 			"        }",
@@ -355,7 +360,9 @@ class FlowDefaultsCompareTest {
 
 	@Test
 	void aValueThatIsNotAConstantExpressionCannotBeCompared() throws Exception {
-		Result r = run("bit[8] g = 3; constraint default msg.v == g;", "constraint default msg.v == 3;");
+		// a default whose value reads a field is an error in a member constraint; in the
+		// with block of a traversal its name resolves in the traversed action
+		Result r = run("bit[8] g = 3;", "constraint default msg.v == 3;", " with { default msg.v == g; }");
 		assertEquals(1, r.status, r.out);
 		assertTrue(r.out.contains("the default constraints of 'send.msg' and 'disp.msg' cannot be compared on 'v': "
 			+ "'default msg.v == g' ("), r.out);
@@ -367,42 +374,9 @@ class FlowDefaultsCompareTest {
 	void aValueThatCannotBeEvaluatedIsComparedOnItsOwnAttributeOnly() throws Exception {
 		// the other side has no default on v, so nothing is open between the two; the
 		// solve of the producer, after its traversal has set g, gives v the value of g
-		Result r = run("bit[8] g = 3; constraint default msg.v == g;", "constraint default msg.arr[1] == 1;");
+		Result r = run("bit[8] g = 3;", "constraint default msg.arr[1] == 1;", " with { default msg.v == g; }");
 		assertEquals(0, r.status, r.out);
 		assertTrue(r.asm.matches("(?s)send=3,5,1\n.*disp=3,5,1\n.*"), r.asm);
-	}
-
-	@Test
-	void aValueThatCannotBeEvaluatedDoesNotLeaveOutACandidateForOtherAttributes() throws Exception {
-		String src = String.join("\n",
-			"component pss_top {",
-			"    buffer msg_buf { rand bit[8] x; rand bit[8] y; }",
-			"    action send_g { output msg_buf msg; bit[8] g = 3;",
-			"        constraint default msg.x == g;",
-			"        exec body ASM = \"\"\"send_g={{msg.x}},{{msg.y}}\"\"\"; }",
-			"    action send_p { output msg_buf msg;",
-			"        exec body ASM = \"\"\"send_p={{msg.x}},{{msg.y}}\"\"\"; }",
-			"    action display_a { input msg_buf msg;",
-			"        constraint default msg.y == 5;",
-			"        exec body ASM = \"\"\"disp={{msg.x}},{{msg.y}}\"\"\"; }",
-			// a default on y of its own for each display_a, which the output of an earlier
-			// one does not hold: a producer is inferred for each
-			"    action root_a { activity {",
-			"        do display_a with { default msg.y == 0; }; do display_a with { default msg.y == 1; };",
-			"        do display_a with { default msg.y == 2; }; do display_a with { default msg.y == 3; };",
-			"        do display_a with { default msg.y == 4; }; do display_a with { default msg.y == 5; }; } }",
-			"}",
-			"");
-		Result r = runSource(src, 1, "-info");
-		assertEquals(0, r.status, r.out);
-		// an inferred send_g gives x the value of g, and each display_a reads the values of
-		// the producer inferred for it, with the y of its own default
-		assertTrue(r.asm.matches("(?s)(.*\n)?send_g=3,(\\d)\ndisp=3,\\2\n.*"), r.asm);
-		assertTrue(r.asm.matches("(?s)(.*\n)?(send_[gp]=\\d+,0\ndisp=\\d+,0\n)(send_[gp]=\\d+,1\ndisp=\\d+,1\n)"
-			+ "(send_[gp]=\\d+,2\ndisp=\\d+,2\n)(send_[gp]=\\d+,3\ndisp=\\d+,3\n)"
-			+ "(send_[gp]=\\d+,4\ndisp=\\d+,4\n)(send_[gp]=\\d+,5\ndisp=\\d+,5\n).*"), r.asm);
-		assertFalse(r.out.contains("is left out"), r.out);
-		assertFalse(r.out.contains("Reuse output:"), r.out);
 	}
 
 	@Test

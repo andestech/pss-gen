@@ -1,9 +1,7 @@
-// PSS 3.1 13.1.11 a) and h): the value of a default constraint is a constant expression.
-// The default of the producer gives x the value of the attribute g, which is not a
-// constant expression (8.2) and cannot be evaluated when the bind is checked, before the
-// producer is traversed, so the defaults through the two references cannot be compared
-// when the bind makes them refer to one object; the bind is reported, not taken as
-// agreeing.
+// PSS 3.1 13.1.11: the value of a default constraint is a constant expression. The
+// default of the producer gives x the value of the attribute g, which is not a constant
+// expression (8.2). The model is reported when it is read, before the bind, which would
+// make the defaults through the two references hold on one object, is checked.
 component pss_top {
     buffer msg_buf {
         rand bit[8] x;

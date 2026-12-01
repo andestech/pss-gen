@@ -1,10 +1,7 @@
-// PSS 3.1 13.1.11 a): the defaults in effect through an input hold on the values it
-// reads. The value of a default is a constant expression; the default of display_a
-// gives i.v the value of its attribute g instead, which PSSGen does not reject. g
-// exists only once display_a is traversed, after its input is decided, so the default
-// cannot be evaluated on the values of the output of send_a, and that output is not
-// read. A send_a is inferred for display_a, and its solve, which applies the defaults
-// of display_a before display_a is traversed, stops where it reads g.
+// PSS 3.1 13.1.11: the value of a default constraint is a constant expression. The
+// default of display_a gives i.v the value of its attribute g, which is not a constant
+// expression (8.2). The model is reported when it is read, before the output of send_a
+// is considered for the input of display_a.
 component pss_top {
     buffer msg_buf {
         rand bit[8] v;

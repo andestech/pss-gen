@@ -1,8 +1,8 @@
-// PSS 3.1 13.1.11 f) and h): a default constraint may be conditioned on a constant
-// expression. The default of the producer is conditioned on the attribute g, which is
-// not a constant expression (8.2) and cannot be evaluated when the bind is checked, so
-// whether it applies is open when the bind makes the two references refer to one
-// object: the defaults cannot be compared, and the bind is reported.
+// PSS 3.1 13.1.11 f): default constraints may not be conditioned on non-constant
+// expressions. The default of the producer is conditioned on the attribute g, which is
+// not a constant expression (8.2). The model is reported when it is read, before the
+// bind, which would make the default of the producer and that of the consumer hold on
+// one object, is checked.
 component pss_top {
     buffer msg_buf {
         rand bit[8] x;

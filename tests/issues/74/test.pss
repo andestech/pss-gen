@@ -28,13 +28,19 @@ component pss_top {
         rand bit[8] hi;
     }
 
+    // The initial values are those of the static constants that the defaults give.
+    struct given_s {
+        rand bit[8] lo = 3;
+        rand bit[8] hi = 4;
+    }
+
     struct part_s {
-        rand bit[8] lo;
-        bit[8] hi;
+        rand bit[8] lo = 3;
+        bit[8] hi = 4;
     }
 
     struct fixed_s {
-        bit[8] lo;
+        bit[8] lo = 5;
     }
 
     buffer data_b {
@@ -173,14 +179,10 @@ component pss_top {
 
     // The default on the struct is one on each of its fields: that on p.hi overrides it there.
     action default_struct_a {
-        rand pair_s p;
-        pair_s given;
-        constraint default p == given;
+        rand given_s p;
+        static const given_s GIVEN;
+        constraint default p == GIVEN;
         constraint default p.hi == 8;
-        exec pre_solve {
-            given.lo = 3;
-            given.hi = 4;
-        }
         exec body ASM = """default struct: p = {{p.lo}} {{p.hi}}""";
     }
 
@@ -188,14 +190,13 @@ component pss_top {
     action non_rand_a {
         rand part_s p;
         rand fixed_s q;
-        part_s p_given;
-        fixed_s q_given;
-        constraint default p == p_given;
-        constraint default q == q_given;
+        static const part_s P_GIVEN;
+        static const fixed_s Q_GIVEN;
+        constraint default p == P_GIVEN;
+        constraint default q == Q_GIVEN;
         exec pre_solve {
-            p_given.lo = 3;
-            p_given.hi = 4;
-            q_given.lo = 5;
+            p.hi = 9;
+            q.lo = 6;
         }
         exec body ASM = """non-rand: p = {{p.lo}} {{p.hi}}, q = {{q.lo}}""";
     }

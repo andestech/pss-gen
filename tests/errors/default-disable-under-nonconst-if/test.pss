@@ -1,0 +1,16 @@
+// PSS 3.1 Section 13.1.11 f): default and default disable constraints may not be
+// conditioned on non-constant expressions. The inner condition is a constant
+// expression, the outer one reads the rand attribute sel.
+component pss_top {
+    action root_a {
+        rand bit[8] sel;
+        rand bit[8] x;
+        constraint default x == 4;
+        constraint {
+            if (sel > 2) {
+                if (1 == 1) { default disable x; }
+            }
+        }
+        exec body ASM = """x = {{x}}""";
+    }
+}

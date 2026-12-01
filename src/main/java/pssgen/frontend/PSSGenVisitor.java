@@ -240,12 +240,19 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 */
 	private final List<Runnable> m_mutable_checks = new ArrayList<Runnable>();
 	/**
-	 * The names of the fields of each type that are not static constants, and the checks
-	 * of the domain bounds that may read one, in source order; checkDomainBounds runs
-	 * them once every declaration is known.
+	 * The names of the fields of each type that are not static constants, those of its
+	 * flow and resource object references, and the checks of the domain bounds and of the
+	 * default constraints that may read one, in source order; checkDomainBounds runs them
+	 * once every declaration is known.
 	 */
 	private final Map<PSSModel, Set<String>> m_plain_field_ids = new IdentityHashMap<PSSModel, Set<String>>();
+	private final Map<PSSModel, Set<String>> m_object_ref_ids = new IdentityHashMap<PSSModel, Set<String>>();
 	private final List<Runnable> m_bound_checks = new ArrayList<Runnable>();
+	/** The iterator and index names of the foreach constraints around the constraint being read. */
+	private final Deque<String> m_foreach_ids = new ArrayDeque<String>();
+	/** The default and default disable constraints of the member constraints, by their source. */
+	private final Map<PSSConstraint, PSSParser.Constraint_body_itemContext> m_default_items =
+		new IdentityHashMap<PSSConstraint, PSSParser.Constraint_body_itemContext>();
 	/** The names of the annotation types declared so far, without their package path. */
 	private final Set<String> m_annotation_ids = new HashSet<String>();
 
@@ -490,6 +497,47 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 								+ PSSUnsupportedScan.sourceText(owner) + "'"));
 				});
 			}
+		}
+	}
+
+	/**
+	 * PSS 3.1 Section 13.1.11: the value of a default constraint is a constant expression,
+	 * and by f) a default or default disable constraint is not conditioned on a
+	 * non-constant expression. As for a domain bound, the first name of a path in expr
+	 * that the type holding the constraint declares as a field that is not a static
+	 * constant, or as a flow or resource object reference, reads that field, so expr is
+	 * no constant expression: checkDomainBounds stops on it. Only member constraints are checked; a name in an in-line constraint
+	 * resolves in the traversed action first.
+	 *
+	 * @param expr the value of item, or the condition of an if constraint around item
+	 * @param item a default or default disable constraint of a member constraint
+	 */
+	private void checkDefaultConstant(ParserRuleContext expr, PSSParser.Constraint_body_itemContext item) {
+		PSSModel type = root;
+		boolean value = expr.getParent() == item;
+		List<PSSParser.Ref_pathContext> paths = new ArrayList<PSSParser.Ref_pathContext>();
+		collect(expr, PSSParser.Ref_pathContext.class, paths);
+		for (PSSParser.Ref_pathContext path : paths) {
+			PSSParser.Member_path_elemContext head = firstName(path);
+			if (head == null)
+				continue;
+			String name = head.path_identifier().getText();
+			// A foreach iterator or index hides a field of the same name.
+			if (m_foreach_ids.contains(name))
+				continue;
+			m_bound_checks.add(() -> {
+				Set<String> fields = m_plain_field_ids.get(type);
+				Set<String> refs = m_object_ref_ids.get(type);
+				if ((fields == null || !fields.contains(name)) && (refs == null || !refs.contains(name)))
+					return;
+				String read = "'" + PSSUnsupportedScan.sourceText(expr) + "', which reads the field '" + name
+					+ "' of '" + type.getId() + "'";
+				PSSMessage.Error("PSS 3.1 Section 13.1.11", PSSUnsupportedScan.located(item, value
+					? "The value of the default constraint is " + read + "; a default value is a constant expression: '"
+					: "The default constraint is conditioned on " + read
+						+ "; a default constraint may not be conditioned on a non-constant expression: '")
+					+ PSSUnsupportedScan.sourceText(item) + "'");
+			});
 		}
 	}
 
@@ -805,6 +853,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		String type = ctx.flow_object_type().getText();
 		for (int i = 0; i < ctx.object_ref_field().size(); i++) {
 			declareFieldId(ctx.object_ref_field(i).identifier().getText());
+			m_object_ref_ids.computeIfAbsent(root, r -> new HashSet<String>()).add(ctx.object_ref_field(i).identifier().getText());
 			String id = ctx.object_ref_field(i).getText();
 			PSSFlowRefModel node = new PSSFlowRefModel(id, direction.equals("output"), type);
 			node.setSource(PSSUnsupportedScan.located(ctx, ""), PSSUnsupportedScan.sourceText(ctx));
@@ -816,8 +865,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitResource_ref_field_declaration(PSSParser.Resource_ref_field_declarationContext ctx) {
 		PSSUnsupportedScan.rejectLrm(ctx);
-		for (int i = 0; i < ctx.object_ref_field().size(); i++)
+		for (int i = 0; i < ctx.object_ref_field().size(); i++) {
 			declareFieldId(ctx.object_ref_field(i).identifier().getText());
+			m_object_ref_ids.computeIfAbsent(root, r -> new HashSet<String>()).add(ctx.object_ref_field(i).identifier().getText());
+		}
 		return visitChildren(ctx);
 	}
 
@@ -1749,11 +1800,17 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSExpressionConstraint item = new PSSExpressionConstraint(equal_exp);
 			item.setWhere(PSSUnsupportedScan.located(ctx, ""));
 			set.defaults.add(item);
+			if (m_context == PSSScope.Context.MEMBER_CONSTRAINT) {
+				m_default_items.put(item, ctx);
+				checkDefaultConstant(ctx.constant_expression(), ctx);
+			}
 		} else if (ctx.hierarchical_id() != null) {
 			// Syntax: 'default' 'disable' hierarchical_id ';'
 			PSSDefaultDisableConstraint item = new PSSDefaultDisableConstraint((PSSExpression) visit(ctx.hierarchical_id()));
 			item.setWhere(PSSUnsupportedScan.located(ctx, ""));
 			set.defaults.add(item);
+			if (m_context == PSSScope.Context.MEMBER_CONSTRAINT)
+				m_default_items.put(item, ctx);
 		} else if (ctx.dist_directive() != null) {
 			visit(ctx.dist_directive());
 		} else if (ctx.soft_constraint_item() != null) {
@@ -1795,7 +1852,18 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		if (index_id == null)
 			index_id = separate_index(exp);
 
-		ConstraintSet body = constraintSet(ctx.constraint_set());
+		int depth = m_foreach_ids.size();
+		if (iterator_id != null)
+			m_foreach_ids.push(iterator_id);
+		if (index_id != null)
+			m_foreach_ids.push(index_id);
+		ConstraintSet body;
+		try {
+			body = constraintSet(ctx.constraint_set());
+		} finally {
+			while (m_foreach_ids.size() > depth)
+				m_foreach_ids.pop();
+		}
 
 		ConstraintSet set = new ConstraintSet();
 		set.constraints.add(new PSSForeachConstraint(iterator_id, exp, index_id, body.constraints));
@@ -1829,6 +1897,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			for (PSSConstraint item : false_set.defaults)
 				((PSSExpressionConstraint) item).addGuard(exp, false);
 			set.defaults.addAll(false_set.defaults);
+		}
+		for (PSSConstraint item : set.defaults) {
+			PSSParser.Constraint_body_itemContext source = m_default_items.get(item);
+			if (source != null)
+				checkDefaultConstant(ctx.expression(), source);
 		}
 
 		set.constraints.add(constraint);
