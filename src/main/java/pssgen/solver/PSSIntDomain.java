@@ -259,6 +259,17 @@ public class PSSIntDomain extends PSSDomain {
 		return !m_selects.isEmpty();
 	}
 
+	/** True when this domain and other name the same selected bits, with the same values. */
+	public boolean sameSelects(PSSIntDomain other) {
+		if (m_selects.size() != other.m_selects.size())
+			return false;
+		for (int i = 0; i < m_selects.size(); i++) {
+			if (!m_selects.get(i).text().equals(other.m_selects.get(i).text()))
+				return false;
+		}
+		return true;
+	}
+
 	/**
 	 * The bits of the values of this domain, values of a signed type of width bits, read
 	 * as unsigned numbers (PSS 3.1 Section 8.7.1): a negative value v gives v + 2^width,

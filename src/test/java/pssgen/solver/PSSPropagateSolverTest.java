@@ -32,7 +32,9 @@ class PSSPropagateSolverTest {
 		Path out = tmp.resolve("test.s");
 		Files.deleteIfExists(out);
 		List<String> args = new ArrayList<>(Arrays.asList(options));
-		args.addAll(Arrays.asList("-solver", "propagate", in.toString(), "-o", out.toString()));
+		if (!args.contains("-solver"))
+			args.addAll(Arrays.asList("-solver", "propagate"));
+		args.addAll(Arrays.asList(in.toString(), "-o", out.toString()));
 		ByteArrayOutputStream bo = new ByteArrayOutputStream();
 		int status;
 		try (PrintStream o = new PrintStream(bo, true, "UTF-8")) {
@@ -232,5 +234,17 @@ class PSSPropagateSolverTest {
 		Matcher m = Pattern.compile(re).matcher(text);
 		assertTrue(m.find(), text);
 		return m.group(1);
+	}
+
+	@Test
+	void anInListWhoseItemsOverlapIsNarrowedOnce() throws Exception {
+		// 20 lies in 1..1000: each join of the list repeats it, without a new value
+		for (String solver : new String[] { "propagate", "uniform" }) {
+			String[] r = assertTimeoutPreemptively(java.time.Duration.ofSeconds(20),
+				() -> run("        rand bit [32] x;\n        constraint x in [1..1000, 20];", "{{x}}", "-info", "-solver", solver));
+			assertEquals("0", r[0], r[1]);
+			long v = numbers(r[2])[0];
+			assertTrue(v >= 1 && v <= 1000, r[2]);
+		}
 	}
 }

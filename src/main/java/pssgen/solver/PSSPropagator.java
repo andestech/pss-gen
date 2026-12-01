@@ -814,7 +814,10 @@ public final class PSSPropagator {
 			m_empty = v;
 			return true;
 		}
-		if (d.getText().equals(dom.get(v).getText()))
+		// The same values in other elements are no change: a join with an 'in' list whose
+		// items overlap repeats the values they share, more of them on each sweep.
+		PSSIntDomain old = dom.get(v);
+		if (sameValues(d, old) && d.sameSelects(old))
 			return false;
 		dom.put(v, d);
 		return true;
