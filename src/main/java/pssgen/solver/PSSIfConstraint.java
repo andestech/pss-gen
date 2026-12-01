@@ -4,6 +4,7 @@ import java.util.*;
 
 import pssgen.expr.PSSExpression;
 import pssgen.inst.PSSInst;
+import pssgen.util.PSSException;
 import pssgen.value.PSSVal;
 
 public class PSSIfConstraint extends PSSConstraint {
@@ -79,6 +80,23 @@ public class PSSIfConstraint extends PSSConstraint {
 		}
 		else {
 			return validate_list(var, m_false);
+		}
+	}
+
+	@Override
+	void probe(PSSInst var) {
+		probeAll(m_cond.eval(var).toBool() ? m_true : m_false, var);
+	}
+
+	/** probe() of each constraint of a body, for PSSConstraint.probe() */
+	static void probeAll(List<PSSConstraint> body, PSSInst var) {
+		for (PSSConstraint c : body) {
+			try {
+				c.probe(var);
+			} catch (RuntimeException e) {
+				if (PSSException.isFailedDraw(e))
+					throw e;
+			}
 		}
 	}
 

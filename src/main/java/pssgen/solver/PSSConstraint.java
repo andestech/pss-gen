@@ -15,6 +15,21 @@ public abstract class PSSConstraint extends PSSModel {
 
 	public abstract boolean validate(PSSInst var);
 
+	/**
+	 * Evaluates this constraint for values that are rejected already, to find a path
+	 * that they cannot resolve: as validate(), except that a constraint with a body
+	 * evaluates every constraint of the body that applies, also those after one that
+	 * does not hold. Leaves rejecting() as the last validate() set it.
+	 *
+	 * @throws RuntimeException an exception of the evaluation, as validate() throws it; of
+	 *                          the exceptions of a body, only the first
+	 *                          PSSException.failedDraw, the others being left to a draw
+	 *                          that reaches them
+	 */
+	void probe(PSSInst var) {
+		validate(var);
+	}
+
 	/** "file:line:col: " of the constraint as written, or "" when it has none */
 	private transient String m_where = "";
 

@@ -104,6 +104,27 @@ public class PSSForeachConstraint extends PSSConstraint {
         return res;
     }
 
+    @Override
+    void probe(PSSInst var) {
+        PSSVal e = m_expression.eval(var);
+        if (!(e instanceof PSSICollection)) {
+            validate(var);
+            return;
+        }
+        PSSICollection c = (PSSICollection) e;
+        PSSInst coll = m_expression.fieldInst(var);
+        List<PSSInst> elements = randElements(coll);
+        PSSIIterator it = c.iterator();
+        for (int n = 0; it.hasNext(); n++) {
+            PSSNamespaceInst foreach_inst = enter(var, c, e, it.next(), coll, elements, n);
+            try {
+                PSSIfConstraint.probeAll(m_constraints, foreach_inst);
+            } finally {
+                var.getInsts().remove(foreach_inst);
+            }
+        }
+    }
+
     /** the first constraint of the body that the last validate() found not to hold */
     private transient PSSConstraint m_unmet;
 
@@ -143,16 +164,19 @@ public class PSSForeachConstraint extends PSSConstraint {
         PSSVal key = entry.getKey();
         PSSVal val = entry.getValue();
 
-        PSSNamespaceInst foreach_inst = new PSSNamespaceInst("");
-        foreach_inst.setIterated(coll);
-        var.addInst(foreach_inst);
-
+        // checked before the namespace is added, which the caller removes only once it has it
         if (m_index_identifier != null) {
             if (!c.isIndexable())
                 PSSMessage.Error("", e.getText() + " is not indexable.");
             if (key == null)
                 PSSMessage.Error("", "Expression " + m_expression.getText() + " does not have index variables");
+        }
 
+        PSSNamespaceInst foreach_inst = new PSSNamespaceInst("");
+        foreach_inst.setIterated(coll);
+        var.addInst(foreach_inst);
+
+        if (m_index_identifier != null) {
             key.getTypeModel().declInst(foreach_inst, m_index_identifier, false);
             PSSInst key_inst = foreach_inst.findInstance(m_index_identifier, PSSScope.Context.ITERATOR);
             key_inst.setReadOnly(true);

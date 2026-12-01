@@ -1271,11 +1271,12 @@ public class PSSSolver {
 
 	/**
 	 * null, for violatedVariables(): the i-th constraint of item rejects the draw and
-	 * names no variable to draw alone. With rand lists in the solve, the constraints
-	 * after it are evaluated as well, so that an element past the end of a rand list in
-	 * them fails this draw too (see drawPropagated). The draw is rejected already, so
-	 * their warnings and any other exception of theirs are left to a draw that reaches
-	 * them.
+	 * names no variable to draw alone. With rand lists in the solve, the rest of its
+	 * body, for an if or a foreach constraint, and the constraints after it are
+	 * evaluated as well (PSSConstraint.probe), so that an element past the end of a rand
+	 * list in them fails this draw too (see drawPropagated). The draw is rejected
+	 * already, so their warnings and any other exception of theirs are left to a draw
+	 * that reaches them.
 	 */
 	private Set<PSSInst> pastEndAfter(PSSInst item, int i) {
 		if (m_randomized_lists.isEmpty())
@@ -1288,13 +1289,13 @@ public class PSSSolver {
 				int j = 0;
 				if (inst == item) {
 					after = true;
-					j = i + 1;
+					j = i;
 				}
 				if (!after) continue;
 				PSSConstraintList c_list = m_inst_list.get(inst);
 				for (; j < c_list.size(); j++) {
 					try {
-						c_list.get(j).validate(inst);
+						c_list.get(j).probe(inst);
 					} catch (RuntimeException e) {
 						if (PSSException.isFailedDraw(e))
 							failedDraw(e);

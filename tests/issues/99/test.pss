@@ -1,0 +1,22 @@
+// PSS 3.1 13.4.2: an element of a rand list constrained in the body of an if or a foreach
+// constraint, after a constraint that rejects some draws, is in range in the draws that
+// meet the body, so the model is solved.
+component pss_top {
+    action root_a {
+        rand list<bit[4]> l = {1, 2};
+        rand bit[4] x;
+        rand bit[4] y;
+        rand bit[4] z;
+        bit[4] k = 1;
+        constraint if (k == 1) {
+            x < 2;
+            l[x] == 5;
+        }
+        constraint foreach (l[i]) {
+            z > 2;
+            l[(i + y) % 4] < 9;
+        }
+        constraint y < 2;
+        exec body ASM = """l {{l[0]}} {{l[1]}} x {{x}} y {{y}} z {{z}}""";
+    }
+}
