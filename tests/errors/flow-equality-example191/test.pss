@@ -1,8 +1,8 @@
 // PSS 3.1 14.1, Example 191, with its gd1 and gd2 traversed in sequence: a limit of
 // PSSGen. The constraint c1 reads fields of the objects of gd1.src_data and
-// gd2.src_data in the solve of root_a, before the activity is evaluated and those
-// inputs are bound to an output, so the run stops on the reference that is not bound
-// yet (see SUPPORT.md).
+// gd2.src_data in the solve of root_a, before the activity traverses gd1 and gd2, so
+// the run stops on the member constraint on a field of a sub-action handle (see
+// SUPPORT.md).
 component pss_top {
     buffer data_buff_s {
         rand bit[4] val;

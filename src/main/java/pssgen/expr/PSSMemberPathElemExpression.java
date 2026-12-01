@@ -553,6 +553,28 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     }
 
     /**
+     * Stops with [UNSUPPORTED] when this element, in a member constraint, reads a field
+     * of handle, a sub-action handle that is not traversed yet. PSS 3.1 Section 13.4.8
+     * holds such a constraint vacuously satisfied while the handle is uninitialized, and
+     * binding on the handle once it is traversed; PSSGen solves the member constraints
+     * of the traversing action before its activity traverses the handle, and the fields
+     * of the handle are made at that traversal.
+     *
+     * @param handle      the instance of the handle whose field this element reads
+     * @param handle_elem the element of the path that names handle, or null when the
+     *                    path does not name it
+     */
+    private void rejectUntraversedHandleField(PSSInst handle, PSSMemberPathElemExpression handle_elem) {
+        if (m_context != PSSScope.Context.MEMBER_CONSTRAINT || !(handle instanceof PSSActionInst)
+                || handle.isTraversed() || handle_elem == null)
+            return;
+        String name = root().writtenText(handle_elem);
+        PSSMessage.Error("UNSUPPORTED", pathLocated(PSSMessage.unsupported("member constraint of the traversing"
+                + " action on a field of action handle '" + name + "', which is solved before '" + name
+                + "' is traversed (PSS 3.1 Section 13.4.8)", textUpToHere())));
+    }
+
+    /**
      * Resolve m_id.
      *
      * @param pkg    an optional package containing m_id (m_parent != null implies
@@ -567,6 +589,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         PSSInst inst = null;
         if (m_function_parameter_list == null) {
             if (pkg == null || m_parent != null) {
+                if (m_parent != null && parent instanceof PSSFlowRefInst && !((PSSFlowRefInst) parent).isBound()
+                        && parent.getParent() != ctx && parent.getTypeModel().declaresField(m_id))
+                    rejectUntraversedHandleField(parent.getParent(), m_parent.m_parent);
                 inst = m_parent == null ? ctx.findInstance(m_id, m_context) : parent.findInstanceUnder(m_id);
                 // PSS 3.1 Section 13.4.8: an activity reads a field of a sub-action handle
                 // after the activity has traversed it; the handle is solved on that read.
@@ -623,6 +648,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             if (inst == null && m_parent != null && m_context == PSSScope.Context.INLINE_CONSTRAINT
                     && parent instanceof PSSActionInst && parent.getTypeModel().declaresField(m_id))
                 rejectUntraversed(parent);
+            if (inst == null && m_parent != null && parent instanceof PSSActionInst
+                    && parent.getTypeModel().declaresField(m_id))
+                rejectUntraversedHandleField(parent, m_parent);
             if (inst == null)
                 PSSMessage.Error("PSSMemberPathElemExpression", getUpperHierarchicalID() + " is not defined.");
             if (inst instanceof PSSComponentRefInst && m_parent != null)

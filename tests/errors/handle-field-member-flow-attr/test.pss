@@ -1,0 +1,19 @@
+// PSS 3.1 13.4.8: a member constraint of root_a on an attribute of the output of the
+// sub-action handle s. The output is bound when s is traversed, after the solve of
+// root_a, so the constraint is reported as unsupported.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+    action sub_a {
+        output data_b o;
+        exec body ASM = """v={{o.v}}""";
+    }
+    action root_a {
+        sub_a s;
+        constraint s.o.v < 5;
+        activity {
+            s;
+        }
+    }
+}
