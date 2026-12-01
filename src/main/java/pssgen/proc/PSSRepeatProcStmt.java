@@ -84,7 +84,7 @@ public class PSSRepeatProcStmt extends PSSProcStmt {
                     index_inst.assign(new PSSIntVal(i));
                 }
                 try {
-                    m_stmt.eval(repeat_inst);
+                    m_stmt.evalLocated(repeat_inst);
                 } catch (PSSContinueException dontcare) {
                     // continue
                 }

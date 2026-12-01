@@ -114,6 +114,7 @@
                       m_hierarchy_id: "val_list"
                       m_id: "val_list"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:21:26: "
                 m_type: @7
               m_rand: true
           m_constraint: #39 PSSConstraintList
@@ -196,6 +197,7 @@
                       m_hierarchy_id: "value"
                       m_id: "value"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:35:17: "
                 m_type: @57
               m_rand: true
           m_constraint: #64 PSSConstraintList

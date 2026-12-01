@@ -120,6 +120,7 @@
                       m_hierarchy_id: "inVal_0"
                       m_id: "inVal_0"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:22:7: "
                 m_type: @11
               m_rand: false
             - #22 PSSAttrField
@@ -149,6 +150,7 @@
                           m_context: Context.DECLARATION
                           m_id: "IN_NEG"
                         m_type_identifier_elems: ""
+                      m_where: "<input>:23:7: "
                 m_type: @12
               m_rand: false
             - #29 PSSAttrField
@@ -178,6 +180,7 @@
                           m_context: Context.DECLARATION
                           m_id: "SAME_NAME"
                         m_type_identifier_elems: ""
+                      m_where: "<input>:24:7: "
                 m_type: @13
               m_rand: false
             - #36 PSSAttrField
@@ -207,6 +210,7 @@
                           m_context: Context.DECLARATION
                           m_id: "OUT_4"
                         m_type_identifier_elems: ""
+                      m_where: "<input>:25:8: "
                 m_type: @14
               m_rand: false
             - #43 PSSAttrField
@@ -236,6 +240,7 @@
                           m_context: Context.DECLARATION
                           m_id: "SAME_NAME"
                         m_type_identifier_elems: "out_e"
+                      m_where: "<input>:26:8: "
                 m_type: @15
               m_rand: false
           m_constraint: #50 PSSConstraintList
@@ -302,6 +307,7 @@
                       m_hierarchy_id: "outVal"
                       m_id: "outVal"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:46:13: "
                 m_type: @57
               m_rand: true
             - #65 PSSAttrField
@@ -326,6 +332,7 @@
                       m_hierarchy_id: "inVal"
                       m_id: "inVal"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:47:12: "
                 m_type: @58
               m_rand: true
           m_constraint: #70 PSSConstraintList

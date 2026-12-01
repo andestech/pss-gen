@@ -6,7 +6,7 @@ public class PSSContinueProcStmt extends PSSProcStmt {
 
     @Override
     public void eval(PSSInst inst) throws PSSContinueException {
-        throw new PSSContinueException();
+        throw new PSSContinueException(getWhere());
     }
 
     @Override

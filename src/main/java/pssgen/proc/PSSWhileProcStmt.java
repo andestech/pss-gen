@@ -23,7 +23,7 @@ public class PSSWhileProcStmt extends PSSProcStmt {
 		try {
 			while (PSSTyped.value(m_cond, inst).toBool()) {
 				try {
-					m_stmt.eval(body_inst);
+					m_stmt.evalLocated(body_inst);
 				} catch (PSSContinueException dontcare) {
 					// continue
 				}

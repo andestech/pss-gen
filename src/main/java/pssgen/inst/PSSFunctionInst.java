@@ -38,6 +38,9 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
     /** the location of the call, as "file:line:col: ", or empty */
     private String m_where = "";
 
+    /** the actual parameters as written at the call; empty when not recorded */
+    private List<PSSExpression> m_args = new ArrayList<PSSExpression>();
+
     /** the parameter whose default value is being evaluated, or null */
     private PSSFunctionParameter m_default_of;
 
@@ -126,6 +129,44 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
      */
     public String where() {
         return m_where;
+    }
+
+    /**
+     * Records the actual parameters as written at the call, which the messages about
+     * the parameters name.
+     *
+     * @param args the actual parameters, in order
+     */
+    public void setArguments(List<PSSExpression> args) {
+        m_args = args;
+    }
+
+    /**
+     * Returns the actual parameter of formal as written at the call.
+     *
+     * @param formal a formal parameter of this invocation
+     * @return the text, or null when the call gives formal no actual parameter or its
+     *         text is not recorded
+     */
+    public String argumentText(PSSInst formal) {
+        int i = -1;
+        for (int j = 0; j < m_formals.size(); j++)
+            if (m_formals.get(j) == formal)
+                i = j;
+        return i < 0 || i >= m_args.size() ? null : PSSExpression.writtenText(m_args.get(i));
+    }
+
+    /**
+     * Returns the call as written, with the actual parameters as written at the call when
+     * they are known, else with their values.
+     *
+     * @return the call text, e.g. "f(h, mk())"
+     */
+    public String callText() {
+        if (m_args.size() != m_actuals.size())
+            return toString();
+        return ((PSSFunctionModel) super.getTypeModel()).getPrototype().getID() + "("
+                + String.join(", ", m_args.stream().map(PSSExpression::writtenText).collect(Collectors.toList())) + ")";
     }
 
     /**
@@ -252,15 +293,15 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
             // Evaluate function body
             try {
                 for (PSSProcStmt stmt : stmts) {
-                    stmt.eval(this);
+                    stmt.evalLocated(this);
                 }
             } catch (PSSReturnException e) {
                 if (m_res != null)
                     m_res.assign(e.getReturnValue());
             } catch (PSSBreakException e) {
-                PSSProcStmt.outsideLoop("break");
+                PSSProcStmt.outsideLoop("break", e.getWhere());
             } catch (PSSContinueException e) {
-                PSSProcStmt.outsideLoop("continue");
+                PSSProcStmt.outsideLoop("continue", e.getWhere());
             }
         } catch (StackOverflowError e) {
             // PSSGenMain reports the innermost call that the stack of the Java VM ends in;

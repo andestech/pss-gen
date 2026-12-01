@@ -63,6 +63,7 @@
                       m_hierarchy_id: "f"
                       m_id: "f"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:6:20: "
                 m_type: @11
               m_rand: true
           m_constraint: #18 PSSConstraintList
@@ -143,6 +144,7 @@
                   m_sign: true
                   m_width: 65
                 m_val: 2
+            m_where: "<input>:10:17: "
           m_evaluating: false
           m_scope: @7
     - #39 PSSPackageModel
@@ -186,6 +188,7 @@
                           m_hierarchy_id: "g"
                           m_id: "g"
                           m_static_insts: ArrayList[0]
+                          m_where: "<input>:14:15: "
                     m_type: @45
                   m_rand: false
               m_constraint: #52 PSSConstraintList
@@ -238,6 +241,7 @@
                   m_hierarchy_id: "d"
                   m_id: "d"
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:18:16: "
             m_type: @56
           m_rand: true
       m_constraint: #63 PSSConstraintList
@@ -283,6 +287,7 @@
                   m_hierarchy_id: "d"
                   m_id: "d"
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:21:16: "
             m_type: @68
           m_rand: true
       m_constraint: #75 PSSConstraintList
@@ -328,6 +333,7 @@
                   m_hierarchy_id: "d"
                   m_id: "d"
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:24:16: "
             m_type: @80
           m_rand: true
       m_constraint: #87 PSSConstraintList
@@ -373,6 +379,7 @@
                   m_hierarchy_id: "d"
                   m_id: "d"
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:27:16: "
             m_type: @92
           m_rand: true
       m_constraint: #99 PSSConstraintList
@@ -433,6 +440,7 @@
                           m_sign: true
                           m_width: 65
                         m_val: 1
+                    m_where: "<input>:30:11: "
               m_type: @104
             m_mutable: false
             m_static: false
@@ -623,6 +631,7 @@
                       m_hierarchy_id: "v"
                       m_id: "v"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:46:16: "
                 m_type: @137
               m_rand: true
             - #154 PSSAttrField
@@ -647,6 +656,7 @@
                       m_hierarchy_id: "p"
                       m_id: "p"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:47:20: "
                 m_type: @138
               m_rand: true
             - #159 PSSAttrField
@@ -671,6 +681,7 @@
                       m_hierarchy_id: "q"
                       m_id: "q"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:48:16: "
                 m_type: @139
               m_rand: true
           m_constraint: #164 PSSConstraintList
@@ -739,6 +750,7 @@
                   m_sign: true
                   m_width: 65
                 m_val: 3
+            m_where: "<input>:36:24: "
           m_evaluating: false
           m_scope: @115
       m_data_list: #183 PSSComponentDataDeclListModel
@@ -769,11 +781,13 @@
                     m_hierarchy_id: "s1"
                     m_id: "s1"
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:35:10: "
                   - #190 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "s2"
                     m_id: "s2"
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:35:14: "
               m_type: @119
             m_mutable: false
             m_static: false
@@ -822,6 +836,7 @@
                     m_hierarchy_id: "pub"
                     m_id: "pub"
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:37:18: "
               m_type: @121
             m_mutable: false
             m_static: false
@@ -857,6 +872,7 @@
                           m_sign: true
                           m_width: 65
                         m_val: 1
+                    m_where: "<input>:38:11: "
               m_type: @122
             m_mutable: false
             m_static: false

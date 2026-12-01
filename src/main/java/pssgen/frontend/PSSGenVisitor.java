@@ -1000,7 +1000,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 		if (ctx.stmt_terminator() != null)
 			return new PSSEmptyProcStmt();
-		return visitChildren(ctx);
+		Object stmt = visitChildren(ctx);
+		if (stmt instanceof PSSProcStmt)
+			((PSSProcStmt) stmt).setWhere(PSSUnsupportedScan.located(ctx, ""));
+		return stmt;
 	}
 
 	@Override
@@ -3472,6 +3475,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			}
 
 			PSSDataInstModel inst = new PSSDataInstModel(id, array_dim, const_expression);
+			inst.setWhere(PSSUnsupportedScan.located(data_inst, ""));
 			data_decl.addDataInst(inst);
 
 		}

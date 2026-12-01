@@ -34,14 +34,14 @@ public class PSSMatchProcStmt extends PSSProcStmt {
         PSSVal cond = PSSTyped.value(m_cond, inst);
         for (int i = 0; i < m_ranges.size() && !matched; i++) {
             if (matches(cond, type, m_ranges.get(i), inst)) {
-                m_stmts.get(i).eval(inst);
+                m_stmts.get(i).evalLocated(inst);
                 matched = true;
                 break;
             }
         }
         if (!matched) {
             if (d_stmt != null)
-                d_stmt.eval(inst);
+                d_stmt.evalLocated(inst);
             else
                 PSSMessage.Error("MatchProcStmt", "Unmatched expression " + m_cond.getText() + " is illegal.");
         }

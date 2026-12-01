@@ -58,6 +58,7 @@
                           m_hierarchy_id: "out"
                           m_id: "out"
                           m_static_insts: ArrayList[0]
+                          m_where: "<input>:20:20: "
                     m_type: @8
                   m_rand: true
               m_constraint: #17 PSSConstraintList
@@ -472,6 +473,7 @@
                       m_hierarchy_id: "act_out"
                       m_id: "act_out"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:24:21: "
                 m_type: @24
               m_rand: false
           m_constraint: #154 PSSConstraintList
@@ -586,6 +588,7 @@
                               m_sign: true
                               m_width: 65
                             m_val: 1000
+                    m_where: "<input>:2:14: "
               m_type: @5
             m_mutable: false
             m_static: false
@@ -611,6 +614,7 @@
                     m_hierarchy_id: "out"
                     m_id: "out"
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:3:17: "
               m_type: @7
             m_mutable: false
             m_static: false
@@ -629,6 +633,7 @@
               m_id: ""
               m_parent: @193
               m_static_insts: ArrayList[0]
+              m_where: "<input>:5:8: "
               m_expression: #196 PSSRefPathExpression
                 m_ref_path: #197 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
@@ -641,17 +646,20 @@
                 m_id: ""
                 m_parent: @195
                 m_static_insts: ArrayList[0]
+                m_where: "<input>:5:27: "
                 m_list: #199 ArrayList[1]
                   - #200 PSSMatchProcStmt
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:6:12: "
                     d_stmt: #201 PSSVoidFunctionCallProcStmt
                       children: ArrayList[0]
                       m_hierarchy_id: ""
                       m_id: ""
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:9:26: "
                       func: #202 PSSFunctionCallExpression
                         m_path: #203 PSSMemberPathElemExpression
                           m_child: #204 PSSMemberPathElemExpression
@@ -737,6 +745,7 @@
                         m_hierarchy_id: ""
                         m_id: ""
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:7:28: "
                         func: #237 PSSFunctionCallExpression
                           m_path: #238 PSSMemberPathElemExpression
                             m_child: #239 PSSMemberPathElemExpression
@@ -756,6 +765,7 @@
                         m_hierarchy_id: ""
                         m_id: ""
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:8:25: "
                         func: #244 PSSFunctionCallExpression
                           m_path: #245 PSSMemberPathElemExpression
                             m_child: #246 PSSMemberPathElemExpression
@@ -776,6 +786,7 @@
               m_id: ""
               m_parent: @193
               m_static_insts: ArrayList[0]
+              m_where: "<input>:12:8: "
               m_expression: #251 PSSRefPathExpression
                 m_ref_path: #252 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
@@ -788,17 +799,20 @@
                 m_id: ""
                 m_parent: @250
                 m_static_insts: ArrayList[0]
+                m_where: "<input>:12:27: "
                 m_list: #254 ArrayList[1]
                   - #255 PSSMatchProcStmt
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:13:12: "
                     d_stmt: #256 PSSVoidFunctionCallProcStmt
                       children: ArrayList[0]
                       m_hierarchy_id: ""
                       m_id: ""
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:15:26: "
                       func: #257 PSSFunctionCallExpression
                         m_path: #258 PSSMemberPathElemExpression
                           m_child: #259 PSSMemberPathElemExpression
@@ -848,6 +862,7 @@
                         m_hierarchy_id: ""
                         m_id: ""
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:14:28: "
                         func: #277 PSSFunctionCallExpression
                           m_path: #278 PSSMemberPathElemExpression
                             m_child: #279 PSSMemberPathElemExpression

@@ -124,7 +124,7 @@ class ConstWriteTest {
 	/**
 	 * The input for one case and its expected message.
 	 *
-	 * @return { test.pss, expected message }
+	 * @return { test.pss, expected message, the statement that writes }
 	 */
 	static String[] input(Form f, Scope scope, Where where) {
 		String decl = (scope == Scope.PACKAGE ? "const " : "static const ") + f.type + " K" + f.dim
@@ -183,7 +183,7 @@ class ConstWriteTest {
 		String msg = f.message.replace("%S", stmt.replace(";", "")).replace("#", called).replace("@", name);
 		if (where == Where.CONST_INITIALIZER)
 			msg += " (while evaluating static const 'Z = pw()')";
-		return new String[] { pss.toString(), msg };
+		return new String[] { pss.toString(), msg, stmt };
 	}
 
 	static Stream<Arguments> cases() {
@@ -231,7 +231,8 @@ class ConstWriteTest {
 		String[] r = run(in[0]);
 		assertEquals("1", r[0], in[0] + "\n" + r[1]);
 		String[] lines = r[1].split("\n");
-		assertEquals("PSS-ERROR: " + in[1], lines[lines.length - 1], in[0]);
+		assertEquals(StatementLocation.located("PSS-ERROR: " + in[1], tmp.resolve("test.pss"), in[0], in[2]),
+			lines[lines.length - 1], in[0]);
 	}
 
 	/** The same inputs without the constant are legal: the error comes from the constant alone. */

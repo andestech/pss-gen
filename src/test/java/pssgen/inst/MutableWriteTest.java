@@ -109,7 +109,7 @@ class MutableWriteTest {
 	/**
 	 * The input for one case and the write as the message quotes it.
 	 *
-	 * @return { test.pss, quoted write }
+	 * @return { test.pss, quoted write, the statement that writes, as written }
 	 */
 	static String[] input(Form f, Where where) {
 		String ref = where == Where.TEMPLATE_PACKAGE_FUNCTION ? "pss_top.M"
@@ -138,7 +138,8 @@ class MutableWriteTest {
 			: where == Where.TEMPLATE_PACKAGE_FUNCTION ? " w={{w()}}" : "";
 		pss.append("        exec body ASM = \"\"\"r={{r}}").append(call).append("\"\"\";\n    }\n}\n");
 		String text = f.text != null ? f.text : stmt.replace(";", "");
-		return new String[] { pss.toString(), text };
+		// a write in a called function is located at its statement there, which the quoted text names
+		return new String[] { pss.toString(), text, f.text != null ? f.text + ";" : stmt };
 	}
 
 	static Stream<Arguments> cases() {
@@ -177,7 +178,8 @@ class MutableWriteTest {
 		}
 		assertEquals("1", r[0], in[0] + "\n" + r[1]);
 		String[] lines = r[1].split("\n");
-		assertEquals(MESSAGE + "'" + in[1] + "'", lines[lines.length - 1], in[0]);
+		assertEquals(StatementLocation.located(MESSAGE + "'" + in[1] + "'", tmp.resolve("test.pss"), in[0], in[2]),
+			lines[lines.length - 1], in[0]);
 	}
 
 	/**
@@ -197,7 +199,8 @@ class MutableWriteTest {
 		}
 		assertEquals("1", r[0], pss + "\n" + r[1]);
 		String[] lines = r[1].split("\n");
-		assertEquals(NOT_MUTABLE + "'" + in[1] + "'", lines[lines.length - 1], pss);
+		assertEquals(StatementLocation.located(NOT_MUTABLE + "'" + in[1] + "'", tmp.resolve("test.pss"), pss, in[2]),
+			lines[lines.length - 1], pss);
 	}
 
 	/**

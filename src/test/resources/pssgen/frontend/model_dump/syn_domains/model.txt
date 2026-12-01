@@ -88,11 +88,13 @@
                       m_hierarchy_id: "a"
                       m_id: "a"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:4:49: "
                     - #20 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "b"
                       m_id: "b"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:4:52: "
                 m_type: @7
               m_rand: true
             - #21 PSSAttrField
@@ -127,6 +129,7 @@
                             m_sign: true
                             m_width: 65
                           m_val: 2
+                      m_where: "<input>:5:27: "
                 m_type: @8
               m_rand: true
             - #29 PSSAttrField
@@ -151,6 +154,7 @@
                       m_hierarchy_id: "e"
                       m_id: "e"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:6:35: "
                 m_type: @9
               m_rand: true
             - #34 PSSAttrField
@@ -185,6 +189,7 @@
                             m_sign: true
                             m_width: 65
                           m_val: 2
+                      m_where: "<input>:7:20: "
                 m_type: @10
               m_rand: true
             - #42 PSSAttrField
@@ -209,6 +214,7 @@
                       m_hierarchy_id: "w"
                       m_id: "w"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:8:20: "
                 m_type: @11
               m_rand: true
             - #47 PSSAttrField
@@ -233,6 +239,7 @@
                       m_hierarchy_id: "l"
                       m_id: "l"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:9:31: "
                 m_type: @12
               m_rand: false
           m_constraint: #52 PSSConstraintList

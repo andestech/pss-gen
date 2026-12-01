@@ -5,6 +5,7 @@ import java.util.*;
 import pssgen.model.PSSIntModel;
 import pssgen.model.PSSListModel;
 import pssgen.model.PSSModel;
+import pssgen.model.PSSRefModel;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSListVal;
@@ -273,8 +274,11 @@ public class PSSListInst extends PSSInst implements PSSIAggregate {
         // Assigning a reference to an aggregate variable is possible in a function.
         val = PSSRefVal.deref(val);
 
+        // PSS 3.1 Section 7.9.3.1: the assignment to a list copies a list-type expression.
         if (!(val instanceof PSSListVal))
-            PSSMessage.Fatal("The list type should be assigned as a list_literal.");
+            PSSMessage.Error("PSS 3.1 Section 7.9.3.1", "The value " + val.getText()
+                    + (val.getTypeModel() == null ? "" : " of type " + PSSRefModel.written(val.getTypeModel()))
+                    + " assigned to the list '" + getId() + "' is not a list");
 
         PSSListVal listval = (PSSListVal) val;
 

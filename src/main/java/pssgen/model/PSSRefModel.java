@@ -137,7 +137,7 @@ public class PSSRefModel extends PSSModel {
             return "map<" + written(((PSSMapModel) t).getKeyType()) + "," + written(((PSSMapModel) t).getValueType())
                     + ">";
         if (t instanceof PSSArrayModel)
-            return "array<" + written(((PSSArrayModel) t).getElementTypeModel()) + ","
+            return "array<" + written(((PSSArrayModel) t).getElementTypeModel()) + ", "
                     + ((PSSArrayModel) t).m_size_exp.getText() + ">";
         return t.getId();
     }

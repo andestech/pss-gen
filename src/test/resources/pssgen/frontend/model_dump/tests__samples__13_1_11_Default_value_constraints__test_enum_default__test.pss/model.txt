@@ -64,6 +64,7 @@
                       m_hierarchy_id: "color_val"
                       m_id: "color_val"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:24:21: "
                 m_type: @9
               m_rand: true
             - #17 PSSAttrField
@@ -88,6 +89,7 @@
                       m_hierarchy_id: "res_val"
                       m_id: "res_val"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:25:17: "
                 m_type: @10
               m_rand: true
           m_constraint: #22 PSSConstraintList

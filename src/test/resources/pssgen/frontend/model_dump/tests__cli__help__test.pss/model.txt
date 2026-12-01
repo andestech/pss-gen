@@ -39,6 +39,7 @@
                       m_hierarchy_id: "s"
                       m_id: "s"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:3:14: "
                 m_type: @7
               m_rand: true
           m_constraint: #14 PSSConstraintList
@@ -263,11 +264,13 @@
                       m_hierarchy_id: "send1"
                       m_id: "send1"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:15:9: "
                     - #75 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "send2"
                       m_id: "send2"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:15:16: "
                 m_type: @33
               m_rand: false
             - #76 PSSAttrField
@@ -292,11 +295,13 @@
                       m_hierarchy_id: "disp1"
                       m_id: "disp1"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:16:12: "
                     - #81 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "disp2"
                       m_id: "disp2"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:16:19: "
                 m_type: @34
               m_rand: false
           m_constraint: #82 PSSConstraintList

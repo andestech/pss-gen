@@ -39,6 +39,7 @@
                   m_hierarchy_id: "x"
                   m_id: "x"
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:19:6: "
             m_type: @5
           m_rand: false
       m_constraint: #12 PSSConstraintList
@@ -88,6 +89,7 @@
           m_hierarchy_id: ""
           m_id: ""
           m_static_insts: ArrayList[0]
+          m_where: "<input>:29:2: "
           m_expression: #25 PSSRefPathExpression
             m_ref_path: #26 PSSMemberPathElemExpression
               m_context: Context.FUNCTION_BODY
@@ -108,6 +110,7 @@
           m_hierarchy_id: ""
           m_id: ""
           m_static_insts: ArrayList[0]
+          m_where: "<input>:30:2: "
           m_expression: #31 PSSPrimaryExpression
             m_val: #32 PSSIntVal
               m_type: #33 PSSIntModel
@@ -166,6 +169,7 @@
           m_hierarchy_id: ""
           m_id: ""
           m_static_insts: ArrayList[0]
+          m_where: "<input>:34:2: "
           m_expression: #45 PSSRefPathExpression
             m_ref_path: #46 PSSMemberPathElemExpression
               m_child: #47 PSSMemberPathElemExpression
@@ -210,12 +214,14 @@
           m_hierarchy_id: ""
           m_id: ""
           m_static_insts: ArrayList[0]
+          m_where: "<input>:38:2: "
           m_list: #57 ArrayList[1]
             - #58 PSSDataInstProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
+              m_where: ""
               m_id: "s"
           m_type: #59 PSSDataTypeModel
             children: ArrayList[0]
@@ -229,6 +235,7 @@
           m_hierarchy_id: ""
           m_id: ""
           m_static_insts: ArrayList[0]
+          m_where: "<input>:39:2: "
           m_expression: #61 PSSPrimaryExpression
             m_val: #62 PSSIntVal
               m_type: #63 PSSIntModel
@@ -254,6 +261,7 @@
           m_hierarchy_id: ""
           m_id: ""
           m_static_insts: ArrayList[0]
+          m_where: "<input>:40:2: "
           m_expression: #68 PSSRefPathExpression
             m_ref_path: #69 PSSMemberPathElemExpression
               m_context: Context.FUNCTION_BODY
@@ -315,6 +323,7 @@
                       m_hierarchy_id: "x"
                       m_id: "x"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:57:13: "
                 m_type: @76
               m_rand: true
           m_constraint: #83 PSSConstraintList
@@ -424,6 +433,7 @@
                     m_hierarchy_id: "p"
                     m_id: "p"
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:44:11: "
               m_type: @72
             m_mutable: false
             m_static: false
@@ -449,6 +459,7 @@
                     m_hierarchy_id: "a"
                     m_id: "a"
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:45:6: "
               m_type: @73
             m_mutable: false
             m_static: false
@@ -467,6 +478,7 @@
               m_id: ""
               m_parent: @119
               m_static_insts: ArrayList[0]
+              m_where: "<input>:48:4: "
               m_expression: #122 PSSPrimaryExpression
                 m_val: #123 PSSIntVal
                   m_type: #124 PSSIntModel
@@ -489,6 +501,7 @@
               m_id: ""
               m_parent: @119
               m_static_insts: ArrayList[0]
+              m_where: "<input>:49:4: "
               m_expression: #128 PSSPrimaryExpression
                 m_val: #129 PSSIntVal
                   m_type: #130 PSSIntModel
@@ -515,6 +528,7 @@
               m_id: ""
               m_parent: @119
               m_static_insts: ArrayList[0]
+              m_where: "<input>:50:4: "
               func: #135 PSSFunctionCallExpression
                 m_path: #136 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
@@ -536,6 +550,7 @@
               m_id: ""
               m_parent: @119
               m_static_insts: ArrayList[0]
+              m_where: "<input>:52:4: "
               func: #143 PSSFunctionCallExpression
                 m_path: #144 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK

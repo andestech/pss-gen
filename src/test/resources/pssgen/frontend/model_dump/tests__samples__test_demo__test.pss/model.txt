@@ -582,6 +582,7 @@
                       m_hierarchy_id: "icount"
                       m_id: "icount"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:13:11: "
                 m_type: @24
               m_rand: true
             - #163 PSSAttrField
@@ -606,21 +607,25 @@
                       m_hierarchy_id: "i0"
                       m_id: "i0"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:14:8: "
                     - #168 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "i1"
                       m_id: "i1"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:14:12: "
                     - #169 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "i2"
                       m_id: "i2"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:14:16: "
                     - #170 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "i3"
                       m_id: "i3"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:14:20: "
                 m_type: @25
               m_rand: false
             - #171 PSSAttrField
@@ -645,6 +650,7 @@
                       m_hierarchy_id: "xlen"
                       m_id: "xlen"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:15:7: "
                 m_type: @26
               m_rand: false
           m_constraint: #176 PSSConstraintList
@@ -714,6 +720,7 @@
                   m_id: ""
                   m_parent: @198
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:24:3: "
                   m_expression: #201 PSSPrimaryExpression
                     m_val: #202 PSSIntVal
                       m_type: #203 PSSIntModel
@@ -781,16 +788,19 @@
                       m_hierarchy_id: "rs1"
                       m_id: "rs1"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:71:11: "
                     - #218 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "rs2"
                       m_id: "rs2"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:71:16: "
                     - #219 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "rd"
                       m_id: "rd"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:71:21: "
                 m_type: @211
               m_rand: true
           m_constraint: #220 PSSConstraintList
@@ -957,16 +967,19 @@
                       m_hierarchy_id: "rs1"
                       m_id: "rs1"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:81:11: "
                     - #274 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "rs2"
                       m_id: "rs2"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:81:16: "
                     - #275 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "rd"
                       m_id: "rd"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:81:21: "
                 m_type: @267
               m_rand: true
           m_constraint: #276 PSSConstraintList
@@ -1139,6 +1152,7 @@
                       m_hierarchy_id: "rd"
                       m_id: "rd"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:91:14: "
                 m_type: @323
               m_rand: true
             - #331 PSSAttrField
@@ -1163,6 +1177,7 @@
                       m_hierarchy_id: "imm"
                       m_id: "imm"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:92:11: "
                 m_type: @324
               m_rand: true
           m_constraint: #336 PSSConstraintList

@@ -22,6 +22,7 @@ import pssgen.inst.PSSMapInst;
 import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
+import pssgen.inst.PSSSetInst;
 import pssgen.inst.PSSStringInst;
 import pssgen.inst.PSSStructInst;
 import pssgen.model.PSSActionModel;
@@ -300,6 +301,22 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             label = "list method '" + m_id + "' (PSS 3.1 Section 7.9.3.2)";
         if (label != null)
             PSSMessage.Error("UNSUPPORTED", located(PSSMessage.unsupported(label, source())));
+    }
+
+    /**
+     * Stops on a call of m_id on var, whose type has no method of that name: the methods
+     * of a string or a collection are the ones its type defines (PSS 3.1 Sections 7.6.3
+     * and 7.9.2.2 to 7.9.5.2), and a function call is valid only for a function that is
+     * defined (PSS 3.1 Section 20.2.7).
+     */
+    private void noSuchMethod(PSSInst var) {
+        PSSInst v = var instanceof PSSRefInst && ((PSSRefInst) var).referenceOrNull() != null
+                ? ((PSSRefInst) var).referenceOrNull() : var;
+        String section = v instanceof PSSArrayInst ? "7.9.2.2" : v instanceof PSSListInst ? "7.9.3.2"
+                : v instanceof PSSMapInst ? "7.9.4.2" : v instanceof PSSSetInst ? "7.9.5.2"
+                : v instanceof PSSStringInst ? "7.6.3" : "20.2.7";
+        PSSMessage.Error("PSS 3.1 Section " + section, pathLocated("'" + m_id + "' is not a method of "
+                + PSSRefModel.written(v.getTypeModel()) + ": '" + source() + "'"));
     }
 
 	@Override
@@ -762,6 +779,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 if (ci == null)
                     fi.setOwner(ctx);
                 fi.setWhere(m_call_where);
+                fi.setArguments(m_function_parameter_list);
                 fi.setExecKind(k);
                 boolean recorded = run != null && run.enterFunction(m_id);
                 try {
@@ -778,7 +796,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                         ci.removeInst(fi);
                 }
             } else {
-                PSSMessage.Error("", "Function " + getUpperHierarchicalID() + " is not defined.");
+                PSSMessage.Error("PSS 3.1 Section 20.2.7", pathLocated("The call '" + source()
+                        + "' names no function '" + m_id + "' declared where it is called"));
             }
         } else {
             // m_id may refer to a builtin method associated to var
@@ -786,7 +805,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 inst = evalMethod(ctx, parent, m_id, m_function_parameter_list);
             } catch (NoSuchMethodException e) {
                 rejectMethod(parent);
-                PSSMessage.Error("", "Function " + getUpperHierarchicalID() + " is not defined.");
+                noSuchMethod(parent);
             }
         }
 

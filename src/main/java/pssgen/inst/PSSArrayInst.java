@@ -68,8 +68,11 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
         m_elem_type_model = type_model.getElementTypeModel();
         m_dim = type_model.getArraySize();
 
+        // PSS 3.1 Section 7.9.2: an array with N elements has the indexes 0 to N-1; a size
+        // below 1 gives no element to index.
         if (m_dim <= 0)
-            PSSMessage.Error("ArrayInst", "'" + id + "' is an array of size " + m_dim + ", which has no elements.");
+            PSSMessage.Error("PSS 3.1 Section 7.9.2", "The array '" + id + "' is declared with the size " + m_dim
+                    + ", which gives it no element");
 
         for (int i = 0; i < m_dim; i++) {
             PSSInst inst = m_elem_type_model.declInst(id + "[" + i + "]", isRand());
@@ -129,9 +132,13 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
                     arrayVal.getTypeModel().getText() + " of " +
                     arrayVal.getText() + " is incompatible with array " + getId());
 
+        // PSS 3.1 Sections 4.8.2 and 8.3: a value list literal, or an array, assigned to an
+        // array has as many elements as the array.
         if (arrayVal.size() != m_dim)
-            PSSMessage.Error("ArrayInst", "The size of the array is " +
-                    "different to the assigned aggregate literal.");
+            PSSMessage.Error(arrayVal.isLiteral() ? "PSS 3.1 Section 4.8.2" : "PSS 3.1 Section 8.3",
+                    (arrayVal.isLiteral() ? "The value " : arrayVal.isArray() ? "The array value " : "The list value ")
+                            + arrayVal.getText() + " assigned to '" + getId() + "' has " + arrayVal.size()
+                            + " elements; a value of type " + getTypeModel().getText() + " has " + m_dim);
 
         for (int i = 0; i < m_dim; i++) {
             PSSInst elemInst = m_array.get(i);

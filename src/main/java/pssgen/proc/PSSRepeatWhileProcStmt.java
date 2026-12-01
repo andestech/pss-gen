@@ -23,7 +23,7 @@ public class PSSRepeatWhileProcStmt extends PSSProcStmt {
 		try {
 			do {
 				try {
-					m_stmt.eval(body_inst);
+					m_stmt.evalLocated(body_inst);
 				} catch (PSSContinueException e) {
 					// continue
 				}

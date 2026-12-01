@@ -93,7 +93,7 @@ public class PSSForeachProcStmt extends PSSProcStmt {
                 val_inst.assign(val);
             }
             try {
-                m_proc_stmt.eval(foreach_inst);
+                m_proc_stmt.evalLocated(foreach_inst);
             } catch (PSSContinueException dontcare) {
                 // continue
             }

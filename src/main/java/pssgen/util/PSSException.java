@@ -132,6 +132,29 @@ public class PSSException extends RuntimeException {
     }
 
     /**
+     * Returns this PSS-ERROR with where before its text, when its text does not start
+     * with a location of its own: the location of the statement or declaration whose
+     * evaluation raised it, for a check that does not know where it is written. The ID,
+     * the time and the rest stay the same. Any other failure, or an empty where, gives
+     * this failure as it is.
+     *
+     * @param where the location as "file:line:col: ", or empty
+     * @return the failure
+     */
+    public PSSException at(String where) {
+        if (m_time < 0 || where == null || where.isEmpty() || LOCATED.matcher(getMessage()).lookingAt())
+            return this;
+        PSSException e = new PSSException(m_id, where + getMessage(), null, m_time, m_status, m_names_const,
+            m_failed_draw);
+        e.m_subject = m_subject;
+        e.setStackTrace(getStackTrace());
+        return e;
+    }
+
+    /** the "file:line:col: " that starts a located message */
+    private static final java.util.regex.Pattern LOCATED = java.util.regex.Pattern.compile("[^:\\n]+:\\d+:\\d+: ");
+
+    /**
      * Records what this failure is about, which its text names by a path that may not
      * tell it apart, e.g. the variable whose domain became empty.
      *

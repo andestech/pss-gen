@@ -42,6 +42,7 @@
                       m_hierarchy_id: "bit_val"
                       m_id: "bit_val"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:4:21: "
                 m_type: @7
               m_rand: true
           m_constraint: #14 PSSConstraintList
@@ -100,6 +101,7 @@
                       m_hierarchy_id: "val"
                       m_id: "val"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:10:17: "
                 m_type: @21
               m_rand: true
           m_constraint: #28 PSSConstraintList
@@ -308,6 +310,7 @@
                             m_sign: true
                             m_width: 65
                           m_val: 0
+                      m_where: "<input>:16:12: "
                 m_type: @35
               m_rand: false
           m_constraint: #89 PSSConstraintList
@@ -329,12 +332,14 @@
                   m_id: ""
                   m_parent: @92
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:19:12: "
                   m_list: #95 ArrayList[1]
                     - #96 PSSDataInstProcStmt
                       children: ArrayList[0]
                       m_hierarchy_id: ""
                       m_id: ""
                       m_static_insts: ArrayList[0]
+                      m_where: ""
                       m_dim: #97 PSSPrimaryExpression
                         m_val: #98 PSSIntVal
                           m_type: #99 PSSIntModel
@@ -381,6 +386,7 @@
                   m_id: ""
                   m_parent: @92
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:22:12: "
                   m_count: #110 PSSPrimaryExpression
                     m_val: #111 PSSIntVal
                       m_type: #112 PSSIntModel
@@ -397,12 +403,14 @@
                     m_id: ""
                     m_parent: @109
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:22:22: "
                     m_list: #114 ArrayList[2]
                       - #115 PSSAssignProcStmt
                         children: ArrayList[0]
                         m_hierarchy_id: ""
                         m_id: ""
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:23:16: "
                         m_expression: #116 PSSPrimaryExpression
                           m_val: #117 PSSIntVal
                             m_type: #118 PSSIntModel
@@ -424,6 +432,7 @@
                         m_hierarchy_id: ""
                         m_id: ""
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:24:16: "
                         m_expression: #122 PSSPrimaryExpression
                           m_val: #123 PSSIntVal
                             m_type: #124 PSSIntModel
@@ -456,6 +465,7 @@
                   m_id: ""
                   m_parent: @92
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:28:12: "
                   m_count: #131 PSSPrimaryExpression
                     m_val: #132 PSSIntVal
                       m_type: #133 PSSIntModel
@@ -473,12 +483,14 @@
                     m_id: ""
                     m_parent: @130
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:28:25: "
                     m_list: #135 ArrayList[2]
                       - #136 PSSAssignProcStmt
                         children: ArrayList[0]
                         m_hierarchy_id: ""
                         m_id: ""
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:29:16: "
                         m_expression: #137 PSSRefPathExpression
                           m_ref_path: #138 PSSMemberPathElemExpression
                             m_context: Context.EXEC_BLOCK
@@ -495,6 +507,7 @@
                         m_hierarchy_id: ""
                         m_id: ""
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:30:16: "
                         m_expression: #142 PSSRefPathExpression
                           m_ref_path: #143 PSSMemberPathElemExpression
                             m_context: Context.EXEC_BLOCK
@@ -522,6 +535,7 @@
                   m_id: ""
                   m_parent: @92
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:34:12: "
                   m_count: #150 PSSPrimaryExpression
                     m_val: #151 PSSIntVal
                       m_type: #152 PSSIntModel
@@ -539,18 +553,21 @@
                     m_id: ""
                     m_parent: @149
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:34:25: "
                     m_list: #154 ArrayList[2]
                       - #155 PSSDataDeclProcStmt
                         children: ArrayList[0]
                         m_hierarchy_id: ""
                         m_id: ""
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:35:16: "
                         m_list: #156 ArrayList[1]
                           - #157 PSSDataInstProcStmt
                             children: ArrayList[0]
                             m_hierarchy_id: ""
                             m_id: ""
                             m_static_insts: ArrayList[0]
+                            m_where: ""
                             m_id: "i"
                             m_init_exp: #158 PSSPrimaryExpression
                               m_val: #159 PSSIntVal
@@ -574,6 +591,7 @@
                         m_hierarchy_id: ""
                         m_id: ""
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:36:16: "
                         m_expression: #163 PSSRefPathExpression
                           m_ref_path: #164 PSSMemberPathElemExpression
                             m_context: Context.EXEC_BLOCK
@@ -591,6 +609,7 @@
                   m_id: ""
                   m_parent: @92
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:39:12: "
                   m_expression: #168 PSSRefPathExpression
                     m_ref_path: #169 PSSMemberPathElemExpression
                       m_context: Context.EXEC_BLOCK
@@ -618,6 +637,7 @@
                   m_id: ""
                   m_parent: @92
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:40:12: "
                   m_expression: #176 PSSRefPathExpression
                     m_ref_path: #177 PSSMemberPathElemExpression
                       m_context: Context.EXEC_BLOCK

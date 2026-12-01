@@ -50,6 +50,7 @@
                       m_hierarchy_id: "v"
                       m_id: "v"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:4:20: "
                 m_type: @7
               m_rand: true
             - #15 PSSAttrField
@@ -74,6 +75,7 @@
                       m_hierarchy_id: "w"
                       m_id: "w"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:5:20: "
                 m_type: @8
               m_rand: true
           m_constraint: #20 PSSConstraintList
@@ -187,6 +189,7 @@
                       m_id: "bool"
                       m_static_insts: ArrayList[0]
                     m_val: true
+                m_where: "<input>:15:26: "
               m_evaluating: false
               m_scope: @38
           m_activity: #51 ArrayList[2]
@@ -289,6 +292,7 @@
                             m_sign: true
                             m_width: 65
                           m_val: 3
+                      m_where: "<input>:12:20: "
                 m_type: @40
               m_rand: true
             - #82 PSSAttrField
@@ -313,6 +317,7 @@
                       m_hierarchy_id: "x"
                       m_id: "x"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:13:20: "
                 m_type: @41
               m_rand: true
             - #87 PSSAttrField
@@ -337,6 +342,7 @@
                       m_hierarchy_id: "y"
                       m_id: "y"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:14:20: "
                 m_type: @42
               m_rand: true
             - #92 PSSAttrField

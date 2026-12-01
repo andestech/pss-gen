@@ -137,9 +137,7 @@ public class PSSRefInst extends PSSInst {
             PSSRefVal r = (PSSRefVal) val;
             PSSRefModel m = getTypeModel();
             if (!m.isCompatible(r.getTypeModel()))
-                PSSMessage.Error("PSSRefInst",
-                        "The types of " + getId() + " (" + m.getId() + ") and the type of " + val.getText()
-                                + " (" + val.getTypeModel().getId() + ") are incompatible.");
+                incompatible(m, r);
             m_ref = r;
         } else {
             // Create a new reference. A reference of a declared list, array or map type of
@@ -323,11 +321,35 @@ public class PSSRefInst extends PSSInst {
                 + (type.hasNamedSize() ? "the elements of its size" : type.getArraySize() + " elements"));
     }
 
+    /**
+     * Stops on the reference r, which a reference of type m does not take. An aggregate
+     * given to a parameter is passed as a handle to the instance of the caller (PSS 3.1
+     * Section 20.3.2), so it has the type of the parameter; an array of another size is
+     * not an array of that size, as in an assignment (PSS 3.1 Section 8.3).
+     */
+    private void incompatible(PSSRefModel m, PSSRefVal r) {
+        PSSModel want = m.getPlainTypeModel();
+        PSSModel got = r.getTypeModel().getPlainTypeModel();
+        String want_text = want == null ? m.getId() : PSSRefModel.written(want);
+        String got_text = got == null ? r.getTypeModel().getId() : PSSRefModel.written(got);
+        boolean sizes = want instanceof PSSArrayModel && got instanceof PSSArrayModel
+                && !((PSSArrayModel) want).hasNamedSize() && !((PSSArrayModel) got).hasNamedSize()
+                && ((PSSArrayModel) want).getArraySize() != ((PSSArrayModel) got).getArraySize();
+        PSSInst f = getContainer();
+        String arg = f instanceof PSSFunctionInst ? ((PSSFunctionInst) f).argumentText(this) : null;
+        String value = arg != null ? "The argument '" + arg + "'" : "The value " + r.getText();
+        String head = f instanceof PSSFunctionInst ? given(value + " of type " + got_text)
+                : value + " of type " + got_text + " assigned to '" + getId() + "'";
+        boolean parameter = f instanceof PSSFunctionInst && !getId().endsWith(":return>");
+        PSSMessage.Error(parameter && !sizes ? "PSS 3.1 Section 20.3.2" : "PSS 3.1 Section 8.3",
+                head + " does not have the type " + want_text);
+    }
+
     /** The head of a message on value, given to this parameter or returned by its function. */
     private String given(String value) {
         PSSInst f = getContainer();
         String where = f instanceof PSSFunctionInst ? ((PSSFunctionInst) f).where() : "";
         String what = getId().endsWith(":return>") ? "returned by" : "given to parameter '" + getId() + "' of";
-        return where + value + " " + what + " '" + (f == null ? "" : f.toString()) + "'";
+        return where + value + " " + what + " '" + (f instanceof PSSFunctionInst ? ((PSSFunctionInst) f).callText() : f == null ? "" : f.toString()) + "'";
     }
 }

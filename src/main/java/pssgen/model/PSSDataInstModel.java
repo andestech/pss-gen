@@ -6,6 +6,7 @@ import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSInst;
+import pssgen.util.PSSException;
 import pssgen.value.PSSVal;
 
 public class PSSDataInstModel extends PSSModel {
@@ -13,11 +14,24 @@ public class PSSDataInstModel extends PSSModel {
 	//public String m_id;
 	private PSSExpression m_dim_exp;	// array dimension
 	private PSSExpression m_init_exp;
+	/** the location of the declaration as "file:line:col: ", or empty */
+	private String m_where = "";
 
 	public PSSDataInstModel(String id, PSSExpression dim_exp, PSSExpression init_exp) {
 		super(id);
 		m_dim_exp = dim_exp;
 		m_init_exp = init_exp;
+	}
+
+	/**
+	 * Records where the declaration is written. A PSS-ERROR raised without a location
+	 * while the instance is created or given its initial value gets this one (see
+	 * PSSException.at).
+	 *
+	 * @param where the location as "file:line:col: ", or empty
+	 */
+	public void setWhere(String where) {
+		m_where = where == null ? "" : where;
 	}
 
 	/**
@@ -34,12 +48,16 @@ public class PSSDataInstModel extends PSSModel {
 		parent_inst.addInst(inst);
 
 		if (m_init_exp != null) {
-			// PSS 3.1 Section 8.3: the initializer is the source of an assignment to the
-			// declared type
-			PSSModel decl = m_dim_exp == null ? type : new PSSArrayModel(type, m_dim_exp);
-			PSSExpression init = PSSExpression.expecting(m_init_exp, inst);
-			PSSVal init_val = PSSTyped.assign(init, parent_inst, decl);
-			inst.assign(init_val);
+			try {
+				// PSS 3.1 Section 8.3: the initializer is the source of an assignment to
+				// the declared type
+				PSSModel decl = m_dim_exp == null ? type : new PSSArrayModel(type, m_dim_exp);
+				PSSExpression init = PSSExpression.expecting(m_init_exp, inst);
+				PSSVal init_val = PSSTyped.assign(init, parent_inst, decl);
+				inst.assign(init_val);
+			} catch (PSSException e) {
+				throw e.at(m_where);
+			}
 		}
 		return inst;
 	}
@@ -54,12 +72,16 @@ public class PSSDataInstModel extends PSSModel {
 	 * @return the new instance
 	 */
 	public PSSInst newInst(PSSInst scope_inst, PSSModel type, boolean rand) {
-		PSSModel sized = PSSArrayModel.sizedIn(type, scope_inst);
-		if (m_dim_exp == null)
-			return sized.declInst(getId(), rand, scope_inst.runOrNull());
-		// the size, a self-determined expression (PSS 3.1 Section 8.7.1)
-		PSSVal dim_val = PSSTyped.value(m_dim_exp, scope_inst);
-		return PSSArrayInst.ofElementDataType(getId(), sized, dim_val.toInt(), rand);
+		try {
+			PSSModel sized = PSSArrayModel.sizedIn(type, scope_inst);
+			if (m_dim_exp == null)
+				return sized.declInst(getId(), rand, scope_inst.runOrNull());
+			// the size, a self-determined expression (PSS 3.1 Section 8.7.1)
+			PSSVal dim_val = PSSTyped.value(m_dim_exp, scope_inst);
+			return PSSArrayInst.ofElementDataType(getId(), sized, dim_val.toInt(), rand);
+		} catch (PSSException e) {
+			throw e.at(m_where);
+		}
 	}
 
 	public String getText() {

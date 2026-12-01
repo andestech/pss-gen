@@ -57,6 +57,14 @@ class NameResolutionTest {
 		assertEquals(String.join("\n", lines) + "\n", r[2], r[1]);
 	}
 
+	/**
+	 * The input fails with exit status 1 and this last line on stdout, which starts with
+	 * the location line:col of the input after its tag.
+	 */
+	private void assertFailsAt(String name, int line, int col, String lastLine) throws Exception {
+		assertFails(name, StatementLocation.at(lastLine, tmp.resolve("test.pss"), line, col));
+	}
+
 	/** The input fails with exit status 1 and this last line on stdout. */
 	private void assertFails(String name, String lastLine) throws Exception {
 		String[] r = run(name);
@@ -104,13 +112,13 @@ class NameResolutionTest {
 	/** The exec block analog of #49. */
 	@Test
 	void execBlockDoesNotSeeTraversingActionField() throws Exception {
-		assertFails("traversing_exec_block", hiddenField("root_val", "root_a", "sub_a"));
+		assertFailsAt("traversing_exec_block", 12, 12, hiddenField("root_val", "root_a", "sub_a"));
 	}
 
 	/** An exec block does not assign a field of the traversing action either. */
 	@Test
 	void execBlockDoesNotAssignTraversingActionField() throws Exception {
-		assertFails("traversing_exec_write", hiddenField("count", "root_a", "sub_a"));
+		assertFailsAt("traversing_exec_write", 13, 12, hiddenField("count", "root_a", "sub_a"));
 	}
 
 	/** The target template analog of #49. */
@@ -141,13 +149,13 @@ class NameResolutionTest {
 	/** The field initializer analog of #49. */
 	@Test
 	void fieldInitializerDoesNotSeeTraversingActionField() throws Exception {
-		assertFails("traversing_declaration", hiddenField("root_val", "root_a", "sub_a"));
+		assertFailsAt("traversing_declaration", 10, 15, hiddenField("root_val", "root_a", "sub_a"));
 	}
 
 	/** The array size analog of #49. */
 	@Test
 	void arraySizeDoesNotSeeTraversingActionField() throws Exception {
-		assertFails("traversing_array_size", hiddenField("n", "root_a", "sub_a"));
+		assertFailsAt("traversing_array_size", 10, 12, hiddenField("n", "root_a", "sub_a"));
 	}
 
 	/** A struct field of a traversed action does not see the traversing action either. */
@@ -172,7 +180,7 @@ class NameResolutionTest {
 	/** A function body sees no action field, whoever calls it. */
 	@Test
 	void functionBodyDoesNotSeeTheCallersTraversingAction() throws Exception {
-		assertFails("traversing_function_body", "PSS-ERROR: [PSSMemberPathElemExpression] root_val is not defined.");
+		assertFailsAt("traversing_function_body", 4, 8, "PSS-ERROR: [PSSMemberPathElemExpression] root_val is not defined.");
 	}
 
 	/** PSS 3.1 18.3 b) 5): a static const of the component, not the traversing action's field of that name. */
@@ -236,7 +244,7 @@ class NameResolutionTest {
 
 	@Test
 	void thisOutsideAnActionIsAnError() throws Exception {
-		assertFails("this_outside_action", "PSS-ERROR: [] The reference \"this\" should be used in an action.");
+		assertFailsAt("this_outside_action", 5, 8, "PSS-ERROR: [] The reference \"this\" should be used in an action.");
 	}
 
 	@Test
@@ -246,7 +254,7 @@ class NameResolutionTest {
 
 	@Test
 	void compOutsideAnActionIsAnError() throws Exception {
-		assertFails("comp_outside_action", "PSS-ERROR: [] The reference \"comp\" should be used in an action.");
+		assertFailsAt("comp_outside_action", 5, 8, "PSS-ERROR: [] The reference \"comp\" should be used in an action.");
 	}
 
 	@Test
@@ -317,7 +325,7 @@ class NameResolutionTest {
 	/** The lookup jumps from a nested component past the enclosing components. */
 	@Test
 	void nestedComponentInitializerDoesNotSeeTheEnclosingComponent() throws Exception {
-		assertFails("component_nested_outer", "PSS-ERROR: [PSSMemberPathElemExpression] tv is not defined.");
+		assertFailsAt("component_nested_outer", 3, 11, "PSS-ERROR: [PSSMemberPathElemExpression] tv is not defined.");
 	}
 
 	// --- function bodies, activities, iterators
@@ -336,7 +344,7 @@ class NameResolutionTest {
 	/** A field of the calling action's component is named by its path from pss_top. */
 	@Test
 	void packageFunctionDoesNotSeeTheCallingComponentsField() throws Exception {
-		assertFails("package_function_component_field", "PSS-ERROR: [PSSMemberPathElemExpression] k is not defined; the"
+		assertFailsAt("package_function_component_field", 4, 4, "PSS-ERROR: [PSSMemberPathElemExpression] k is not defined; the"
 			+ " component field is 'pss_top.sub.k', which a package function names by that path (PSS 3.1 Section 18.3 c))");
 	}
 
@@ -403,6 +411,6 @@ class NameResolutionTest {
 
 	@Test
 	void twoLocalsOfOneNameAreARedeclaration() throws Exception {
-		assertFails("redeclaration_same_scope", "PSS-ERROR: [PSSDataDeclProcStmt] t is redeclared in the same scope.");
+		assertFailsAt("redeclaration_same_scope", 6, 12, "PSS-ERROR: [PSSDataDeclProcStmt] t is redeclared in the same scope.");
 	}
 }

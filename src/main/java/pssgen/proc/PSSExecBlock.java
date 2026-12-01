@@ -46,13 +46,13 @@ public class PSSExecBlock extends PSSModel {
 			for (int i = 0; i < m_list.size(); i++) {
 				PSSProcStmt stmt = m_list.get(i);
 				// if (PSSMessage.isPrintDebugEn()) stmt.dump("PSSExecBlock.eval ");
-				stmt.eval(block_inst, getKind());
+				stmt.evalLocated(block_inst, getKind());
 			}
 		} catch (PSSReturnException e) {
 		} catch (PSSBreakException e) {
-			PSSProcStmt.outsideLoop("break");
+			PSSProcStmt.outsideLoop("break", e.getWhere());
 		} catch (PSSContinueException e) {
-			PSSProcStmt.outsideLoop("continue");
+			PSSProcStmt.outsideLoop("continue", e.getWhere());
 		}
 		inst.removeInst(block_inst);
 	}

@@ -422,6 +422,7 @@
                       m_hierarchy_id: "my_list1"
                       m_id: "my_list1"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:4:18: "
                 m_type: @7
               m_rand: false
             - #131 PSSAttrField
@@ -446,6 +447,7 @@
                       m_hierarchy_id: "my_list2"
                       m_id: "my_list2"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:5:18: "
                 m_type: @9
               m_rand: false
             - #136 PSSAttrField
@@ -470,6 +472,7 @@
                       m_hierarchy_id: "my_list3"
                       m_id: "my_list3"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:6:21: "
                 m_type: @11
               m_rand: false
             - #141 PSSAttrField
@@ -494,6 +497,7 @@
                       m_hierarchy_id: "my_list3_set"
                       m_id: "my_list3_set"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:7:20: "
                 m_type: @13
               m_rand: false
             - #146 PSSAttrField
@@ -518,6 +522,7 @@
                       m_hierarchy_id: "pop_front"
                       m_id: "pop_front"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:8:12: "
                 m_type: @14
               m_rand: false
             - #151 PSSAttrField
@@ -542,6 +547,7 @@
                       m_hierarchy_id: "set_size"
                       m_id: "set_size"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:9:12: "
                 m_type: @15
               m_rand: false
           m_constraint: #156 PSSConstraintList
@@ -563,6 +569,7 @@
                   m_id: ""
                   m_parent: @159
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:13:12: "
                   m_expression: #162 PSSAggregateExpression
                     m_list: #163 ArrayList[3]
                       - #164 PSSPrimaryExpression
@@ -607,6 +614,7 @@
                   m_id: ""
                   m_parent: @159
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:14:12: "
                   func: #176 PSSFunctionCallExpression
                     m_path: #177 PSSMemberPathElemExpression
                       m_child: #178 PSSMemberPathElemExpression
@@ -632,6 +640,7 @@
                   m_id: ""
                   m_parent: @159
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:15:12: "
                   func: #184 PSSFunctionCallExpression
                     m_path: #185 PSSMemberPathElemExpression
                       m_child: #186 PSSMemberPathElemExpression
@@ -667,6 +676,7 @@
                   m_id: ""
                   m_parent: @159
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:16:12: "
                   m_expression: #195 PSSRefPathExpression
                     m_ref_path: #196 PSSMemberPathElemExpression
                       m_child: #197 PSSMemberPathElemExpression
@@ -689,6 +699,7 @@
                   m_id: ""
                   m_parent: @159
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:17:12: "
                   func: #201 PSSFunctionCallExpression
                     m_path: #202 PSSMemberPathElemExpression
                       m_child: #203 PSSMemberPathElemExpression
@@ -714,6 +725,7 @@
                   m_id: ""
                   m_parent: @159
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:18:12: "
                   func: #209 PSSFunctionCallExpression
                     m_path: #210 PSSMemberPathElemExpression
                       m_child: #211 PSSMemberPathElemExpression
@@ -739,6 +751,7 @@
                   m_id: ""
                   m_parent: @159
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:19:12: "
                   func: #217 PSSFunctionCallExpression
                     m_path: #218 PSSMemberPathElemExpression
                       m_child: #219 PSSMemberPathElemExpression
@@ -764,6 +777,7 @@
                   m_id: ""
                   m_parent: @159
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:20:12: "
                   func: #225 PSSFunctionCallExpression
                     m_path: #226 PSSMemberPathElemExpression
                       m_child: #227 PSSMemberPathElemExpression
@@ -789,6 +803,7 @@
                   m_id: ""
                   m_parent: @159
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:22:12: "
                   m_expression: #233 PSSAggregateExpression
                     m_list: #234 ArrayList[3]
                       - #235 PSSPrimaryExpression
@@ -822,6 +837,7 @@
                   m_id: ""
                   m_parent: @159
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:23:12: "
                   m_expression: #245 PSSRefPathExpression
                     m_ref_path: #246 PSSMemberPathElemExpression
                       m_child: #247 PSSMemberPathElemExpression
@@ -879,6 +895,7 @@
                       m_hierarchy_id: "val"
                       m_id: "val"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:44:17: "
                 m_type: @253
               m_rand: true
           m_constraint: #260 PSSConstraintList

@@ -42,6 +42,7 @@
                       m_hierarchy_id: "v"
                       m_id: "v"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:4:20: "
                 m_type: @7
               m_rand: true
           m_constraint: #14 PSSConstraintList
@@ -874,6 +875,7 @@
                       m_hierarchy_id: "n"
                       m_id: "n"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:7:20: "
                 m_type: @19
               m_rand: true
             - #260 PSSAttrField
@@ -898,6 +900,7 @@
                       m_hierarchy_id: "h1"
                       m_id: "h1"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:8:15: "
                 m_type: @20
               m_rand: false
             - #265 PSSAttrField
@@ -922,6 +925,7 @@
                       m_hierarchy_id: "h2"
                       m_id: "h2"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:9:15: "
                 m_type: @21
               m_rand: false
             - #270 PSSAttrField
@@ -956,6 +960,7 @@
                             m_sign: true
                             m_width: 65
                           m_val: 2
+                      m_where: "<input>:10:15: "
                 m_type: @22
               m_rand: false
           m_constraint: #278 PSSConstraintList
