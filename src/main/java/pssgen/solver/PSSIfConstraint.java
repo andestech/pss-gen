@@ -42,7 +42,7 @@ public class PSSIfConstraint extends PSSConstraint {
 			PSSConstraint c = list.get(i);
 			PSSDomainMap tmp = c.deduceDomain(var);
 			if (tmp != null) {
-				result = result.join(tmp);
+				result.joinIn(tmp);
 			}
 		}
 		return result;

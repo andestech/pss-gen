@@ -60,7 +60,7 @@ public class PSSForeachConstraint extends PSSConstraint {
                 for (var constraint : m_constraints) {
                     PSSDomainMap m = constraint.deduceDomain(foreach_inst);
                     if (m != null)
-                        res = res.join(m);
+                        res.joinIn(m);
                 }
             } finally {
                 var.getInsts().remove(foreach_inst);

@@ -1,0 +1,24 @@
+// Two arrays of 2000 structs put 2000 struct constraints and 2000 default value
+// constraints in one solve, which folds the domains of all of them on every retry;
+// the fold takes time linear in the number of constraints.
+// - Every a is 7: the struct constraint a == 7 for arr, the default a == 7 for brr.
+// - Few draws of x and y meet x + y == 100 and x > y, so the solver draws many times.
+component pss_top {
+    struct fixed_s {
+        rand bit[8] a;
+        constraint a == 7;
+    }
+    struct default_s {
+        rand bit[8] a;
+        constraint default a == 7;
+    }
+    action root_a {
+        rand array<fixed_s, 2000> arr;
+        rand array<default_s, 2000> brr;
+        rand bit[8] x;
+        rand bit[8] y;
+        constraint x + y == 100;
+        constraint x > y;
+        exec body ASM = """arr {{arr[0].a}} {{arr[1999].a}} brr {{brr[0].a}} {{brr[1999].a}} x {{x}} y {{y}}""";
+    }
+}

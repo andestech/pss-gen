@@ -723,7 +723,7 @@ public class PSSSolver {
 				PSSConstraint c = c_list.get(i);
 				PSSDomainMap d_map = deduce(c, inst);
 				if (d_map != null) {
-					result = result.join(d_map);
+					result.joinIn(d_map);
 				}
 			}
 
@@ -1253,7 +1253,7 @@ public class PSSSolver {
 			for (int i = 0; i < c_list.size(); i++) {
 				PSSDomainMap d_map = deduce(c_list.get(i), inst);
 				if (d_map != null) {
-					result = result.join(d_map);
+					result.joinIn(d_map);
 				}
 			}
 		}
