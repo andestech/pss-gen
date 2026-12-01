@@ -1,0 +1,54 @@
+// PSS 3.1 7.10.1 c), 8.5.3, 20.3.2: comp, the built-in reference of an action, and a
+// parameter of a reference type are compared with null. comp always refers to a
+// component instance, so 'comp != null' holds for every candidate and the in-line
+// constraint keeps both; a ref component or ref action parameter given null equals null.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """sub_a tag={{comp.tag}}""";
+    }
+}
+
+function int is_null(ref component c) {
+    if (c == null)
+        return 1;
+    return 0;
+}
+
+function int handle_is_null(ref action a) {
+    if (null == a)
+        return 1;
+    return 0;
+}
+
+component pss_top {
+    sub_c s1, s2;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+    }
+    action root_a {
+        int comp_set = 0;
+        int given_null = 0;
+        int given_s1 = 0;
+        int handle_null = 0;
+        int handle_h = 0;
+        sub_c::sub_a h;
+        exec post_solve {
+            if (comp != null)
+                comp_set = 1;
+            given_null = is_null(null);
+            given_s1 = is_null(comp.s1);
+            handle_null = handle_is_null(null);
+            handle_h = handle_is_null(h);
+        }
+        exec body ASM = """comp_set={{comp_set}} given_null={{given_null}} given_s1={{given_s1}} handle_null={{handle_null}} handle_h={{handle_h}}""";
+        activity {
+            repeat (4) {
+                do sub_c::sub_a with { comp != null; };
+            }
+            do sub_c::sub_a with { null != comp; comp != (pss_top.s1); };
+            h;
+        }
+    }
+}

@@ -26,10 +26,12 @@ public class PSSNotEqualExpression extends PSSExpression {
 	public boolean isRandomable (PSSInst var) {
 		boolean left_isRandomable = m_left.isRandomable(var);
 		boolean right_isRandomable = m_right.isRandomable(var);
-		return (left_isRandomable || right_isRandomable);
+		return (left_isRandomable || right_isRandomable)
+			|| PSSEqualExpression.comparesDrawnCompWithNull(m_left, m_right, var);
 	}
 
 	public PSSVal eval(PSSInst var) {
+		PSSNullExpression.checkOperands("!=", m_left, m_right, var);
 		PSSVal leftVal;
 		PSSVal rightVal;
 		try {
@@ -50,6 +52,9 @@ public class PSSNotEqualExpression extends PSSExpression {
 	public PSSDomainMap deduceDomain(PSSInst var) {
 		PSSDomainMap map = new PSSDomainMap();
 		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, var);
+		PSSNullExpression.checkOperands("!=", m_left, m_right, var);
+		if (m_left instanceof PSSNullExpression)
+			return PSSEqualExpression.rightCompDomain("!=", m_left, m_right, var);
 
 		PSSInst leftInst = m_left.getInst(var);
 		int[] bits = PSSSelectedBits.of(m_left, leftInst, var);

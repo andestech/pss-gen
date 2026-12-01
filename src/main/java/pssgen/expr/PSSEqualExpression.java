@@ -51,7 +51,22 @@ public class PSSEqualExpression extends PSSExpression {
 	public boolean isRandomable (PSSInst var) {
 		boolean left_isRandomable = m_left.isRandomable(var);
 		boolean right_isRandomable = m_right.isRandomable(var);
-		return (left_isRandomable || right_isRandomable);
+		return (left_isRandomable || right_isRandomable) || comparesDrawnCompWithNull(m_left, m_right, var);
+	}
+
+	/**
+	 * True when one operand is null and the other the comp of var, which the solve of var
+	 * draws (PSS 3.1 Section 13.4.5): the comparison constrains that choice although no
+	 * operand is a random field. Any other comparison of comp is classified by its
+	 * operands alone.
+	 */
+	static boolean comparesDrawnCompWithNull(PSSExpression left, PSSExpression right, PSSInst var) {
+		PSSExpression other = left instanceof PSSNullExpression ? right
+			: right instanceof PSSNullExpression ? left : null;
+		if (other == null)
+			return false;
+		PSSComponentRefInst c = other.compOperand(var);
+		return c != null && c.getParent() == var;
 	}
 
 	/**
@@ -222,6 +237,8 @@ public class PSSEqualExpression extends PSSExpression {
 		if (t == null)
 			return;
 		PSSInst o;
+		if (val instanceof PSSRefVal && ((PSSRefVal) val).getInst() == null)
+			return;
 		if (val != null)
 			o = val instanceof PSSRefVal ? ((PSSRefVal) val).getInst() : null;
 		else if (inst != null)
@@ -314,6 +331,7 @@ public class PSSEqualExpression extends PSSExpression {
 	}
 
 	public PSSVal eval(PSSInst var) {
+		PSSNullExpression.checkOperands("==", m_left, m_right, var);
 		PSSVal leftVal;
 		PSSVal rightVal;
 		try {
@@ -333,6 +351,9 @@ public class PSSEqualExpression extends PSSExpression {
 	public PSSDomainMap deduceDomain(PSSInst var) {
 		PSSDomainMap map = new PSSDomainMap();
 		checkArrayLiteralSize("==", m_left, m_right, var);
+		PSSNullExpression.checkOperands("==", m_left, m_right, var);
+		if (m_left instanceof PSSNullExpression)
+			return rightCompDomain("==", m_left, m_right, var);
 
 		PSSInst leftInst = m_left.getInst(var);
 		int[] bits = PSSSelectedBits.of(m_left, leftInst, var);

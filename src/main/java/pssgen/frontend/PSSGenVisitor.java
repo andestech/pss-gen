@@ -49,6 +49,7 @@ import pssgen.expr.PSSMulExpression;
 import pssgen.expr.PSSNotEqualExpression;
 import pssgen.expr.PSSOpenRangeListExpression;
 import pssgen.expr.PSSOpenRangeValueExpression;
+import pssgen.expr.PSSNullExpression;
 import pssgen.expr.PSSPrimaryExpression;
 import pssgen.expr.PSSRefPathExpression;
 import pssgen.expr.PSSRightShiftExpression;
@@ -2117,6 +2118,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			return visit(ctx.aggregate_literal());
 		} else if (ctx.cast_expression() != null) {
 			return visit(ctx.cast_expression());
+		} else if (ctx.null_ref() != null) {
+			checkNullPlace(ctx);
+			return new PSSNullExpression(PSSUnsupportedScan.located(ctx, ""));
 		} else {
 			unsupported(ctx);
 			return null;
@@ -2147,6 +2151,34 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		if (number.based_hex_number() != null)
 			return PSSNumber.newBasedHexNumber(text);
 		return null;
+	}
+
+	/**
+	 * PSS 3.1 Sections 7.10.1 and 8.5.3: null is the value of a reference that refers to
+	 * no entity, and an expression reads it only where a reference is compared or passed:
+	 * as an operand of '==' or '!=', or as the argument of a function or method call,
+	 * whose parameter the call checks. Parentheses around null are looked through. Stops
+	 * on null in any other place, such as an arithmetic or logical operand, a condition,
+	 * a cast or the right side of an assignment.
+	 */
+	private static void checkNullPlace(PSSParser.PrimaryContext ctx) {
+		ParserRuleContext p = ctx.getParent();
+		while (true) {
+			if (p instanceof PSSParser.ExpressionContext && p.getChildCount() == 1
+					|| p instanceof PSSParser.Paren_exprContext || p instanceof PSSParser.PrimaryContext) {
+				p = p.getParent();
+				continue;
+			}
+			if (p instanceof PSSParser.ExpressionContext
+					&& ((PSSParser.ExpressionContext) p).binary_operator_precedence8() != null
+					|| p instanceof PSSParser.Function_parameter_listContext)
+				return;
+			break;
+		}
+		String text = p == null ? "null" : PSSUnsupportedScan.sourceText(p);
+		PSSMessage.Error("PSS 3.1 Section 7.10.1", PSSUnsupportedScan.located(ctx, "null is a reference that "
+				+ "refers to no entity; it is only compared with a reference by '==' or '!=', or passed to a "
+				+ "parameter of a reference type: '" + text + "'"));
 	}
 
 	/**

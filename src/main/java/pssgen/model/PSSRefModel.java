@@ -16,6 +16,18 @@ public class PSSRefModel extends PSSModel {
     PSSModel m_data_model;
 
     /**
+     * The type of the value null (PSS 3.1 Section 7.10.1 c)), which refers to no entity:
+     * neither a type category nor a plain data type.
+     */
+    public static final PSSRefModel NULL = new PSSRefModel();
+
+    private PSSRefModel() {
+        super("null");
+        m_type_category = null;
+        m_data_model = null;
+    }
+
+    /**
      * Constructs a reference type of a type category.
      *
      * @param type_category a type category

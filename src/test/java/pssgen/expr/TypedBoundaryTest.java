@@ -82,7 +82,8 @@ class TypedBoundaryTest {
 		"PSSLogicalNotExpression", "PSSLessThanExpression", "PSSLessEqualExpression", "PSSGreaterThanExpression",
 		"PSSGreaterEqualExpression", "PSSEqualExpression", "PSSNotEqualExpression", "PSSInExpression",
 		"PSSOpenRangeListExpression", "PSSOpenRangeValueExpression", "PSSCastExpression", "PSSAggregateExpression",
-		"PSSMapExpression", "PSSPrimaryExpression", "PSSFunctionCallExpression", "PSSConditionalExpression");
+		"PSSMapExpression", "PSSPrimaryExpression", "PSSNullExpression", "PSSFunctionCallExpression",
+		"PSSConditionalExpression");
 
 	/**
 	 * The node classes whose eval is not guarded, each exempt by name for one reason: the
@@ -256,8 +257,9 @@ class TypedBoundaryTest {
 			Map<String, List<String>> methods = code.get(cls);
 			assertNotNull(methods, cls);
 			assertScanned(cls, methods);
-			// '**' has no eval of its own: it is PSSExpression.eval, which is on the list
-			if (!cls.equals("pssgen.expr.PSSBinaryExpression"))
+			// '**' and null have no eval of their own: they are PSSExpression.eval and
+			// PSSPrimaryExpression.eval, which are on the list
+			if (!cls.equals("pssgen.expr.PSSBinaryExpression") && !cls.equals("pssgen.expr.PSSNullExpression"))
 				assertTrue(methods.containsKey("eval"), cls);
 			Set<String> start = new LinkedHashSet<String>();
 			for (String m : methods.keySet()) {

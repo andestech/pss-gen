@@ -1,0 +1,16 @@
+// PSS 3.1 7.10.1 c), 8.5.3, 11.3.1.1 f): comp refers to a component instance, so
+// 'comp == null' holds for no candidate, and the run ends in one error that names them.
+component sub_c {
+    action sub_a {
+        exec body ASM = """sub_a""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    action root_a {
+        activity {
+            do sub_c::sub_a with { comp == null; };
+        }
+    }
+}

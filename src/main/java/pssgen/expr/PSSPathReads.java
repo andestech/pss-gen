@@ -118,7 +118,7 @@ public final class PSSPathReads {
     }
 
     /**
-     * True when every node of x is of a kind on the list: a literal, a unary, binary,
+     * True when every node of x is of a kind on the list: a literal, null included, a unary, binary,
      * relational, logical or 'in' operator, a cast, an open range list, a reference
      * path, and a function call path. A domain bound (PSSDomainBoundExpression) is closed
      * when the bound in it is: its evaluation reads what the bound reads. The kind matches
@@ -153,7 +153,7 @@ public final class PSSPathReads {
         if (x == null)
             return false;
         Class<?> k = x.getClass();
-        if (k == PSSPrimaryExpression.class || k == PSSSignedNumberExpression.class)
+        if (k == PSSPrimaryExpression.class || k == PSSSignedNumberExpression.class || k == PSSNullExpression.class)
             return true;
         if (k == PSSDomainBoundExpression.class)
             return walk(((PSSDomainBoundExpression) x).bound(), out);

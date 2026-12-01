@@ -402,6 +402,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             throws NoSuchMethodException {
         /* Evaluate arguments */
         List<PSSVal> vals = arguments(ctx, name, args);
+        // PSS 3.1 Section 8.5.3: no method of a collection takes a reference
+        for (PSSVal v : vals)
+            if (PSSRefVal.isNull(v))
+                PSSMessage.Error("PSS 3.1 Section 8.5.3", pathLocated("null is given to method '" + name
+                        + "', which takes no reference: '" + textUpToHere() + "'"));
 
         // PSS 3.1 Section 7.9.1: a constraint reads collections, it does not change them
         if (inConstraint() && Boolean.TRUE.equals(var.methodMutates(name)))
@@ -885,8 +890,15 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         }
 
         // For a PSSComponentInst, its value is a reference to itself.
-        if (inst instanceof PSSRefInst && !(inst instanceof PSSComponentRefInst)) {
-            inst = ((PSSRefInst) inst).toVal().getInst();
+        // A reference that refers to no entity (PSS 3.1 Section 7.10.1 c)) is kept at the end
+        // of the path, where its value is null; no member is accessed through it.
+        if (inst instanceof PSSRefInst && !(inst instanceof PSSComponentRefInst) && !(s_declared && m_child == null)) {
+            PSSRefVal ref = ((PSSRefInst) inst).toVal();
+            if (PSSRefVal.isNull(ref) && m_child != null)
+                PSSMessage.Error("PSS 3.1 Section 7.10.1", pathLocated("'" + textUpToHere() + "' is null, a reference "
+                        + "that refers to no entity; no member is accessed through it: '" + root().writtenText(null) + "'"));
+            if (ref.getInst() != null || m_child != null)
+                inst = ref.getInst();
         }
 
         if (m_slice != null && inst != null)
@@ -959,6 +971,29 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 		ret.add(getInst(var));
 		return ret;
 	}
+
+    /** True while declaredInst resolves a path: its last element is not dereferenced. */
+    private static boolean s_declared;
+
+    /**
+     * The instance that the path x names, where the path ends in a reference such as a
+     * parameter of a reference type: the reference itself, not the entity it refers to,
+     * which is absent when the reference is null. Any other expression gives its
+     * getInst.
+     *
+     * @param x   the expression
+     * @param var the containing instance
+     * @return the instance x names
+     */
+    public static PSSInst declaredInst(PSSExpression x, PSSInst var) {
+        boolean outer = s_declared;
+        s_declared = true;
+        try {
+            return x.getInst(var);
+        } finally {
+            s_declared = outer;
+        }
+    }
 
     /**
      * Resolve the whole hierarchical reference path.

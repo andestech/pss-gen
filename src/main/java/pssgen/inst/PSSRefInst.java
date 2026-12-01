@@ -11,6 +11,7 @@ import pssgen.model.PSSListModel;
 import pssgen.model.PSSMapModel;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSRefModel;
+import pssgen.model.PSSTypeCategory;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSListVal;
 import pssgen.value.PSSMapVal;
@@ -136,6 +137,11 @@ public class PSSRefInst extends PSSInst {
             // Pass the input reference
             PSSRefVal r = (PSSRefVal) val;
             PSSRefModel m = getTypeModel();
+            // PSS 3.1 Section 20.3.2: a parameter of a reference type may be null
+            if (PSSRefVal.isNull(r) && m.isTypeCategory() && m.getTypeCategory() != PSSTypeCategory.STRUCT) {
+                m_ref = new PSSRefVal(m, null);
+                return;
+            }
             if (!m.isCompatible(r.getTypeModel()))
                 incompatible(m, r);
             m_ref = r;

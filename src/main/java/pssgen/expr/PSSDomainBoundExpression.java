@@ -111,6 +111,7 @@ public final class PSSDomainBoundExpression extends PSSExpression {
 				PSSEqualExpression.class, PSSNotEqualExpression.class))
 			m.put(k, operands);
 		m.put(PSSPrimaryExpression.class, x -> Collections.<PSSExpression>emptyList());
+		m.put(PSSNullExpression.class, x -> Collections.<PSSExpression>emptyList());
 		m.put(PSSSignedNumberExpression.class, x -> Collections.<PSSExpression>emptyList());
 		m.put(PSSLeftShiftExpression.class, x -> Arrays.asList(((PSSLeftShiftExpression) x).m_left,
 			((PSSLeftShiftExpression) x).m_right));

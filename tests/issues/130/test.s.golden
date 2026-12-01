@@ -1,0 +1,7 @@
+comp_set=1 given_null=1 given_s1=0 handle_null=1 handle_h=0
+sub_a tag=2
+sub_a tag=1
+sub_a tag=2
+sub_a tag=1
+sub_a tag=2
+sub_a tag=1

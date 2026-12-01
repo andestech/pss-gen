@@ -18,6 +18,7 @@ import pssgen.proc.PSSContinueException;
 import pssgen.proc.PSSProcStmt;
 import pssgen.proc.PSSReturnException;
 import pssgen.util.PSSMessage;
+import pssgen.value.PSSRefVal;
 import pssgen.util.PSSRun;
 import pssgen.value.PSSVal;
 
@@ -139,6 +140,11 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
      */
     public void setArguments(List<PSSExpression> args) {
         m_args = args;
+    }
+
+    /** True when param is of a reference type: ref action or ref component, not a struct. */
+    private static boolean isReference(PSSFunctionParameter param) {
+        return param.isRef() && param.getTypeCategory() != PSSTypeCategory.STRUCT;
     }
 
     /**
@@ -266,6 +272,10 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
         try {
             // Assign actual parameters
             for (int i = 0; i < m_actuals.size(); i++) {
+                if (PSSRefVal.isNull(m_actuals.get(i)) && !isReference(params.get(i)))
+                    PSSMessage.Error("PSS 3.1 Section 20.3.2", where() + "null is given to parameter '"
+                            + params.get(i).getID() + "' of '" + callText() + "', which is not of a reference "
+                            + "type; null is given only to a parameter of a reference type, such as ref component");
                 m_formals.get(i).assign(m_actuals.get(i));
             }
 
