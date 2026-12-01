@@ -17,14 +17,14 @@ The constraints of test_constraints_unbounded, with the propagating solver (-sol
 test_constraints_unbounded runs the default solver; this variant checks that the propagating
 solver, which narrows the domains of the fields of linear comparisons before it draws
 (README.md, Constraint solvers), solves the same constraints over unbounded integers too and
-gives the same values. PSSGen solves constraints over unbounded integers with signed
-comparison, not by the bit sizes of Section 8.7 (docs/SUPPORT.md). With bit[4] n4 = 15,
+gives the same values. PSSGen solves constraints over unbounded integers, not by the bit
+sizes of Section 8.7 (docs/SUPPORT.md). With bit[4] n4 = 15,
 bit[32] xa = 0xFFFFFFFF and int neg1 = -1, each expression below has its unbounded value in a
 constraint:
 
 - n4 + 4'h1 is 16, not 0: the if takes its else branch, a == 2 (a); b in [0..16] with
   b > 15 gives b 16 (b); (n4 + 4'h1) == 16 and (xa + 1) == 0x1_0000_0000 hold;
-  neg1 < 0x10 compares -1 with 16 and holds; c == (n4 + 4'h1) - 2 is 14 (c);
+  neg1 < 16 compares -1 with 16 and holds; c == (n4 + 4'h1) - 2 is 14 (c);
   d == (n4 << 1) is 30 (d); e == 0xFFFFFFFF + 1 is 4294967296 (e).
 - With bit[8] a8 = 200 and b8 = 100, the actual (a8 + b8) >> 1 of the call id8 in a
   constraint is 300 >> 1, 150, which the bit[8] parameter holds (f); in exec code it is
@@ -109,7 +109,7 @@ component pss_top {
 			b > 15;
 			(n4 + 4'h1) == 16;
 			(xa + 1) == 0x1_0000_0000;
-			neg1 < 0x10;
+			neg1 < 16;
 			c == (n4 + 4'h1) - 2;
 			d == (n4 << 1);
 			e == 0xFFFFFFFF + 1;

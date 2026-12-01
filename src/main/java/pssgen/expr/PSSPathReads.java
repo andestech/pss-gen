@@ -123,8 +123,8 @@ public final class PSSPathReads {
      * path, and a function call path. A domain bound (PSSDomainBoundExpression) is closed
      * when the bound in it is: its evaluation reads what the bound reads. The kind matches
      * by class, so a subclass is not on the list, but for the nodes a comparison places
-     * (PSSComparisonContext), which read what the literal, the cast and the operator in them
-     * read. A path element with a slice is not on it.
+     * (PSSComparisonContext), which read what the literal, the cast, the path and the
+     * operator in them read. A path element with a slice is not on it.
      *
      * @param x the expression
      * @return true when x is closed
@@ -213,7 +213,7 @@ public final class PSSPathReads {
             }
             return true;
         }
-        if (k == PSSRefPathExpression.class) {
+        if (k == PSSRefPathExpression.class || k == PSSComparedPathExpression.class) {
             PSSRefPathExpression p = (PSSRefPathExpression) x;
             if (out != null)
                 out.add(p);

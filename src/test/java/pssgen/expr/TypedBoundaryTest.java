@@ -100,11 +100,14 @@ class TypedBoundaryTest {
 	 * converts it to (PSS 3.1 Section 8.7.1), so their eval asks PSSComparisonContext, which
 	 * reads the types of the operands of that comparison (see theComparisonNodesReadTypesOnly).
 	 * The compared operation node gives the result of an operator on such an operand in the
-	 * bits of that type, which it asks PSSComparisonContext for in the same way.
+	 * bits of that type, which it asks PSSComparisonContext for in the same way. The compared
+	 * path node gives a path of a signed type the bits of its value under an unsigned
+	 * comparison, so its eval reads the type of the path (selfType) and asks
+	 * PSSComparisonContext whether the comparison is unsigned.
 	 */
 	private static final List<String> UNGUARDED_NODES = List.of("PSSRefPathExpression",
 		"PSSMemberPathElemExpression", "PSSDomainBoundExpression", "PSSSignedNumberExpression",
-		"PSSSignedCastExpression", "PSSComparedOperationExpression");
+		"PSSSignedCastExpression", "PSSComparedOperationExpression", "PSSComparedPathExpression");
 
 	/** The classes of the solver side whose every method is guarded, besides pssgen.solver. */
 	private static final List<String> GUARDED_CLASSES = List.of("pssgen.expr.PSSLinear", "pssgen.expr.PSSPathReads",
@@ -410,6 +413,28 @@ class TypedBoundaryTest {
 		assertTrue(node.get("eval").stream()
 			.anyMatch(l -> l.contains("Method pssgen/expr/PSSComparisonContext.result:")), operation);
 		assertEquals(List.of(), typedIn(operation, node, Set.of("eval", "unsigned")), operation);
+	}
+
+	/**
+	 * The compared path node is exempt because its eval reads the type of its path and
+	 * calls PSSComparisonContext.unsigned (see theComparisonNodesReadTypesOnly for what that
+	 * reads). Its only typed references are that read of selfType and the queries of the
+	 * type it gives, and it has no evalAt or selfType of its own, so its typed evaluation is
+	 * that of the path.
+	 */
+	@Test
+	void theComparedPathReadsItsTypeOnly() throws Exception {
+		String cls = "pssgen.expr.PSSComparedPathExpression";
+		Map<String, List<String>> node = disassemble(List.of(cls)).get(cls);
+		Set<String> reach = reached("PSSComparedPathExpression", node, Set.of("eval"));
+		assertTrue(reach.stream().flatMap(m -> node.getOrDefault(m, List.of()).stream())
+			.anyMatch(l -> l.contains("Method pssgen/expr/PSSComparisonContext.unsigned:")), reach.toString());
+		List<String> typed = typedIn("PSSComparedPathExpression", node, node.keySet());
+		assertFalse(typed.isEmpty());
+		Pattern type = Pattern.compile("[. ]selfType:|pssgen/expr/PSSExprType\\.");
+		assertEquals(List.of(), typed.stream().filter(l -> !type.matcher(l).find()).collect(Collectors.toList()));
+		assertFalse(node.containsKey("evalAt"), node.keySet().toString());
+		assertFalse(node.containsKey("selfType"), node.keySet().toString());
 	}
 
 	/** Every expression node is on one list or the other, so a new node is classified. */

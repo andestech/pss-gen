@@ -33,7 +33,8 @@ import pssgen.value.PSSVal;
  * The evaluation of each node at the types of PSS 3.1 Section 8.7: as a self-determined
  * expression (PSSTyped.value) and as the source of an assignment-like context
  * (PSSTyped.assign). Where the typed value differs from eval, the eval value is checked
- * too, so that each case shows the typed rule.
+ * too, so that each case shows the typed rule; a comparison that converts a signed path
+ * operand (PSSComparedPathExpression) has the typed value under eval as well.
  */
 class TypedNodeTest {
 
@@ -416,7 +417,7 @@ class TypedNodeTest {
 		f.set("x32", 1);
 		f.set("y65", -10);
 		assertEquals(PSSBoolVal.TRUE, value("x32 < y65"));
-		assertEquals(PSSBoolVal.FALSE, eval("x32 < y65"));
+		assertEquals(PSSBoolVal.TRUE, eval("x32 < y65"));
 	}
 
 	/**
@@ -486,7 +487,7 @@ class TypedNodeTest {
 		assertEquals(PSSBoolVal.FALSE, value("(n4 + x8) in [4'hF]"));
 		f.set("n4", 1);
 		assertEquals(PSSBoolVal.FALSE, value("n4 in [m4..p2]"));
-		assertEquals(PSSBoolVal.TRUE, eval("n4 in [m4..p2]"));
+		assertEquals(PSSBoolVal.FALSE, eval("n4 in [m4..p2]"));
 		assertEquals(PSSBoolVal.TRUE, value("n4 in [4'h0..p2]"));
 	}
 
@@ -531,7 +532,7 @@ class TypedNodeTest {
 		// bit[4] with int[3] items: m4 = -4 is 4, p2 = 2
 		f.set("n4", 4);
 		assertEquals(PSSBoolVal.TRUE, value("n4 in {m4, p2}"));
-		assertEquals(PSSBoolVal.FALSE, eval("n4 in {m4, p2}"));
+		assertEquals(PSSBoolVal.TRUE, eval("n4 in {m4, p2}"));
 		// at int[3], the type of the items, 12 would be -4
 		f.set("n4", 12);
 		assertEquals(PSSBoolVal.FALSE, value("n4 in {m4, p2}"));
@@ -585,7 +586,7 @@ class TypedNodeTest {
 		PSSListInst l8 = (PSSListInst) f.field("l8");
 		l8.pushBack(new PSSIntVal(7));
 		assertEquals(PSSBoolVal.TRUE, value("i3 in l8"));
-		assertEquals(PSSBoolVal.FALSE, eval("i3 in l8"));
+		assertEquals(PSSBoolVal.TRUE, eval("i3 in l8"));
 		l8.pushBack(new PSSIntVal(255));
 		l8.delete(0);
 		assertEquals(PSSBoolVal.FALSE, value("i3 in l8"));

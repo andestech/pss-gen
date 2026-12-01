@@ -151,6 +151,13 @@ public final class PSSLinear {
 			}
 			return null;
 		}
+		if (e.getClass() == PSSComparedPathExpression.class && ((PSSComparedPathExpression) e).readBits(scope) > 0) {
+			// a drawn signed field read by its bits, v + 2^N for a negative v, has no linear
+			// form; a field that is not drawn has the value eval gives it
+			if (isVariable.test(e.getInst(scope)))
+				return null;
+			return ofValue(e, e.eval(scope), operand);
+		}
 		if (e instanceof PSSRefPathExpression) {
 			PSSRefPathExpression r = (PSSRefPathExpression) e;
 			if (r.getBitSliceFrom() != null || r.getBitSliceTo() != null) {
@@ -162,6 +169,31 @@ public final class PSSLinear {
 			return ofVariable(e, e.getInst(scope), isVariable, operand);
 		}
 		return null;
+	}
+
+	/**
+	 * The forms of e when it is a path that a comparison reads by its bits
+	 * (PSSComparedPathExpression) and names a drawn field v of N bits: {v, v + 2^N}, the
+	 * value the comparison reads for v from 0 on and for a negative v. Null for any other e.
+	 *
+	 * @param e          an operand of a comparison
+	 * @param scope      the instance e is evaluated in
+	 * @param isVariable the fields the solver draws
+	 * @return the two forms, or null
+	 */
+	public static PSSLinear[] byBits(PSSExpression e, PSSInst scope, Predicate<PSSInst> isVariable) {
+		if (e.getClass() != PSSComparedPathExpression.class)
+			return null;
+		int width = ((PSSComparedPathExpression) e).readBits(scope);
+		if (width == 0)
+			return null;
+		PSSInst inst = e.getInst(scope);
+		if (!isVariable.test(inst))
+			return null;
+		PSSLinear v = ofInst(inst, isVariable);
+		if (v == null)
+			return null;
+		return new PSSLinear[] { v, v.plus(constant(BigInteger.ONE.shiftLeft(width)), BigInteger.ONE) };
 	}
 
 	/**

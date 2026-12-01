@@ -19,18 +19,19 @@ import pssgen.value.PSSVal;
  * and (int[8]) 200, which is -56, is 200.
  * <p>
  * A constraint is solved over unbounded integers, where no operand is converted to the type
- * of its context (eval). Two kinds of operand have a signed type and a value that the
- * expression itself fixes, so that this conversion changes the number without truncating
- * anything: a sized signed number of a negative value, and a cast to a signed integer type.
- * The visitor builds a comparison through {@link #compared} or {@link #in}, which replace
- * these operands by the nodes PSSSignedNumberExpression and PSSSignedCastExpression. Their
- * eval asks this object whether the comparison is unsigned and gives the unsigned value
- * then. An operator between the comparison and such an operand is evaluated at the type of
- * the comparison too, so it is built as a PSSComparedOperationExpression, whose eval gives
- * the result in the bits of an unsigned comparison: with the bit[8] x of value 5,
- * x + 8'shFF is 4 next to a bit[8] operand. Every other operand, a signed field among
- * them, keeps the value eval gives it, and an expression without an operand of these two
- * kinds is built with the nodes as written.
+ * of its context (eval). Three kinds of operand have a signed type whose conversion changes
+ * the number without truncating anything: a sized signed number of a negative value, a cast
+ * to a signed integer type, and a path of a signed integer type that is itself an operand
+ * of the comparison, such as the int[8] field s in s == 8'hFF. The visitor builds a
+ * comparison through {@link #compared} or {@link #in}, which replace these operands by the
+ * nodes PSSSignedNumberExpression, PSSSignedCastExpression and PSSComparedPathExpression.
+ * Their eval asks this object whether the comparison is unsigned and gives the unsigned
+ * value then. An operator between the comparison and a number or a cast of these kinds is
+ * evaluated at the type of the comparison too, so it is built as a
+ * PSSComparedOperationExpression, whose eval gives the result in the bits of an unsigned
+ * comparison: with the bit[8] x of value 5, x + 8'shFF is 4 next to a bit[8] operand. Every
+ * other operand, a path inside an operator among them, keeps the value eval gives it, and
+ * an expression without an operand of these kinds is built with the nodes as written.
  */
 public final class PSSComparisonContext {
 
@@ -47,7 +48,7 @@ public final class PSSComparisonContext {
 
 	/**
 	 * The operands of a relational or equality operator (Table 22: both at the larger type
-	 * of the two), each with its operands of the two kinds placed (see {@link #place}).
+	 * of the two), each as {@link #operand} builds it.
 	 *
 	 * @param left  the left operand as written
 	 * @param right the right operand as written
@@ -55,15 +56,15 @@ public final class PSSComparisonContext {
 	 */
 	public static PSSExpression[] compared(PSSExpression left, PSSExpression right) {
 		PSSComparisonContext c = new PSSComparisonContext(List.of(left, right), null);
-		return new PSSExpression[] { c.place(left), c.place(right) };
+		return new PSSExpression[] { c.operand(left), c.operand(right) };
 	}
 
 	/**
-	 * The sides of 'in', each with its operands of the two kinds placed (see
-	 * {@link #place}). Over an open range list or a value list literal the type is the
-	 * common type of the left side and of every item and bound (Table 22); over any other
-	 * right side, a collection, it is the larger type of the left side and the element type
-	 * of the collection, and only the left side is an operand at that type.
+	 * The sides of 'in', each operand as {@link #operand} builds it. Over an open range
+	 * list or a value list literal the type is the common type of the left side and of
+	 * every item and bound (Table 22); over any other right side, a collection, it is the
+	 * larger type of the left side and the element type of the collection, and only the
+	 * left side is an operand at that type.
 	 *
 	 * @param left  the left side as written
 	 * @param right the right side as written
@@ -83,13 +84,13 @@ public final class PSSComparisonContext {
 			PSSOpenRangeListExpression placed = new PSSOpenRangeListExpression();
 			boolean changed = false;
 			for (PSSOpenRangeValueExpression item : items) {
-				PSSExpression begin = c.place(item.m_begin);
-				PSSExpression end = item.m_end == null ? null : c.place(item.m_end);
+				PSSExpression begin = c.operand(item.m_begin);
+				PSSExpression end = item.m_end == null ? null : c.operand(item.m_end);
 				boolean same = begin == item.m_begin && end == item.m_end;
 				changed |= !same;
 				placed.addOpenRangeValueExpression(same ? item : new PSSOpenRangeValueExpression(begin, end));
 			}
-			return new PSSExpression[] { c.place(left), changed ? placed : right };
+			return new PSSExpression[] { c.operand(left), changed ? placed : right };
 		}
 		if (right.getClass() == PSSAggregateExpression.class) {
 			List<PSSExpression> items = ((PSSAggregateExpression) right).getList();
@@ -98,13 +99,29 @@ public final class PSSComparisonContext {
 			PSSAggregateExpression placed = new PSSAggregateExpression();
 			boolean changed = false;
 			for (PSSExpression item : items) {
-				PSSExpression p = c.place(item);
+				PSSExpression p = c.operand(item);
 				changed |= p != item;
 				placed.addExpression(p);
 			}
-			return new PSSExpression[] { c.place(left), changed ? placed : right };
+			return new PSSExpression[] { c.operand(left), changed ? placed : right };
 		}
-		return new PSSExpression[] { new PSSComparisonContext(operands, right).place(left), right };
+		return new PSSExpression[] { new PSSComparisonContext(operands, right).operand(left), right };
+	}
+
+	/**
+	 * The operand e as the node to build: a path without a part-select as a
+	 * PSSComparedPathExpression, which reads a signed field by its bits under an unsigned
+	 * comparison; any other operand with its signed numbers and casts placed (see
+	 * {@link #place}). A path inside an operator is not replaced: the operator is evaluated
+	 * on unbounded integers, as the constraint is.
+	 *
+	 * @param e an operand as written
+	 * @return the operand to build the node with
+	 */
+	private PSSExpression operand(PSSExpression e) {
+		if (e.getClass() == PSSRefPathExpression.class && ((PSSRefPathExpression) e).getBitSliceFrom() == null)
+			return new PSSComparedPathExpression((PSSRefPathExpression) e, this);
+		return place(e);
 	}
 
 	/**

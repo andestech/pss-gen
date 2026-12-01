@@ -577,7 +577,7 @@ pin it.
 | Construct (PSS 3.1 section) | PSS 3.1 | PSSGen |
 |---|---|---|
 | `int` without a width, a number without a size (4.6.1, 7.2, 8.7.1) | 32 bits; a number that needs more has the bits it needs | 65 bits, or the bits the number needs; see [`int` is 65 bits](#int-is-65-bits) |
-| Expression in a constraint (8.7) | has the bit size and signedness of its operands | solved on signed integers of unlimited size; see [Constraints are solved on integers of unlimited size](#constraints-are-solved-on-integers-of-unlimited-size) |
+| Expression in a constraint (8.7) | has the bit size and signedness of its operands | solved on integers of unlimited size; see [Constraints are solved on integers of unlimited size](#constraints-are-solved-on-integers-of-unlimited-size) |
 | `{{e}}` of an enum field in an `ASM` target template (4.7.1.1) | prints the name of the item | prints the integer value; every other language prints the name |
 | `{{{x}}}` in a target template (4.7.1.1) | no rule for a run of braces | a mustache opens at the last `{{`: prints `{`, the value and `}` |
 | Compound action with an `exec body` (9.2.1) | illegal | accepted; see [A compound action may have an `exec body`](#a-compound-action-may-have-an-exec-body) |
@@ -621,8 +621,8 @@ and true by the LRM.
 
 PSS 3.1 Section 8.7 gives every expression a bit size and a signedness, and PSSGen follows it
 in exec blocks, functions, initializers and activity expressions. In a constraint it does
-not: both solvers work on signed integers of unlimited size, so an operation does not wrap
-at the size of its operands, and a comparison is not unsigned because one operand is:
+not: both solvers work on integers of unlimited size, so an operation does not wrap at the
+size of its operands:
 
 ```pss
 bit[4]      n4 = 15;
@@ -633,14 +633,15 @@ rand bit[8] g;
 constraint {
     if ((n4 + 4'h1) == 4'h0) a == 1; else a == 2;   // a is 2; by the LRM the sum is 0 at 4 bits, a is 1
 }
-constraint g == s8;   // [OVERCONSTRAINT]: no bit[8] value is -1; by the LRM g is 255
+constraint g == s8 + 8'h00;   // [OVERCONSTRAINT]: the sum is -1; by the LRM it is 255 at 8 bits
 ```
 
-Two operands of a comparison are read by its type all the same, as their value is fixed where
-they are written: a sized signed number and a cast to a signed type. `constraint g == 8'sh80;`
-gives g 128 and `constraint g == (int[8]) 200;` 200, as the LRM does. An operator on such an
-operand wraps at the size of an unsigned comparison: `constraint g == -8'sh80;` gives g 128
-(docs/SUPPORT.md, Bit size and signedness of an expression).
+The operands of a comparison themselves are read by its type, as the LRM does: a sized signed
+number, a cast to a signed type, and a field or a static constant of a signed type that is an
+operand of the comparison, not of an operator in it. `constraint g == 8'sh80;` gives g 128,
+`constraint g == (int[8]) 200;` 200 and `constraint g == s8;` 255. An operator on a sized
+signed number or a cast wraps at the size of an unsigned comparison: `constraint g == -8'sh80;`
+gives g 128 (docs/SUPPORT.md, Bit size and signedness of an expression).
 
 The type of the field still limits the values it can take. Code that a constraint reads but
 that is not part of it (a field initializer, a field an exec block has set, the body of a

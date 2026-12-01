@@ -83,7 +83,7 @@ class PSSComparisonContextTest {
 		for (String op : new String[] { "==", "!=", "<", "<=", ">", ">=" }) {
 			assertTrue(number(right(TypedFixture.expr("x8 " + op + " 8'sh80"))), op);
 			assertTrue(number(left(TypedFixture.expr("8'sh80 " + op + " x8"))), op);
-			assertEquals(PSSRefPathExpression.class, left(TypedFixture.expr("x8 " + op + " 8'sh80")).getClass(), op);
+			assertEquals(PSSComparedPathExpression.class, left(TypedFixture.expr("x8 " + op + " 8'sh80")).getClass(), op);
 		}
 	}
 
@@ -315,6 +315,61 @@ class PSSComparisonContextTest {
 		assertEquals(BigInteger.ONE,
 			PSSTyped.value(TypedFixture.expr("(int) (a8 == (int[8]) a8)"), f.root).toBigInteger(),
 			"a placed cast in the operand of a cast");
+	}
+
+	// --- a path of a signed type
+
+	/**
+	 * A path that is itself an operand of a comparison is placed; a path inside an operator
+	 * and a part-select are not.
+	 */
+	@Test
+	void aComparisonPlacesItsPathOperands() {
+		assertEquals(PSSComparedPathExpression.class, left(TypedFixture.expr("s8 == 8'h80")).getClass());
+		assertEquals(PSSComparedPathExpression.class, right(TypedFixture.expr("x8 == s8")).getClass());
+		PSSInExpression in = (PSSInExpression) TypedFixture.expr("s8 in [8'h80..8'hFF, x8]");
+		assertEquals(PSSComparedPathExpression.class, in.m_left.getClass());
+		assertEquals(PSSRefPathExpression.class, left(right(TypedFixture.expr("x8 == (s8 + a4)"))).getClass());
+		assertEquals(PSSRefPathExpression.class, left(TypedFixture.expr("s8[7:0] == 8'h80")).getClass());
+	}
+
+	/**
+	 * A signed path under an unsigned comparison gives the bits of its value (PSS 3.1
+	 * Section 8.7.1); under a signed comparison, and outside one, its value.
+	 */
+	@Test
+	void aSignedPathIsReadByTheTypeOfTheComparison() {
+		assertEquals(128, eval(left(TypedFixture.expr("s8 == 8'h80"))));
+		assertEquals(-128, eval(left(TypedFixture.expr("s8 == 8'sh80"))));
+		assertEquals(-128, eval(left(TypedFixture.expr("s8 < 0"))));
+		assertEquals(128, eval(right(TypedFixture.expr("x8 == s8"))));
+		assertEquals(PSSBoolVal.TRUE, eval("s8 == 8'h80"));
+		assertEquals(PSSBoolVal.TRUE, eval("s8 > 8'h01"));
+		assertEquals(PSSBoolVal.TRUE, eval("x8 == s8"));
+		assertEquals(PSSBoolVal.TRUE, eval("s8 in [8'h80..8'hFF]"));
+		assertEquals(PSSBoolVal.TRUE, eval("s8 < 0"));
+		assertEquals(PSSBoolVal.FALSE, eval("s8 == 8'sh7F"));
+		PSSExpression s = left(TypedFixture.expr("s8 == 8'h80"));
+		assertEquals(PSSExprType.of(8, true), s.selfType(f.root));
+		assertEquals(BigInteger.valueOf(-128), PSSTyped.value(s, f.root).toBigInteger());
+	}
+
+	/**
+	 * The linear form of a signed path read by its bits: the value eval gives when the
+	 * field is not drawn, none when it is; byBits gives the two forms of a drawn field.
+	 */
+	@Test
+	void theLinearFormOfASignedPathReadByItsBits() {
+		PSSInst s8 = TypedFixture.expr("s8").getInst(f.root);
+		PSSExpression s = left(TypedFixture.expr("s8 == 8'h80"));
+		assertEquals(BigInteger.valueOf(128), PSSLinear.of(s, f.root, i -> false).constant());
+		assertNull(PSSLinear.of(s, f.root, i -> i == s8));
+		assertNull(PSSLinear.byBits(s, f.root, i -> false));
+		PSSLinear[] forms = PSSLinear.byBits(s, f.root, i -> i == s8);
+		assertEquals(2, forms.length);
+		assertEquals(BigInteger.ZERO, forms[0].constant());
+		assertEquals(BigInteger.valueOf(256), forms[1].constant());
+		assertNull(PSSLinear.byBits(left(TypedFixture.expr("s8 == 8'sh80")), f.root, i -> i == s8));
 	}
 
 	// --- the closed tests

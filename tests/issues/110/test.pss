@@ -1,0 +1,117 @@
+// PSS 3.1 8.5.3, 8.7.1: a comparison is evaluated at the common type of its operands,
+// signed only when every operand is signed, and a signed operand under an unsigned type
+// gives the bits of its value. So a field of a signed type compared with an unsigned
+// operand is read by its bits: with int[8] s = -1, s == 8'hFF holds.
+// - hit1, hit2: s == -1 is in {8'hFF, 8'h01} and in [u] with bit[8] u == 255.
+// - s1 == 8'hFF gives s1 -1; 8'hFE == s2 gives s2 -2.
+// - s3 > 8'h01 with s3 < -126 gives s3 -127 or -128; t3 != 8'h80 excludes -128, t3 -127.
+// - bit[8] g == comp.s8 with s8 = -1 gives g 255; int[8] r == (bit[8]) comp.m4 with
+//   m4 = -4 gives r -4, the cast to an unsigned type being the conversion of 8.7.1.
+// - int[8] w8 == 16'h00FF gives w8 -1; int[16] w16 == 8'hFF gives w16 255.
+// - int[8] b == u with bit[8] u == 200 gives b -56.
+// - int[8] n in [8'hF0..8'hF1] with n > -16 gives n -15.
+// - int[8] k == -1 with k < 8'sh01: both operands signed, k -1.
+// - bit[32] x == 1 with int y = -10: x < y holds (Example 43), hit3 true.
+// - exec code: s == 8'hFF and s in [8'hFF] hold for int[8] s = -1, hit4 and hit5 true.
+component pss_top {
+    int[8] s8 = -1;
+    int[8] m4 = -4;
+    int y = -10;
+
+    action in_a {
+        rand int[8] s;
+        rand bit[8] u;
+        rand bool hit1;
+        rand bool hit2;
+        constraint s == -1;
+        constraint u == 255;
+        constraint hit1 == (s in {8'hFF, 8'h01});
+        constraint hit2 == (s in [u]);
+        exec body ASM = """in_a s={{s}} hit1={{hit1}} hit2={{hit2}}""";
+    }
+
+    action eq_a {
+        rand int[8] s1;
+        rand int[8] s2;
+        constraint s1 == 8'hFF;
+        constraint 8'hFE == s2;
+        exec body ASM = """eq_a s1={{s1}} s2={{s2}}""";
+    }
+
+    action rel_a {
+        rand int[8] s3;
+        rand int[8] t3;
+        constraint s3 > 8'h01;
+        constraint s3 < -126;
+        constraint t3 != 8'h80;
+        constraint t3 < -126;
+        exec body ASM = """rel_a s3={{s3}} t3={{t3}}""";
+    }
+
+    action fixed_a {
+        rand bit[8] g;
+        rand int[8] r;
+        constraint g == comp.s8;
+        constraint r == (bit[8]) comp.m4;
+        exec body ASM = """fixed_a g={{g}} r={{r}}""";
+    }
+
+    action wide_a {
+        rand int[8] w8;
+        rand int[16] w16;
+        constraint w8 == 16'h00FF;
+        constraint w16 == 8'hFF;
+        exec body ASM = """wide_a w8={{w8}} w16={{w16}}""";
+    }
+
+    action both_a {
+        rand int[8] b;
+        rand bit[8] u;
+        constraint u == 200;
+        constraint b == u;
+        exec body ASM = """both_a b={{b}} u={{u}}""";
+    }
+
+    action range_a {
+        rand int[8] n;
+        rand int[8] k;
+        constraint n in [8'hF0..8'hF1];
+        constraint n > -16;
+        constraint k == -1;
+        constraint k < 8'sh01;
+        exec body ASM = """range_a n={{n}} k={{k}}""";
+    }
+
+    action example43_a {
+        rand bit[32] x;
+        rand bool hit3;
+        constraint x == 1;
+        constraint hit3 == (x < comp.y);
+        exec body ASM = """example43_a hit3={{hit3}}""";
+    }
+
+    action exec_a {
+        int[8] s = -1;
+        bool hit4 = false;
+        bool hit5 = false;
+        exec post_solve {
+            hit4 = (s == 8'hFF);
+            hit5 = (s in [8'hFF]);
+        }
+        exec body ASM = """exec_a hit4={{hit4}} hit5={{hit5}}""";
+    }
+
+    action root_a {
+        activity {
+            do in_a;
+            do eq_a;
+            do rel_a;
+            do fixed_a;
+            do wide_a;
+            do both_a;
+            do range_a;
+            do example43_a;
+            do exec_a;
+        }
+    }
+}

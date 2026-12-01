@@ -91,46 +91,52 @@
               m_static_insts: ArrayList[0]
               m_where: "<input>:28:4: "
               m_cond: #20 PSSLessEqualExpression
-                m_left: #21 PSSRefPathExpression
+                m_left: #21 PSSComparedPathExpression
                   m_ref_path: #22 PSSMemberPathElemExpression
                     m_context: Context.FUNCTION_BODY
                     m_id: "x"
                   m_type_identifier_elems: ""
-                m_right: #23 PSSPrimaryExpression
-                  m_val: #24 PSSIntVal
-                    m_type: #25 PSSIntModel
-                      children: ArrayList[0]
-                      m_hierarchy_id: "int[65]"
-                      m_id: "int[65]"
-                      m_static_insts: ArrayList[0]
-                      m_sign: true
-                      m_width: 65
-                    m_val: 0
-              m_false_stmt: #26 PSSReturnProcStmt
+                  m_context: #23 PSSComparisonContext
+                    m_operands: #24 List12[2]
+                      - #25 PSSRefPathExpression
+                        m_ref_path: @22
+                        m_type_identifier_elems: ""
+                      - #26 PSSPrimaryExpression
+                        m_val: #27 PSSIntVal
+                          m_type: #28 PSSIntModel
+                            children: ArrayList[0]
+                            m_hierarchy_id: "int[65]"
+                            m_id: "int[65]"
+                            m_static_insts: ArrayList[0]
+                            m_sign: true
+                            m_width: 65
+                          m_val: 0
+                m_right: @26
+              m_false_stmt: #29 PSSReturnProcStmt
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
                 m_where: "<input>:29:9: "
-                m_expression: #27 PSSMulExpression
-                  m_left: #28 PSSRefPathExpression
-                    m_ref_path: #29 PSSMemberPathElemExpression
+                m_expression: #30 PSSMulExpression
+                  m_left: #31 PSSRefPathExpression
+                    m_ref_path: #32 PSSMemberPathElemExpression
                       m_context: Context.FUNCTION_BODY
                       m_id: "x"
                     m_type_identifier_elems: ""
-                  m_right: #30 PSSRefPathExpression
-                    m_ref_path: #31 PSSMemberPathElemExpression
+                  m_right: #33 PSSRefPathExpression
+                    m_ref_path: #34 PSSMemberPathElemExpression
                       m_context: Context.FUNCTION_BODY
-                      m_function_parameter_list: #32 ArrayList[1]
-                        - #33 PSSSubExpression
-                          m_left: #34 PSSRefPathExpression
-                            m_ref_path: #35 PSSMemberPathElemExpression
+                      m_function_parameter_list: #35 ArrayList[1]
+                        - #36 PSSSubExpression
+                          m_left: #37 PSSRefPathExpression
+                            m_ref_path: #38 PSSMemberPathElemExpression
                               m_context: Context.FUNCTION_BODY
                               m_id: "x"
                             m_type_identifier_elems: ""
-                          m_right: #36 PSSPrimaryExpression
-                            m_val: #37 PSSIntVal
-                              m_type: #38 PSSIntModel
+                          m_right: #39 PSSPrimaryExpression
+                            m_val: #40 PSSIntVal
+                              m_type: #41 PSSIntModel
                                 children: ArrayList[0]
                                 m_hierarchy_id: "int[65]"
                                 m_id: "int[65]"
@@ -140,15 +146,15 @@
                               m_val: 1
                       m_id: "factorial"
                     m_type_identifier_elems: ""
-              m_true_stmt: #39 PSSReturnProcStmt
+              m_true_stmt: #42 PSSReturnProcStmt
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
                 m_where: "<input>:28:16: "
-                m_expression: #40 PSSPrimaryExpression
-                  m_val: #41 PSSIntVal
-                    m_type: #42 PSSIntModel
+                m_expression: #43 PSSPrimaryExpression
+                  m_val: #44 PSSIntVal
+                    m_type: #45 PSSIntModel
                       children: ArrayList[0]
                       m_hierarchy_id: "int[65]"
                       m_id: "int[65]"
@@ -156,18 +162,18 @@
                       m_sign: true
                       m_width: 65
                     m_val: 1
-        - #43 PSSFunctionModel
+        - #46 PSSFunctionModel
           children: ArrayList[0]
           m_hierarchy_id: "pss_top::addy"
           m_id: "addy"
           m_parent: @3
           m_static_insts: ArrayList[0]
           m_is_defined: true
-          m_prototype: #44 PSSFunctionPrototype
+          m_prototype: #47 PSSFunctionPrototype
             m_id: "addy"
-            m_params: #45 ArrayList[1]
-              - #46 PSSFunctionParameter
-                m_data_type: #47 PSSIntModel
+            m_params: #48 ArrayList[1]
+              - #49 PSSFunctionParameter
+                m_data_type: #50 PSSIntModel
                   children: ArrayList[0]
                   m_hierarchy_id: "bit[32]"
                   m_id: "bit[32]"
@@ -178,8 +184,8 @@
                 m_struct: false
                 m_type: false
                 m_varargs: false
-            m_return_type: #48 PSSFunctionReturnType
-              m_data_type: #49 PSSIntModel
+            m_return_type: #51 PSSFunctionReturnType
+              m_data_type: #52 PSSIntModel
                 children: ArrayList[0]
                 m_hierarchy_id: "int[65]"
                 m_id: "int[65]"
@@ -187,45 +193,45 @@
                 m_sign: true
                 m_width: 65
           m_pure: false
-          m_stmts: #50 ArrayList[1]
-            - #51 PSSReturnProcStmt
+          m_stmts: #53 ArrayList[1]
+            - #54 PSSReturnProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
               m_where: "<input>:33:4: "
-              m_expression: #52 PSSAddExpression
-                m_left: #53 PSSRefPathExpression
-                  m_ref_path: #54 PSSMemberPathElemExpression
+              m_expression: #55 PSSAddExpression
+                m_left: #56 PSSRefPathExpression
+                  m_ref_path: #57 PSSMemberPathElemExpression
                     m_context: Context.FUNCTION_BODY
                     m_id: "x"
                   m_type_identifier_elems: ""
-                m_right: #55 PSSRefPathExpression
-                  m_ref_path: #56 PSSMemberPathElemExpression
+                m_right: #58 PSSRefPathExpression
+                  m_ref_path: #59 PSSMemberPathElemExpression
                     m_context: Context.FUNCTION_BODY
                     m_id: "y"
                   m_type_identifier_elems: ""
-        - #57 PSSFunctionModel
+        - #60 PSSFunctionModel
           children: ArrayList[0]
           m_hierarchy_id: "pss_top::addx"
           m_id: "addx"
           m_parent: @3
           m_static_insts: ArrayList[0]
           m_is_defined: true
-          m_prototype: #58 PSSFunctionPrototype
+          m_prototype: #61 PSSFunctionPrototype
             m_id: "addx"
-            m_params: #59 ArrayList[1]
-              - #60 PSSFunctionParameter
-                m_data_type: #61 PSSIntModel
+            m_params: #62 ArrayList[1]
+              - #63 PSSFunctionParameter
+                m_data_type: #64 PSSIntModel
                   children: ArrayList[0]
                   m_hierarchy_id: "bit[32]"
                   m_id: "bit[32]"
                   m_static_insts: ArrayList[0]
                   m_sign: false
                   m_width: 32
-                m_default_value: #62 PSSPrimaryExpression
-                  m_val: #63 PSSIntVal
-                    m_type: #64 PSSIntModel
+                m_default_value: #65 PSSPrimaryExpression
+                  m_val: #66 PSSIntVal
+                    m_type: #67 PSSIntModel
                       children: ArrayList[0]
                       m_hierarchy_id: "int[65]"
                       m_id: "int[65]"
@@ -237,8 +243,8 @@
                 m_struct: false
                 m_type: false
                 m_varargs: false
-            m_return_type: #65 PSSFunctionReturnType
-              m_data_type: #66 PSSIntModel
+            m_return_type: #68 PSSFunctionReturnType
+              m_data_type: #69 PSSIntModel
                 children: ArrayList[0]
                 m_hierarchy_id: "int[65]"
                 m_id: "int[65]"
@@ -246,56 +252,56 @@
                 m_sign: true
                 m_width: 65
           m_pure: false
-          m_stmts: #67 ArrayList[1]
-            - #68 PSSReturnProcStmt
+          m_stmts: #70 ArrayList[1]
+            - #71 PSSReturnProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
               m_where: "<input>:37:4: "
-              m_expression: #69 PSSAddExpression
-                m_left: #70 PSSRefPathExpression
-                  m_ref_path: #71 PSSMemberPathElemExpression
+              m_expression: #72 PSSAddExpression
+                m_left: #73 PSSRefPathExpression
+                  m_ref_path: #74 PSSMemberPathElemExpression
                     m_context: Context.FUNCTION_BODY
                     m_id: "x"
                   m_type_identifier_elems: ""
-                m_right: #72 PSSRefPathExpression
-                  m_ref_path: #73 PSSMemberPathElemExpression
-                    m_child: #74 PSSMemberPathElemExpression
+                m_right: #75 PSSRefPathExpression
+                  m_ref_path: #76 PSSMemberPathElemExpression
+                    m_child: #77 PSSMemberPathElemExpression
                       m_context: Context.FUNCTION_BODY
                       m_id: "x"
-                      m_parent: @73
+                      m_parent: @76
                     m_context: Context.FUNCTION_BODY
                     m_id: "pss_top"
                   m_type_identifier_elems: ""
-        - #75 PSSFunctionModel
+        - #78 PSSFunctionModel
           children: ArrayList[0]
           m_hierarchy_id: "pss_top::incrx"
           m_id: "incrx"
           m_parent: @3
           m_static_insts: ArrayList[0]
           m_is_defined: true
-          m_prototype: #76 PSSFunctionPrototype
+          m_prototype: #79 PSSFunctionPrototype
             m_id: "incrx"
             m_params: ArrayList[0]
-            m_return_type: #77 PSSFunctionReturnType
+            m_return_type: #80 PSSFunctionReturnType
           m_pure: false
-          m_stmts: #78 ArrayList[1]
-            - #79 PSSAssignProcStmt
+          m_stmts: #81 ArrayList[1]
+            - #82 PSSAssignProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
               m_where: "<input>:41:4: "
-              m_expression: #80 PSSAddExpression
-                m_left: #81 PSSRefPathExpression
-                  m_ref_path: #82 PSSMemberPathElemExpression
+              m_expression: #83 PSSAddExpression
+                m_left: #84 PSSRefPathExpression
+                  m_ref_path: #85 PSSMemberPathElemExpression
                     m_context: Context.FUNCTION_BODY
                     m_id: "x"
                   m_type_identifier_elems: ""
-                m_right: #83 PSSPrimaryExpression
-                  m_val: #84 PSSIntVal
-                    m_type: #85 PSSIntModel
+                m_right: #86 PSSPrimaryExpression
+                  m_val: #87 PSSIntVal
+                    m_type: #88 PSSIntModel
                       children: ArrayList[0]
                       m_hierarchy_id: "int[65]"
                       m_id: "int[65]"
@@ -304,18 +310,18 @@
                       m_width: 65
                     m_val: 1
               m_op: "="
-              m_ref: #86 PSSRefPathExpression
-                m_ref_path: #87 PSSMemberPathElemExpression
+              m_ref: #89 PSSRefPathExpression
+                m_ref_path: #90 PSSMemberPathElemExpression
                   m_context: Context.FUNCTION_BODY
                   m_id: "x"
                 m_type_identifier_elems: ""
-        - #88 PSSActionModel
-          children: #89 ArrayList[1]
-            - #90 PSSIntModel
+        - #91 PSSActionModel
+          children: #92 ArrayList[1]
+            - #93 PSSIntModel
               children: ArrayList[0]
               m_hierarchy_id: "pss_top::A::bit[32]"
               m_id: "bit[32]"
-              m_parent: @88
+              m_parent: @91
               m_static_insts: ArrayList[0]
               m_sign: false
               m_width: 32
@@ -324,41 +330,41 @@
           m_parent: @3
           m_static_insts: ArrayList[0]
           m_activity: ArrayList[0]
-          m_attrfield: #91 ArrayList[1]
-            - #92 PSSAttrField
+          m_attrfield: #94 ArrayList[1]
+            - #95 PSSAttrField
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @88
+              m_parent: @91
               m_static_insts: ArrayList[0]
-              m_data_decl: #93 PSSDataDeclModel
+              m_data_decl: #96 PSSDataDeclModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_inst_list: #94 PSSDataInstListModel
+                m_inst_list: #97 PSSDataInstListModel
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
                   m_static_insts: ArrayList[0]
-                  m_list: #95 ArrayList[1]
-                    - #96 PSSDataInstModel
+                  m_list: #98 ArrayList[1]
+                    - #99 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "val"
                       m_id: "val"
                       m_static_insts: ArrayList[0]
                       m_where: "<input>:56:17: "
-                m_type: @90
+                m_type: @93
               m_rand: true
-          m_constraint: #97 PSSConstraintList
+          m_constraint: #100 PSSConstraintList
             m_list: ArrayList[0]
-          m_default_constraint: #98 PSSConstraintList
+          m_default_constraint: #101 PSSConstraintList
             m_list: ArrayList[0]
           m_exec_list: ArrayList[0]
           m_flowref: ArrayList[0]
-          m_target_code: #99 PSSTargetCodeList
-            m_list: #100 ArrayList[1]
-              - #101 PSSTargetCode
+          m_target_code: #102 PSSTargetCodeList
+            m_list: #103 ArrayList[1]
+              - #104 PSSTargetCode
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
@@ -367,109 +373,94 @@
                 m_exec_kind: PSSExecKind.body
                 m_language: "ASM"
                 m_ref_parser: PSSTemplateRefParser {}
-                m_root: @88
-        - #102 PSSActionModel
+                m_root: @91
+        - #105 PSSActionModel
           children: ArrayList[0]
           m_hierarchy_id: "pss_top::root_a"
           m_id: "root_a"
           m_parent: @3
           m_static_insts: ArrayList[0]
-          m_activity: #103 ArrayList[4]
-            - #104 PSSTraversalActivity
+          m_activity: #106 ArrayList[4]
+            - #107 PSSTraversalActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @102
+              m_parent: @105
               m_static_insts: ArrayList[0]
-              m_constraint: #105 PSSConstraintList
-                m_list: #106 ArrayList[1]
-                  - #107 PSSExpressionConstraint
+              m_constraint: #108 PSSConstraintList
+                m_list: #109 ArrayList[1]
+                  - #110 PSSExpressionConstraint
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
-                    m_parent: @104
+                    m_parent: @107
                     m_static_insts: ArrayList[0]
-                    m_expression: #108 PSSEqualExpression
-                      m_left: #109 PSSRefPathExpression
-                        m_ref_path: #110 PSSMemberPathElemExpression
+                    m_expression: #111 PSSEqualExpression
+                      m_left: #112 PSSComparedPathExpression
+                        m_ref_path: #113 PSSMemberPathElemExpression
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "val"
                         m_type_identifier_elems: ""
-                      m_right: #111 PSSRefPathExpression
-                        m_ref_path: #112 PSSMemberPathElemExpression
-                          m_child: #113 PSSMemberPathElemExpression
-                            m_context: Context.INLINE_CONSTRAINT
-                            m_id: "a"
-                            m_parent: @112
-                          m_context: Context.INLINE_CONSTRAINT
-                          m_id: "comp"
+                        m_context: #114 PSSComparisonContext
+                          m_operands: #115 List12[2]
+                            - #116 PSSRefPathExpression
+                              m_ref_path: @113
+                              m_type_identifier_elems: ""
+                            - #117 PSSRefPathExpression
+                              m_ref_path: #118 PSSMemberPathElemExpression
+                                m_child: #119 PSSMemberPathElemExpression
+                                  m_context: Context.INLINE_CONSTRAINT
+                                  m_id: "a"
+                                  m_parent: @118
+                                m_context: Context.INLINE_CONSTRAINT
+                                m_id: "comp"
+                              m_type_identifier_elems: ""
+                      m_right: #120 PSSComparedPathExpression
+                        m_ref_path: @118
                         m_type_identifier_elems: ""
-              m_default_constraint: #114 PSSConstraintList
+                        m_context: @114
+              m_default_constraint: #121 PSSConstraintList
                 m_list: ArrayList[0]
               m_handle_id: ""
               m_type_id: "A"
-            - #115 PSSTraversalActivity
+            - #122 PSSTraversalActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @102
+              m_parent: @105
               m_static_insts: ArrayList[0]
-              m_constraint: #116 PSSConstraintList
-                m_list: #117 ArrayList[1]
-                  - #118 PSSExpressionConstraint
+              m_constraint: #123 PSSConstraintList
+                m_list: #124 ArrayList[1]
+                  - #125 PSSExpressionConstraint
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
-                    m_parent: @115
+                    m_parent: @122
                     m_static_insts: ArrayList[0]
-                    m_expression: #119 PSSEqualExpression
-                      m_left: #120 PSSRefPathExpression
-                        m_ref_path: #121 PSSMemberPathElemExpression
+                    m_expression: #126 PSSEqualExpression
+                      m_left: #127 PSSComparedPathExpression
+                        m_ref_path: #128 PSSMemberPathElemExpression
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "val"
                         m_type_identifier_elems: ""
-                      m_right: #122 PSSRefPathExpression
-                        m_ref_path: #123 PSSMemberPathElemExpression
-                          m_child: #124 PSSMemberPathElemExpression
-                            m_context: Context.INLINE_CONSTRAINT
-                            m_id: "b"
-                            m_parent: @123
-                          m_context: Context.INLINE_CONSTRAINT
-                          m_id: "comp"
+                        m_context: #129 PSSComparisonContext
+                          m_operands: #130 List12[2]
+                            - #131 PSSRefPathExpression
+                              m_ref_path: @128
+                              m_type_identifier_elems: ""
+                            - #132 PSSRefPathExpression
+                              m_ref_path: #133 PSSMemberPathElemExpression
+                                m_child: #134 PSSMemberPathElemExpression
+                                  m_context: Context.INLINE_CONSTRAINT
+                                  m_id: "b"
+                                  m_parent: @133
+                                m_context: Context.INLINE_CONSTRAINT
+                                m_id: "comp"
+                              m_type_identifier_elems: ""
+                      m_right: #135 PSSComparedPathExpression
+                        m_ref_path: @133
                         m_type_identifier_elems: ""
-              m_default_constraint: #125 PSSConstraintList
-                m_list: ArrayList[0]
-              m_handle_id: ""
-              m_type_id: "A"
-            - #126 PSSTraversalActivity
-              children: ArrayList[0]
-              m_hierarchy_id: ""
-              m_id: ""
-              m_parent: @102
-              m_static_insts: ArrayList[0]
-              m_constraint: #127 PSSConstraintList
-                m_list: #128 ArrayList[1]
-                  - #129 PSSExpressionConstraint
-                    children: ArrayList[0]
-                    m_hierarchy_id: ""
-                    m_id: ""
-                    m_parent: @126
-                    m_static_insts: ArrayList[0]
-                    m_expression: #130 PSSEqualExpression
-                      m_left: #131 PSSRefPathExpression
-                        m_ref_path: #132 PSSMemberPathElemExpression
-                          m_context: Context.INLINE_CONSTRAINT
-                          m_id: "val"
-                        m_type_identifier_elems: ""
-                      m_right: #133 PSSRefPathExpression
-                        m_ref_path: #134 PSSMemberPathElemExpression
-                          m_child: #135 PSSMemberPathElemExpression
-                            m_context: Context.INLINE_CONSTRAINT
-                            m_id: "c"
-                            m_parent: @134
-                          m_context: Context.INLINE_CONSTRAINT
-                          m_id: "comp"
-                        m_type_identifier_elems: ""
+                        m_context: @129
               m_default_constraint: #136 PSSConstraintList
                 m_list: ArrayList[0]
               m_handle_id: ""
@@ -478,7 +469,7 @@
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @102
+              m_parent: @105
               m_static_insts: ArrayList[0]
               m_constraint: #138 PSSConstraintList
                 m_list: #139 ArrayList[1]
@@ -489,61 +480,112 @@
                     m_parent: @137
                     m_static_insts: ArrayList[0]
                     m_expression: #141 PSSEqualExpression
-                      m_left: #142 PSSRefPathExpression
+                      m_left: #142 PSSComparedPathExpression
                         m_ref_path: #143 PSSMemberPathElemExpression
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "val"
                         m_type_identifier_elems: ""
-                      m_right: #144 PSSRefPathExpression
-                        m_ref_path: #145 PSSMemberPathElemExpression
-                          m_child: #146 PSSMemberPathElemExpression
-                            m_context: Context.INLINE_CONSTRAINT
-                            m_id: "d"
-                            m_parent: @145
-                          m_context: Context.INLINE_CONSTRAINT
-                          m_id: "comp"
+                        m_context: #144 PSSComparisonContext
+                          m_operands: #145 List12[2]
+                            - #146 PSSRefPathExpression
+                              m_ref_path: @143
+                              m_type_identifier_elems: ""
+                            - #147 PSSRefPathExpression
+                              m_ref_path: #148 PSSMemberPathElemExpression
+                                m_child: #149 PSSMemberPathElemExpression
+                                  m_context: Context.INLINE_CONSTRAINT
+                                  m_id: "c"
+                                  m_parent: @148
+                                m_context: Context.INLINE_CONSTRAINT
+                                m_id: "comp"
+                              m_type_identifier_elems: ""
+                      m_right: #150 PSSComparedPathExpression
+                        m_ref_path: @148
                         m_type_identifier_elems: ""
-              m_default_constraint: #147 PSSConstraintList
+                        m_context: @144
+              m_default_constraint: #151 PSSConstraintList
+                m_list: ArrayList[0]
+              m_handle_id: ""
+              m_type_id: "A"
+            - #152 PSSTraversalActivity
+              children: ArrayList[0]
+              m_hierarchy_id: ""
+              m_id: ""
+              m_parent: @105
+              m_static_insts: ArrayList[0]
+              m_constraint: #153 PSSConstraintList
+                m_list: #154 ArrayList[1]
+                  - #155 PSSExpressionConstraint
+                    children: ArrayList[0]
+                    m_hierarchy_id: ""
+                    m_id: ""
+                    m_parent: @152
+                    m_static_insts: ArrayList[0]
+                    m_expression: #156 PSSEqualExpression
+                      m_left: #157 PSSComparedPathExpression
+                        m_ref_path: #158 PSSMemberPathElemExpression
+                          m_context: Context.INLINE_CONSTRAINT
+                          m_id: "val"
+                        m_type_identifier_elems: ""
+                        m_context: #159 PSSComparisonContext
+                          m_operands: #160 List12[2]
+                            - #161 PSSRefPathExpression
+                              m_ref_path: @158
+                              m_type_identifier_elems: ""
+                            - #162 PSSRefPathExpression
+                              m_ref_path: #163 PSSMemberPathElemExpression
+                                m_child: #164 PSSMemberPathElemExpression
+                                  m_context: Context.INLINE_CONSTRAINT
+                                  m_id: "d"
+                                  m_parent: @163
+                                m_context: Context.INLINE_CONSTRAINT
+                                m_id: "comp"
+                              m_type_identifier_elems: ""
+                      m_right: #165 PSSComparedPathExpression
+                        m_ref_path: @163
+                        m_type_identifier_elems: ""
+                        m_context: @159
+              m_default_constraint: #166 PSSConstraintList
                 m_list: ArrayList[0]
               m_handle_id: ""
               m_type_id: "A"
           m_attrfield: ArrayList[0]
-          m_constraint: #148 PSSConstraintList
+          m_constraint: #167 PSSConstraintList
             m_list: ArrayList[0]
-          m_default_constraint: #149 PSSConstraintList
+          m_default_constraint: #168 PSSConstraintList
             m_list: ArrayList[0]
           m_exec_list: ArrayList[0]
           m_flowref: ArrayList[0]
-          m_target_code: #150 PSSTargetCodeList
+          m_target_code: #169 PSSTargetCodeList
             m_list: ArrayList[0]
       m_hierarchy_id: "pss_top"
       m_id: "pss_top"
       m_parent: @1
       m_static_insts: ArrayList[0]
-      m_data_list: #151 PSSComponentDataDeclListModel
+      m_data_list: #170 PSSComponentDataDeclListModel
         children: ArrayList[0]
         m_hierarchy_id: ""
         m_id: ""
         m_static_insts: ArrayList[0]
-        m_list: #152 ArrayList[6]
-          - #153 PSSComponentDataDeclModel
+        m_list: #171 ArrayList[6]
+          - #172 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #154 PSSDataDeclModel
+            m_data_decl: #173 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #155 PSSDataInstListModel
+              m_inst_list: #174 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #156 ArrayList[1]
-                  - #157 PSSDataInstModel
+                m_list: #175 ArrayList[1]
+                  - #176 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "x"
                     m_id: "x"
@@ -552,24 +594,24 @@
               m_type: @5
             m_mutable: false
             m_static: false
-          - #158 PSSComponentDataDeclModel
+          - #177 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #159 PSSDataDeclModel
+            m_data_decl: #178 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #160 PSSDataInstListModel
+              m_inst_list: #179 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #161 ArrayList[1]
-                  - #162 PSSDataInstModel
+                m_list: #180 ArrayList[1]
+                  - #181 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "y"
                     m_id: "y"
@@ -578,24 +620,24 @@
               m_type: @6
             m_mutable: false
             m_static: false
-          - #163 PSSComponentDataDeclModel
+          - #182 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #164 PSSDataDeclModel
+            m_data_decl: #183 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #165 PSSDataInstListModel
+              m_inst_list: #184 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #166 ArrayList[1]
-                  - #167 PSSDataInstModel
+                m_list: #185 ArrayList[1]
+                  - #186 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "a"
                     m_id: "a"
@@ -604,24 +646,24 @@
               m_type: @7
             m_mutable: false
             m_static: false
-          - #168 PSSComponentDataDeclModel
+          - #187 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #169 PSSDataDeclModel
+            m_data_decl: #188 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #170 PSSDataInstListModel
+              m_inst_list: #189 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #171 ArrayList[1]
-                  - #172 PSSDataInstModel
+                m_list: #190 ArrayList[1]
+                  - #191 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "b"
                     m_id: "b"
@@ -630,24 +672,24 @@
               m_type: @8
             m_mutable: false
             m_static: false
-          - #173 PSSComponentDataDeclModel
+          - #192 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #174 PSSDataDeclModel
+            m_data_decl: #193 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #175 PSSDataInstListModel
+              m_inst_list: #194 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #176 ArrayList[1]
-                  - #177 PSSDataInstModel
+                m_list: #195 ArrayList[1]
+                  - #196 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "c"
                     m_id: "c"
@@ -656,24 +698,24 @@
               m_type: @9
             m_mutable: false
             m_static: false
-          - #178 PSSComponentDataDeclModel
+          - #197 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #179 PSSDataDeclModel
+            m_data_decl: #198 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #180 PSSDataInstListModel
+              m_inst_list: #199 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #181 ArrayList[1]
-                  - #182 PSSDataInstModel
+                m_list: #200 ArrayList[1]
+                  - #201 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "d"
                     m_id: "d"
@@ -682,25 +724,25 @@
               m_type: @10
             m_mutable: false
             m_static: false
-      m_exec_list: #183 ArrayList[1]
-        - #184 PSSExecBlock
+      m_exec_list: #202 ArrayList[1]
+        - #203 PSSExecBlock
           children: ArrayList[0]
           m_hierarchy_id: ""
           m_id: ""
           m_parent: @3
           m_static_insts: ArrayList[0]
           m_kind: PSSExecKind.init_up
-          m_list: #185 ArrayList[8]
-            - #186 PSSAssignProcStmt
+          m_list: #204 ArrayList[8]
+            - #205 PSSAssignProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @184
+              m_parent: @203
               m_static_insts: ArrayList[0]
               m_where: "<input>:45:4: "
-              m_expression: #187 PSSPrimaryExpression
-                m_val: #188 PSSIntVal
-                  m_type: #189 PSSIntModel
+              m_expression: #206 PSSPrimaryExpression
+                m_val: #207 PSSIntVal
+                  m_type: #208 PSSIntModel
                     children: ArrayList[0]
                     m_hierarchy_id: "int[65]"
                     m_id: "int[65]"
@@ -709,21 +751,21 @@
                     m_width: 65
                   m_val: 13
               m_op: "="
-              m_ref: #190 PSSRefPathExpression
-                m_ref_path: #191 PSSMemberPathElemExpression
+              m_ref: #209 PSSRefPathExpression
+                m_ref_path: #210 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
                   m_id: "x"
                 m_type_identifier_elems: ""
-            - #192 PSSAssignProcStmt
+            - #211 PSSAssignProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @184
+              m_parent: @203
               m_static_insts: ArrayList[0]
               m_where: "<input>:46:4: "
-              m_expression: #193 PSSPrimaryExpression
-                m_val: #194 PSSIntVal
-                  m_type: #195 PSSIntModel
+              m_expression: #212 PSSPrimaryExpression
+                m_val: #213 PSSIntVal
+                  m_type: #214 PSSIntModel
                     children: ArrayList[0]
                     m_hierarchy_id: "int[65]"
                     m_id: "int[65]"
@@ -732,25 +774,25 @@
                     m_width: 65
                   m_val: 17
               m_op: "="
-              m_ref: #196 PSSRefPathExpression
-                m_ref_path: #197 PSSMemberPathElemExpression
+              m_ref: #215 PSSRefPathExpression
+                m_ref_path: #216 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
                   m_id: "y"
                 m_type_identifier_elems: ""
-            - #198 PSSAssignProcStmt
+            - #217 PSSAssignProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @184
+              m_parent: @203
               m_static_insts: ArrayList[0]
               m_where: "<input>:47:4: "
-              m_expression: #199 PSSRefPathExpression
-                m_ref_path: #200 PSSMemberPathElemExpression
+              m_expression: #218 PSSRefPathExpression
+                m_ref_path: #219 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
-                  m_function_parameter_list: #201 ArrayList[1]
-                    - #202 PSSPrimaryExpression
-                      m_val: #203 PSSIntVal
-                        m_type: #204 PSSIntModel
+                  m_function_parameter_list: #220 ArrayList[1]
+                    - #221 PSSPrimaryExpression
+                      m_val: #222 PSSIntVal
+                        m_type: #223 PSSIntModel
                           children: ArrayList[0]
                           m_hierarchy_id: "int[65]"
                           m_id: "int[65]"
@@ -761,25 +803,25 @@
                   m_id: "factorial"
                 m_type_identifier_elems: ""
               m_op: "="
-              m_ref: #205 PSSRefPathExpression
-                m_ref_path: #206 PSSMemberPathElemExpression
+              m_ref: #224 PSSRefPathExpression
+                m_ref_path: #225 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
                   m_id: "a"
                 m_type_identifier_elems: ""
-            - #207 PSSAssignProcStmt
+            - #226 PSSAssignProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @184
+              m_parent: @203
               m_static_insts: ArrayList[0]
               m_where: "<input>:48:4: "
-              m_expression: #208 PSSRefPathExpression
-                m_ref_path: #209 PSSMemberPathElemExpression
+              m_expression: #227 PSSRefPathExpression
+                m_ref_path: #228 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
-                  m_function_parameter_list: #210 ArrayList[1]
-                    - #211 PSSPrimaryExpression
-                      m_val: #212 PSSIntVal
-                        m_type: #213 PSSIntModel
+                  m_function_parameter_list: #229 ArrayList[1]
+                    - #230 PSSPrimaryExpression
+                      m_val: #231 PSSIntVal
+                        m_type: #232 PSSIntModel
                           children: ArrayList[0]
                           m_hierarchy_id: "int[65]"
                           m_id: "int[65]"
@@ -790,25 +832,25 @@
                   m_id: "addy"
                 m_type_identifier_elems: ""
               m_op: "="
-              m_ref: #214 PSSRefPathExpression
-                m_ref_path: #215 PSSMemberPathElemExpression
+              m_ref: #233 PSSRefPathExpression
+                m_ref_path: #234 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
                   m_id: "b"
                 m_type_identifier_elems: ""
-            - #216 PSSAssignProcStmt
+            - #235 PSSAssignProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @184
+              m_parent: @203
               m_static_insts: ArrayList[0]
               m_where: "<input>:49:4: "
-              m_expression: #217 PSSRefPathExpression
-                m_ref_path: #218 PSSMemberPathElemExpression
+              m_expression: #236 PSSRefPathExpression
+                m_ref_path: #237 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
-                  m_function_parameter_list: #219 ArrayList[1]
-                    - #220 PSSPrimaryExpression
-                      m_val: #221 PSSIntVal
-                        m_type: #222 PSSIntModel
+                  m_function_parameter_list: #238 ArrayList[1]
+                    - #239 PSSPrimaryExpression
+                      m_val: #240 PSSIntVal
+                        m_type: #241 PSSIntModel
                           children: ArrayList[0]
                           m_hierarchy_id: "int[65]"
                           m_id: "int[65]"
@@ -819,51 +861,51 @@
                   m_id: "addx"
                 m_type_identifier_elems: ""
               m_op: "="
-              m_ref: #223 PSSRefPathExpression
-                m_ref_path: #224 PSSMemberPathElemExpression
+              m_ref: #242 PSSRefPathExpression
+                m_ref_path: #243 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
                   m_id: "c"
                 m_type_identifier_elems: ""
-            - #225 PSSVoidFunctionCallProcStmt
+            - #244 PSSVoidFunctionCallProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @184
+              m_parent: @203
               m_static_insts: ArrayList[0]
               m_where: "<input>:50:4: "
-              func: #226 PSSFunctionCallExpression
-                m_path: #227 PSSMemberPathElemExpression
+              func: #245 PSSFunctionCallExpression
+                m_path: #246 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
                   m_function_parameter_list: ArrayList[0]
                   m_id: "incrx"
-            - #228 PSSVoidFunctionCallProcStmt
+            - #247 PSSVoidFunctionCallProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @184
+              m_parent: @203
               m_static_insts: ArrayList[0]
               m_where: "<input>:51:4: "
-              func: #229 PSSFunctionCallExpression
-                m_path: #230 PSSMemberPathElemExpression
+              func: #248 PSSFunctionCallExpression
+                m_path: #249 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
                   m_function_parameter_list: ArrayList[0]
                   m_id: "incrx"
-            - #231 PSSAssignProcStmt
+            - #250 PSSAssignProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @184
+              m_parent: @203
               m_static_insts: ArrayList[0]
               m_where: "<input>:52:4: "
-              m_expression: #232 PSSRefPathExpression
-                m_ref_path: #233 PSSMemberPathElemExpression
+              m_expression: #251 PSSRefPathExpression
+                m_ref_path: #252 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
                   m_function_parameter_list: ArrayList[0]
                   m_id: "addx"
                 m_type_identifier_elems: ""
               m_op: "="
-              m_ref: #234 PSSRefPathExpression
-                m_ref_path: #235 PSSMemberPathElemExpression
+              m_ref: #253 PSSRefPathExpression
+                m_ref_path: #254 PSSMemberPathElemExpression
                   m_context: Context.EXEC_BLOCK
                   m_id: "d"
                 m_type_identifier_elems: ""

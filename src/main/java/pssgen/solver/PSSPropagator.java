@@ -330,29 +330,87 @@ public final class PSSPropagator {
 		}
 	}
 
-	/** The item of the comparison r, or null when r is not one that is propagated. */
+	/**
+	 * The item of the comparison r, or null when r is not one that is propagated. A side
+	 * that reads a drawn signed field by its bits (PSSLinear.byBits) is v for v from 0 on
+	 * and v + 2^N for a negative v, so the item is a '||' of the two: 'v &gt;= 0' with the
+	 * comparison of v, and 'v &lt; 0' with the comparison of v + 2^N.
+	 */
 	private static Item item(PSSRelation r, PSSInst scope, Predicate<PSSInst> isVariable) {
-		PSSLinear left = PSSLinear.of(r.left, scope, isVariable);
+		PSSLinear[] left = PSSLinear.byBits(r.left, scope, isVariable);
+		PSSLinear[] right = r.op == PSSRelation.Op.IN ? null : PSSLinear.byBits(r.right, scope, isVariable);
+		if (left == null && right == null)
+			return item(r, PSSLinear.of(r.left, scope, isVariable), null, scope, isVariable);
+		if (left != null && right != null)
+			return null;
+		PSSLinear[] field = left != null ? left : right;
+		List<List<Item>> any = new ArrayList<List<Item>>();
+		for (int negative = 0; negative < 2; negative++) {
+			Item sign = new Item(negative == 0 ? PSSRelation.Op.GE : PSSRelation.Op.LT, field[0]);
+			Item item;
+			if (left == null)
+				item = item(r, PSSLinear.of(r.left, scope, isVariable), right[negative], scope, isVariable);
+			else if (r.op == PSSRelation.Op.IN && r.right instanceof PSSOpenRangeListExpression)
+				item = inList(r, left[negative], scope, isVariable);
+			else
+				item = item(r, left[negative], null, scope, isVariable);
+			if (item == null)
+				return null;
+			any.add(List.of(sign, item));
+		}
+		return new Item(any);
+	}
+
+	/**
+	 * The item of the comparison r with left the form of its left side, and right the form
+	 * of its right side, or null to take the form of r.right; null when r is not one that
+	 * is propagated.
+	 */
+	private static Item item(PSSRelation r, PSSLinear left, PSSLinear right, PSSInst scope,
+			Predicate<PSSInst> isVariable) {
 		if (r.op == PSSRelation.Op.IN && !(r.right instanceof PSSOpenRangeListExpression))
 			return member(left, r.right.fieldInst(scope), isVariable);
 		if (r.op == PSSRelation.Op.IN) {
-			if (left == null || left.terms().size() != 1 || left.constant().signum() != 0)
+			if (left == null || left.constant().signum() != 0)
 				return null;
-			Map.Entry<PSSInst, BigInteger> t = left.terms().entrySet().iterator().next();
-			if (!t.getValue().equals(BigInteger.ONE))
-				return null;
-			List<PSSVal> list = PSSLinear.constantList(r.right, scope, isVariable);
-			if (list == null)
-				return ranges(left, r, scope, isVariable);
-			return new Item(t.getKey(), list);
+			return inList(r, left, scope, isVariable);
 		}
-		PSSLinear right = PSSLinear.of(PSSExpression.expecting(r.right, r.left, scope), scope, isVariable);
+		if (right == null)
+			right = PSSLinear.of(PSSExpression.expecting(r.right, r.left, scope), scope, isVariable);
 		if (left == null || right == null)
 			return null;
 		PSSLinear diff = PSSLinear.difference(left, right);
 		if (diff.terms().isEmpty())
 			return null;
 		return new Item(r.op, diff);
+	}
+
+	/**
+	 * The item of 'left in [list]', with left the form of the left side, a variable plus a
+	 * constant: the variable in the values of the list less the constant; null when left
+	 * is no such form.
+	 */
+	private static Item inList(PSSRelation r, PSSLinear left, PSSInst scope, Predicate<PSSInst> isVariable) {
+		if (left.terms().size() != 1)
+			return null;
+		Map.Entry<PSSInst, BigInteger> t = left.terms().entrySet().iterator().next();
+		if (!t.getValue().equals(BigInteger.ONE))
+			return null;
+		List<PSSVal> list = PSSLinear.constantList(r.right, scope, isVariable);
+		if (list == null)
+			return ranges(left, r, scope, isVariable);
+		return new Item(t.getKey(), left.constant().signum() == 0 ? list : moved(list, left.constant().negate()));
+	}
+
+	/** The values of list, integers and ranges of integers, each moved by by. */
+	private static List<PSSVal> moved(List<PSSVal> list, BigInteger by) {
+		List<PSSVal> res = new ArrayList<PSSVal>();
+		for (PSSVal v : list) {
+			res.add(v.isRangeVal()
+				? new PSSRangeVal(v.getMin().toBigInteger().add(by), v.getMax().toBigInteger().add(by))
+				: new PSSIntVal(v.toBigInteger().add(by)));
+		}
+		return res;
 	}
 
 	/**

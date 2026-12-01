@@ -259,6 +259,57 @@ public class PSSIntDomain extends PSSDomain {
 		return !m_selects.isEmpty();
 	}
 
+	/**
+	 * The bits of the values of this domain, values of a signed type of width bits, read
+	 * as unsigned numbers (PSS 3.1 Section 8.7.1): a negative value v gives v + 2^width,
+	 * any other value itself. Selected bits are not kept.
+	 *
+	 * @param width the bit size of the signed type
+	 * @return a domain of values from 0 to 2^width - 1
+	 */
+	public PSSIntDomain bitsOf(int width) {
+		BigInteger half = BigInteger.ONE.shiftLeft(width - 1);
+		return moved(half.negate(), BigInteger.ZERO, half.subtract(BigInteger.ONE), BigInteger.ONE.shiftLeft(width),
+				BigInteger.ZERO);
+	}
+
+	/**
+	 * The values of a signed type of width bits whose bits, read as an unsigned number,
+	 * are values of this domain: the inverse of bitsOf. A value from 2^(width-1) to
+	 * 2^width - 1 gives itself minus 2^width, a value from 0 below 2^(width-1) itself;
+	 * any other value gives none. Selected bits are not kept.
+	 *
+	 * @param width the bit size of the signed type
+	 * @return a domain of values of that type
+	 */
+	public PSSIntDomain signedOf(int width) {
+		BigInteger full = BigInteger.ONE.shiftLeft(width);
+		return moved(BigInteger.ZERO, full.shiftRight(1), full.subtract(BigInteger.ONE), BigInteger.ZERO,
+				full.negate());
+	}
+
+	/**
+	 * The values of this domain from min to max, each one below cut moved by below and each
+	 * other one moved by above.
+	 */
+	private PSSIntDomain moved(BigInteger min, BigInteger cut, BigInteger max, BigInteger below, BigInteger above) {
+		PSSIntDomain result = new PSSIntDomain();
+		for (BigInteger[] r : ranges(m_list)) {
+			addMoved(result, r[0].max(min), r[1].min(cut.subtract(BigInteger.ONE)), below);
+			addMoved(result, r[0].max(cut), r[1].min(max), above);
+		}
+		return result;
+	}
+
+	/** Adds the values from lo to hi, each moved by by, to d; none when lo is above hi. */
+	private static void addMoved(PSSIntDomain d, BigInteger lo, BigInteger hi, BigInteger by) {
+		if (lo.compareTo(hi) > 0)
+			return;
+		BigInteger l = lo.add(by);
+		BigInteger h = hi.add(by);
+		d.addVal(l.equals(h) ? new PSSIntVal(l) : new PSSRangeVal(l, h));
+	}
+
 	/** A domain of the elements of this one, without selected bits. */
 	PSSIntDomain elements() {
 		if (m_selects.isEmpty())

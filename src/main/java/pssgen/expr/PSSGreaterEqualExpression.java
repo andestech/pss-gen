@@ -44,7 +44,7 @@ public class PSSGreaterEqualExpression extends PSSExpression {
 		int[] bits = PSSSelectedBits.of(m_left, leftInst, var);
 		if (leftInst != null) {
 			PSSVal rightVal = m_right.eval(var);
-			PSSDomain left_domain = PSSSelectedBits.narrow(leftInst, bits, d -> d.reduceDomainGreaterEqual(rightVal));
+			PSSDomain left_domain = PSSSelectedBits.narrow(m_left, leftInst, bits, var, d -> d.reduceDomainGreaterEqual(rightVal));
 			if (left_domain != null)
 				map.add(leftInst, left_domain);
 		}

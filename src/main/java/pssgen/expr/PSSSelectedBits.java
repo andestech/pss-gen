@@ -12,7 +12,9 @@ import pssgen.solver.PSSIntDomain;
 /**
  * The bits of a field that the left operand of a comparison in a constraint selects (PSS
  * 3.1 Section 8.6.1), and the domain the comparison leaves the field: a comparison of a
- * bit-select or part-select constrains the selected bits, not the value of the field.
+ * bit-select or part-select constrains the selected bits, not the value of the field. A
+ * comparison that reads a whole signed field by its bits (Section 8.7.1) constrains these
+ * bits in the same way.
  */
 final class PSSSelectedBits {
 
@@ -42,10 +44,28 @@ final class PSSSelectedBits {
 	 * inst is an aggregate, which has the domains of its parts and none of its own (see
 	 * PSSEqualExpression.narrowParts for '=='), or the bits are not bits of an integer
 	 * field.
+	 * <p>
+	 * A whole field of a signed integer type that the comparison reads by its bits (see
+	 * PSSComparedPathExpression) is narrowed by the bits of its values: narrow applies to
+	 * these bits as unsigned numbers, and the field keeps the values whose bits remain.
+	 *
+	 * @param left   the left operand of the comparison
+	 * @param inst   the field left names, as left.getInst(var) gives it
+	 * @param bits   the bits that left selects, as of gives them
+	 * @param var    the instance the comparison is evaluated in
+	 * @param narrow the comparison, applied to a domain
+	 * @return the domain of the field, or null
 	 */
-	static PSSDomain narrow(PSSInst inst, int[] bits, UnaryOperator<PSSDomain> narrow) {
+	static PSSDomain narrow(PSSExpression left, PSSInst inst, int[] bits, PSSInst var,
+			UnaryOperator<PSSDomain> narrow) {
 		if (inst instanceof PSSIAggregate)
 			return null;
+		if (bits == null && left instanceof PSSComparedPathExpression && inst instanceof PSSIntInst
+				&& !(inst instanceof PSSEnumInst) && ((PSSIntInst) inst).isSigned()) {
+			int width = ((PSSComparedPathExpression) left).readBits(var);
+			if (width > 0)
+				return ((PSSIntDomain) narrow.apply(((PSSIntInst) inst).getInitDomain().bitsOf(width))).signedOf(width);
+		}
 		if (bits == null)
 			return narrow.apply(inst.getInitDomain());
 		if (!(inst instanceof PSSIntInst) || inst instanceof PSSEnumInst)

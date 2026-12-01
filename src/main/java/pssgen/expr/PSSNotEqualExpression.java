@@ -72,7 +72,7 @@ public class PSSNotEqualExpression extends PSSExpression {
 			PSSEqualExpression.checkOperands("!=", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal,
 				m_left, m_right);
 			PSSEqualExpression.checkCompOperands("!=", m_left, m_right, var, null, rightVal, leftInst);
-			PSSDomain left_domain = PSSSelectedBits.narrow(leftInst, bits, d -> d.reduceDomainNotEqual(rightVal));
+			PSSDomain left_domain = PSSSelectedBits.narrow(m_left, leftInst, bits, var, d -> d.reduceDomainNotEqual(rightVal));
 			if (left_domain != null)
 				map.add(leftInst, left_domain);
 		}

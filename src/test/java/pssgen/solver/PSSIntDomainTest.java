@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import pssgen.util.PSSLog;
 import pssgen.util.PSSRandom;
+import pssgen.value.PSSBoolVal;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSRangeVal;
 import pssgen.value.PSSVal;
@@ -41,6 +42,31 @@ class PSSIntDomainTest {
 		assertEquals("{-128..127}", new PSSIntDomain(8, true).getText());
 		assertEquals("{}", new PSSIntDomain().getText());
 		assertTrue(new PSSIntDomain().isEmpty());
+	}
+
+	private static boolean has(PSSIntDomain d, long x) {
+		return d.InRange(v(x)) == PSSBoolVal.TRUE;
+	}
+
+	/** bitsOf reads a signed value by its bits; signedOf is its inverse. */
+	@Test
+	void bitsOfAndSignedOfMoveTheNegativeValues() {
+		PSSIntDomain all = new PSSIntDomain(8, true).bitsOf(8);
+		assertTrue(has(all, 0) && has(all, 127) && has(all, 128) && has(all, 255));
+		assertFalse(has(all, -1) || has(all, 256));
+		assertEquals("{255}", dom(v(-1)).bitsOf(8).getText());
+		assertEquals("{5}", dom(v(5)).bitsOf(8).getText());
+		assertEquals("{-1}", dom(v(255)).signedOf(8).getText());
+		assertEquals("{5}", dom(v(5)).signedOf(8).getText());
+		assertTrue(dom(v(256)).signedOf(8).isEmpty());
+		assertTrue(dom(v(-1)).signedOf(8).isEmpty());
+		PSSIntDomain split = dom(r(100, 200)).signedOf(8);
+		assertTrue(has(split, 100) && has(split, 127) && has(split, -128) && has(split, -56));
+		assertFalse(has(split, 128) || has(split, -55) || has(split, 99));
+		PSSIntDomain back = dom(r(-3, 2)).bitsOf(8).signedOf(8);
+		for (long x = -3; x <= 2; x++)
+			assertTrue(has(back, x), Long.toString(x));
+		assertFalse(has(back, 3) || has(back, -4));
 	}
 
 	@Test

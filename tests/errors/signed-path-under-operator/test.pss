@@ -1,0 +1,12 @@
+// PSS 3.1 8.7.1, Table 22: s8 + 8'h00 is evaluated at bit[8], so it is 255 and g is 255.
+// PSSGen converts a signed path to the type of its comparison only where the path is
+// itself an operand of the comparison; under an operator s8 keeps its value -1, which
+// no bit[8] value equals (docs/SUPPORT.md, Bit size and signedness of an expression).
+component pss_top {
+    int[8] s8 = -1;
+    action root_a {
+        rand bit[8] g;
+        constraint g == comp.s8 + 8'h00;
+        exec body ASM = """g={{g}}""";
+    }
+}

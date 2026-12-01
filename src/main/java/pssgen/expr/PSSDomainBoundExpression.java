@@ -137,6 +137,7 @@ public final class PSSDomainBoundExpression extends PSSExpression {
 		m.put(PSSMemberPathElemExpression.class,
 			x -> pathParts((PSSMemberPathElemExpression) x));
 		m.put(PSSRefPathExpression.class, x -> refParts((PSSRefPathExpression) x));
+		m.put(PSSComparedPathExpression.class, x -> refParts((PSSRefPathExpression) x));
 		m.put(PSSMapExpression.class, x -> null);
 		m.put(PSSDomainBoundExpression.class, x -> null);
 		return m;

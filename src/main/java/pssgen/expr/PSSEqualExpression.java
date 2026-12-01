@@ -374,7 +374,7 @@ public class PSSEqualExpression extends PSSExpression {
 				narrowParts(leftInst, rightVal, map);
 				return map;
 			}
-			PSSDomain left_domain = PSSSelectedBits.narrow(leftInst, bits, d -> d.reduceDomainEqual(rightVal));
+			PSSDomain left_domain = PSSSelectedBits.narrow(m_left, leftInst, bits, var, d -> d.reduceDomainEqual(rightVal));
 			if (left_domain != null)
 				map.add(leftInst, left_domain);
 		}
