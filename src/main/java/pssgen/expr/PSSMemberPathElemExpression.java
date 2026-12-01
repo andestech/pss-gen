@@ -14,6 +14,7 @@ import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSIAggregate;
+import pssgen.inst.PSSIScalarInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSListInst;
@@ -843,6 +844,24 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     PSSMessage.Error("PSS 3.1 Section 8.6.1", msg);
                 }
             }
+            // PSS 3.1 Section 8.6.2: the index of an array or a list is between 0 and its
+            // size - 1. In a constraint an index that reads a random field may follow from
+            // the values the solver has drawn, so the draw fails, as for the map key above;
+            // another index past the end is past it in every draw.
+            if ((map instanceof PSSArrayInst || map instanceof PSSListInst) && key instanceof PSSIntVal) {
+                int n = map instanceof PSSArrayInst ? ((PSSArrayInst) map).elements().size()
+                        : ((PSSListInst) map).elements().size();
+                BigInteger k = key.toBigInteger();
+                if (k.signum() < 0 || k.compareTo(BigInteger.valueOf(n)) >= 0) {
+                    String msg = pathLocated("An index selects no element: '" + textUpToHere() + "' with the index "
+                            + k + "; " + (map instanceof PSSArrayInst ? "the array '" : "the list '")
+                            + (m_parent == null ? "" : root().writtenText(m_parent) + ".") + m_id + "' has " + n
+                            + (n == 1 ? " element" : " elements"));
+                    if (inConstraint() && readsRandom(ctx))
+                        throw PSSException.failedDraw("PSS 3.1 Section 8.6.2", msg, System.currentTimeMillis());
+                    PSSMessage.Error("PSS 3.1 Section 8.6.2", msg);
+                }
+            }
             inst = inst.indexOf(key);
         }
 
@@ -855,6 +874,19 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             rejectSlice(inst);
 
         return inst;
+    }
+
+    /**
+     * Whether the index of this element may read a random field: its evaluation sees a
+     * random scalar field (PSSPathReads.evalObserved), or it has a node that
+     * PSSPathReads.closed does not know, whose reads are not all seen.
+     */
+    private boolean readsRandom(PSSInst ctx) {
+        if (!PSSPathReads.closed(m_index))
+            return true;
+        boolean[] random = { false };
+        PSSPathReads.evalObserved(m_index, ctx, i -> random[0] |= i instanceof PSSIScalarInst && i.isRandomable());
+        return random[0];
     }
 
     /** The first element of the path this element is in. */

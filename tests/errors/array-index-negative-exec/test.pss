@@ -1,0 +1,11 @@
+// PSS 3.1 8.6.2: the index -1 of an array in an exec block selects no element.
+component pss_top {
+    action root_a {
+        bit[8] arr[4] = {1, 2, 3, 4};
+        int v;
+        exec post_solve {
+            v = arr[-1];
+        }
+        exec body ASM = """v={{v}}""";
+    }
+}

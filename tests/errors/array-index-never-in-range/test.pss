@@ -1,0 +1,10 @@
+// PSS 3.1 8.6.2: the random index x of a 3-element rand array is kept past the end by
+// x > 5, so every draw selects no element and the solve stops when the draws run out.
+component pss_top {
+    action root_a {
+        rand bit[4] a[3];
+        rand bit[4] x;
+        constraint x > 5;
+        constraint a[x] == 5;
+    }
+}
