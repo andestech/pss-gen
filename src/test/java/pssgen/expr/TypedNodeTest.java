@@ -84,7 +84,7 @@ class TypedNodeTest {
 		return new PSSIntModel(w, false);
 	}
 
-	private static final PSSModel INT = new PSSIntModel(PSSIntModel.DEFAULT_INT_SIZE, true);
+	private static final PSSModel INT = new PSSIntModel(PSSIntModel.INT_SIZE, true);
 
 	private static void assertInt(long expected, PSSVal v, String what) {
 		assertInt(BigInteger.valueOf(expected), v, what);
@@ -136,7 +136,7 @@ class TypedNodeTest {
 		assertEquals(PSSBoolVal.TRUE, value("(n4 << 1) == 4'he"));
 		assertInt(3, value("(a4 + b4) / 4'h2"), "(12 + 10) at bit[4] is 6");
 		assertInt(0, value("(a4 + b4) % 4'h2"), "6 % 2");
-		assertInt(11, value("(a4 + b4) / 2"), "2 is int: the sum is at bit[65]");
+		assertInt(11, value("(a4 + b4) / 2"), "2 is an unsized number: the sum is at bit[65]");
 		assertInt(8, value("a4 & 4'hA"), "1100 & 1010");
 		assertInt(14, value("a4 | 4'hA"), "1100 | 1010");
 		assertInt(6, value("a4 ^ 4'hA"), "1100 ^ 1010");
@@ -232,7 +232,7 @@ class TypedNodeTest {
 	}
 
 	/**
-	 * PSS 3.1 Section 4.6.1, Table 21: an unsized octal number is int, an unsized binary
+	 * PSS 3.1 Section 4.6.1, Table 21: an unsized octal number is int[65], an unsized binary
 	 * number and an unsized based number are bit[65]; a sized signed number is int of its
 	 * size, two's complement.
 	 */
@@ -253,9 +253,12 @@ class TypedNodeTest {
 		assertEquals(PSSBoolVal.FALSE, value("(4'd12 + 4'd0) < 4'd0"));
 	}
 
-	/** int is 65 bits; a hexadecimal literal is bit[65]. */
+	/**
+	 * An unsized number is 65 bits, so an operator on unsized numbers is at 65 bits; the
+	 * typed source of a store into int is not narrowed by assign.
+	 */
 	@Test
-	void wideShiftsAndProductsWrapAt65Bits() {
+	void wideShiftsAndProductsWrapAtTheUnsizedNumberWidth() {
 		assertInt(0, assign("1 << (0xFFFFFFFF + 1)", bit(64)), "1 << 2^32");
 		// eval shifts on integers of unlimited size, which do not hold a result of 2^32 bits
 		assertThrows(PSSException.class, () -> eval("1 << (0xFFFFFFFF + 1)"));
@@ -265,7 +268,7 @@ class TypedNodeTest {
 		assertInt(pow2(64).negate(), assign("1 << 64", INT), "1 << 64");
 		assertEquals(PSSBoolVal.FALSE, value("(1 << 64) > 0"));
 		assertInt(pow2(64).subtract(BigInteger.ONE), assign("(1 << 64) - 1", INT), "(1 << 64) - 1");
-		// bit[65] keeps 2^64; the store into int reads it as -2^64
+		// bit[65] keeps 2^64
 		assertInt(pow2(64), assign("0x1_0000_0000 * 0x1_0000_0000", INT), "2^32 * 2^32");
 	}
 
@@ -319,7 +322,7 @@ class TypedNodeTest {
 	void aCastHasTheCastingTypeWhateverTheOperand() {
 		assertEquals(PSSExprType.of(4, false), type("(bit[4]) c"));
 		assertEquals(PSSExprType.of(3, true), type("(int[3]) c"));
-		assertEquals(PSSExprType.INT65, type("(int) b"));
+		assertEquals(PSSExprType.INT32, type("(int) b"));
 		assertEquals(PSSExprType.of(4, false), type("(bit[4]) str"));
 		// the visitor rejects a cast to bool; the node has the type all the same
 		assertEquals(PSSExprType.BOOL, toBool("b8").selfType(f.root));
@@ -399,7 +402,7 @@ class TypedNodeTest {
 
 	/**
 	 * A relation is at the larger type of its operands, not at the type of either one.
-	 * n4 + 4'h1 under bit[65] (the larger of bit[4] and the int literal) is 16; at bit[4]
+	 * n4 + 4'h1 under bit[65] (the larger of bit[4] and the unsized number) is 16; at bit[4]
 	 * it would be 0.
 	 */
 	@Test
@@ -410,14 +413,14 @@ class TypedNodeTest {
 
 	/**
 	 * Example 43: bit[32] x = 1, int y = -10; x < y holds, as y is converted to the
-	 * unsigned bit[65].
+	 * unsigned bit[32].
 	 */
 	@Test
 	void example43() {
 		f.set("x32", 1);
-		f.set("y65", -10);
-		assertEquals(PSSBoolVal.TRUE, value("x32 < y65"));
-		assertEquals(PSSBoolVal.TRUE, eval("x32 < y65"));
+		f.set("iy32", -10);
+		assertEquals(PSSBoolVal.TRUE, value("x32 < iy32"));
+		assertEquals(PSSBoolVal.TRUE, eval("x32 < iy32"));
 	}
 
 	/**

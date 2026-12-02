@@ -191,7 +191,7 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
      */
     public PSSIntInst size() {
         // PSS 3.1 Section 7.9: the result type is int
-        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, true);
+        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.INT_SIZE, true);
         res.setReadOnly(true);
         res.assign(new PSSIntVal(m_dim));
         return res;
@@ -214,7 +214,7 @@ public class PSSArrayInst extends PSSInst implements PSSIAggregate {
             sum = sum.add(e.toBigInteger());
 
         // PSS 3.1 Section 7.9: the result type is int
-        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, true);
+        PSSIntInst res = new PSSIntInst("", false, PSSIntModel.INT_SIZE, true);
         res.setReadOnly(true);
         res.assign(new PSSIntVal(sum));
 

@@ -758,9 +758,12 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     // PSS 3.1 Section 20.3.2
                     // Parameters of aggregate data types are passed as a handle to the instance in
                     // the caller. Updates to these parameters in the callee will modify the
-                    // instances in the caller.
+                    // instances in the caller. An instance that holds values as given, such
+                    // as the value returned for an array type with a named size, carries the
+                    // type of the value it was given and no declared type to compare.
                     if (arg_inst instanceof PSSIAggregate) {
-                        if (j < params.size() && params.get(j).isPlainDataType() && !PSSRefModel
+                        if (j < params.size() && params.get(j).isPlainDataType()
+                                && !arg_inst.holdsValuesAsGiven() && !PSSRefModel
                                 .holdsSameIntegers(params.get(j).getDataType(), arg_inst.getTypeModel()))
                             PSSMessage.Error("PSS 3.1 Section 20.3.2", (m_call_where == null ? "" : m_call_where)
                                     + "the argument '" + arg.getText() + "' of type '"

@@ -86,7 +86,7 @@ class SelfTypeTest {
 		assertEquals(i(3), type("i3"));
 		f.set("n4", 15);
 		assertEquals(b(4), type("n4"));
-		// a random draw stores a value of the int model
+		// a random draw stores a value of the unsized number model
 		PSSIntInst i3 = (PSSIntInst) f.field("i3");
 		if (i3.getDomain() == null)
 			i3.assignDomain(i3.getInitDomain());
@@ -307,11 +307,11 @@ class SelfTypeTest {
 
 	@Test
 	void aBuiltInMethodHasItsSignatureType() {
-		assertEquals(PSSExprType.INT65, type("l8.size()"));
-		assertEquals(PSSExprType.INT65, type("ar4.size()"));
-		assertEquals(PSSExprType.INT65, type("mp.size()"));
-		assertEquals(PSSExprType.INT65, type("s5.size()"));
-		assertEquals(PSSExprType.INT65, type("ar4.sum()"));
+		assertEquals(PSSExprType.INT32, type("l8.size()"));
+		assertEquals(PSSExprType.INT32, type("ar4.size()"));
+		assertEquals(PSSExprType.INT32, type("mp.size()"));
+		assertEquals(PSSExprType.INT32, type("s5.size()"));
+		assertEquals(PSSExprType.INT32, type("ar4.sum()"));
 		assertEquals(b(8), type("l8.pop_front()"));
 		assertEquals(b(8), type("l8.pop_back()"));
 		assertEquals(b(8), type("l8.delete(0)"));
@@ -447,7 +447,7 @@ class SelfTypeTest {
 	void anAggregateParameterIsTypedWhereItsReferentHoldsItsType() {
 		PSSFunctionInst by_value = call("r8", f.field("li8").toVal());
 		assertEquals(i(8), type("a[0]", by_value));
-		assertEquals(i(65), type("a.size()", by_value));
+		assertEquals(i(32), type("a.size()", by_value));
 		assertEquals(i(8), type("a.pop_back()", by_value));
 		assertEquals(b(4), type("a[0][3:0]", by_value));
 		PSSFunctionInst same = call("r8", handle(f.field("li8")));
@@ -488,7 +488,7 @@ class SelfTypeTest {
 			assertEquals(PSSExprType.NONE, type(e), e);
 		assertEquals(b(16), type("cf(1)"));
 		assertEquals(b(4), type("smk().f4"));
-		assertEquals(i(65), type("ms().size()"));
+		assertEquals(i(32), type("ms().size()"));
 	}
 
 	@Test
@@ -547,12 +547,12 @@ class SelfTypeTest {
 	void theIndexOfAProceduralLoopIsTyped() {
 		Probe repeat = new Probe("i");
 		new PSSRepeatProcStmt("i", new PSSPrimaryExpression(new PSSIntVal(1)), repeat).eval(f.root);
-		assertEquals(List.of(i(65)), repeat.types);
+		assertEquals(List.of(i(32)), repeat.types);
 		assertEquals(List.of(0), repeat.values);
 		((PSSListInst) f.field("l8")).pushBack(new PSSIntVal(7));
 		Probe foreach = new Probe("it", "ix");
 		new PSSForeachProcStmt("it", TypedFixture.expr("l8"), "ix", foreach).eval(f.root);
-		assertEquals(List.of(b(8), i(65)), foreach.types);
+		assertEquals(List.of(b(8), i(32)), foreach.types);
 		assertEquals(List.of(7, 0), foreach.values);
 	}
 
@@ -573,7 +573,7 @@ class SelfTypeTest {
 			}
 		};
 		new PSSRepeatActivity(new PSSPrimaryExpression(new PSSIntVal(2)), body, "i").evalActivity(f.root);
-		assertEquals(List.of(PSSExprType.INT65, PSSExprType.INT65), types);
+		assertEquals(List.of(PSSExprType.INT32, PSSExprType.INT32), types);
 		assertEquals(List.of(0, 1), values);
 	}
 

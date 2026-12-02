@@ -1184,7 +1184,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		int width;
 		PSSParser.Constant_expressionContext width_ctx = ctx.constant_expression();
 		if (width_ctx == null) {
-			width = sign ? PSSIntModel.DEFAULT_INT_SIZE : PSSIntModel.DEFAULT_BIT_SIZE;
+			width = sign ? PSSIntModel.INT_SIZE : PSSIntModel.DEFAULT_BIT_SIZE;
 		} else if (PSSUnsupportedScan.isPlainDecimal(width_ctx.getText())) {
 			width = checkedWidth(ctx, new PSSIntVal(new BigInteger(width_ctx.getText())));
 		} else {

@@ -228,7 +228,7 @@ public class PSSMapInst extends PSSInst implements PSSIAggregate {
     public PSSIntInst size() {
         PSSVal sv = new PSSIntVal(m_keys.size());
         // PSS 3.1 Section 7.9: the result type is int
-        PSSIntInst si = new PSSIntInst("", false, PSSIntModel.DEFAULT_INT_SIZE, true);
+        PSSIntInst si = new PSSIntInst("", false, PSSIntModel.INT_SIZE, true);
         si.setReadOnly(true);
         si.assign(sv);
         return si;

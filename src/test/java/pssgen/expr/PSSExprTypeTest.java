@@ -46,6 +46,7 @@ class PSSExprTypeTest {
 
 	@Test
 	void theConstantsAreTheirTypes() {
+		assertEquals(i(32), PSSExprType.INT32);
 		assertEquals(i(65), PSSExprType.INT65);
 		assertEquals(b(65), PSSExprType.BIT65);
 		assertEquals(b(1), PSSExprType.BIT1);

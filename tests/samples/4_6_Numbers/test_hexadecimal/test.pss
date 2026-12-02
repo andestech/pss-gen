@@ -118,7 +118,7 @@ int_h31 = {{int_h31}}
             byte_h1  =  0x7FFFFFFF      ; //   2**31 - 1                               => 0x7FFFFFFF => 0xFF =>  255
             byte_h2  = -0x7FFFFFFF      ; // -(2**31 - 1) => 2's-complement 0x7FFFFFFF => 0x80000001 => 0x01 =>  1
             byte_h3  = -0x80000000      ; // -(2**31)     => 2's-complement 0x80000000 => 0x80000000 => 0x00 =>  0
-            byte_h4  =  0x499602D2      ; //                                              0x499602D2 => 0x00 =>  0
+            byte_h4  =  0x499602D2      ; //                                              0x499602D2 => 0xD2 =>  210
             byte_h5  =  0XBE_13_BA      ; // Support capital 'X' and underscore        => 0x00BE13BA => 0xBA =>  186
 
             // With base specifier but no size constant

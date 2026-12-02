@@ -20,7 +20,7 @@ expression below has its unbounded value in a constraint:
 - n4 + 4'h1 is 16, not 0: the if takes its else branch, a == 2 (a); b in [0..16] with
   b > 15 gives b 16 (b); (n4 + 4'h1) == 16 and (xa + 1) == 0x1_0000_0000 hold;
   neg1 < 16 compares -1 with 16 and holds; c == (n4 + 4'h1) - 2 is 14 (c);
-  d == (n4 << 1) is 30 (d); e == 0xFFFFFFFF + 1 is 4294967296 (e).
+  d == (n4 << 1) is 30 (d); e == 0xFFFFFFFF + 1 is 4294967296, which int[64] e holds (e).
 - With bit[8] a8 = 200 and b8 = 100, the actual (a8 + b8) >> 1 of the call id8 in a
   constraint is 300 >> 1, 150, which the bit[8] parameter holds (f); in exec code it is
   evaluated at bit[8], the parameter type (Table 23), so 300 keeps the bits 0010_1100, 44,
@@ -33,8 +33,8 @@ expression below has its unbounded value in a constraint:
   bit[12] yf = 0xFF0, the return (x + y) >> 4 of s12, whose return type is bit[12], is
   the source of an assignment to bit[12] (Table 23): 240 + 4080 = 4320 keeps the 12 bits
   0000_1110_0000, 224, and 224 >> 4 is 14, so rs == s12(xf, yf) gives rs 14 (unbounded:
-  4320 >> 4, 270). The enum item U = (4'h1 - 4'h2) >> 1 is 2**64 - 1 as in
-  test_enum_item_expression, so ru in [(bit[65]) sm_e::U] gives ru 18446744073709551615
+  4320 >> 4, 270). The enum item U = (4'h1 - 4'h2) >> 1 is 2**31 - 1 as in
+  test_enum_item_expression, so ru in [(bit[65]) sm_e::U] gives ru 2147483647
   (unbounded: -1 >> 1, -1, which bit[65] cannot hold).
 - The inline constraint x == (n4 + 4'h1) gives x 16 (x of sub_w); the default constraint
   y == 4'hF + 4'h1 gives y 16 (y); foreach (l[i]) l[i] == i + (n4 + 4'h1) gives l the
@@ -84,7 +84,8 @@ component pss_top {
 		bit[1]   o1 = 1;
 		list<int> l3 = {1, 2, 3};
 		bit[8]   x5 = 5;
-		rand int a, b, c, d, e, f, y, q, r;
+		rand int a, b, c, d, f, y, q, r;
+		rand int[64] e;
 		rand array<int, 2> l;
 		rand array<int, 2> m;
 		int      g, l0, l1, m0, m1, qe, re;

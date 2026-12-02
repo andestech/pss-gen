@@ -600,7 +600,7 @@ pin it.
 
 | Construct (PSS 3.1 section) | PSS 3.1 | PSSGen |
 |---|---|---|
-| `int` without a width, a number without a size (4.6.1, 7.2, 8.7.1) | 32 bits; a number that needs more has the bits it needs | 65 bits, or the bits the number needs; see [`int` is 65 bits](#int-is-65-bits) |
+| A number without a size (4.6.1, 8.7.1) | 32 bits at least; a number that needs more has the bits it needs | 65 bits, or the bits the number needs; see [A number without a size is 65 bits](#a-number-without-a-size-is-65-bits) |
 | Expression in a constraint (8.7) | has the bit size and signedness of its operands | solved on integers of unlimited size; see [Constraints are solved on integers of unlimited size](#constraints-are-solved-on-integers-of-unlimited-size) |
 | `{{e}}` of an enum field in an `ASM` target template (4.7.1.1) | prints the name of the item | prints the integer value; every other language prints the name |
 | `{{{x}}}` in a target template (4.7.1.1) | no rule for a run of braces | a mustache opens at the last `{{`: prints `{`, the value and `}` |
@@ -619,27 +619,17 @@ pin it.
 [docs/SUPPORT.md](docs/SUPPORT.md) lists, per section of the LRM, which constructs PSSGen supports, which it
 accepts with a deviation, and the message it stops with for the others.
 
-### `int` is 65 bits
+### A number without a size is 65 bits
 
-The LRM makes `int` 32 bits signed (PSS 3.1 Section 7.2, Table 6). PSSGen makes it 65 bits
-signed, so a plain `int` holds any 64-bit value, signed or unsigned, and a value stored into
-an `int` wraps at 65 bits, not at 32:
-
-```pss
-int     c = (1 << 63) - 1;  // 9223372036854775807; the LRM gives -1
-int     b = 'd4294967295;   // 4294967295; the LRM gives -1
-int     s = 1 << 64;        // -18446744073709551616; the LRM gives 0
-```
-
-A field with a width wraps to it as the LRM says: `int[8] a = 255` holds -1. A description
-that relies on the 32-bit range of `int`, or on an `int` wrapping at 32 bits, gets other
-values from PSSGen. Use `bit[32]` for a 32-bit unsigned value and `int[32]` for a 32-bit
-signed value where the wrap matters.
-
-A number without a size, such as `0xFFFFFFFF` or `1`, has 65 bits too, where the LRM gives
-it 32, the least it allows (PSS 3.1 Section 4.6.1; Section 8.7.1, Table 21), so an expression with such an operand
-does not wrap at 32 bits: `(0xFFFFFFFF + 1) == 0` and `-1 == 0xFFFFFFFF` are false in PSSGen
-and true by the LRM.
+A number without a size, such as `0xFFFFFFFF` or `1`, has 65 bits, or the bits it needs,
+where the LRM gives it at least 32 (PSS 3.1 Section 4.6.1; Section 8.7.1, Table 21), so that
+a 64-bit unsigned value is positive. An expression with such an operand is evaluated at 65
+bits and does not wrap at 32: `(0xFFFFFFFF + 1) == 0` and `-1 == 0xFFFFFFFF` are false in
+PSSGen and true by the LRM, and with `int a = 0x7FFFFFFF`, `a + 1 > a` is true, where the
+LRM wraps the sum. `int` itself has 32 bits, as the LRM says (Section 7.2, Table 6): a value
+stored into an `int` keeps its low 32 bits, so `int s = 1 << 31;` holds -2147483648, and an
+operator whose operands are all `int` is evaluated at 32 bits. Use `int[64]` or `bit[64]`
+for a 64-bit value.
 
 ### Constraints are solved on integers of unlimited size
 

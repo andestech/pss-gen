@@ -251,7 +251,7 @@ class PSSDomainBoundExpressionTest {
 		f.set("b8", 10);
 		TypedFixture.expr("ar4[0]").getInst(f.root).assign(new PSSIntVal(big(-4)));
 		for (String text : List.of("a4 + b4", "-a4", "a4 * 3", "a4 - b4 - 15", "i3 + i3", "x8 + x8",
-				"p::M + 4'h1", "p::pf(200) + p::pf(100)", "y65 + 1", "b4", "i3 + x8", "ar4[0] + b8",
+				"p::M + 4'h1", "p::pf(200) + p::pf(100)", "iy32 + 1", "b4", "i3 + x8", "ar4[0] + b8",
 				"4'sd12 + 8'd10", "-i3 * 2 + x8", "x8 - i3", "s8 + 4'sd12")) {
 			PSSExpression e = bound(text);
 			assertSame(PSSDomainBoundExpression.class, e.getClass(), text);

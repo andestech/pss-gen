@@ -22,7 +22,7 @@ public class PSSRepeatProcStmt extends PSSProcStmt {
      */
     static final class Index extends PSSIntInst {
         Index(String id) {
-            super(id, false, PSSIntModel.DEFAULT_INT_SIZE, true);
+            super(id, false, PSSIntModel.INT_SIZE, true);
         }
 
         @Override

@@ -12,14 +12,14 @@ Portable Test and Stimulus Standard Version 3.1 <br>
 > Section 8.7.2 : Assignment-like contexts <br>
 
 Table 22: a shift has the type of its left operand, at the bit size the context propagates,
-and the amount is self-determined. PSSGen gives int and an unsized literal 65 bits.
+and the amount is self-determined. PSSGen gives an unsized literal 65 bits, and int has 32.
 
 - z64: bit[64] z = 1 << (0xFFFFFFFF + 1) shifts the 65-bit 1 left by 2**32, so it is 0.
-- shl64: int x = 1 << 64 is 2**64 at 65 bits, the sign bit, so x is -2**64,
-  -18446744073709551616.
+- shl64: int x = 1 << 64 is 2**64 at 65 bits, the sign bit, and the 32-bit int keeps its
+  low 32 bits, so x is 0.
 - shl64gt: (1 << 64) > 0 compares the signed 65-bit -2**64 with 0, false.
-- mask: int m = (1 << 64) - 1 is -2**64 - 1, which at 65 bits is 2**64 - 1,
-  18446744073709551615.
+- mask: int m = (1 << 64) - 1 is -2**64 - 1, which at 65 bits is 2**64 - 1; its low 32
+  bits are all ones, so m is -1.
 - w16: with bit[8] n8 = 0xFF, bit[16] w = n8 << 4 propagates 16 bits to n8, so w is
   0xFF0, 4080, and bit[8] v = n8 << 4 keeps 8 bits, 0xF0, 240.
 - sv8: bit[8] sv = (n8 << 4) >> 4 shifts the 8-bit 0xF0 right, 0x0F, 15, not 0xFF.

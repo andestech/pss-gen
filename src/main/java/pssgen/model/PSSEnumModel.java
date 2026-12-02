@@ -127,20 +127,20 @@ public class PSSEnumModel extends PSSModel {
 	}
 
 	/**
-	 * The width of a field of this type: 32 bits (signed) when every item fits, else the
-	 * width of {@code int}. PSS 3.1 Section 7.5.1 c) limits the item values only when a
-	 * base type is specified, so PSSGen does not limit them otherwise: a field and an item
-	 * hold an item value as given whatever this width.
+	 * The width of a field of this type: that of {@code int}, 32 bits signed, when every
+	 * item fits, else 65 bits, the width of an unsized number. PSS 3.1 Section 7.5.1 c)
+	 * limits the item values only when a base type is specified, so PSSGen does not limit
+	 * them otherwise: a field and an item hold an item value as given whatever this width.
 	 */
 	public int fieldWidth() {
 		resolveItems();
-		BigInteger min = BigInteger.ONE.shiftLeft(31).negate();
-		BigInteger max = BigInteger.ONE.shiftLeft(31).subtract(BigInteger.ONE);
+		BigInteger min = BigInteger.ONE.shiftLeft(PSSIntModel.INT_SIZE - 1).negate();
+		BigInteger max = BigInteger.ONE.shiftLeft(PSSIntModel.INT_SIZE - 1).subtract(BigInteger.ONE);
 		for (BigInteger v : m_items.values()) {
 			if (v.compareTo(min) < 0 || v.compareTo(max) > 0)
-				return PSSIntModel.DEFAULT_INT_SIZE;
+				return PSSIntModel.UNSIZED_NUMBER_SIZE;
 		}
-		return 32;
+		return PSSIntModel.INT_SIZE;
 	}
 
 	public PSSEnumInst declInst(String id, boolean rand) {
@@ -156,8 +156,9 @@ public class PSSEnumModel extends PSSModel {
 			return;
 		resolveItems();
 		m_items_declared = true;
+		int width = fieldWidth();
 		m_items.forEach((key, v) -> {
-			PSSIntInst item = new PSSEnumItemInst(key, PSSIntModel.DEFAULT_INT_SIZE);
+			PSSIntInst item = new PSSEnumItemInst(key, width);
 			PSSIntVal val = new PSSIntVal(v);
 			item.assign(val);
 

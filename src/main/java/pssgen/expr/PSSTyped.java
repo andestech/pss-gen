@@ -371,10 +371,10 @@ public final class PSSTyped {
 	 */
 	public static PSSIntModel indexType(PSSExpression coll, PSSInst scope) {
 		if (coll.getClass() == PSSAggregateExpression.class)
-			return PSSExprType.INT65.model();
+			return PSSExprType.INT32.model();
 		PSSModel t = PSSDeclaredTypes.declared(coll.declaredType(scope));
 		if (t instanceof PSSListModel || t instanceof PSSArrayModel)
-			return PSSExprType.INT65.model();
+			return PSSExprType.INT32.model();
 		return t instanceof PSSMapModel
 				? PSSExprType.forModel(((PSSMapModel) t).getKeyType()).model() : null;
 	}
@@ -416,7 +416,7 @@ public final class PSSTyped {
 	 * @return the value
 	 */
 	public static PSSVal enumItem(PSSExpression e, PSSInst scope) {
-		return assign(e, scope, PSSExprType.INT65.model());
+		return assign(e, scope, PSSExprType.INT32.model());
 	}
 
 	/**

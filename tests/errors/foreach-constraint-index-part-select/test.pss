@@ -1,0 +1,10 @@
+// PSS 3.1 20.7.8 d) 1) and 8.6.1: the index of a foreach over a list is an int, 32 bits,
+// in a foreach constraint as in a foreach activity or statement, so a part-select of the
+// bits 40 to 33 of it accesses out-of-bounds bit indexes.
+component pss_top {
+    action root_a {
+        rand array<bit[8], 2> l;
+        constraint foreach (l[i]) l[i] == i[40:33];
+        exec body ASM = """l = {{l[0]}}""";
+    }
+}

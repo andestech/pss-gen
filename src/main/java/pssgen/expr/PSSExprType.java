@@ -36,11 +36,14 @@ public final class PSSExprType {
 		INT, FLOAT, BOOL, NONE
 	}
 
-	/** int: 65 bits signed */
-	public static final PSSExprType INT65 = of(PSSIntModel.DEFAULT_INT_SIZE, true);
+	/** int: 32 bits signed */
+	public static final PSSExprType INT32 = of(PSSIntModel.INT_SIZE, true);
 
-	/** bit[65] */
-	public static final PSSExprType BIT65 = of(PSSIntModel.DEFAULT_INT_SIZE, false);
+	/** int[65]: an unsized signed number */
+	public static final PSSExprType INT65 = of(PSSIntModel.UNSIZED_NUMBER_SIZE, true);
+
+	/** bit[65]: an unsized unsigned number */
+	public static final PSSExprType BIT65 = of(PSSIntModel.UNSIZED_NUMBER_SIZE, false);
 
 	/** bit: the type of a bit-select (PSS 3.1 Section 8.6.1) and of a reduction */
 	public static final PSSExprType BIT1 = of(1, false);

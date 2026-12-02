@@ -16,7 +16,7 @@ its elements to have one self-determined type, and an error otherwise; PSSGen ac
 list and takes instead the type that Table 22 gives the operands of in: the larger bit
 size, unsigned unless all are signed. Each element is evaluated as a self-determined
 expression, and its value is converted to that type. With bit[8] b8 = 255, the elements
-of {-1, b8} and {b8, -1} are the int -1, which has 65 bits, and the unsigned 8-bit b8;
+of {-1, b8} and {b8, -1} are the unsized -1, an int of 65 bits, and the unsigned 8-bit b8;
 those of {b8 + 8'd1, -1} are b8 + 8'd1, unsigned 8-bit as both its operands, and -1. In
 each list the type is bit[65], and -1 is 2**65 - 1.
 

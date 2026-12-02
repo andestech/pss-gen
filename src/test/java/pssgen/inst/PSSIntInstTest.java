@@ -26,7 +26,7 @@ import pssgen.value.PSSListVal;
 /**
  * A value stored into an integer instance is converted to its type (PSS 3.1 Section 8.7.2):
  * the low width bits, read as two's complement when the type is signed, at every width, 65
- * included (int is 65 bits in PSSGen, README, Known limitations).
+ * included.
  */
 class PSSIntInstTest {
 
@@ -123,13 +123,13 @@ class PSSIntInstTest {
 				new PSSPrimaryExpression(new PSSIntVal(2))), false);
 		w.indexOf(new PSSIntVal(0)).assign(new PSSIntVal(BigInteger.valueOf(0xFFFF_FFFFL)));
 		w.indexOf(new PSSIntVal(1)).assign(new PSSIntVal(1));
-		assertEquals(BigInteger.ONE.shiftLeft(32), w.sum().toVal().toBigInteger());
+		assertEquals(BigInteger.ZERO, w.sum().toVal().toBigInteger());
 
 		PSSArrayInst b = new PSSArrayInst("b", new PSSArrayModel(new PSSIntModel(70, false),
 				new PSSPrimaryExpression(new PSSIntVal(2))), false);
 		b.indexOf(new PSSIntVal(0)).assign(new PSSIntVal(TWO_64));
 		b.indexOf(new PSSIntVal(1)).assign(new PSSIntVal(5));
-		assertEquals(TWO_64.negate().add(BigInteger.valueOf(5)), b.sum().toVal().toBigInteger());
+		assertEquals(BigInteger.valueOf(5), b.sum().toVal().toBigInteger());
 	}
 
 	@Test

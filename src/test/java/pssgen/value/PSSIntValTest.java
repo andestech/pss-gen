@@ -48,18 +48,18 @@ class PSSIntValTest {
 	}
 
 	@Test
-	void defaultModelIsSigned65Bits() {
+	void defaultModelIsTheSigned65BitUnsizedNumberModel() {
 		PSSIntVal v = new PSSIntVal(-5);
-		assertEquals(PSSIntModel.DEFAULT_INT_SIZE, model(v).getSize());
+		assertEquals(PSSIntModel.UNSIZED_NUMBER_SIZE, model(v).getSize());
 		assertTrue(model(v).isSigned());
 		assertEquals(-5, val(v));
-		assertEquals("int", model(v).getText());
+		assertEquals("int [65]", model(v).getText());
 	}
 
 	@Test
 	void unsigned65BitConstructionDoesNotTruncate() {
 		BigInteger huge = BigInteger.ONE.shiftLeft(70);
-		assertEquals(huge, new PSSIntVal(huge, PSSIntModel.DEFAULT_INT_SIZE, false).toBigInteger());
+		assertEquals(huge, new PSSIntVal(huge, PSSIntModel.UNSIZED_NUMBER_SIZE, false).toBigInteger());
 	}
 
 	@Test
@@ -123,7 +123,7 @@ class PSSIntValTest {
 	void arithmeticUsesTheDefaultModelWithoutTruncation() {
 		PSSVal sum = bits(15, 4).Add(bits(15, 4));
 		assertEquals(30, val(sum));
-		assertEquals(PSSIntModel.DEFAULT_INT_SIZE, model(sum).getSize());
+		assertEquals(PSSIntModel.UNSIZED_NUMBER_SIZE, model(sum).getSize());
 		assertEquals(-1, val(bits(0, 4).Sub(bits(1, 4))));
 		assertEquals(225, val(bits(15, 4).Mul(15)));
 	}
@@ -149,7 +149,7 @@ class PSSIntValTest {
 	void leftShiftKeepsTheBitsShiftedPastTheLeftOperandWidth() {
 		PSSVal shl = bits(15, 4).LeftShift(1);
 		assertEquals(30, val(shl));
-		assertEquals(PSSIntModel.DEFAULT_INT_SIZE, model(shl).getSize());
+		assertEquals(PSSIntModel.UNSIZED_NUMBER_SIZE, model(shl).getSize());
 		assertEquals(30, val(ints(15, 4).LeftShift(1)));
 	}
 

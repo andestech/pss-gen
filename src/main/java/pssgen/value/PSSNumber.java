@@ -15,8 +15,8 @@ import pssgen.util.PSSMessage;
  * only if the s designator is included.
  *
  * An unsized number has the minimum width needed to represent its value, including a sign
- * bit if it is signed, and at least 65 bits where 4.6.1 says at least 32, as int is 65 bits
- * in PSSGen (README, Known limitations) and 32 bits in the LRM. The digits of an unsized
+ * bit if it is signed, and at least 65 bits where 4.6.1 says at least 32, so that a 64-bit
+ * unsigned value is positive (README, Known limitations). The digits of an unsized
  * number give its value, so it is never negative.
  *
  * A sized number keeps the low size bits of the value of its digits ("truncated from the
@@ -142,7 +142,7 @@ public class PSSNumber {
 
 	private static PSSVal unsized(BigInteger val, boolean sign) {
 		int needed = val.bitLength() + (sign ? 1 : 0);
-		return new PSSIntVal(val, Math.max(PSSIntModel.DEFAULT_INT_SIZE, needed), sign);
+		return new PSSIntVal(val, Math.max(PSSIntModel.UNSIZED_NUMBER_SIZE, needed), sign);
 	}
 
 	/**

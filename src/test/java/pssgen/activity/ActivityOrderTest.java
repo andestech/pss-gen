@@ -84,6 +84,6 @@ class ActivityOrderTest {
 		// the values are those that the retry solver draws with this seed
 		String[] r = run("literal_count", 1, "-solver", "retry");
 		assertEquals("0", r[0], r[1]);
-		assertEquals("rnd_a 2291\nprint_s: A\nprint_s: B\nprint_s: B\nrnd_a 84525\n", r[2], r[1]);
+		assertEquals("rnd_a 99755\nprint_s: A\nprint_s: B\nprint_s: B\nrnd_a 43708\n", r[2], r[1]);
 	}
 }

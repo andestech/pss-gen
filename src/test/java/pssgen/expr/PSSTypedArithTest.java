@@ -134,7 +134,7 @@ class PSSTypedArithTest {
 				assertAt(BigInteger.ZERO, PSSTypedArith.apply(PSSTypedArith.Op.MUL, val(pow2(w - 1)), val(2), t(w, s)), t(w, s),
 					"mul");
 		}
-		// 2^32 * 2^32 = 2^64: int (65 bits) reads it as -2^64
+		// 2^32 * 2^32 = 2^64: int[65] reads it as -2^64
 		assertAt(pow2(64).negate(), PSSTypedArith.apply(PSSTypedArith.Op.MUL, val(pow2(32)), val(pow2(32)), t(65, true)),
 			t(65, true), "mul_big");
 	}
@@ -226,7 +226,7 @@ class PSSTypedArithTest {
 				assertThrows(PSSException.class, () -> PSSTypedArith.shiftLeft(val(1), big(-1), p));
 			}
 		}
-		// 1 << 64 at int (65 bits) is -2^64
+		// 1 << 64 at int[65], the type of an unsized number, is -2^64
 		assertAt(pow2(64).negate(), PSSTypedArith.shiftLeft(val(1), big(64), PSSExprType.INT65), PSSExprType.INT65, "1 << 64");
 	}
 

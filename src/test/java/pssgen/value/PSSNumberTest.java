@@ -11,7 +11,7 @@ import pssgen.util.PSSException;
 
 /**
  * Integer literal constants (PSS 3.1 Section 4.6.1): value, width and signedness of each
- * form, with int and the floor of unsized numbers at 65 bits (README, Known limitations).
+ * form, with the floor of unsized numbers at 65 bits (README, Known limitations).
  */
 class PSSNumberTest {
 

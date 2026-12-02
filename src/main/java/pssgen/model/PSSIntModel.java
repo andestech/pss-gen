@@ -9,8 +9,15 @@ import pssgen.util.PSSMessage;
 
 public class PSSIntModel extends PSSModel {
 
-	/** the default bit size for data type {@code int} */
-	public static final int DEFAULT_INT_SIZE = 65;
+	/** the bit size of data type {@code int} without a width (PSS 3.1 Section 7.2, Table 6) */
+	public static final int INT_SIZE = 32;
+
+	/**
+	 * the least bit size of an unsized number: 4.6.1 asks for at least 32, and PSSGen gives
+	 * 65 so that a 64-bit unsigned value is positive; also the width of a field of an enum
+	 * type with an item outside the 32-bit signed range
+	 */
+	public static final int UNSIZED_NUMBER_SIZE = 65;
 
 	/** the default bit size for data type {@code bit} */
 	public static final int DEFAULT_BIT_SIZE = 1;
@@ -43,7 +50,7 @@ public class PSSIntModel extends PSSModel {
 	private BigInteger m_initial;
 
 	/** the default type model for unsized unbased decimal numbers; never modified */
-	private static final PSSIntModel DEFAULT_DEC_MODEL = new PSSIntModel(DEFAULT_INT_SIZE, true);
+	private static final PSSIntModel DEFAULT_DEC_MODEL = new PSSIntModel(UNSIZED_NUMBER_SIZE, true);
 
 	public PSSIntModel(int width, boolean sign) {
 		this(width, sign, null);
@@ -184,7 +191,7 @@ public class PSSIntModel extends PSSModel {
 		if (m_written)
 			return getId();
 		if (m_sign) {
-			if (m_width == DEFAULT_INT_SIZE) {
+			if (m_width == INT_SIZE) {
 				return "int";
 			} else {
 				return "int [" + m_width + "]";

@@ -12,8 +12,8 @@ Portable Test and Stimulus Standard Version 3.1 <br>
 
 Example 43: with bit[32] x = 1 and int y = -10, x < y compares at the larger bit size, and
 the operands are unsigned because x is unsigned (Table 22), so the negative value of y is
-converted to unsigned, which is larger than 1, and x < y holds. PSSGen gives int 65 bits, so
-y is compared as 2**65 - 10; the result is the same. lt, f_lt and the activity guard, which
+converted to unsigned, which is larger than 1, and x < y holds. int has 32 bits, so y is
+compared as 2**32 - 10. lt, f_lt and the activity guard, which
 does sub_lt, show it. Both operands signed, as in y < 1, the comparison is signed and holds
 too (s_lt).
 

@@ -216,7 +216,7 @@ final class PSSDeclaredTypes {
 
 	/** int, the result type of size(), sum(), find() and find_last() */
 	private static PSSModel intModel() {
-		return new PSSIntModel(PSSIntModel.DEFAULT_INT_SIZE, true);
+		return new PSSIntModel(PSSIntModel.INT_SIZE, true);
 	}
 
 	/**

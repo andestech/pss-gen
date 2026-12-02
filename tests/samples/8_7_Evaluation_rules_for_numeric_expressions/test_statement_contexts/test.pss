@@ -22,8 +22,8 @@ names no condition, count, selector or dimension; PSSGen evaluates each of them 
 self-determined expression, as none is a source of Table 23. The selector of match is
 then compared with the items as the left operand of in, at the common type of the row of
 in of Table 22 (mi, mb, mc below). With bit[4] n4 = 15 and one4 = 1, n4 + 4'h1 is 0 at
-bit[4], not 16. PSSGen gives int and an unsized literal 65 bits, so the literals that
-must keep an operation at bit[4] are sized.
+bit[4], not 16. PSSGen gives an unsized literal 65 bits, and int has 32, so the literals
+that must keep an operation at bit[4] are sized.
 
 - fi, sc, dpv: the field bit[4] fi, the static const bit[4] p::SC and the default of the
   bit[4] parameter of p::dp are (4'hF + 4'h1) >> 1: 0 >> 1, 0.
@@ -51,14 +51,15 @@ must keep an operation at bit[4] are sized.
 - rc: the count n4 + one4 of repeat is 0 at bit[4], so the body is not run (rc 0).
 - ms: the selector (n4 + 4'h1) >> 1 of match is 0 >> 1, 0, so [0] matches (ms 1).
 - mi: with int one = 1 and bit[5] v = 0, match (one) compares with [0..(v - 1)] at the
-  common type of int and bit[5], 65 bits unsigned (Table 22): v - 1 is 2**65 - 1 and one is
-  in the range (mi 1). 8.5.9.1 says that "each range bound expression shall be implicitly
-  cast to the type of the left-hand side": cast to the signed int, 2**65 - 1 would be -1,
+  common type of int and v - 1, whose unsized 1 has 65 bits, so 65 bits unsigned (Table
+  22): v - 1 is 2**65 - 1 and one is in the range (mi 1). 8.5.9.1 says that "each range
+  bound expression shall be implicitly cast to the type of the left-hand side": cast to
+  the signed int, 2**65 - 1 would be -1,
   the range [0..-1] empty and mi 2. PSSGen follows Table 22, the row of in over a range
   list.
 - mb, mc: a single-value item is evaluated at the common type too, and the selector is
   converted to it. With int s16 = 16, match (s16) compares with [n4 + one4] at the common
-  type of int and bit[4], 65 bits unsigned: n4 + one4 is 16 and matches (mb 1; at bit[4]
+  type of int and bit[4], 32 bits unsigned: n4 + one4 is 16 and matches (mb 1; at bit[4]
   it would be 0 and mb 2). The cast that 8.5.9.1 asks for applies to "each range bound
   expression"; [n4 + one4] is a single value, no range, which 8.5.9.1 context-determines
   with the left-hand side ("they are context-determined as described in 8.7.1"): 16. With
@@ -78,7 +79,7 @@ must keep an operation at bit[4] are sized.
   common type are PSSGen's choices.
 - fx, fu: the index i of foreach (l3[i]) over list<int> l3 = {1, 2, 3} is an int (20.7.8
   d) 1)), so i - 1 < 0 holds for i = 0 only: fx 1. With bit[4] u = 5, i - u is unsigned
-  (65 bits, Table 22), so i - u < 0 never holds: fu 0. The index j of foreach (a4l[j])
+  (32 bits, Table 22), so i - u < 0 never holds: fu 0. The index j of foreach (a4l[j])
   over the array a4l below is an int too (20.7.8 d) 1) names arrays and lists), and
   PSSGen makes the index j of foreach (e : {7, 8}[j]) over a value list literal, for which
   20.7.8 gives no type, an int as well. So j - u < 0 never holds either: fau 0 and flu 0

@@ -215,7 +215,7 @@
 		
 .text
 		main:
-	li	t0, 14560815025380096743
+	li	t0, 788282749
 	li	t0, 1
 	li	t0, 2
 	add	x1, x22, x18
@@ -226,9 +226,9 @@
 	sub	x18, x25, x7
 	li	a0, 0	
 	lw	t0, 0(a0)	
-	ld	t0, 0(a0)	
-	lb	t0, 0(a0)	
 	lh	t0, 0(a0)	
+	lb	t0, 0(a0)	
+	ld	t0, 0(a0)	
 	ld	t0, 0(a0)	
 	ld	t0, 0(a0)	
 	ld	t0, 0(a0)	

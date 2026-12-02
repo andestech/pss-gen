@@ -38,7 +38,7 @@ target is propagated into the argument when it is larger (8.7.2).
   insert(w, 7) on the map<bit[8], int> {14: 0} sets the value of key 14 to 7 (mk);
   insert(1, w) on a map<int, bit[8]> gives key 1 the value 14 (mv); delete(w) on the
   map<bit[8], int> {0: 1, 14: 2, 30: 3} removes key 14, so its keys sum to 30 (md).
-- With bit[4] n4 = 15, the index x = (n4 + 4'h1) >> 3 has the int target, 65 bits: 16 >> 3
+- With bit[4] n4 = 15, the index x = (n4 + 4'h1) >> 3 has the int target, 32 bits: 16 >> 3
   is 2 (at its own 4 bits it would be 0 >> 3, 0). insert(x, 7) on the list<int> {5, 6}
   appends 7, so its first element stays 5 (ix); delete(x) on the list<int> {5, 6, 7}
   removes 7, so its first element stays 5 and its last is 6 (dx0, dx1).

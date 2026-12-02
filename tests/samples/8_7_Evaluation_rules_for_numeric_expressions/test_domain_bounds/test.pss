@@ -37,7 +37,7 @@ bit[8] p::BB = 250 and int p::K = 3:
 - w: Table 21 gives the unsized hexadecimal number 0xFFFFFFFF the type bit[N] with N the
   bits it needs, at least 32. PSSGen gives it 65 bits, its choice (docs/SUPPORT.md), so
   the bound 0xFFFFFFFF + 1 is of type bit[65]: 2^32 is a value of it, and the domain is
-  [0..2^32], whose values of bit[32] are all of them; w is drawn from them (1757397297 is
+  [0..2^32], whose values of bit[32] are all of them; w is drawn from them (4266895584 is
   the draw of PSSGen at its default seed). With 32 bits the bound would be 0 and the
   domain [0..0].
 - m: the bound p::M + 4'h1 is of type bit[4]: 16 keeps the 4 bits 0000, so the domain is

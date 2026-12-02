@@ -127,7 +127,7 @@ final class TypedFixture {
 		"        list<int> my_list;",
 		"        list<int[8]> li8;",
 		"        bit[32] x32;",
-		"        int y65;",
+		"        int iy32;",
 		"        int[8] s8;",
 		"        sub_a h;",
 		"        activity {",

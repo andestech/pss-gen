@@ -14,8 +14,9 @@ Table 21: an unsized decimal or octal number is int[N] and an unsized hexadecima
 number bit[N], N the minimal needed number of bits; 4.6.1: an unsized number that requires
 more bits has the minimum width needed to represent the value, including a sign bit if the
 number is signed. So 18446744073709551616 (2**64) is int[66] and 0x3_FFFF_FFFF_FFFF_FFFF
-bit[66], wider than the 65-bit int of PSSGen (README, Known limitations): the numbers keep
-their values in expressions and in bit[128] targets, and a cast to bit[65] truncates them.
+bit[66], wider than the 65 bits PSSGen gives a smaller unsized number (README, Known
+limitations): the numbers keep their values in expressions and in bit[128] targets, and a
+cast to bit[65] truncates them.
 
 ---------------------------------------------------------------------------------------------------
 

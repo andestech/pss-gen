@@ -33,7 +33,7 @@ class PSSComparisonContextTest {
 		f = new TypedFixture(tmp);
 		f.set("x8", 128);
 		f.set("s8", -128);
-		f.set("y65", -128);
+		f.set("iy32", -128);
 		f.set("a4", 1);
 		f.set("a8", 200);
 	}
@@ -160,7 +160,7 @@ class PSSComparisonContextTest {
 		assertEquals(128, eval(right(TypedFixture.expr("x8 == 8'sh80"))));
 		assertEquals(128, eval(right(TypedFixture.expr("xa == 8'sh80"))), "zero-extended to bit[32]");
 		assertEquals(-128, eval(right(TypedFixture.expr("s8 == 8'sh80"))));
-		assertEquals(-128, eval(right(TypedFixture.expr("y65 == 8'sh80"))));
+		assertEquals(-128, eval(right(TypedFixture.expr("iy32 == 8'sh80"))));
 		assertEquals(-128, eval(right(TypedFixture.expr("c == 8'sh80"))), "an enum operand: no integer type");
 		assertEquals(-128, eval(right(TypedFixture.expr("4'sh8 == 8'sh80"))), "two signed numbers");
 		assertEquals(-8, eval(left(TypedFixture.expr("4'sh8 == 8'sh80"))));
@@ -199,7 +199,7 @@ class PSSComparisonContextTest {
 		PSSInst a8 = TypedFixture.expr("a8").getInst(f.root);
 		assertNull(PSSLinear.of(right(TypedFixture.expr("x8 == (a8 + 8'shB7)")), f.root, i -> i == a8));
 		PSSInst s8 = TypedFixture.expr("s8").getInst(f.root);
-		PSSLinear s = PSSLinear.of(right(TypedFixture.expr("y65 == (s8 + 8'shB7)")), f.root, i -> i == s8);
+		PSSLinear s = PSSLinear.of(right(TypedFixture.expr("iy32 == (s8 + 8'shB7)")), f.root, i -> i == s8);
 		assertEquals(BigInteger.valueOf(-73), s.constant());
 		assertEquals(1, s.terms().size());
 	}
@@ -221,11 +221,11 @@ class PSSComparisonContextTest {
 	/** The comparison over unbounded integers holds where the typed comparison holds. */
 	@Test
 	void theComparisonHoldsAsTheTypedOneDoes() {
-		for (String text : new String[] { "x8 == 8'sh80", "s8 == 8'sh80", "y65 == 8'sh80", "x8 != 8'shFE",
+		for (String text : new String[] { "x8 == 8'sh80", "s8 == 8'sh80", "iy32 == 8'sh80", "x8 != 8'shFE",
 			"x8 >= 8'sh80", "x8 < 8'shFF", "s8 < 8'shFF", "8'sh80 <= x8", "x8 == (8'sh7F + 1)",
 			"x8 in [8'sh80..8'shFF]", "s8 in [8'sh80..8'shFF]", "x8 in [8'sh80]", "x8 in {8'sh80, 3}",
 			"a8 == (int[8]) 200", "a8 == (int[8]) a8", "xa != (int[8]) 200", "s8 < (int[8]) 200",
-			"y65 < (int[8]) 200", "a8 in [(int[8]) 200]" }) {
+			"iy32 < (int[8]) 200", "a8 in [(int[8]) 200]" }) {
 			PSSExpression e = TypedFixture.expr(text);
 			assertEquals(PSSBoolVal.TRUE, e.eval(f.root), "eval " + text);
 			assertEquals(PSSBoolVal.TRUE, PSSTyped.value(e, f.root), "typed " + text);
@@ -297,7 +297,7 @@ class PSSComparisonContextTest {
 		assertEquals(200, eval(right(TypedFixture.expr("xa == (int[8]) 200"))), "zero-extended to bit[32]");
 		assertEquals(200, eval(right(TypedFixture.expr("x8 == (int[8]) a8"))));
 		assertEquals(-56, eval(right(TypedFixture.expr("s8 == (int[8]) 200"))));
-		assertEquals(-56, eval(right(TypedFixture.expr("y65 == (int[8]) a8"))));
+		assertEquals(-56, eval(right(TypedFixture.expr("iy32 == (int[8]) a8"))));
 		assertEquals(-56, eval(right(TypedFixture.expr("c == (int[8]) 200"))), "an enum operand: no integer type");
 		assertEquals(100, eval(right(TypedFixture.expr("x8 == (int[8]) 100"))));
 		assertEquals(100, eval(right(TypedFixture.expr("s8 == (int[8]) 100"))));

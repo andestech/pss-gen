@@ -50,7 +50,7 @@ public class PSSRepeatActivity extends PSSActivity {
 				inst.addInst(repeat_inst);
 
 				// Create a int inst for index
-				PSSIntInst index_inst = new PSSIntInst(m_index_id, false, PSSIntModel.DEFAULT_INT_SIZE, true);
+				PSSIntInst index_inst = new PSSIntInst(m_index_id, false, PSSIntModel.INT_SIZE, true);
 				index_inst.assign(new PSSIntVal(i));
 				repeat_inst.addInst(index_inst);
 

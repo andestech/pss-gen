@@ -6,6 +6,7 @@ import java.util.ListIterator;
 import java.util.List;
 import java.util.Map.Entry;
 
+import pssgen.model.PSSIntModel;
 import pssgen.model.PSSListModel;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSMessage;
@@ -36,7 +37,8 @@ public class PSSListVal extends PSSVal implements PSSICollection {
 
         @Override
         public Entry<PSSVal, PSSVal> next() {
-            PSSVal k = new PSSIntVal(m_elements.nextIndex());
+            // PSS 3.1 Section 20.7.8 d) 1): the index of a list or an array is an int
+            PSSVal k = new PSSIntVal(m_elements.nextIndex(), PSSIntModel.INT_SIZE, true);
             PSSVal v = m_elements.next();
             return new AbstractMap.SimpleEntry<PSSVal, PSSVal>(k, v);
         }

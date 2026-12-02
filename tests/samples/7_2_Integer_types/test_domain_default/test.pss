@@ -21,8 +21,8 @@ built of integer literals and the operators unary '-' and '~' and binary '+', '-
 the implicit membership constraint of 7.2.1 d), holds for its default value; r is printed
 only as pre_solve reads it:
 
-- f, h, i5, d, g: the examples of 7.2.2 (int is 65 bits in PSSGen, so h and g are of
-  int, and i5 of int[5]): bit[5] in [10..] is 10, int in [-10..-5] -10, int[5] in [..-5]
+- f, h, i5, d, g: the examples of 7.2.2 (h and g are of the 32-bit int, and i5 of
+  int[5]): bit[5] in [10..] is 10, int in [-10..-5] -10, int[5] in [..-5]
   the smallest value of int[5], -16, bit[5] in [1, 2, 4] 1; int in [-10..5] includes 0, so
   g is 0.
 - b8: bit[8] in [300.., 5]: no value of bit[8] is 300 or more, so the domain is [5] and

@@ -31,7 +31,7 @@ public class PSSIntVal extends PSSVal {
 		PSSIntModel int_model = (PSSIntModel)model;
 		int width = int_model.getSize();
 		// a value that fits the width is kept as it is, so a wide type builds no mask
-		if (!int_model.isSigned() && width != PSSIntModel.DEFAULT_INT_SIZE
+		if (!int_model.isSigned() && width != PSSIntModel.UNSIZED_NUMBER_SIZE
 				&& (m_val.signum() < 0 || m_val.bitLength() > width)) {
 			m_val = _extract(width - 1, 0);
 		}

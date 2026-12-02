@@ -19,9 +19,9 @@ against a 4-bit sum.
 Assigned to bit[4] w4, the same sum takes the 4 bits of the target: 0 (w4).
 sm_e has no base type, so the item keeps the value 16 (Section 7.5.1 c) applies to a base
 type only), and an enum field assigned sm_e::S16 equals it (same).
-The operands of U = (4'h1 - 4'h2) >> 1 are unsigned, so the difference is the 65-bit
-unsigned 2**65 - 1 and the shift gives 2**64 - 1; cast to bit[65], it is
-18446744073709551615 (u).
+The operands of U = (4'h1 - 4'h2) >> 1 are unsigned and take the 32 bits of int, so the
+difference is the 32-bit unsigned 2**32 - 1 and the shift gives 2**31 - 1; cast to bit[65],
+it is 2147483647 (u).
 
 ---------------------------------------------------------------------------------------------------
 
