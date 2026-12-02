@@ -7,6 +7,7 @@ import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSInst;
 import pssgen.util.PSSException;
+import pssgen.util.PSSRun;
 import pssgen.value.PSSVal;
 
 public class PSSDataInstModel extends PSSModel {
@@ -34,6 +35,11 @@ public class PSSDataInstModel extends PSSModel {
 		m_where = where == null ? "" : where;
 	}
 
+	/** @return the location of the declaration as "file:line:col: ", or empty */
+	public String getWhere() {
+		return m_where;
+	}
+
 	/**
 	 * Adds the instance this declaration declares to parent_inst and gives it its
 	 * initial value.
@@ -48,6 +54,10 @@ public class PSSDataInstModel extends PSSModel {
 		parent_inst.addInst(inst);
 
 		if (m_init_exp != null) {
+			PSSRun run = parent_inst.runOrNull();
+			boolean site = run != null && run.warnsIntOverflow();
+			if (site)
+				run.enterSite(m_where);
 			try {
 				// PSS 3.1 Section 8.3: the initializer is the source of an assignment to
 				// the declared type
@@ -57,6 +67,9 @@ public class PSSDataInstModel extends PSSModel {
 				inst.assign(init_val);
 			} catch (PSSException e) {
 				throw e.at(m_where);
+			} finally {
+				if (site)
+					run.leaveSite();
 			}
 		}
 		return inst;

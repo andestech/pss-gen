@@ -147,6 +147,11 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
         return param.isRef() && param.getTypeCategory() != PSSTypeCategory.STRUCT;
     }
 
+    /** @return whether i is the instance that holds the value of this call */
+    public boolean isResult(PSSInst i) {
+        return i != null && i == m_res;
+    }
+
     /**
      * Returns the actual parameter of formal as written at the call.
      *
@@ -223,7 +228,8 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
         return m_default_of != null && isFormal(child) ? null : child;
     }
 
-    private boolean isFormal(PSSInst inst) {
+    /** @return whether inst is the instance of a formal parameter of this invocation */
+    public boolean isFormal(PSSInst inst) {
         for (PSSInst formal : m_formals)
             if (formal == inst)
                 return true;
@@ -269,6 +275,13 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
         if (m_actuals.size() > params.size())
             PSSMessage.Error("", "Too many actual parameters passed to function " + m.getPrototype().getID());
 
+        // The call is the site of the stores into the parameters and of the returned
+        // value; each statement of the body is the site of its own evaluation.
+        PSSRun site = runOrNull();
+        if (site != null && site.warnsIntOverflow())
+            site.enterSite(m_where);
+        else
+            site = null;
         try {
             // Assign actual parameters
             for (int i = 0; i < m_actuals.size(); i++) {
@@ -320,6 +333,9 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
             if (run != null)
                 run.stackRanOut(this, true);
             throw e;
+        } finally {
+            if (site != null)
+                site.leaveSite();
         }
 
         return m_res;

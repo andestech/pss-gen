@@ -261,6 +261,17 @@ public class PSSInst {
 	}
 
 	/**
+	 * The path of this instance as an [INT-OVERFLOW] warning names it: getMessageId
+	 * without the empty name of the scope of an exec block, in which a local variable is
+	 * declared.
+	 *
+	 * @return the path
+	 */
+	public String getWarningPath() {
+		return getMessageId().replaceAll("\\.\\.+", ".");
+	}
+
+	/**
 	 * Returns the type model of this instance.
 	 *
 	 * @return the type model of this instance

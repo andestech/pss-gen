@@ -44,4 +44,17 @@ public final class PSSOptions {
 	public void setSolver(String solver) {
 		m_solver = solver;
 	}
+
+	private boolean m_warn_int_overflow;
+
+	/**
+	 * Whether a value that an integer store or operator does not keep is reported, by
+	 * -warn_int_overflow (see PSSRun.warnIntOverflow).
+	 */
+	public boolean warnIntOverflow() {
+		return m_warn_int_overflow;
+	}
+	public void setWarnIntOverflow(boolean warn) {
+		m_warn_int_overflow = warn;
+	}
 }

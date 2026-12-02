@@ -147,7 +147,40 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 			m_BitSelect = -1;	// clear mask
 		}
 		BigInteger v = result.toBigInteger();
-		m_val = new PSSIntVal(m_as_given ? v : convert(v, m_width, m_sign), m_width, m_sign);
+		BigInteger stored = m_as_given ? v : convert(v, m_width, m_sign);
+		if (!stored.equals(v))
+			reportNarrowed(v, stored);
+		m_val = new PSSIntVal(stored, m_width, m_sign);
+	}
+
+	/** Reports, with -warn_int_overflow, a store of v that keeps stored (see PSSRun.intOverflow). */
+	private void reportNarrowed(BigInteger v, BigInteger stored) {
+		PSSRun run = runOrNull();
+		if (run == null || !run.warnsIntOverflow())
+			return;
+		String target = storeTarget() + " (" + (m_sign ? "int" : "bit") + "[" + m_width + "])";
+		run.intOverflow("store " + target, "the store into " + target + " keeps " + stored + " of the value " + v);
+	}
+
+	/**
+	 * This instance as a reportNarrowed message names it: a constant by its name, the
+	 * value of a map, which has no name of its own, by its map, a parameter and the
+	 * value of a function by the call (see PSSRefInst), any other by its path.
+	 */
+	private String storeTarget() {
+		if (isConstValue())
+			return "'" + constOf() + "'";
+		PSSInst c = getContainer();
+		if (getId().isEmpty() && c != null)
+			return "an element of '" + c.getWarningPath() + "'";
+		if (c instanceof PSSFunctionInst) {
+			PSSFunctionInst f = (PSSFunctionInst) c;
+			if (f.isResult(this))
+				return "the value returned by '" + f.callText() + "'";
+			if (f.isFormal(this))
+				return "parameter '" + getId() + "' of '" + f.callText() + "'";
+		}
+		return "'" + getWarningPath() + "'";
 	}
 
 	@Override

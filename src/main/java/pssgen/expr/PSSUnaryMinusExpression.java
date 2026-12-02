@@ -3,6 +3,7 @@ package pssgen.expr;
 import java.util.*;
 
 import pssgen.inst.PSSInst;
+import pssgen.value.PSSIntVal;
 import pssgen.value.PSSVal;
 
 public class PSSUnaryMinusExpression extends PSSExpression {
@@ -36,7 +37,11 @@ public class PSSUnaryMinusExpression extends PSSExpression {
 	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
 		if (!p.isInt() || !selfType(scope).isInt())
 			return eval(scope);
-		return PSSTypedArith.negate(m_exp.evalAt(scope, p), p);
+		PSSVal v = m_exp.evalAt(scope, p);
+		PSSIntVal res = PSSTypedArith.negate(v, p);
+		PSSTyped.reportWrap(scope, () -> PSSExpression.writtenText(this),
+				PSSTypedArith.wrap(v.toBigInteger(), p).negate(), res, p);
+		return res;
 	}
 
 	@Override

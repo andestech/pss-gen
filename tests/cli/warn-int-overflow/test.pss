@@ -1,0 +1,68 @@
+// -warn_int_overflow: each store into an integer target that does not keep the value,
+// and each operator at 32 bits that wraps, is a PSS-WARNING [INT-OVERFLOW] at the
+// statement, declaration or call, once per site; the generated test is the same as
+// without the option.
+package p {
+    const int K = 1 << 40;
+}
+component pss_top {
+    function int ret_big() {
+        return 0x100000000;
+    }
+    function bit[8] narrow_arg(bit[8] x) {
+        return x;
+    }
+    action root_a {
+        int a;
+        int b;
+        int c;
+        int f = 0x1_0000_0001;
+        int g;
+        int h;
+        int m;
+        int n;
+        bit[8] s;
+        int k;
+        int[64] w;
+        int q;
+        rand int d;
+        constraint d == 5;
+        exec pre_solve {
+            a = 0x100000000;
+            b = 1 << 40;
+            c = 2147483647;
+            c = c + 1;
+            g = 65536;
+            g = g * g;
+            h = 2147483647;
+            h -= c;
+            c += 0x100000000;
+            m = ret_big();
+            s = narrow_arg(300);
+            n = 0x80000000;
+            n = -n;
+            k = p::K;
+            w = 0x100000000;
+            w = w + 1;
+            q = 3;
+            q = q << 31;
+            repeat (3) {
+                h = h + 0x100000000;
+            }
+            int loc = 0x200000000;
+            a = loc + 7;
+            int z = -5;
+            w = z + 0x10;
+            bit[16] x = 0;
+            x[3:0] = 0x1F;
+            bit[64] u = 1;
+            a = 0x40000000;
+            u = a + a + u;
+            q = 1;
+            q = q << 70000;
+        }
+        exec body ASM = """
+    # a={{a}} b={{b}} c={{c}} d={{d}} f={{f}} g={{g}} h={{h}} m={{m}} s={{s}} n={{n}} k={{k}} w={{w}} q={{q}}
+""";
+    }
+}

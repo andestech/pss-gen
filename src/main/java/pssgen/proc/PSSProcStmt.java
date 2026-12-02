@@ -5,6 +5,7 @@ import pssgen.model.PSSExecKind;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 
 public class PSSProcStmt extends PSSModel {
 
@@ -36,20 +37,42 @@ public class PSSProcStmt extends PSSModel {
 	 * statement they run for.
 	 */
 	public final void evalLocated(PSSInst inst, PSSExecKind exec_kind) {
+		PSSRun run = enterSite(inst);
 		try {
 			eval(inst, exec_kind);
 		} catch (PSSException e) {
 			throw e.at(m_where);
+		} finally {
+			if (run != null)
+				run.leaveSite();
 		}
 	}
 
 	/** Evaluates this statement as eval(inst) does, located as evalLocated(inst, exec_kind) is. */
 	public final void evalLocated(PSSInst inst) {
+		PSSRun run = enterSite(inst);
 		try {
 			eval(inst);
 		} catch (PSSException e) {
 			throw e.at(m_where);
+		} finally {
+			if (run != null)
+				run.leaveSite();
 		}
+	}
+
+	/**
+	 * Makes this statement the site of the [INT-OVERFLOW] warnings of its evaluation
+	 * (PSSRun.enterSite) when the run asks for them.
+	 *
+	 * @return the run whose site was entered, or null when none was
+	 */
+	private PSSRun enterSite(PSSInst inst) {
+		PSSRun run = inst.runOrNull();
+		if (run == null || !run.warnsIntOverflow())
+			return null;
+		run.enterSite(m_where);
+		return run;
 	}
 
 	public void eval(PSSInst inst, PSSExecKind exec_kind) {

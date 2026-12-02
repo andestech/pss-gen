@@ -235,6 +235,47 @@ public final class PSSRun {
 		return m_stack_traversals;
 	}
 
+	/** the constructs under evaluation that locate an [INT-OVERFLOW] warning, innermost first */
+	private final Deque<String> m_sites = new ArrayDeque<String>();
+
+	/** True when -warn_int_overflow asks for the [INT-OVERFLOW] warnings (see intOverflow). */
+	public boolean warnsIntOverflow() {
+		return m_options.warnIntOverflow();
+	}
+
+	/**
+	 * Starts the evaluation of a construct written at where: a procedural statement, a
+	 * declaration with an initializer or a function call. The innermost construct is the
+	 * site of an [INT-OVERFLOW] warning. A caller enters a site only when
+	 * warnsIntOverflow() and leaves it on every exit.
+	 *
+	 * @param where the location as "file:line:col: ", or empty
+	 */
+	public void enterSite(String where) {
+		m_sites.push(where == null ? "" : where);
+	}
+
+	/** Ends the construct that {@link #enterSite} started last. */
+	public void leaveSite() {
+		m_sites.pop();
+	}
+
+	/**
+	 * Reports a value that an integer store or operator does not keep, at the innermost
+	 * site, once per site and subject, when warnsIntOverflow(). Outside any site nothing
+	 * is reported: a constraint, which is solved on unbounded integers, is evaluated
+	 * outside the statements and declarations.
+	 *
+	 * @param subject what is stored into or evaluated, the same for every value
+	 * @param msg     the text after the location
+	 */
+	public void intOverflow(String subject, String msg) {
+		if (!warnsIntOverflow() || m_sites.isEmpty())
+			return;
+		String where = m_sites.peek();
+		m_log.WarningOnce("[INT-OVERFLOW] " + where + subject, "[INT-OVERFLOW] " + where + msg);
+	}
+
 	/** True while the initializer of a static constant is evaluated. */
 	public boolean inConstEvaluation() {
 		return !m_const_frames.isEmpty();

@@ -1,5 +1,6 @@
 package pssgen.expr;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,6 +15,7 @@ import pssgen.model.PSSModel;
 import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 import pssgen.value.PSSBoolVal;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSVal;
@@ -215,6 +217,18 @@ public class PSSRefPathExpression extends PSSExpression {
 		last.setAddsKey();
 	}
 
+	/**
+	 * Reports, with -warn_int_overflow, a store of v into the part [msb:lsb] of inst that
+	 * keeps kept, as PSSIntInst reports a store into a whole field (see PSSRun.intOverflow).
+	 */
+	private static void reportPartNarrowed(PSSInst inst, int msb, int lsb, BigInteger v, BigInteger kept) {
+		PSSRun run = inst.runOrNull();
+		if (run == null || !run.warnsIntOverflow())
+			return;
+		String target = "'" + inst.getWarningPath() + "[" + msb + ":" + lsb + "]' (bit[" + (msb - lsb + 1) + "])";
+		run.intOverflow("store " + target, "the store into " + target + " keeps " + kept + " of the value " + v);
+	}
+
 	public void assign (PSSInst var, PSSVal val) {
 		PSSInst inst = getInst(var);
 
@@ -229,7 +243,10 @@ public class PSSRefPathExpression extends PSSExpression {
 				invert_mask = invert_mask.LeftShift(lsb);
 				ori_val = ori_val.BitwiseXor(invert_mask);
 
-				PSSVal new_val = new PSSIntVal(val.extract(msb-lsb,0, var.run().log()).toBigInteger(), msb + 1, false);
+				BigInteger kept = val.extract(msb-lsb,0, var.run().log()).toBigInteger();
+				if (val instanceof PSSIntVal && !kept.equals(val.toBigInteger()))
+					reportPartNarrowed(inst, msb, lsb, val.toBigInteger(), kept);
+				PSSVal new_val = new PSSIntVal(kept, msb + 1, false);
 				new_val = new_val.LeftShift(lsb);
 				ori_val = ori_val.BitwiseOr(new_val);
 

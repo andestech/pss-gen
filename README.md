@@ -132,6 +132,7 @@ pssgen_<name> [options] file...
 | `-info` | Print `PSS-INFO` messages. |
 | `-debug` | Print `PSS-DEBUG` messages. |
 | `-debug_random` | Print the randomization sequence; implies `-debug`. |
+| `-warn_int_overflow` | Warn where an integer value is not kept (see [Integer overflow warnings](#integer-overflow-warnings)). |
 | `-help` | Print the usage text and exit. |
 
 Every other argument is an input file. For a given set of input files, options and seed,
@@ -240,6 +241,36 @@ construct, are reported without an ID as `<Class>.<method>(), Ln<line>: <message
 | 1 | An error was reported, or PSSGen was started without arguments. |
 
 After an error, the output file may be missing or incomplete.
+
+### Integer overflow warnings
+
+A value that does not fit its integer type is truncated without a message (PSS 3.1
+Section 8.7). With `-warn_int_overflow`, PSSGen prints a `PSS-WARNING: [INT-OVERFLOW]` line
+for each of these, located at the statement, the declaration or the function call where it
+happens:
+
+- a store into an `int`, `int[N]` or `bit[N]` field, local, parameter, return value or
+  static constant, or into a part-select `x[msb:lsb]` of one, that keeps a different value
+  than the one given: an assignment, a compound assignment, an initializer, an argument or a
+  returned value;
+- an addition, subtraction, multiplication, left shift or negation evaluated at 32 bits, the
+  width of `int`, whose result wraps;
+- a negative `int` operand that the operator converts, by Section 8.7.1, to an unsigned type
+  wider than 32 bits, such as `x + 0x10`, which zero-extends it from 32 bits.
+
+```
+[0.342s] PSS-WARNING: [INT-OVERFLOW] t.pss:9:12: the store into 'pss_top.root_a.a' (int[32]) keeps 0 of the value 4294967296
+[0.346s] PSS-WARNING: [INT-OVERFLOW] t.pss:11:12: 'g*g' at int[32] wraps the value 4294967296 to 0
+```
+
+The column counts from 0. Each site prints one line per target or operator, with the values
+of its first occurrence. Constraints are not checked, since they are solved on integers of
+unlimited size (see [Known limitations](#constraints-are-solved-on-integers-of-unlimited-size)),
+nor are the expressions in `{{ }}` of a target-template exec block. The option changes no
+output file. A local variable is named by its own name at its declaration and by its path
+after it. Where a field declared `int` holds a different value than the same field declared
+`int[65]`, one of these warnings names it, so a warning names a field that needs a wider
+type when the value is meant to be kept.
 
 ### Using PSSGen as a library
 

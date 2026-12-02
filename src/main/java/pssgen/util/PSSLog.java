@@ -77,6 +77,15 @@ public final class PSSLog {
 		if (m_warningsMuted || !m_warned.add(msg)) return;
 		Warning(msg);
 	}
+	/**
+	 * Warning(msg), unless this run has printed a warning for key before: for a finding
+	 * whose text holds a value that changes from one evaluation of the construct to the
+	 * next.
+	 */
+	public void WarningOnce(String key, String msg) {
+		if (m_warningsMuted || !m_warned.add(key)) return;
+		Warning(msg);
+	}
 	public void Debug(String msg){
 		double elapsedSeconds = (System.currentTimeMillis() - m_startTime) / 1000.0;
 		if (true == m_printDebugEn) m_out.printf("[%.3fs] PSS-DEBUG: %s\n", elapsedSeconds, msg);

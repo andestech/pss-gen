@@ -3,6 +3,7 @@ package pssgen.expr;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import pssgen.inst.PSSInst;
 import pssgen.model.PSSArrayModel;
@@ -16,6 +17,7 @@ import pssgen.model.PSSModel;
 import pssgen.model.PSSSetModel;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSListVal;
 import pssgen.value.PSSRangeVal;
@@ -146,7 +148,111 @@ public final class PSSTyped {
 			return node.eval(scope);
 		PSSVal l = left.evalAt(scope, p);
 		PSSVal r = right.evalAt(scope, p);
-		return PSSTypedArith.apply(op, l, r, p);
+		PSSIntVal res = PSSTypedArith.apply(op, l, r, p);
+		Supplier<String> text = () -> PSSExpression.writtenText(node);
+		reportZeroExtended(scope, text, left, l, p);
+		reportZeroExtended(scope, text, right, r, p);
+		reportWrap(scope, text, exact(op, l, r), res, p);
+		return res;
+	}
+
+	/**
+	 * Reports, with -warn_int_overflow, an operand of type int whose negative value is
+	 * zero-extended to an unsigned type p wider than int, as PSS 3.1 Section 8.7.1
+	 * converts a signed operand under an unsigned type: an operand of a wider signed type
+	 * would be extended from more bits, so the value at p depends on the width of int
+	 * (see PSSRun.intOverflow).
+	 *
+	 * @param scope   the instance the node is evaluated in
+	 * @param node    the node as written
+	 * @param operand the operand
+	 * @param at      the value of the operand at p
+	 * @param p       the type the operand is evaluated at
+	 */
+	static void reportZeroExtended(PSSInst scope, Supplier<String> node, PSSExpression operand, PSSVal at,
+			PSSExprType p) {
+		if (convertedFromOwnType(operand))
+			reportZeroExtended(scope, node, () -> PSSExpression.writtenText(operand), () -> operand.selfType(scope),
+					at, p);
+	}
+
+	/**
+	 * Whether e at a type p is the value of e at its own type converted to p: a path, a
+	 * literal, a call and a cast are; an operator evaluates its operands at p itself, so
+	 * its value at p is not one of its own type extended.
+	 */
+	private static boolean convertedFromOwnType(PSSExpression e) {
+		return e instanceof PSSRefPathExpression || e instanceof PSSMemberPathElemExpression
+				|| e instanceof PSSPrimaryExpression || e instanceof PSSFunctionCallExpression
+				|| e instanceof PSSCastExpression;
+	}
+
+	/**
+	 * As reportZeroExtended(scope, node, operand, at, p), for an operand given by its text
+	 * and its type.
+	 */
+	static void reportZeroExtended(PSSInst scope, Supplier<String> node, Supplier<String> operand,
+			Supplier<PSSExprType> from, PSSVal at, PSSExprType p) {
+		if (!p.isInt() || p.isSigned() || p.width() <= PSSIntModel.INT_SIZE || !(at instanceof PSSIntVal)
+				|| !at.toBigInteger().testBit(PSSIntModel.INT_SIZE - 1))
+			return;
+		PSSRun run = scope == null ? null : scope.runOrNull();
+		if (run == null || !run.warnsIntOverflow())
+			return;
+		PSSExprType t = from.get();
+		if (!t.isInt() || !t.isSigned() || t.width() != PSSIntModel.INT_SIZE)
+			return;
+		BigInteger v = at.toBigInteger();
+		String subject = "'" + operand.get() + "' of '" + node.get() + "'";
+		run.intOverflow("zero-extend " + subject, subject + " is the int[" + t.width() + "] value "
+				+ PSSTypedArith.wrap(v, t) + ", zero-extended to bit[" + p.width() + "] as " + v);
+	}
+
+	/**
+	 * The result of l op r for ADD, SUB and MUL before it is wrapped to the type of the
+	 * node, l and r being values of that type; null for any other operator, which keeps
+	 * every result within the type.
+	 */
+	private static BigInteger exact(PSSTypedArith.Op op, PSSVal l, PSSVal r) {
+		switch (op) {
+			case ADD:
+				return l.toBigInteger().add(r.toBigInteger());
+			case SUB:
+				return l.toBigInteger().subtract(r.toBigInteger());
+			case MUL:
+				return l.toBigInteger().multiply(r.toBigInteger());
+			default:
+				return null;
+		}
+	}
+
+	/**
+	 * Reports, with -warn_int_overflow, an operator node evaluated at a type p of the
+	 * width of int whose result exact is wrapped to res (see PSSRun.intOverflow). At
+	 * that width an operand of type int is wrapped where a wider type would keep the
+	 * value; a node at any other width is not reported.
+	 *
+	 * @param scope the instance the node is evaluated in
+	 * @param text  the node as written
+	 * @param exact the result before the wrap, or null when there is none to compare
+	 * @param res   the result at p
+	 * @param p     the type of the node
+	 */
+	static void reportWrap(PSSInst scope, Supplier<String> text, BigInteger exact, PSSVal res, PSSExprType p) {
+		if (exact != null && !exact.equals(res.toBigInteger()))
+			reportWrapOf(scope, text, exact.toString(), res, p);
+	}
+
+	/** As reportWrap, for a result exact before the wrap, as written, that res does not keep. */
+	private static void reportWrapOf(PSSInst scope, Supplier<String> text, String exact, PSSVal res, PSSExprType p) {
+		if (p.width() != PSSIntModel.INT_SIZE)
+			return;
+		PSSRun run = scope == null ? null : scope.runOrNull();
+		if (run == null || !run.warnsIntOverflow())
+			return;
+		String at = (p.isSigned() ? "int" : "bit") + "[" + p.width() + "]";
+		String node = "'" + text.get() + "' at " + at;
+		run.intOverflow("operator " + node, node + " wraps the value " + exact + " to " + res.toBigInteger());
 	}
 
 	/**
@@ -163,8 +269,32 @@ public final class PSSTyped {
 		PSSVal l = left.evalAt(scope, p);
 		PSSVal amount = value(right, scope);
 		BigInteger n = amount instanceof PSSIntVal ? amount.toBigInteger() : BigInteger.valueOf(amount.toInt());
-		return to_left ? PSSTypedArith.shiftLeft(l, n, p) : PSSTypedArith.shiftRight(l, n, p);
+		if (!to_left)
+			return PSSTypedArith.shiftRight(l, n, p);
+		PSSIntVal res = PSSTypedArith.shiftLeft(l, n, p);
+		reportShiftLeft(scope, () -> PSSExpression.writtenText(node), l, n, res, p);
+		return res;
 	}
+
+	/**
+	 * Reports, as reportWrap does, v << n at p, v being a value of p, that res does not
+	 * keep. A negative amount is an error and is not reported; past MAX_SHOWN_SHIFT the
+	 * result before the wrap is not built but written as a power of two, a value other
+	 * than 0 losing every bit there.
+	 */
+	private static void reportShiftLeft(PSSInst scope, Supplier<String> text, PSSVal v, BigInteger n, PSSIntVal res,
+			PSSExprType p) {
+		if (n.signum() < 0)
+			return;
+		BigInteger x = v.toBigInteger();
+		if (n.compareTo(BigInteger.valueOf(MAX_SHOWN_SHIFT)) <= 0)
+			reportWrap(scope, text, x.shiftLeft(n.intValue()), res, p);
+		else if (x.signum() != 0)
+			reportWrapOf(scope, text, x + " * 2^" + n, res, p);
+	}
+
+	/** the largest shift amount whose result before the wrap reportShiftLeft builds */
+	private static final int MAX_SHOWN_SHIFT = 1 << 16;
 
 	/**
 	 * A relational node: both operands at the larger type of the two, the left first,
@@ -178,6 +308,9 @@ public final class PSSTyped {
 			return node.eval(scope);
 		PSSVal l = left.evalAt(scope, p);
 		PSSVal r = right.evalAt(scope, p);
+		Supplier<String> text = () -> PSSExpression.writtenText(node);
+		reportZeroExtended(scope, text, left, l, p);
+		reportZeroExtended(scope, text, right, r, p);
 		return PSSTypedArith.compare(rel, l, r, p);
 	}
 
@@ -264,12 +397,38 @@ public final class PSSTyped {
 	 */
 	public static PSSVal compound(String op, PSSVal left, PSSExprType left_type, PSSVal right,
 			PSSExprType p) {
+		return compound(op, left, left_type, right, p, null, null, null, null);
+	}
+
+	/**
+	 * As compound(op, left, left_type, right, p), reporting a result wrapped at the width
+	 * of int as reportWrap does and an operand zero-extended as reportZeroExtended does.
+	 *
+	 * @param scope the instance the assignment is executed in, or null to report nothing
+	 * @param x     x as written
+	 * @param e     e
+	 * @param text  the assignment as written
+	 */
+	public static PSSVal compound(String op, PSSVal left, PSSExprType left_type, PSSVal right,
+			PSSExprType p, PSSInst scope, Supplier<String> x, PSSExpression e, Supplier<String> text) {
 		PSSVal l = convert(left, left_type, p);
+		if (scope != null) {
+			reportZeroExtended(scope, text, x, () -> left_type, l, p);
+			if (!op.equals("<<=") && !op.equals(">>="))
+				reportZeroExtended(scope, text, e, right, p);
+		}
+		PSSIntVal res;
 		switch (op) {
 			case "+=":
-				return PSSTypedArith.apply(PSSTypedArith.Op.ADD, l, right, p);
+				res = PSSTypedArith.apply(PSSTypedArith.Op.ADD, l, right, p);
+				if (scope != null)
+					reportWrap(scope, text, exact(PSSTypedArith.Op.ADD, l, right), res, p);
+				return res;
 			case "-=":
-				return PSSTypedArith.apply(PSSTypedArith.Op.SUB, l, right, p);
+				res = PSSTypedArith.apply(PSSTypedArith.Op.SUB, l, right, p);
+				if (scope != null)
+					reportWrap(scope, text, exact(PSSTypedArith.Op.SUB, l, right), res, p);
+				return res;
 			case "&=":
 				return PSSTypedArith.apply(PSSTypedArith.Op.AND, l, right, p);
 			case "|=":
@@ -277,8 +436,12 @@ public final class PSSTyped {
 			default:
 				BigInteger n = right instanceof PSSIntVal ? right.toBigInteger()
 						: BigInteger.valueOf(right.toInt());
-				return op.equals("<<=") ? PSSTypedArith.shiftLeft(l, n, p)
-						: PSSTypedArith.shiftRight(l, n, p);
+				if (!op.equals("<<="))
+					return PSSTypedArith.shiftRight(l, n, p);
+				res = PSSTypedArith.shiftLeft(l, n, p);
+				if (scope != null)
+					reportShiftLeft(scope, text, l, n, res, p);
+				return res;
 		}
 	}
 

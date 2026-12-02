@@ -73,6 +73,9 @@ public class PSSStaticConstInst extends PSSInst {
 		m_evaluating = true;
 		if (run != null)
 			run.enterConst(constName(), text);
+		boolean site = run != null && run.warnsIntOverflow();
+		if (site)
+			run.enterSite(m_decl.getWhere());
 		PSSInst value;
 		try {
 			PSSNamespaceInst context = new PSSNamespaceInst("", m_scope);
@@ -88,12 +91,16 @@ public class PSSStaticConstInst extends PSSInst {
 			PSSVal init_val = init == null ? null
 				: PSSTyped.assign(PSSExpression.expecting(init, value), context, declaredType());
 			context.addInst(value);
+			// named as the constant in a message about the store
+			value.setConstOf(constName());
 			if (init_val != null)
 				value.assign(init_val);
 		} catch (PSSException e) {
 			throw e.inConst(text);
 		} finally {
 			m_evaluating = false;
+			if (site)
+				run.leaveSite();
 			if (run != null)
 				run.leaveConst();
 		}

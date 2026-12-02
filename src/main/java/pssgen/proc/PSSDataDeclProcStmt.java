@@ -8,6 +8,7 @@ import pssgen.inst.PSSScope;
 import pssgen.model.PSSArrayModel;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 import pssgen.value.PSSVal;
 
 public class PSSDataDeclProcStmt extends PSSProcStmt {
@@ -37,6 +38,11 @@ public class PSSDataDeclProcStmt extends PSSProcStmt {
                 // the declared type
                 PSSModel type = item.m_dim == null ? m_type : new PSSArrayModel(m_type, item.m_dim);
                 PSSVal init_val = PSSTyped.assign(item.m_init_exp, inst, type);
+                // The instance joins the scope only after the store, so it reaches the
+                // run for the [INT-OVERFLOW] warning of the store directly.
+                PSSRun run = inst.runOrNull();
+                if (run != null && run.warnsIntOverflow())
+                    child_inst.setRun(run);
                 child_inst.assign(init_val);
             }
             inst.addInst(child_inst);

@@ -86,6 +86,10 @@ public class PSSGenOpt {
 				m_opt.setSolver(solver);
 				i+=2;
 			}
+			else if (arg.equals("-warn_int_overflow")) {
+				m_opt.setWarnIntOverflow(true);
+				i++;
+			}
 			else if (arg.equals("-seed")) {
 				m_opt.setSeed(longValue(arg, value(args, i)));
 				i+=2;
@@ -255,6 +259,7 @@ public class PSSGenOpt {
 			+ "	-root <root_action>" + nl
 			+ "	-seed <seed>" + nl
 			+ "	-solver <name>		constraint solver: uniform (default; each solution of a solve equally likely, else retry), retry (then propagate when retry fails), or propagate" + nl
+			+ "	-warn_int_overflow	warn [INT-OVERFLOW] where a store into an integer field changes the value, or an operator at 32 bits wraps" + nl
 			+ "	-help			print this text and exit" + nl;
 		throw requested ? PSSException.stop(usage) : PSSException.create(null, "usage", usage);
 	}

@@ -102,7 +102,9 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 
 		if (compound_type.isInt()) {
 			m_ref.assign(inst,
-					PSSTyped.compound(m_op, leftVal, left_type, rightVal, compound_type));
+					PSSTyped.compound(m_op, leftVal, left_type, rightVal, compound_type, inst,
+							() -> m_ref.writtenText(), m_expression,
+							() -> m_ref.writtenText() + " " + m_op + " " + PSSExpression.writtenText(m_expression)));
 			return;
 		}
 
