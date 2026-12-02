@@ -1,0 +1,17 @@
+// PSS 3.1 7.2.1 c), 18.3: a name in a width resolves as in a constant expression; a name
+// that no scope declares is an error at the declaration.
+package p {
+    const int N = 4;
+}
+component pss_top {
+    function bit[p::M] f(int x) {
+        return x;
+    }
+    action root_a {
+        int y;
+        exec post_solve {
+            y = f(3);
+        }
+        exec body ASM = """y={{y}}""";
+    }
+}

@@ -1,0 +1,12 @@
+// PSS 3.1 7.5.1, 8.2: the value of an enum item is a constant expression, which calls
+// only pure functions.
+function int four() {
+    return 4;
+}
+enum e_t { A = four(), B };
+component pss_top {
+    action root_a {
+        e_t e;
+        exec body ASM = """x""";
+    }
+}

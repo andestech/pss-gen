@@ -88,7 +88,6 @@ public final class PSSUnsupportedScan {
 	static final String MUSTACHE_EXPRESSION = "mustache expression (PSS 3.1 Section 4.7.1.1)";
 	static final String DIRECTIVE = "control-flow directive (PSS 3.1 Section 4.7.1.2)";
 	static final String EMBEDDED_COMMENT = "embedded comment (PSS 3.1 Section 4.7.1.3)";
-	static final String WIDTH_EXPRESSION = "width that is not a plain decimal number (PSS 3.1 Section 7.2.1)";
 	static final String ENUM_BASE_TYPE = "enum base type (PSS 3.1 Section 7.5.1)";
 	static final String MULTIDIM_ARRAY = "multidimensional array (PSS 3.1 Section 7.9.2)";
 	public static final String FLOAT_TYPE = "floating-point type (PSS 3.1 Section 7.3)";
@@ -303,8 +302,6 @@ public final class PSSUnsupportedScan {
 	static String lrmConstruct(ParserRuleContext ctx) {
 		if (ctx instanceof PSSParser.Floating_point_numberContext)
 			return FLOAT_CONSTANT;
-		if (ctx instanceof PSSParser.Integer_typeContext)
-			return widthExpression((PSSParser.Integer_typeContext) ctx) ? WIDTH_EXPRESSION : null;
 		if (ctx instanceof PSSParser.Enum_declarationContext)
 			return ((PSSParser.Enum_declarationContext) ctx).data_type() != null ? ENUM_BASE_TYPE : null;
 		if (ctx instanceof PSSParser.Data_instantiationContext)
@@ -426,30 +423,6 @@ public final class PSSUnsupportedScan {
 		if (ctx instanceof PSSParser.Export_functionContext)
 			return EXPORT_FUNCTION;
 		return null;
-	}
-
-	/**
-	 * True when type has a single-bound width that is not a plain decimal number, such
-	 * as bit[2+2], bit[p::N], bit[0x4] or bit[1_6]: PSSGen reads the width as a decimal
-	 * number and does not evaluate constant expressions there. A two-bound width is left
-	 * to the visitor, whose PSS 3.1 Section 7.2.1 error names the single-bound width to
-	 * write.
-	 */
-	private static boolean widthExpression(PSSParser.Integer_typeContext type) {
-		return type.constant_expression() != null && type.number() == null
-			&& !isPlainDecimal(type.constant_expression().getText()) && !inAnnotationAttribute(type);
-	}
-
-	/**
-	 * True when type is part of the type of an annotation attribute. PSSGen disregards
-	 * annotations (PSS 3.1 Section 7.13) and never reads the width of such a type.
-	 */
-	private static boolean inAnnotationAttribute(ParserRuleContext type) {
-		for (ParserRuleContext c = type; c != null; c = c.getParent()) {
-			if (c instanceof PSSParser.Annotation_attr_fieldContext)
-				return true;
-		}
-		return false;
 	}
 
 	/** True when text is a decimal number without underscores and without a leading 0. */

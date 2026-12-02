@@ -9,8 +9,9 @@
 Portable Test and Stimulus Standard Version 3.1 <br>
 > Section 7.2 : Integer types <br>
 
-A width is a single expression with a constant positive integer value. Every field here is 4 bits
-wide.
+A width is a single expression with a constant positive integer value. Each value is cut to the
+width the expression gives: 4 bits for 2 + 2, 0x4 and p::N, 16 bits for 1_6 and 5 bits for
+p::N + 1.
 
 ---------------------------------------------------------------------------------------------------
 
@@ -27,11 +28,12 @@ component pss_top {
 	action root_a {
 		bit [2 + 2]     w_add   = 31;
 		bit [0x4]       w_hex   = 31;
+		bit [1_6]       w_under = 0x1ffff;
 		bit [p::N]      w_const = 31;
-		bit [p::N]      w_msb   = 31;
+		bit [p::N + 1]  w_expr  = 63;
 
 		exec body ASM = """
-w_add={{w_add}} w_hex={{w_hex}} w_const={{w_const}} w_msb={{w_msb}}
+w_add={{w_add}} w_hex={{w_hex}} w_under={{w_under}} w_const={{w_const}} w_expr={{w_expr}}
 """;
 	}
 }

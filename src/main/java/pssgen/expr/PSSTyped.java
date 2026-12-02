@@ -405,7 +405,18 @@ public final class PSSTyped {
 	 * @return the value
 	 */
 	public static PSSVal enumItem(PSSExpression e) {
-		return assign(e, null, PSSExprType.INT65.model());
+		return enumItem(e, null);
+	}
+
+	/**
+	 * As {@link #enumItem(PSSExpression)}, where the names in e resolve in scope.
+	 *
+	 * @param e     the value of the item
+	 * @param scope the scope of the names in e, or null
+	 * @return the value
+	 */
+	public static PSSVal enumItem(PSSExpression e, PSSInst scope) {
+		return assign(e, scope, PSSExprType.INT65.model());
 	}
 
 	/**

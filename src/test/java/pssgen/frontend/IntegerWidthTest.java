@@ -54,11 +54,6 @@ class IntegerWidthTest {
 			+ "]' is larger than 16777216, the largest width PSSGen takes: '" + text + "'\n";
 	}
 
-	private static String notPlainDecimal(String where, String type) {
-		return "[T] PSS-ERROR: [UNSUPPORTED] " + where
-			+ ": width that is not a plain decimal number (PSS 3.1 Section 7.2.1) is not yet supported: '" + type + "'\n";
-	}
-
 	private static final String PKG = "package p {\n    const int N = 4;\n}\n";
 
 	/** A field of the root action with type t, after the package p that declares N. */
@@ -193,16 +188,23 @@ class IntegerWidthTest {
 			run(ann + "component pss_top {\n    action root_a {\n        exec post_solve { @my_ann{.level = (int[0])3} int x; }\n    }\n}\n"));
 	}
 
-	/**
-	 * A zero that is not the plain decimal number 0 gets the message of a width that is
-	 * not a plain decimal number.
-	 */
+	/** A width that is a constant expression with the value zero, in any spelling. */
 	@Test
 	void zeroWidthInAnotherSpelling() throws Exception {
-		assertEquals(notPlainDecimal("f0.pss:6:8", "bit[0x0]"), run(field("bit[0x0]")));
-		assertEquals(notPlainDecimal("f0.pss:6:8", "bit[00]"), run(field("bit[00]")));
-		assertEquals(notPlainDecimal("f0.pss:6:8", "bit['h0]"), run(field("bit['h0]")));
-		assertEquals(notPlainDecimal("f0.pss:6:8", "int[1-1]"), run(field("int[1-1]")));
+		assertEquals(zero("f0.pss:6:8", "bit[0x0]", "bit[0x0] w;"), run(field("bit[0x0]")));
+		assertEquals(zero("f0.pss:6:8", "bit[00]", "bit[00] w;"), run(field("bit[00]")));
+		assertEquals(zero("f0.pss:6:8", "bit['h0]", "bit['h0] w;"), run(field("bit['h0]")));
+		assertEquals(zero("f0.pss:6:8", "int[1 - 1]", "int[1 - 1] w;"), run(field("int[1 - 1]")));
+		assertEquals(zero("f0.pss:6:8", "int[p::N - 4]", "int[p::N - 4] w;"), run(field("int[p::N - 4]")));
+	}
+
+	/** A width that is a constant expression over 16777216, with and without a named constant. */
+	@Test
+	void largeWidthOfAnExpression() throws Exception {
+		String msg = "[T] PSS-ERROR: [PSS 3.1 Section 7.2.1] f0.pss:6:8: The width 33554432 of '%s' is larger"
+			+ " than 16777216, the largest width PSSGen takes: '%s w;'\n";
+		assertEquals(String.format(msg, "bit[1 << 25]", "bit[1 << 25]"), run(field("bit[1 << 25]")));
+		assertEquals(String.format(msg, "bit[p::N << 23]", "bit[p::N << 23]"), run(field("bit[p::N << 23]")));
 	}
 
 	/**

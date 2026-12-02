@@ -1,3 +1,3 @@
 
-w_add=15 w_hex=15 w_const=15 w_msb=15
+w_add=15 w_hex=15 w_under=65535 w_const=15 w_expr=31
 

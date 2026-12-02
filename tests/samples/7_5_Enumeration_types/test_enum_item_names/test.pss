@@ -1,0 +1,91 @@
+/*!
+@weakgroup      7_5_Enumeration_types
+@{
+@file
+@author         Luther Lee
+@data           2026/12/02
+@brief          Test enum item values that name constants, types and functions.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.5.1 : Syntax <br>
+> Section 8.2 : Constant expressions <br>
+
+The value of an enum item is a constant expression (7.5.1), so it may name a static
+constant, a type whose width names one, and a pure function (8.2). The names resolve as in
+the initializer of a static constant, also to a declaration after the enum:
+
+- A = (bit[W]) 300 casts to bit[8], W being declared at the end of the file, so A is 44
+  (e, the first item and the default of e_t) and B, the next item, is 45 (g).
+- C = p::K + 10 names a package constant: 13 (ce, a component field, and r, a random
+  field constrained to C).
+- PA = K * 2 names the constant K of its package, declared after the enum: PA is 6 and
+  PB 7 (pe); PC = 1 keeps its literal value (pc).
+- F0 = six() calls a pure function: F0 is 6 and F1 7 (ff).
+- H0 = (int) FC + 10 reads the constant FC = F1 of the enum type f_t, whose items are
+  evaluated first: H0 is 17 (h).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+package p {
+	enum pe_t { PA = K * 2, PB, PC = 1 };
+	const int K = 3;
+}
+
+enum e_t { A = (bit[W]) 300, B, C = p::K + 10 };
+
+enum h_t { H0 = (int) FC + 10, H1 };
+
+const f_t FC = F1;
+
+pure function int six() {
+	return 6;
+}
+
+enum f_t { F0 = six(), F1 };
+
+component pss_top {
+	e_t ce = C;
+
+	action root_a {
+		e_t       e;
+		e_t       g  = B;
+		p::pe_t   pe = p::PB;
+		f_t       ff = F1;
+		h_t       h;
+		rand e_t  r;
+		int       c_e;
+		int       c_g;
+		int       c_pe;
+		int       c_ce;
+		int       c_r;
+		int       c_ff;
+		int       c_pc;
+		int       c_h;
+
+		constraint r == C;
+
+		exec post_solve {
+			c_e  = (int) e;
+			c_g  = (int) g;
+			c_pe = (int) pe;
+			c_ce = (int) comp.ce;
+			c_r  = (int) r;
+			c_ff = (int) ff;
+			c_pc = (int) p::PC;
+			c_h  = (int) h;
+		}
+
+		exec body ASM = """
+e={{c_e}} g={{c_g}} pe={{c_pe}} ce={{c_ce}} r={{c_r}} ff={{c_ff}} pc={{c_pc}} h={{c_h}}
+""";
+	}
+}
+
+const int W = 8;
+
+/**@}*/

@@ -1,0 +1,11 @@
+// PSS 3.1 7.2.1 c), 18.2 c): the width of the type of a constant cannot read the
+// constant itself.
+package p {
+    const bit[C] C = 3;
+}
+component pss_top {
+    action root_a {
+        rand bit[p::C] w;
+        exec body ASM = """w={{w}}""";
+    }
+}

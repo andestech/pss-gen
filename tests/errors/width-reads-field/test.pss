@@ -1,0 +1,9 @@
+// PSS 3.1 7.2.1 c), 8.2: a width is a constant expression; a field that is not a static
+// constant is none.
+component pss_top {
+    action root_a {
+        int n = 4;
+        rand bit[n] w;
+        exec body ASM = """w={{w}}""";
+    }
+}

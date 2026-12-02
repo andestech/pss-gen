@@ -191,13 +191,13 @@ public class PSSFunctionModel extends PSSModel {
     }
 
     /**
-     * Shadows this function using a specified function.
+     * Shadows this function using a specified function: m takes the purity of this
+     * function. The prototypes are compared apart, by PSSFunctionPrototype.redeclare,
+     * once the widths of their types are known.
      *
      * @param m a function
      */
     public void redeclare(PSSFunctionModel m) {
-        m_prototype.redeclare(m.m_prototype);
-
         // PSS 3.1 Section 20.2.6 (b)
         if (m_pure)
             m.m_pure = true;

@@ -56,6 +56,7 @@ import pssgen.expr.PSSRightShiftExpression;
 import pssgen.expr.PSSSubExpression;
 import pssgen.expr.PSSTyped;
 import pssgen.expr.PSSUnaryMinusExpression;
+import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSScope;
 import pssgen.model.PSSActionModel;
 import pssgen.model.PSSAnnotationModel;
@@ -115,7 +116,9 @@ import pssgen.solver.PSSExpressionConstraint;
 import pssgen.solver.PSSForeachConstraint;
 import pssgen.solver.PSSIfConstraint;
 import pssgen.solver.PSSUniqueConstraint;
+import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 import pssgen.value.PSSBoolVal;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSNumber;
@@ -620,8 +623,16 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		if (ctx.constant_expression() != null) {
 			PSSExpression expression = (PSSExpression) visit(ctx.constant_expression());
-			PSSVal val = pssgen.expr.PSSTyped.enumItem(expression);
-			enum_model.addEnumItem(id, val);
+			List<PSSParser.IdentifierContext> names = new ArrayList<PSSParser.IdentifierContext>();
+			collect(ctx.constant_expression(), PSSParser.IdentifierContext.class, names);
+			if (names.isEmpty()) {
+				enum_model.addEnumItem(id, pssgen.expr.PSSTyped.enumItem(expression));
+			} else {
+				// A name resolves once every declaration is known (PSS 3.1 Section 18.3).
+				PSSModel scope = enum_model.getParent();
+				enum_model.addEnumItem(id, () -> enumItemValue(ctx, expression, scope));
+				m_enums.add(enum_model);
+			}
 		} else {
 			enum_model.addEnumItem(id);
 		}
@@ -754,6 +765,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				PSSMessage.Error("", "Redeclaring function " + prototype.getID());
 
 			fm.redeclare(f);
+			m_type_checks.add(() -> fm.getPrototype().redeclare(prototype));
 		}
 
 		root.addChild(f);
@@ -796,7 +808,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				// Both functions are in the same model
 				// PSS 3.1 Section 20.2: a model holds one definition of a function.
 				if (fm.getStatements() == null) {
-					fm.getPrototype().checkDefaults(prototype);
+					PSSFunctionModel declared = fm;
+					m_type_checks.add(() -> declared.getPrototype().checkDefaults(prototype));
 					fm.define(stmts);
 				} else {
 					PSSMessage.Error("PSS 3.1 Section 20.2", "Function " + prototype.getID() + " is already defined.");
@@ -804,6 +817,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			} else {
 				// Shadowing function fm
 				fm.redeclare(f);
+				PSSFunctionModel shadowed = fm;
+				m_type_checks.add(() -> shadowed.getPrototype().redeclare(prototype));
 				root.addChild(f);
 			}
 		}
@@ -1155,46 +1170,226 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	@Override
 	public Object visitInteger_type(PSSParser.Integer_typeContext ctx) {
-		TypeSpec domain = null;
 		String integer_atom_type = ctx.integer_atom_type().getText();
-		Integer width;
 		boolean sign = integer_atom_type.equals("int");
 
 		if (ctx.number() != null)
 			rejectTwoBoundWidth(ctx);
 		PSSUnsupportedScan.rejectLrm(ctx);
-		rejectZeroWidth(ctx);
-		rejectLargeWidth(ctx);
-		// bit[7] // [constant_expression]
-		if (ctx.constant_expression() != null) {
-			width = Integer.valueOf(ctx.constant_expression().getText());
-		} else {
-			if (sign) {
-				width = PSSIntModel.DEFAULT_INT_SIZE;
-			} else {
-				width = PSSIntModel.DEFAULT_BIT_SIZE;
-			}
-		}
+		TypeSpec domain = ctx.domain_open_range_list() == null ? null
+			: (TypeSpec) visit(ctx.domain_open_range_list());
 
+		// PSS 3.1 Section 7.2.1 c): the width is a constant expression with a positive
+		// integer value
+		int width;
+		PSSParser.Constant_expressionContext width_ctx = ctx.constant_expression();
+		if (width_ctx == null) {
+			width = sign ? PSSIntModel.DEFAULT_INT_SIZE : PSSIntModel.DEFAULT_BIT_SIZE;
+		} else if (PSSUnsupportedScan.isPlainDecimal(width_ctx.getText())) {
+			width = checkedWidth(ctx, new PSSIntVal(new BigInteger(width_ctx.getText())));
+		} else {
+			PSSExpression exp = (PSSExpression) visit(width_ctx);
+			if (!PSSLiterals.only(exp))
+				return namedWidth(ctx, exp, sign, domain);
+			width = checkedWidth(ctx, widthValue(ctx, exp, null));
+		}
+		return integerType(ctx, width, sign, domain);
+	}
+
+	/**
+	 * The integer type of ctx with the bit size width, and its domain: PSS 3.1 Section
+	 * 7.2.1 d) gives a type whose domain has no 0 the default value of the domain, from
+	 * the items as written, before an open end becomes the bound of the type.
+	 */
+	private TypeSpec integerType(PSSParser.Integer_typeContext ctx, int width, boolean sign, TypeSpec domain) {
 		// in [0,1,2]	// domain_open_range_value,domain_open_range_value,domain_open_range_value
 		// in [0..2]	// constant_expression..constant_expression
 		// in [0..]		// constant_expression..
 		// in [..2]		// ..constant_expression
-		BigInteger initial = null;
-		if (ctx.domain_open_range_list() != null) {
-			domain = (TypeSpec) visit(ctx.domain_open_range_list());
-			// PSS 3.1 Section 7.2.1 d): the default value of a domain without 0, from the
-			// items as written, before an open end becomes the bound of the type
-			initial = PSSDomainBoundExpression.smallestWithoutZero(domain.ranges,
-				domain.open_ended, width, sign);
-			if ((domain.ranges != null ? 1 : 0) + domain.open_ended.size() > 1)
-				domain = closedDomain(ctx.domain_open_range_list(), width, sign);
-		}
-
 		if (domain == null)
 			return new TypeSpec(new PSSIntModel(width, sign));
-		PSSIntModel model = new PSSIntModel(width, sign, initial);
+		BigInteger initial = PSSDomainBoundExpression.smallestWithoutZero(domain.ranges,
+			domain.open_ended, width, sign);
+		if ((domain.ranges != null ? 1 : 0) + domain.open_ended.size() > 1)
+			domain = closedDomain(ctx.domain_open_range_list(), width, sign);
+		return new TypeSpec(new PSSIntModel(width, sign, initial), domain.ranges, domain.open_ended);
+	}
+
+	/**
+	 * The integer type of ctx whose width exp names a constant, such as int[cfg.xlen+1] or
+	 * bit[p::N]. A name resolves only once every declaration of the model is known, so
+	 * the width is evaluated when it is first read, at the latest by resolveWidths. The
+	 * name resolves in the type or package that holds the declaration and in those
+	 * around it, as a name in the initializer of a static constant does (PSS 3.1 Sections
+	 * 8.2, 18.3). What depends on the width, the default value and the closed ranges of a
+	 * domain, is set then; the range list of a domain is filled in place, as the
+	 * constraints of the field already hold it.
+	 */
+	private TypeSpec namedWidth(PSSParser.Integer_typeContext ctx, PSSExpression exp, boolean sign, TypeSpec domain) {
+		PSSModel scope = root;
+		List<String> fields = fieldNames(ctx.constant_expression());
+		boolean closed = domain != null && (domain.ranges != null ? 1 : 0) + domain.open_ended.size() > 1;
+		PSSOpenRangeListExpression ranges = closed ? new PSSOpenRangeListExpression() : null;
+		TypeSpec written = domain;
+		PSSIntModel model = new PSSIntModel(ctx.integer_atom_type().getText() + "[" + ctx.constant_expression().getText() + "]",
+			sign, type -> {
+				Set<String> plain = m_plain_field_ids.get(scope);
+				for (String name : fields) {
+					if (plain != null && plain.contains(name))
+						PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(typeOwner(ctx), "The width of '"
+							+ widthText(ctx) + "' reads the field '" + name + "' of '" + scope.getId()
+							+ "'; a width is a constant expression: '" + PSSUnsupportedScan.sourceText(typeOwner(ctx)) + "'"));
+				}
+				int width = checkedWidth(ctx, widthValue(ctx, exp, scope));
+				if (written != null) {
+					type.setInitial(PSSDomainBoundExpression.smallestWithoutZero(written.ranges, written.open_ended, width, sign));
+					if (ranges != null) {
+						for (PSSOpenRangeValueExpression v : closedDomain(ctx.domain_open_range_list(), width, sign).ranges.getList())
+							ranges.addOpenRangeValueExpression(v);
+					}
+				}
+				return width;
+			});
+		m_widths.add(model);
+		if (domain == null)
+			return new TypeSpec(model);
+		if (closed)
+			return new TypeSpec(model, ranges, Collections.<PSSExpression>emptyList());
 		return new TypeSpec(model, domain.ranges, domain.open_ended);
+	}
+
+	/** the integer types whose width names a constant, for resolveWidths */
+	private final List<PSSIntModel> m_widths = new ArrayList<PSSIntModel>();
+
+	/** the run whose constants the widths of m_widths read; null before resolveWidths */
+	private PSSRun m_width_run;
+
+	/** the enums with an item whose value names a declaration, for resolveWidths */
+	private final Set<PSSEnumModel> m_enums = new LinkedHashSet<PSSEnumModel>();
+
+	/** the checks that compare types, run by resolveWidths once every width is known */
+	private final List<Runnable> m_type_checks = new ArrayList<Runnable>();
+
+	/**
+	 * Evaluates every width that names a constant, once every declaration of the model is
+	 * known, and stops at the first that has no value: a width is read wherever the type
+	 * is used, and an error there would not name the declaration. Then runs the checks
+	 * that compare types (m_type_checks), which read the widths.
+	 *
+	 * @param run the run whose static constants the widths read
+	 */
+	public void resolveWidths(PSSRun run) {
+		m_width_run = run;
+		for (PSSEnumModel model : m_enums)
+			model.resolveItems();
+		for (PSSIntModel model : m_widths)
+			model.resolveWidth();
+		for (Runnable check : m_type_checks)
+			check.run();
+	}
+
+	/**
+	 * The value of the width exp of type, evaluated as a self-determined expression (PSS
+	 * 3.1 Section 8.7.1) in scope, the type or package that holds the declaration; a
+	 * width of literals and operators only has no scope. The width is evaluated as the
+	 * initializer of a static constant is, so a call names a pure function of the scope
+	 * or of those around it and the run draws no random value (PSS 3.1 Section 8.2). An
+	 * error is given the location of the construct that holds the type.
+	 */
+	private PSSVal widthValue(PSSParser.Integer_typeContext type, PSSExpression exp, PSSModel scope) {
+		String text = widthText(type);
+		try {
+			if (scope == null)
+				return PSSTyped.value(exp, null);
+			return asConstant(text, scope, context -> PSSTyped.value(exp, context));
+		} catch (PSSException e) {
+			throw e.withDetail(" (while evaluating the width of '" + text + "')")
+				.at(PSSUnsupportedScan.located(typeOwner(type), ""));
+		}
+	}
+
+	/**
+	 * The value of the enum item ctx whose value exp names a declaration, evaluated in
+	 * scope, the type or package that holds the enum, as the source of an assignment to
+	 * int (PSS 3.1 Section 7.5.1) and as the initializer of a static constant is (8.2).
+	 */
+	private PSSVal enumItemValue(PSSParser.Enum_itemContext ctx, PSSExpression exp, PSSModel scope) {
+		String text = PSSUnsupportedScan.sourceText(ctx);
+		try {
+			return asConstant(text, scope, context -> PSSTyped.enumItem(exp, context));
+		} catch (PSSException e) {
+			throw e.withDetail(" (while evaluating the enum item '" + text + "')")
+				.at(PSSUnsupportedScan.located(ctx, ""));
+		}
+	}
+
+	/**
+	 * Evaluates a constant expression of the declaration text in scope, as the
+	 * initializer of a static constant is: in the run's frame of a constant, so that a
+	 * call names a pure function and a constant that reads itself is an error (PSS 3.1
+	 * Section 8.2).
+	 */
+	private PSSVal asConstant(String text, PSSModel scope, java.util.function.Function<PSSNamespaceInst, PSSVal> eval) {
+		PSSNamespaceInst context = new PSSNamespaceInst("", scope);
+		context.setConstDecl(text);
+		if (m_width_run == null)
+			return eval.apply(context);
+		context.setRun(m_width_run);
+		m_width_run.enterConst(text, text);
+		try {
+			return eval.apply(context);
+		} finally {
+			m_width_run.leaveConst();
+		}
+	}
+
+	/**
+	 * The names that start the paths in a width, as checkDomainBounds takes them: a name
+	 * that the type holding the declaration declares as a field that is not a static
+	 * constant makes the width no constant expression.
+	 */
+	private static List<String> fieldNames(ParserRuleContext width) {
+		List<String> names = new ArrayList<String>();
+		List<PSSParser.Ref_pathContext> paths = new ArrayList<PSSParser.Ref_pathContext>();
+		collect(width, PSSParser.Ref_pathContext.class, paths);
+		for (PSSParser.Ref_pathContext path : paths) {
+			PSSParser.Member_path_elemContext head = firstName(path);
+			if (head != null)
+				names.add(head.path_identifier().getText());
+		}
+		return names;
+	}
+
+	/** The type of ctx up to its width, as the source writes it, e.g. "bit[2 + 2]". */
+	private static String widthText(PSSParser.Integer_typeContext ctx) {
+		return ctx.integer_atom_type().getText() + "[" + PSSUnsupportedScan.sourceText(ctx.constant_expression()) + "]";
+	}
+
+	/**
+	 * The width value of type as a bit size. PSS 3.1 Section 7.2.1 c): a width is a
+	 * constant positive integer value; a value of another type, zero or a negative value
+	 * stops with a PSS-ERROR, and so does a width larger than PSSNumber.MAX_SIZE, which
+	 * Section 7.2.1 does not bound: PSSGen takes the largest size of a sized number
+	 * (Section 4.6.1), so that a number can give every bit of a field. The message quotes
+	 * the construct that holds the type.
+	 */
+	private static int checkedWidth(PSSParser.Integer_typeContext type, PSSVal value) {
+		ParserRuleContext owner = typeOwner(type);
+		String text = widthText(type);
+		if (!(value instanceof PSSIntVal))
+			PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
+				"The width of '" + text + "' is not an integer; a width is a constant positive integer value: '"
+				+ PSSUnsupportedScan.sourceText(owner) + "'"));
+		BigInteger width = value.toBigInteger();
+		if (width.signum() <= 0)
+			PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
+				"The width of '" + text + "' is " + (width.signum() == 0 ? "zero" : width.toString())
+				+ "; a width is a constant positive integer value: '" + PSSUnsupportedScan.sourceText(owner) + "'"));
+		if (width.compareTo(BigInteger.valueOf(PSSNumber.MAX_SIZE)) > 0)
+			PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
+				"The width " + width + " of '" + text + "' is larger than " + PSSNumber.MAX_SIZE
+				+ ", the largest width PSSGen takes: '" + PSSUnsupportedScan.sourceText(owner) + "'"));
+		return width.intValue();
 	}
 
 	/**
@@ -1212,22 +1407,6 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			"The two-bound width '" + atom + "[" + msb + ":" + lsb + "]' was removed in PSS 3.1; write the single-bound width '"
 			+ atom + "[" + singleBoundWidth(type.constant_expression().expression(), type.number()) + "]': '"
 			+ PSSUnsupportedScan.sourceText(owner) + "'"));
-	}
-
-	/**
-	 * Stops with a PSS-ERROR on the single-bound width 0 of type, bit[0]: a width is a
-	 * positive integer value (PSS 3.1 Section 7.2.1 c)). The message quotes the construct
-	 * that holds the type. Only the plain decimal number 0 is the error: PSSGen reads no
-	 * other form of a width (PSSUnsupportedScan.WIDTH_EXPRESSION).
-	 */
-	private static void rejectZeroWidth(PSSParser.Integer_typeContext type) {
-		if (type.constant_expression() == null || type.number() != null
-				|| !type.constant_expression().getText().equals("0"))
-			return;
-		ParserRuleContext owner = typeOwner(type);
-		PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
-			"The width of '" + type.integer_atom_type().getText() + "[" + type.constant_expression().getText()
-			+ "]' is zero; a width is a constant positive integer value: '" + PSSUnsupportedScan.sourceText(owner) + "'"));
 	}
 
 	/**
@@ -1270,26 +1449,6 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			|| e.binary_operator_precedence8() != null || e.binary_operator_precedence9() != null
 			|| e.binary_operator_precedence10() != null || e.binary_operator_precedence11() != null
 			|| e.binary_operator_precedence12() != null || e.binary_operator_precedence13() != null;
-	}
-
-	/**
-	 * Stops with a PSS-ERROR on a single-bound width of type larger than
-	 * PSSNumber.MAX_SIZE. PSS 3.1 Section 7.2.1 names no largest width; PSSGen takes the
-	 * largest size of a sized number (Section 4.6.1), so that a number can give every bit
-	 * of a field. The message quotes the construct that holds the type. A width that is
-	 * no plain decimal number is not read (PSSUnsupportedScan.WIDTH_EXPRESSION).
-	 */
-	private static void rejectLargeWidth(PSSParser.Integer_typeContext type) {
-		if (type.constant_expression() == null || type.number() != null)
-			return;
-		String width = type.constant_expression().getText();
-		if (!PSSUnsupportedScan.isPlainDecimal(width)
-				|| new BigInteger(width).compareTo(BigInteger.valueOf(PSSNumber.MAX_SIZE)) <= 0)
-			return;
-		ParserRuleContext owner = typeOwner(type);
-		PSSMessage.Error("PSS 3.1 Section 7.2.1", PSSUnsupportedScan.located(owner,
-			"The width " + width + " of '" + type.integer_atom_type().getText() + "[" + width + "]' is larger than "
-			+ PSSNumber.MAX_SIZE + ", the largest width PSSGen takes: '" + PSSUnsupportedScan.sourceText(owner) + "'"));
 	}
 
 	/**
@@ -3082,15 +3241,17 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * Stops at the first two-bound width or width of zero in t, a type that is not
-	 * visited: both are errors wherever they are written (PSS 3.1 Section 7.2.1).
+	 * Stops at the first two-bound width or width written as the number 0 in t, a type
+	 * that is not visited: both are errors wherever they are written (PSS 3.1 Section
+	 * 7.2.1). No other width of such a type is evaluated.
 	 */
 	private static void rejectWidths(ParseTree t) {
 		if (t instanceof PSSParser.Integer_typeContext) {
 			PSSParser.Integer_typeContext type = (PSSParser.Integer_typeContext) t;
 			if (type.number() != null)
 				rejectTwoBoundWidth(type);
-			rejectZeroWidth(type);
+			if (type.constant_expression() != null && type.constant_expression().getText().equals("0"))
+				checkedWidth(type, new PSSIntVal(BigInteger.ZERO));
 		}
 		for (int i = 0; i < t.getChildCount(); i++)
 			rejectWidths(t.getChild(i));

@@ -2,6 +2,9 @@ package pssgen.expr;
 
 import java.util.function.Predicate;
 
+import pssgen.model.PSSIntModel;
+import pssgen.model.PSSModel;
+
 /**
  * The test of an expression built of literals and operators only, such as the size of
  * the array type {@code array<int, 2 + 1>}, as opposed to one that names something, such
@@ -54,9 +57,13 @@ public final class PSSLiterals {
         Class<?> k = x.getClass();
         if (k == PSSPrimaryExpression.class || k == PSSSignedNumberExpression.class)
             return true;
-        if (PSSCastExpression.isCast(k))
-            return ((PSSCastExpression) x).m_rhs_expression != null
+        if (PSSCastExpression.isCast(k)) {
+            // A cast to a type whose width names a constant reads that constant.
+            PSSModel type = ((PSSCastExpression) x).m_lhs_casting_type;
+            return !(type instanceof PSSIntModel && ((PSSIntModel) type).isPending())
+                    && ((PSSCastExpression) x).m_rhs_expression != null
                     && ((PSSCastExpression) x).m_rhs_expression.getClass() == PSSPrimaryExpression.class;
+        }
         if (k == PSSInExpression.class) {
             PSSExpression right = ((PSSInExpression) x).m_right;
             return right != null && (right.getClass() == PSSOpenRangeListExpression.class

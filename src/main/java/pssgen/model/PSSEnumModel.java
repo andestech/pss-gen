@@ -2,11 +2,13 @@ package pssgen.model;
 
 import java.math.BigInteger;
 import java.util.*;
+import java.util.function.Supplier;
 
 import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSEnumItemInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
+import pssgen.util.PSSMessage;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSVal;
 
@@ -42,6 +44,7 @@ public class PSSEnumModel extends PSSModel {
 	 * @return the value of item in this enum
 	 */
 	public BigInteger getEnumItemValue(String item) {
+		resolveItems();
 		return m_items.get(item);
 	}
 
@@ -56,14 +59,71 @@ public class PSSEnumModel extends PSSModel {
 	}
 
 	public void addEnumItem(String id) {
+		if (m_pending != null) {
+			addEnumItem(id, (Supplier<PSSVal>) null);
+			return;
+		}
 		m_items.put(id, m_default_val);
 		m_default_val = m_default_val.add(BigInteger.ONE);
 	}
 
 	public void addEnumItem(String id, PSSVal val) {
+		if (m_pending != null) {
+			addEnumItem(id, () -> val);
+			return;
+		}
 		m_default_val = val.toBigInteger();
 		m_items.put(id, m_default_val);
 		m_default_val = m_default_val.add(BigInteger.ONE);
+	}
+
+	/**
+	 * The items from the first whose value names a declaration, in order, each with the
+	 * evaluation of its value or null for an item without one; null when every item has
+	 * its value. An item without a value is the one before it plus 1, so every item after
+	 * such an item waits for it.
+	 */
+	private transient LinkedHashMap<String, Supplier<PSSVal>> m_pending;
+
+	/**
+	 * Adds an item whose value is evaluated by resolveItems, once every declaration of the
+	 * model is known: the value may name a constant declared after the enum.
+	 *
+	 * @param id    the item
+	 * @param value the evaluation of its value, or null for an item without one
+	 */
+	public void addEnumItem(String id, Supplier<PSSVal> value) {
+		if (m_pending == null)
+			m_pending = new LinkedHashMap<String, Supplier<PSSVal>>();
+		m_pending.put(id, value);
+		m_items.put(id, null);
+	}
+
+	/** true while resolveItems evaluates the values of m_pending */
+	private transient boolean m_resolving;
+
+	/**
+	 * Evaluates the values of the items added with a Supplier, in order. Every read of an
+	 * item value calls it first, so a value that reads a constant of another enum type
+	 * finds that type's items evaluated; a value that reads its own enum type has none.
+	 */
+	public void resolveItems() {
+		if (m_pending == null)
+			return;
+		if (m_resolving)
+			PSSMessage.Error("PSS 3.1 Section 7.5.1", "The value of an item of '" + getId() + "' cannot depend on '" + getId() + "' itself");
+		m_resolving = true;
+		try {
+			m_pending.forEach((id, value) -> {
+				if (value != null)
+					m_default_val = value.get().toBigInteger();
+				m_items.put(id, m_default_val);
+				m_default_val = m_default_val.add(BigInteger.ONE);
+			});
+			m_pending = null;
+		} finally {
+			m_resolving = false;
+		}
 	}
 
 	/**
@@ -73,6 +133,7 @@ public class PSSEnumModel extends PSSModel {
 	 * hold an item value as given whatever this width.
 	 */
 	public int fieldWidth() {
+		resolveItems();
 		BigInteger min = BigInteger.ONE.shiftLeft(31).negate();
 		BigInteger max = BigInteger.ONE.shiftLeft(31).subtract(BigInteger.ONE);
 		for (BigInteger v : m_items.values()) {
@@ -93,6 +154,7 @@ public class PSSEnumModel extends PSSModel {
 		// list that each static name lookup scans.
 		if (m_items_declared)
 			return;
+		resolveItems();
 		m_items_declared = true;
 		m_items.forEach((key, v) -> {
 			PSSIntInst item = new PSSEnumItemInst(key, PSSIntModel.DEFAULT_INT_SIZE);
@@ -109,6 +171,7 @@ public class PSSEnumModel extends PSSModel {
 	@Override
 	public void dump(String indent) {
 
+		resolveItems();
 		System.out.println(indent + "enum " + getId() + " {");
 
 		m_items.forEach((key, v) -> {
@@ -126,12 +189,14 @@ public class PSSEnumModel extends PSSModel {
 	 */
 	@Override
 	public boolean isCompatible(PSSModel model) {
+		resolveItems();
 		if (model instanceof PSSDataTypeModel)
 			model = ((PSSDataTypeModel) model).resolve();
 		if (model instanceof PSSIntModel)
 			return true;
 		if (model instanceof PSSEnumModel) {
 			PSSEnumModel m = (PSSEnumModel) model;
+			m.resolveItems();
 			if (m_items.size() != m.m_items.size())
 				return false;
 			for (String str : m_items.keySet()) {

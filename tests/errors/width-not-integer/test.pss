@@ -1,0 +1,11 @@
+// PSS 3.1 7.2.1 c): a width is a constant positive integer value; a bool constant is no
+// integer.
+package p {
+    const bool B = true;
+}
+component pss_top {
+    action root_a {
+        rand bit[p::B] w;
+        exec body ASM = """w={{w}}""";
+    }
+}

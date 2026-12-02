@@ -1,0 +1,17 @@
+// PSS 3.1 7.2.1 c), 20.2: a redeclared function has the return type of the function it
+// shadows; the widths are compared by value, once the constants declared later are known.
+function bit[W] f(bit[W] x);
+component pss_top {
+    function bit[V] f(bit[W] x) {
+        return x;
+    }
+    action root_a {
+        int c;
+        exec post_solve {
+            c = comp.f(3);
+        }
+        exec body ASM = """c={{c}}""";
+    }
+}
+const int W = 8;
+const int V = 4;
