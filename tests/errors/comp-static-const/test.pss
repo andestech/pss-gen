@@ -1,0 +1,13 @@
+// PSS 3.1 Section 9.1.4.1 f): "It shall be illegal to access static component members
+// using the comp handle." An exec block of the action reads the static constant CK of its
+// component through comp.
+component pss_top {
+    static const int CK = 9;
+    action root_a {
+        int v = 0;
+        exec post_solve {
+            v = comp.CK;
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

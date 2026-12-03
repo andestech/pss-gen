@@ -85,7 +85,7 @@ component pss_top {
             v.clear();
             r9 = v.size() + cfg_pkg::L.size();
             r10 = P.x + P.y + pt_s::SK;
-            r11 = CK + comp.CK;
+            r11 = CK + pss_top::CK;
             r12 = AL[1] + AL.size();
             r13 = cfg_pkg::S.to_list().size();
             pt_s t = P;

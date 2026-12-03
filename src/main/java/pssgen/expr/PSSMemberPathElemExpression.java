@@ -616,6 +616,14 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                         && parent.getParent() != ctx && parent.getTypeModel().declaresField(m_id))
                     rejectUntraversedHandleField(parent.getParent(), m_parent.m_parent);
                 inst = m_parent == null ? ctx.findInstance(m_id, m_context) : parent.findInstanceUnder(m_id);
+                // PSS 3.1 Section 9.1.4.1 f): the field of a component instance that stands for
+                // a static constant (PSSDataDeclModel) is not reached through comp.
+                if (inst != null && inst.constOf() != null && parent instanceof PSSComponentRefInst
+                        && m_parent.m_id.equals("comp")
+                        && inst.getParent() == ((PSSComponentRefInst) parent).getReference())
+                    PSSMessage.Error("PSS 3.1 Section 9.1.4.1 f)", pathLocated("'" + textUpToHere()
+                            + "' accesses the static constant '" + m_id + "' through comp; a static component"
+                            + " member is not accessed through comp: write '" + inst.constOf() + "'"));
                 // PSS 3.1 Section 13.4.8: an activity reads a field of a sub-action handle
                 // after the activity has traversed it; the handle is solved on that read.
                 if (inst == null && m_parent != null && m_context == PSSScope.Context.ACTIVITY

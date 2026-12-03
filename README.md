@@ -649,7 +649,6 @@ pin it.
 | `{{e}}` of an enum field in an `ASM` target template (4.7.1.1) | prints the name of the item | prints the integer value; every other language prints the name |
 | `{{{x}}}` in a target template (4.7.1.1) | no rule for a run of braces | a mustache opens at the last `{{`: prints `{`, the value and `}` |
 | Compound action with an `exec body` (9.2.1) | illegal | accepted; see [A compound action may have an `exec body`](#a-compound-action-may-have-an-exec-body) |
-| Static constant of a component read as `comp.<name>` (9.1.4.1 f)) | illegal | accepted |
 | `;` after an in-line `with { ... }` (11.3.1, B.9) | an empty statement, so `if (c) a with {...}; else ...` is illegal | part of the traversal |
 | Access modifiers `public`, `protected`, `private` (17.4) | limit the access to an attribute | read and not enforced |
 | `import` in a package declaration statement (18.1.3) | limited to that statement | applies to every statement of the package |
