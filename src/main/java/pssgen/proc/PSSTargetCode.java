@@ -123,13 +123,12 @@ public class PSSTargetCode extends PSSModel {
 	/**
 	 * The text of a {@code {{...}}} reference. PSS 3.1 Section 4.7.1.1 and Example 306
 	 * (Section 20.5.3) print an enum value as the name of its item, for an enum field and
-	 * for an item named directly; ASM templates print the item's value, which the
-	 * generated assembly uses.
+	 * for an item named directly, in every target language.
 	 */
 	private String toTargetCode(PSSInst var) {
 		boolean whole = var instanceof PSSIntInst && !((PSSIntInst) var).isAccessBitSelect();
 		String text = var.toTargetCode();
-		if (whole && !"ASM".equals(m_language)) {
+		if (whole) {
 			String name = var instanceof PSSEnumInst ? ((PSSEnumInst) var).getItemName()
 					: var instanceof PSSEnumItemInst ? var.getId() : null;
 			if (name != null)

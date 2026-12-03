@@ -737,8 +737,8 @@ class FlowConsumersTest {
 		Result r = objects(comp, "rand color_e c;", "constraint i.c == RED;", "hi {{i.c}}", "constraint i.c == RED;",
 			"lo {{i.c}}");
 		assertEquals(0, r.status, r.out);
-		// a template prints the value of an enum item
-		assertTrue(r.asm.matches("(?s).*hi 0\nlo 0\n.*"), r.asm);
+		// a template prints the name of an enum item
+		assertTrue(r.asm.matches("(?s).*hi RED\nlo RED\n.*"), r.asm);
 		r = objects(comp, "rand color_e c;", "constraint i.c == RED;", "hi {{i.c}}", "constraint i.c != RED;",
 			"lo {{i.c}}");
 		assertEquals(1, r.status, r.out);

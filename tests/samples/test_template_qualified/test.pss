@@ -1,5 +1,5 @@
 // PSS 3.1 20.5.3, 4.7.1.1: a template reference may be a qualified name, {{e_t::B}}. An enum
-// item prints its name, except in ASM, which prints its value.
+// item prints its name in every target language.
 package p {
     enum q_e { X = 11, Y = 12 };
 }

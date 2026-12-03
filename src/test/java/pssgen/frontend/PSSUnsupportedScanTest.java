@@ -855,12 +855,12 @@ class PSSUnsupportedScanTest {
 	 * A mustache in a target template opens at the last '{{' before its '}}', and its
 	 * reference may have white space around it; a '{{' without '}}' is text, and so is
 	 * one that another '{{' follows before the next '}}'. A directly named enum item prints
-	 * its name, except in ASM, which prints its value. A triple-quoted string expression
+	 * its name, in every target language. A triple-quoted string expression
 	 * keeps its double quotes.
 	 */
 	@Test
 	void mustacheReferencesInTripleQuotedTemplates() throws Exception {
-		assertEquals("5 5 5 {{ x\nA B Y 5 say \"hi\" now\n5 7\n# {{ open\nli 5\n",
+		assertEquals("5 5 5 {{ x\nA B Y 5 say \"hi\" now\nA B\n# {{ open\nli 5\n",
 			generate("package p {\n    enum q_e { X = 11, Y = 12 };\n}\ncomponent pss_top {\n    enum e_t { A = 5, B = 7 };\n"
 				+ "    action root_a {\n        int x = 5;\n        string s = \"\"\"say \"hi\" now\"\"\";\n"
 				+ "        exec body ASM = \"\"\"{{ x }} {{x\t}} {{\n x\n}} {{ x\"\"\";\n"

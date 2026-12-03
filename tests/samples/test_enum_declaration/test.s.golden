@@ -1,39 +1,39 @@
 
-inVal_1 = -1
-inVal_2 = 20
-outVal_0 = 4
-IN_2 = 2
-OUT_0 = 0
-OUT_10 = 10
-SAME_NAME = 20
+inVal_1 = IN_NEG
+inVal_2 = SAME_NAME
+outVal_0 = OUT_4
+IN_2 = IN_2
+OUT_0 = OUT_0
+OUT_10 = OUT_10
+SAME_NAME = SAME_NAME
 
 
-outVal = 3
+outVal = OUT_3
 outStr = OUT_3
-inVal = 10
+inVal = IN_10
 inInt = 10
 inStr = IN_10
 
 
-outVal = 4
+outVal = OUT_4
 outStr = OUT_4
-inVal = 2
+inVal = IN_2
 inInt = 2
 inStr = IN_2
 
 
-sub_outVal_0 = 4
-SUB_OUT_0 = 0
-SUB_OUT_10 = 10
-SUB_SAME_NAME = 50
+sub_outVal_0 = SUB_OUT_4
+SUB_OUT_0 = SUB_OUT_0
+SUB_OUT_10 = SUB_OUT_10
+SUB_SAME_NAME = SUB_SAME_NAME
 
 
-sub_outVal = 3
+sub_outVal = SUB_OUT_3
 sub_outInt = 3
 sub_outStr = SUB_OUT_3
 
 
-sub_outVal = 4
+sub_outVal = SUB_OUT_4
 sub_outInt = 4
 sub_outStr = SUB_OUT_4
 

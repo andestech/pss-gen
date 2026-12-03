@@ -1,12 +1,21 @@
 // PSS 3.1 7.5: an enum item has the integer value of its constant expression, and the values
-// of the items are distinct (7.5.1 e)), so 0xFFFFFFFE is 4294967294, not -2.
+// of the items are distinct (7.5.1 e)), so 0xFFFFFFFE is 4294967294, not -2. A template prints
+// the item name (4.7.1.1); the integer copies print the values.
 component pss_top {
     enum big_e { NEG = -2, LO = 1, TOP = 0x80000000, HI = 0xFFFFFFFE };
     action root_a {
         rand big_e e;
         big_e      f = big_e::TOP;
         constraint e == HI;
+        bit [64]   ev;
+        bit [64]   fv;
+        int        negv;
+        exec post_solve {
+            ev = (bit [64]) e;
+            fv = (bit [64]) f;
+            negv = (int) big_e::NEG;
+        }
         exec body C   = """C:   e={{e}} f={{f}}""";
-        exec body ASM = """ASM: e={{e}} f={{f}} hi={{big_e::HI}} neg={{big_e::NEG}}""";
+        exec body ASM = """ASM: e={{e}} f={{f}} hi={{big_e::HI}} neg={{big_e::NEG}} ev={{ev}} fv={{fv}} negv={{negv}}""";
     }
 }

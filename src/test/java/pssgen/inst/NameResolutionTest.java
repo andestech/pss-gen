@@ -192,7 +192,7 @@ class NameResolutionTest {
 	/** PSS 3.1 18.3 b) 5): an enum item of the component, not the traversing action's field of that name. */
 	@Test
 	void enumItemIsNotHiddenByTraversingActionField() throws Exception {
-		assertGenerates("enum_item_not_hidden_by_traversing_action", "slow=2 fast=1");
+		assertGenerates("enum_item_not_hidden_by_traversing_action", "slow=SLOW fast=FAST");
 	}
 
 	/** PSS 3.1 13.1.4: an in-line constraint may name fields of the containing action. */
@@ -294,26 +294,26 @@ class NameResolutionTest {
 
 	@Test
 	void enumItemsUnqualifiedAndQualifiedWithTheType() throws Exception {
-		assertGenerates("enum_items", "c=5 d=6");
+		assertGenerates("enum_items", "c=GREEN d=BLUE");
 	}
 
 	@Test
 	void enumItemsOfTheEnclosingPackage() throws Exception {
 		String[] r = run("package_statics", "p::pss_top::root_a");
 		assertEquals("0", r[0], r[1]);
-		assertEquals("m=2 n=1\n", r[2], r[1]);
+		assertEquals("m=M1 n=M0\n", r[2], r[1]);
 	}
 
 	/** PSS 3.1 18.1.3: pkg::type::item from a component outside the package. */
 	@Test
 	void enumItemQualifiedWithAnotherPackage() throws Exception {
-		assertGenerates("package_statics_qualified", "m=2");
+		assertGenerates("package_statics_qualified", "m=M1");
 	}
 
 	/** PSS 3.1 18.1.3, 18.3 a): an item of an enum of a wildcard-imported package, unqualified. */
 	@Test
 	void enumItemOfAWildcardImportedPackage() throws Exception {
-		assertGenerates("package_statics_import", "n=1");
+		assertGenerates("package_statics_import", "n=M0");
 	}
 
 	/** PSS 3.1 18.1.3: "If the same name is declared in two wildcard-imported packages, neither is imported." */

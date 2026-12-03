@@ -1418,11 +1418,10 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - Test: tests/samples/test_template_language, test_template_method, tests/samples/4_7_1_Special_elements/test_mustache_white_space, test_brace_beside_mustache
   - Notes: In every target language: `int` signed decimal, `bit` unsigned decimal at any width, `bool` `true` / `false`, `string` as is (4.7.1.1). The reference may have white space around it, a line break included: `{{ x }}`, but not inside it, and its indexes are identifiers or numbers. A mustache opens at the last `{{` before its `}}`, and one with a third `{` before it, `{{{x}}}`, is an error (see Lexical Conventions); a `{{` is text when no `}}` follows it or another `{{` comes first, so in `# {{ note {{x}}` only `{{x}}` is expanded. Other mustache text is reported (see Lexical Conventions).
 
-> [!WARNING]
-> **`{{e}}` for an enum field**: 🟡 partial
-> - LRM: 4.7.1.1, 20.5.3
-> - Test: tests/samples/test_template_language, test_template_qualified
-> - Notes: The LRM prints the name of the item (4.7.1.1), and a target language other than `ASM` does so. `ASM` prints the item's integer value, which the generated assembly uses; the language is matched exactly, so `asm` prints names. An enum item named directly, `{{A}}` or `{{e_t::A}}`, prints its name in the same way; an enum field whose value is no item prints the integer value.
+- **`{{e}}` for an enum field**: 🟢 supported
+  - LRM: 4.7.1.1, 20.5.3
+  - Test: tests/samples/test_template_language, test_template_qualified
+  - Notes: Prints the name of the item (4.7.1.1) in every target language, `ASM` included. An enum item named directly, `{{A}}` or `{{e_t::A}}`, prints its name in the same way; an enum field whose value is no item prints the integer value. For the integer value of an item, copy it into an integer field with a cast, e.g. `bit [64] off;` and `exec post_solve { off = (bit [64]) e; }`, and print that field.
 
 - **`{{x}}` for a collection or struct field**: 🔴 unsupported
   - LRM: 4.7.1.1, 20.5.3

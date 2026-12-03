@@ -13,7 +13,8 @@ Portable Test and Stimulus Standard Version 3.1 <br>
 items, and c) limits the item values to the valid values of the base type when a base type
 is specified; e) each enum_item shall have a distinct integer value. sz_e has no base type,
 so its items keep the values they are assigned: an enum field assigned sz_e::D65 holds
-2**64 and one assigned sz_e::D70 holds 2**69, and the two values differ.
+2**64 and one assigned sz_e::D70 holds 2**69, and the two values differ. A template prints
+the item name (4.7.1.1); the casts into bit [70] fields print the values.
 
 ---------------------------------------------------------------------------------------------------
 
@@ -29,15 +30,18 @@ component pss_top {
 		sz_e ev = sz_e::D65;
 		sz_e ew;
 		bool same, differ;
+		bit [70] evv, eww;
 
 		exec post_solve {
 			ew = sz_e::D70;
 			same = (ev == sz_e::D65);
 			differ = (ew != sz_e::D65);
+			evv = (bit [70]) ev;
+			eww = (bit [70]) ew;
 		}
 
 		exec body ASM = """
-ev={{ev}} ew={{ew}} same={{same}} differ={{differ}}
+ev={{ev}} ew={{ew}} same={{same}} differ={{differ}} evv={{evv}} eww={{eww}}
 """;
 	}
 }
