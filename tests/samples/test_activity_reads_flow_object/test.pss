@@ -50,8 +50,8 @@ component pss_top {
                 do print_s with { str == "if n != 2"; };
             }
             match (c.i.n) {
-                [2]: do print_s with { str == "match 2"; };
-                default: do print_s with { str == "match default"; };
+                [2]: do print_s with { str == "match 2"; }
+                default: do print_s with { str == "match default"; }
             }
             select {
                 (c.i.n == 2): do print_s with { str == "guard n == 2"; };

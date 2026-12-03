@@ -16,9 +16,12 @@ constraint_declaration
 	| 'dynamic'? 'constraint' identifier constraint_block
 ;
 
+// '{ };' reads as an empty block and an empty statement, or as an expression constraint
+// on the empty aggregate literal; the block comes first, so that the first alternative,
+// which wins where both parse, is the one the LRM means.
 constraint_set
-	: constraint_body_item
-	| constraint_block
+	: constraint_block
+	| constraint_body_item
 ;
 
 constraint_block

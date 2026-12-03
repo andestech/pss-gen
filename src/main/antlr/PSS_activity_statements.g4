@@ -53,12 +53,10 @@ action_initializer
 ;
 
 // PSS 3.1 Annex B.9 ends the in-line constraint with its constraint_set, a block or a
-// single constraint_body_item. The optional ';' keeps the traversal one statement where
-// an empty statement may not follow, as in 'if (c) a with {...}; else b;'. The block
-// comes first: '{ };' also reads as an aggregate literal with its ';', an expression
-// constraint, and the first alternative wins.
+// single constraint_body_item, so a ';' after a block is an empty statement of its own.
+// The block comes first for the reason given at constraint_set.
 inline_constraints_or_empty
-	: 'with' (constraint_block | constraint_body_item) ';'?
+	: 'with' (constraint_block | constraint_body_item)
 	| ';'
 ;
 

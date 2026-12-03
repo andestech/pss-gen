@@ -1,0 +1,26 @@
+// PSS 3.1 B.14: constraint_set ::= constraint_body_item | constraint_block. A constraint
+// set that is a block ends at its '}', so a ';' after it is an empty statement of its
+// own, also after an empty block: neither reads as an expression constraint on an
+// aggregate literal (13.1.5).
+component pss_top {
+    action q {
+        rand bit[4] v;
+        constraint v < 10;
+        exec body ASM = """q: {{v}}""";
+    }
+
+    action root_a {
+        rand bit[4] a;
+        rand bit[4] b;
+        rand bit[4] e;
+        constraint if (true) { a == 1; } else { a == 2; };
+        constraint { if (false) { b == 1; } else { b == 3; }; }
+        constraint if (true) { e == 6; } else { };
+        constraint { };
+        activity {
+            do q with if (true) { v == 8; } else { };
+            do q with { if (true) { v == 9; } else { }; };
+        }
+        exec body ASM = """a = {{a}} b = {{b}} e = {{e}}""";
+    }
+}

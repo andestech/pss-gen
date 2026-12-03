@@ -74,6 +74,10 @@ public class VerboseListener extends BaseErrorListener {
 		if (keyword != null) {
 			where += "; '" + keyword + "' is a reserved keyword (PSS 3.1 Section 4.4)";
 		}
+		String stray = strayTerminator(recognizer, offendingSymbol);
+		if (stray != null) {
+			where += stray;
+		}
 		if (warn) {
 			log.Warning("[SYNTAX] " + where + "; the character is ignored");
 		} else {
@@ -117,6 +121,49 @@ public class VerboseListener extends BaseErrorListener {
 		}
 		return new PSSUnsupportedScan.Finding(tokens.get(at), null,
 			"annotation '@" + type + "' is not followed by an element in its scope").toString();
+	}
+
+	/**
+	 * The tokens before the '{' of a block statement or an in-line constraint: the 'with' of
+	 * a traversal, the ')' of an if or a loop head, 'else', the ':' of a match choice,
+	 * 'sequence' and 'repeat', and, for a block in a block, the end of the statement before
+	 * it or the '{' of the outer block.
+	 */
+	private static final Set<String> BLOCK_STARTS = Set.of("with", ")", "else", ":", "sequence", "repeat", ";", "{", "}");
+
+	/**
+	 * The hint for a syntax error at symbol that a ';' right after the '}' of a block
+	 * statement or an in-line constraint explains, or null. Such a block ends at its '}'
+	 * (PSS 3.1 Annex B: activity_stmt, procedural_stmt, constraint_set), so the ';' is an
+	 * empty statement of its own. Where no statement may follow, as after a match choice
+	 * or before the 'while' of a repeat-while, the parser stops at the ';'; after the body
+	 * of an if it takes the ';' as the next statement and stops at the 'else'. A '}' that
+	 * ends a declaration or an aggregate literal is no such block (BLOCK_STARTS).
+	 */
+	static String strayTerminator(Recognizer<?, ?> recognizer, Object symbol) {
+		if (!(recognizer instanceof Parser) || !(symbol instanceof Token))
+			return null;
+		Token token = (Token) symbol;
+		boolean atSemi = token.getText().equals(";");
+		if (!atSemi && !token.getText().equals("else"))
+			return null;
+		TokenStream tokens = ((Parser) recognizer).getInputStream();
+		int semi = atSemi ? token.getTokenIndex() : previous(tokens, token.getTokenIndex());
+		int brace = semi < 0 ? -1 : previous(tokens, semi);
+		if (brace < 0 || !text(tokens, semi).equals(";") || !text(tokens, brace).equals("}"))
+			return null;
+		int open = brace;
+		for (int depth = 0; open >= 0; open = previous(tokens, open)) {
+			if (text(tokens, open).equals("}"))
+				depth++;
+			else if (text(tokens, open).equals("{") && --depth == 0)
+				break;
+		}
+		int before = open < 0 ? -1 : previous(tokens, open);
+		if (before < 0 || !BLOCK_STARTS.contains(text(tokens, before)))
+			return null;
+		return atSemi ? "; the ';' after the '}' is an empty statement, which cannot stand here (PSS 3.1 Annex B)"
+			: "; the ';' after the '}' is an empty statement, which ends the if before the 'else' (PSS 3.1 Annex B)";
 	}
 
 	/**

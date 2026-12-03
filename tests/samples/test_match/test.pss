@@ -28,15 +28,15 @@ component pss_top {
             }
             foreach (t : pss_top.test) {
                 match (t) {
-                    [0, 2, 4] : do print with { out == "EVEN"; };
-                    [1, 3] : do print with { out == "ODD"; };
-                    default : do print with { out == "DOH"; };
+                    [0, 2, 4] : do print with { out == "EVEN"; }
+                    [1, 3] : do print with { out == "ODD"; }
+                    default : do print with { out == "DOH"; }
                 }
             }
             foreach (t : pss_top.test) {
                 match (t) {
-                    [0 .. 10] : do print with {  out == "SMALL"; };
-                    default : do print with { out == "LARGE"; };
+                    [0 .. 10] : do print with {  out == "SMALL"; }
+                    default : do print with { out == "LARGE"; }
                 }
             }
         }

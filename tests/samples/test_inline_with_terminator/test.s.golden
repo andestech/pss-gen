@@ -2,6 +2,7 @@ p: block without ;
 p: block with ;
 p: single item
 p: if body
+p: braced if body
 p: else body
 p: handle block without ;
 p: handle block with ;

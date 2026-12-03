@@ -1,0 +1,11 @@
+// PSS 3.1 13.1.5: each constraint in a constraint block ends with ';'. Without it the
+// braces and the ';' after them read as an expression constraint on an aggregate
+// literal, which is no logical expression.
+component pss_top {
+    action q { rand bit[4] v; exec body ASM = """q {{v}}"""; }
+    action root_a {
+        activity {
+            do q with { v == 1 };
+        }
+    }
+}

@@ -45,8 +45,8 @@ component pss_top {
             repeat (k : 2) {
                 a with { x == 1; };
                 match (a.x + k) {
-                    [1]: do print_v with { val == 101; };
-                    [2]: do print_v with { val == 102; };
+                    [1]: do print_v with { val == 101; }
+                    [2]: do print_v with { val == 102; }
                 }
             }
         }

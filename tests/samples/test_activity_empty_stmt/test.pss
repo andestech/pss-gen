@@ -19,15 +19,15 @@ component pss_top {
             { do p with { s == "in a block"; }; };
             { ; }
             if (true) ; else do p with { s == "WRONG: else of a true if"; };
-            if (false) do p with { s == "WRONG: body of a false if"; }; else ;
+            if (false) do p with { s == "WRONG: body of a false if"; } else ;
             if (true) ; else ;
             if (true) { do p with { s == "if body"; }; };
             repeat (2) ;
             repeat (2) { do p with { s == "repeat body"; }; ; };
             foreach (v : pss_top.two) ;
             foreach (v : pss_top.two) { ; do p with { s == "foreach body"; }; };
-            match (1) { [1]: ; default: do p with { s == "WRONG: default of a matched choice"; }; }
-            match (2) { [1]: do p with { s == "WRONG: choice that does not match"; }; default: ; }
+            match (1) { [1]: ; default: do p with { s == "WRONG: default of a matched choice"; } }
+            match (2) { [1]: do p with { s == "WRONG: choice that does not match"; } default: ; }
             L: ;
             select { [1]: ; [1]: ; }
             schedule { ; }

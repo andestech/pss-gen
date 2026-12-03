@@ -1995,6 +1995,22 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitExpression_constraint_item(PSSParser.Expression_constraint_itemContext ctx) {
 		PSSExpression exp = (PSSExpression) visit(ctx.expression());
+		if (exp instanceof PSSAggregateExpression) {
+			// A constraint set, as of a traversal's in-line constraint or an if, reads '{ ... };'
+			// as such a literal and its ';' when the braces are no constraint block: either they
+			// are empty and the ';' cannot be an empty statement there, or a constraint in them
+			// lacks its ';'.
+			ParserRuleContext set = ctx.getParent() == null ? null : ctx.getParent().getParent();
+			boolean whole = set instanceof PSSParser.Inline_constraints_or_emptyContext
+					|| set instanceof PSSParser.Constraint_setContext;
+			String text = ctx.expression().getText();
+			String hint = !whole ? ""
+					: text.equals("{}") ? "; a ';' after the '}' of an empty constraint block is an empty statement,"
+							+ " which cannot stand here (PSS 3.1 Annex B)"
+					: "; in a constraint block each constraint ends with ';'";
+			PSSMessage.Error("PSS 3.1 Section 13.1.5", PSSUnsupportedScan.located(ctx, "An expression constraint is a"
+					+ " logical expression: '" + text + "' is an aggregate literal" + hint));
+		}
 
 		PSSExpressionConstraint item = new PSSExpressionConstraint(exp);
 		item.setWhere(PSSUnsupportedScan.located(ctx, ""));

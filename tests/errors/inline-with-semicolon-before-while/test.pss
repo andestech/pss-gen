@@ -1,0 +1,11 @@
+// PSS 3.1 B.9: activity_repeat_stmt ::= ... | repeat activity_stmt while ( expression ) ;
+// The body ends at the '}' of its in-line constraint; the ';' after it leaves the while
+// without a repeat.
+component pss_top {
+    action a1 { rand bit[4] v; exec body ASM = """a1 {{v}}"""; }
+    action root_a {
+        activity {
+            repeat do a1 with { v == 1; }; while (false);
+        }
+    }
+}

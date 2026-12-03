@@ -485,10 +485,10 @@ class PSSUnsupportedScanTest {
 		assertEquals(lrm("f0.pss:5:22", "action handle array traversal (PSS 3.1 Section 11.3.2)", "hs;"),
 			run("component pss_top {\n    action A { }\n    action root_a {\n        A h, hs[2];\n"
 				+ "        activity { h; hs; }\n    }\n}\n"));
-		assertEquals(lrm("f0.pss:5:38", "action handle array traversal (PSS 3.1 Section 11.3.2)", "ewith{x>0;};"),
+		assertEquals(lrm("f0.pss:5:38", "action handle array traversal (PSS 3.1 Section 11.3.2)", "ewith{x>0;}"),
 			run("component pss_top {\n    action A { rand int x; }\n    action root_a {\n        A hs[2];\n"
 				+ "        activity { foreach (e : hs) { e with { x > 0; }; } }\n    }\n}\n"));
-		assertEquals(lrm("f0.pss:5:19", "action handle array traversal (PSS 3.1 Section 11.3.2)", "hs[1]with{x>0;};"),
+		assertEquals(lrm("f0.pss:5:19", "action handle array traversal (PSS 3.1 Section 11.3.2)", "hs[1]with{x>0;}"),
 			run("component pss_top {\n    action A { rand int x; }\n    action root_a {\n        A hs[2];\n"
 				+ "        activity { hs[1] with { x > 0; }; }\n    }\n}\n"));
 		assertEquals(lrm("f0.pss:5:19", "action handle array traversal (PSS 3.1 Section 11.3.2)", "h[1];"),

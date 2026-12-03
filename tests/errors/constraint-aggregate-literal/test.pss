@@ -1,0 +1,9 @@
+// PSS 3.1 13.1.5: the expression of an expression constraint is a logical expression; an
+// aggregate literal is none.
+component pss_top {
+    action root_a {
+        rand bit[4] v;
+        constraint { v == 1; {v, 2}; }
+        exec body ASM = """v = {{v}}""";
+    }
+}
