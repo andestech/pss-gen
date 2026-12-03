@@ -103,7 +103,6 @@ public final class PSSUnsupportedScan {
 	static final String MONITOR_TYPE_CATEGORY = "type category monitor (PSS 3.1 Section 10.3.2)";
 	static final String NUMERIC_TYPE_CATEGORY = "type category numeric (PSS 3.1 Section 10.3.2)";
 	static final String TEMPLATE_INST = "template type instantiation (PSS 3.1 Section 10.4)";
-	static final String ACTION_INIT = "action attribute initialization (PSS 3.1 Section 11.3.1.2)";
 	static final String HANDLE_ARRAY_TRAVERSAL = "action handle array traversal (PSS 3.1 Section 11.3.2)";
 	static final String ATOMIC_BLOCK = "atomic block (PSS 3.1 Section 11.3.7)";
 	static final String BIND_RANGE = "range in a bind path (PSS 3.1 Section 12.3.1)";
@@ -322,8 +321,6 @@ public final class PSSUnsupportedScan {
 		}
 		if (ctx instanceof PSSParser.Resource_ref_field_declarationContext)
 			return RESOURCE_CLAIM;
-		if (ctx instanceof PSSParser.Action_initializer_listContext)
-			return ACTION_INIT;
 		if (ctx instanceof PSSParser.Member_path_elemContext) {
 			PSSParser.Member_path_elemContext elem = (PSSParser.Member_path_elemContext) ctx;
 			int indexes = elem.expression().size() - (foreachIndex(elem) != null ? 1 : 0);

@@ -52,6 +52,17 @@ public final class PSSScope {
 		TRAVERSAL_HANDLE,
 		/** the duplicate-declaration check of a procedural data declaration */
 		LOCAL_REDECLARATION,
+		/**
+		 * the right side of an action initializer and the indexes of its left side: names
+		 * resolve as in an in-line constraint (PSS 3.1 Sections 11.3.1.1 d) and 13.1.4),
+		 * but the expression is evaluated as the right side of an assignment
+		 */
+		ACTION_INITIALIZER,
+		/**
+		 * the left side of an action initializer: a field of the traversed action only
+		 * (PSS 3.1 Section 11.3.1.2 d))
+		 */
+		ACTION_INIT_TARGET,
 	}
 
 	/** One part of the walk. */
@@ -108,6 +119,10 @@ public final class PSSScope {
 		Set<Step> inline = EnumSet.copyOf(all);
 		inline.add(Step.THIS_TRAVERSING_ACTION);
 		POLICY.put(Context.INLINE_CONSTRAINT, Collections.unmodifiableSet(inline));
+		POLICY.put(Context.ACTION_INITIALIZER, Collections.unmodifiableSet(EnumSet.copyOf(inline)));
+		// PSS 3.1 Section 11.3.1.2 d): the left side names an attribute of the traversed
+		// action, so the walk ends at that action and no keyword applies.
+		POLICY.put(Context.ACTION_INIT_TARGET, Collections.unmodifiableSet(EnumSet.of(Step.ENCLOSING_SCOPES, Step.REST_OF_PATH)));
 		// PSS 3.1 Section 18.3 b): a name used in the definition of a type resolves in
 		// that type, its super-types, its enclosing types and packages. The action that
 		// traverses an action is none of them; only an in-line constraint of the
@@ -134,6 +149,18 @@ public final class PSSScope {
 	 */
 	public static Set<Step> policy(Context c) {
 		return POLICY.get(c);
+	}
+
+	/**
+	 * Tells whether a context sees the action that contains the traversal: an in-line
+	 * constraint and the right side of an action initializer (PSS 3.1 Sections 13.1.4
+	 * and 11.3.1.1 d)).
+	 *
+	 * @param c a context
+	 * @return true for those two contexts
+	 */
+	public static boolean seesTraversingAction(Context c) {
+		return c == Context.INLINE_CONSTRAINT || c == Context.ACTION_INITIALIZER;
 	}
 
 	/**
@@ -271,7 +298,9 @@ public final class PSSScope {
 	 */
 	public static String hiddenByTraversal(PSSInst start, String id, Context c) {
 		Set<Step> steps = policy(c);
-		if (!steps.contains(Step.ENCLOSING_SCOPES) || resolve(start, id, c) != null)
+		// The left side of an initializer names a field of the traversed action only;
+		// its caller reports a name it does not declare.
+		if (!steps.contains(Step.ENCLOSING_SCOPES) || c == Context.ACTION_INIT_TARGET || resolve(start, id, c) != null)
 			return null;
 		Set<Step> any_level = EnumSet.copyOf(steps);
 		any_level.add(Step.TRAVERSING_ACTION);
@@ -423,6 +452,8 @@ public final class PSSScope {
 	 *         sub-activity, null when id is no such label
 	 */
 	public static Boolean activityLabel(PSSInst start, String id, Context c) {
+		if (c == Context.ACTION_INIT_TARGET)
+			return null;
 		PSSInst action = start;
 		while (action != null && !(action instanceof PSSActionInst)) {
 			// A function, a struct and a component do not see the names of an action.
@@ -435,7 +466,7 @@ public final class PSSScope {
 			return null;
 		Boolean label = action.getTypeModel() instanceof PSSActionModel
 				? ((PSSActionModel) action.getTypeModel()).activityLabel(id) : null;
-		if (label != null || c != Context.INLINE_CONSTRAINT)
+		if (label != null || !seesTraversingAction(c))
 			return label;
 		PSSInst containing = nearestAction(action.getParent());
 		return containing != null && containing.getTypeModel() instanceof PSSActionModel

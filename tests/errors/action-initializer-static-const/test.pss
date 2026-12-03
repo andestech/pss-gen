@@ -1,0 +1,13 @@
+// PSS 3.1 Section 18.3: a static const of the traversed action is no field an initializer
+// can write.
+component pss_top {
+    action A {
+        static const int K = 1;
+        int x;
+    }
+    action root_a {
+        activity {
+            do A {.K = 2};
+        }
+    }
+}

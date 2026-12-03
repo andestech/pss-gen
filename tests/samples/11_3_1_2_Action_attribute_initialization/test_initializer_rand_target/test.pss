@@ -1,0 +1,19 @@
+// PSS 3.1 11.3.1.2 e) and 13.4.12: a rand scalar field is accessible in pre_solve, so it
+// can be initialized; pre_solve reads the value, and the solve draws the field again.
+// PSSGen warns about the write.
+component pss_top {
+    action A {
+        rand bit[4] knob;
+        int seen;
+        exec pre_solve {
+            seen = knob;
+        }
+        exec body ASM = """knob={{knob}} seen={{seen}}""";
+    }
+
+    action root_a {
+        activity {
+            do A {.knob = 3} with { knob == 1; };
+        }
+    }
+}

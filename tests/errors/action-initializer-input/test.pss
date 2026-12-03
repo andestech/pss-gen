@@ -1,0 +1,19 @@
+// PSS 3.1 11.3.1.2 e) and 13.4.12: an input is a handle-type field that pre_solve cannot
+// access, so it cannot be initialized.
+component pss_top {
+    buffer buf_s {
+        rand bit[4] v;
+    }
+    action P {
+        output buf_s o;
+    }
+    action C {
+        input buf_s i;
+    }
+    action root_a {
+        activity {
+            do P;
+            do C {.i.v = 1};
+        }
+    }
+}

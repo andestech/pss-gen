@@ -1,0 +1,13 @@
+// PSS 3.1 11.3.1.2 d): the left side is an attribute of the traversed action; 'this' is
+// no attribute.
+component pss_top {
+    action A {
+        int x;
+    }
+    action root_a {
+        int x;
+        activity {
+            do A {.this.x = 1};
+        }
+    }
+}

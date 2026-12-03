@@ -1,0 +1,27 @@
+// PSS 3.1 11.3.1.2 and 11.3.1.1 b): the field initializer of c gives 7, the initializer
+// list of the handle declaration overrides it, and the list of the traversal overrides
+// that. Within one list the assignments apply in written order (11.3.1.2 a) leaves it
+// unspecified), so the second '.d' wins. pre_solve reads the initialized values.
+component pss_top {
+    action A {
+        bit[4] a, b;
+        bit[4] c = 7;
+        bit[4] d;
+        bit[8] sum;
+        exec pre_solve {
+            sum = a + b + c + d;
+        }
+        exec body ASM = """a={{a}} b={{b}} c={{c}} d={{d}} sum={{sum}}""";
+    }
+
+    action root_a {
+        A h {.a = 1, .c = 5};
+        A g;
+
+        activity {
+            g;
+            h {.b = 2, .d = 3, .d = 4};
+            do A {.c = 9};
+        }
+    }
+}

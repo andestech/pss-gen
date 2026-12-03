@@ -2,8 +2,10 @@ package pssgen.model;
 
 import java.util.*;
 
+import pssgen.inst.PSSActionInitializer;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSTyped;
+import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSInst;
 import pssgen.util.PSSException;
@@ -17,6 +19,8 @@ public class PSSDataInstModel extends PSSModel {
 	private PSSExpression m_init_exp;
 	/** the location of the declaration as "file:line:col: ", or empty */
 	private String m_where = "";
+	/** the initializer list of an action handle declaration, or null (PSS 3.1 Section 11.3.1.2) */
+	private List<PSSActionInitializer> m_action_init;
 
 	public PSSDataInstModel(String id, PSSExpression dim_exp, PSSExpression init_exp) {
 		super(id);
@@ -33,6 +37,16 @@ public class PSSDataInstModel extends PSSModel {
 	 */
 	public void setWhere(String where) {
 		m_where = where == null ? "" : where;
+	}
+
+	/**
+	 * Gives this action handle declaration its initializer list, which each traversal of
+	 * the handle applies.
+	 *
+	 * @param init the list, or null
+	 */
+	public void setActionInitializers(List<PSSActionInitializer> init) {
+		m_action_init = init;
 	}
 
 	/** @return the location of the declaration as "file:line:col: ", or empty */
@@ -52,6 +66,8 @@ public class PSSDataInstModel extends PSSModel {
 	public PSSInst eval(PSSInst parent_inst, PSSModel type, boolean rand) {
 		PSSInst inst = newInst(parent_inst, type, rand);
 		parent_inst.addInst(inst);
+		if (m_action_init != null && inst instanceof PSSActionInst)
+			((PSSActionInst) inst).setDeclInitializers(m_action_init);
 
 		if (m_init_exp != null) {
 			PSSRun run = parent_inst.runOrNull();

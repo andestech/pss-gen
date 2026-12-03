@@ -1,0 +1,12 @@
+// PSS 3.1 9.1.5: the comp field is assigned as part of the solve and may not be assigned
+// by the user, also by an initializer.
+component pss_top {
+    action A {
+        int x;
+    }
+    action root_a {
+        activity {
+            do A {.comp = this.comp};
+        }
+    }
+}

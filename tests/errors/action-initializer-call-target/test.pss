@@ -1,0 +1,11 @@
+// PSS 3.1 11.3.1.2 d): the left side is an attribute of the traversed action, not a call.
+component pss_top {
+    action A {
+        list<int> l;
+    }
+    action root_a {
+        activity {
+            do A {.l.size() = 1};
+        }
+    }
+}

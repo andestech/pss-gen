@@ -2,6 +2,7 @@ package pssgen.activity;
 
 import java.util.*;
 
+import pssgen.inst.PSSActionInitializer;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSInst;
@@ -26,6 +27,8 @@ public class PSSTraversalActivity extends PSSActivity {
 	 * and text of the statement; not part of the model.
 	 */
 	private transient String m_array_traversal;
+	/** the action initializer list of the statement, or null when it has none */
+	private List<PSSActionInitializer> m_initializers;
 
 	/**
 	 * A traversal of the handle handle_id, or of the action type type_id when handle_id
@@ -61,6 +64,15 @@ public class PSSTraversalActivity extends PSSActivity {
 		node.setParent(this);
 		return node;
 	}
+	/**
+	 * Gives the statement its action initializer list (PSS 3.1 Section 11.3.1.2).
+	 *
+	 * @param init the list, or null
+	 */
+	public void setInitializers(List<PSSActionInitializer> init) {
+		m_initializers = init;
+	}
+
 	public void evalActivity(PSSInst inst) {
 		if (m_handle_id.length() > 0) {
 			evalNamedActivity(inst);
@@ -80,6 +92,7 @@ public class PSSTraversalActivity extends PSSActivity {
 		inst.addInst(handle_var);
 		handle_var.addConstraint(m_constraint);
 		handle_var.addDefaultConstraint(m_default_constraint);
+		handle_var.setTraversalInitializers(m_initializers);
 
 		inst.addSequentialTraversal(handle_var);
 	}
@@ -91,6 +104,9 @@ public class PSSTraversalActivity extends PSSActivity {
 		// no array gets the same message.
 		if (handle != null && (m_indexed || isHandleArray(handle)))
 			PSSMessage.Error("UNSUPPORTED", m_array_traversal);
+		if (handle != null && !(handle instanceof PSSActionInst))
+			PSSMessage.Error("PSS 3.1 Section 11.3.1", "A traversal statement names an action handle or an action"
+					+ " type: '" + m_handle_id + "' is a field that is not an action handle");
 		m_handle_var = (PSSActionInst) handle;
 		if (m_handle_var == null) {
 			String hidden = inst.hiddenByTraversal(m_handle_id, PSSScope.Context.TRAVERSAL_HANDLE);
@@ -104,6 +120,7 @@ public class PSSTraversalActivity extends PSSActivity {
 		// Add inline constraint
 		m_handle_var.addConstraint(m_constraint);
 		m_handle_var.addDefaultConstraint(m_default_constraint);
+		m_handle_var.setTraversalInitializers(m_initializers);
 
 		inst.addSequentialTraversal(m_handle_var);
 	}

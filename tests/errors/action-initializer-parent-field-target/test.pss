@@ -1,0 +1,13 @@
+// PSS 3.1 11.3.1.2 d): the left side names a field of the traversed action only, not a
+// field of the parent action.
+component pss_top {
+    action A {
+        int x;
+    }
+    action root_a {
+        int k;
+        activity {
+            do A {.k = 1};
+        }
+    }
+}

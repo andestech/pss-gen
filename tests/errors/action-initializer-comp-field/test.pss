@@ -1,0 +1,13 @@
+// PSS 3.1 11.3.1.2 d): the left side is an attribute of the traversed action; a field of
+// its component is none.
+component pss_top {
+    int n;
+    action A {
+        int x;
+    }
+    action root_a {
+        activity {
+            do A {.comp.n = 1};
+        }
+    }
+}

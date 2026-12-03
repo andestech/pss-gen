@@ -1,0 +1,21 @@
+// PSS 3.1 11.3.1.1 a), b) and 13.1.4: each traversal of a handle applies the initializer
+// list of its declaration, then that of its own statement only. h is traversed in two
+// sibling blocks: the second traversal does not keep '.x = 3' of the first. A mixed
+// declaration declares a handle with a list, one without and an array of handles.
+component pss_top {
+    action A {
+        int x;
+        int y;
+        exec body ASM = """x={{x}} y={{y}}""";
+    }
+
+    action root_a {
+        A h {.y = 1}, g, arr[2];
+
+        activity {
+            { h {.x = 3}; }
+            { h; }
+            g {.y = 4};
+        }
+    }
+}

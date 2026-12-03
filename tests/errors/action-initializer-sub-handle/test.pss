@@ -1,0 +1,19 @@
+// PSS 3.1 11.3.1.2 e) and 13.4.12: an action handle of the traversed action is a
+// handle-type field that pre_solve cannot access, so neither it nor its fields can be
+// initialized.
+component pss_top {
+    action A {
+        int x;
+    }
+    action C {
+        A h;
+        activity {
+            h;
+        }
+    }
+    action root_a {
+        activity {
+            do C {.h.x = 1};
+        }
+    }
+}

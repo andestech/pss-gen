@@ -1,0 +1,14 @@
+// PSS 3.1 11.3.1.2 f) and 13.1.4: a name on the right side resolves in the traversed
+// action first, so 'f' is the field f of A, which the initializer may not read; the
+// field f of the parent is 'this.f'.
+component pss_top {
+    action A {
+        int f;
+    }
+    action root_a {
+        int f;
+        activity {
+            do A {.f = f};
+        }
+    }
+}

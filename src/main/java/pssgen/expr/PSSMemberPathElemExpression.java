@@ -412,6 +412,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         if (inConstraint() && Boolean.TRUE.equals(var.methodMutates(name)))
             PSSMessage.Error("PSS 3.1 Section 7.9.1", pathLocated(
                     "A method that modifies a collection shall not be used in a constraint: '" + textUpToHere() + "'"));
+        // PSS 3.1 Section 11.3.1.2 b): an initializer does not change an action's attributes
+        if (m_context == PSSScope.Context.ACTION_INITIALIZER && Boolean.TRUE.equals(var.methodMutates(name)))
+            PSSMessage.Error("PSS 3.1 Section 11.3.1.2 (b)", pathLocated(
+                    "Initialization statements may not mutate action-level attributes: '" + textUpToHere()
+                            + "' modifies a collection"));
         if (inConstraint() && name.equals("size") && var instanceof PSSListInst && ((PSSListInst) var).isRandomized()
                 && !iteratedAt(ctx, var)) {
             String list = root().writtenText(m_parent);
@@ -451,15 +456,15 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 
     /**
      * The action whose definition holds a call evaluated at inst: the nearest action,
-     * or, in an in-line constraint, the action that traverses it (PSS 3.1 Section
-     * 13.1.4); null in a function body.
+     * or, in an in-line constraint or an action initializer, the action that traverses
+     * it (PSS 3.1 Sections 13.1.4 and 11.3.1.1 d)); null in a function body.
      */
     private PSSActionInst callingAction(PSSInst inst) {
         while (inst != null && !(inst instanceof PSSActionInst) && !(inst instanceof PSSFunctionInst))
             inst = inst.getParent();
         if (!(inst instanceof PSSActionInst))
             return null;
-        if (m_context == PSSScope.Context.INLINE_CONSTRAINT) {
+        if (PSSScope.seesTraversingAction(m_context)) {
             PSSInst outer = inst.getParent();
             while (outer != null && !(outer instanceof PSSActionInst))
                 outer = outer.getParent();
@@ -544,6 +549,41 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         if (kind != null)
             PSSMessage.Error("PSS 3.1 Section 13.4.12", located("pre_solve cannot access " + kind + " '" + m_id
                     + "', a handle-type field that is null until the solve"));
+    }
+
+    /**
+     * PSS 3.1 Section 11.3.1.2 f): an initializer refers only to fields of the parent
+     * action that its post_solve can access. A name that resolves to a field of the
+     * traversed action itself is not one (the traversed action's fields come first,
+     * Section 13.1.4), and post_solve does not access the attributes of sub-actions,
+     * which it runs before (Section 13.4.8).
+     *
+     * @param ctx  the traversed action, where the initializer is evaluated
+     * @param inst what this element names
+     */
+    private void rejectInitializerRead(PSSInst ctx, PSSInst inst) {
+        PSSInst child = ctx;
+        while (child != null && !(child instanceof PSSActionInst))
+            child = child.getParent();
+        if (m_parent == null && child != null && inst.getParent() == child) {
+            String type = child.getTypeModel() != null ? child.getTypeModel().getId() : child.getId();
+            PSSMessage.Error("PSS 3.1 Section 11.3.1.2 (f)", pathLocated("An initializer refers only to fields of the"
+                    + " parent action: '" + m_id + "' is a field of the traversed action '" + type
+                    + "', whose fields come first (PSS 3.1 Section 13.1.4); write 'this." + m_id
+                    + "' for the field of the parent"));
+        }
+        boolean this_action = m_parent == null && m_id.equals("this");
+        boolean sub_action = inst instanceof PSSActionInst && !this_action;
+        if (inst instanceof PSSArrayInst) {
+            PSSModel elem = ((PSSArrayInst) inst).getElementTypeModel();
+            if (elem instanceof PSSDataTypeModel)
+                elem = ((PSSDataTypeModel) elem).resolve();
+            sub_action = elem instanceof PSSActionModel;
+        }
+        if (sub_action)
+            PSSMessage.Error("PSS 3.1 Section 11.3.1.2 (f)", pathLocated("An initializer refers only to fields of the"
+                    + " parent action that post_solve can access, and post_solve does not access the attributes of"
+                    + " sub-actions (PSS 3.1 Section 13.4.8): '" + textUpToHere() + "' is an action handle"));
     }
 
     /**
@@ -659,6 +699,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             }
             if (inst != null && pkg == null)
                 rejectPreSolveHandle(ctx, m_parent == null ? null : parent, inst);
+            if (inst != null && pkg == null && m_context == PSSScope.Context.ACTION_INITIALIZER)
+                rejectInitializerRead(ctx, inst);
             if (inst == null && m_parent != null)
                 rejectUid(parent);
             if (inst == null && m_parent == null && pkg == null) {

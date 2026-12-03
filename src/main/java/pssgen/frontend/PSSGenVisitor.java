@@ -56,6 +56,7 @@ import pssgen.expr.PSSRightShiftExpression;
 import pssgen.expr.PSSSubExpression;
 import pssgen.expr.PSSTyped;
 import pssgen.expr.PSSUnaryMinusExpression;
+import pssgen.inst.PSSActionInitializer;
 import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSScope;
 import pssgen.model.PSSActionModel;
@@ -238,6 +239,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 * checkArrayElementTypes runs them once every declaration is known.
 	 */
 	private final List<Runnable> m_array_checks = new ArrayList<Runnable>();
+	/**
+	 * The checks of the left sides of the action initializer lists against the traversed
+	 * action types, in source order; checkActionInitializers runs them once every
+	 * declaration is known.
+	 */
+	private final List<Runnable> m_initializer_checks = new ArrayList<Runnable>();
 	/**
 	 * The checks of the types of the component data fields declared mutable, in source
 	 * order; checkMutableFields runs them once every declaration is known.
@@ -1862,14 +1869,15 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	@Override
+	@SuppressWarnings("unchecked")
 	public Object visitActivity_action_traversal_stmt(PSSParser.Activity_action_traversal_stmtContext ctx) {
-		if (ctx.action_initializer_list() != null)
-			visit(ctx.action_initializer_list());
+		List<PSSActionInitializer> init = ctx.action_initializer_list() == null ? null
+				: (List<PSSActionInitializer>) visit(ctx.action_initializer_list());
 		String handle_id = "";
 		String type_id = "";
 		String array_traversal = null;
 
-		if (ctx.identifier() != null) { // anonymous
+		if (ctx.identifier() != null) { // a named action handle
 			handle_id = ctx.identifier().getText();
 			array_traversal = PSSUnsupportedScan.lrmMessage(ctx, PSSUnsupportedScan.HANDLE_ARRAY_TRAVERSAL);
 		} else {
@@ -1878,6 +1886,31 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSTraversalActivity node = new PSSTraversalActivity(handle_id, type_id, !ctx.expression().isEmpty(),
 				array_traversal);
+		node.setInitializers(init);
+		if (init != null) {
+			PSSParser.Action_initializer_listContext list = ctx.action_initializer_list();
+			PSSModel owner = root;
+			String type = type_id;
+			String handle = handle_id;
+			boolean indexed = !ctx.expression().isEmpty();
+			m_initializer_checks.add(() -> {
+				if (handle.isEmpty()) {
+					PSSModel t = node.findDeclaration(type);
+					if (t instanceof PSSActionModel)
+						checkInitializerTargets(list, (PSSActionModel) t);
+					return;
+				}
+				PSSModel t = owner.fieldType(handle);
+				if (t instanceof PSSDataTypeModel)
+					t = ((PSSDataTypeModel) t).resolve();
+				if (t instanceof PSSActionModel && !indexed)
+					checkInitializerTargets(list, (PSSActionModel) t);
+				else if (t != null && !(t instanceof PSSArrayModel))
+					PSSMessage.Error("PSS 3.1 Section 11.3.1", PSSUnsupportedScan.located(ctx, "A traversal statement"
+							+ " names an action handle or an action type: '" + handle + "' is a field of type '"
+							+ t.getId() + "': '" + PSSUnsupportedScan.sourceText(ctx) + "'"));
+			});
+		}
 		PSSParser.Inline_constraints_or_emptyContext inline = ctx.inline_constraints_or_empty();
 		if (inline.constraint_block() != null || inline.constraint_body_item() != null) {
 			ConstraintSet set;
@@ -2395,14 +2428,23 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		String id = ctx.path_identifier().getText();
 		List<PSSExpression> args = null;
 		PSSExpression index = null;
-		if (ctx.function_parameter_list() != null) {
-			args = new ArrayList<PSSExpression>();
-			for (int i = 0; i < ctx.function_parameter_list().expression().size(); i++) {
-				args.add((PSSExpression) visit(ctx.function_parameter_list().expression(i)));
+		// The indexes of the left side of an action initializer are expressions of the
+		// initializer, which resolve as its right side does (PSS 3.1 Section 11.3.1.1 d)).
+		PSSScope.Context outer = m_context;
+		if (m_context == PSSScope.Context.ACTION_INIT_TARGET)
+			m_context = PSSScope.Context.ACTION_INITIALIZER;
+		try {
+			if (ctx.function_parameter_list() != null) {
+				args = new ArrayList<PSSExpression>();
+				for (int i = 0; i < ctx.function_parameter_list().expression().size(); i++) {
+					args.add((PSSExpression) visit(ctx.function_parameter_list().expression(i)));
+				}
 			}
-		}
-		if (!ctx.expression().isEmpty()) {
-			index = (PSSExpression) visit(ctx.expression(0));
+			if (!ctx.expression().isEmpty()) {
+				index = (PSSExpression) visit(ctx.expression(0));
+			}
+		} finally {
+			m_context = outer;
 		}
 
 		PSSMemberPathElemExpression elem = new PSSMemberPathElemExpression(id, args, index, m_context);
@@ -3199,10 +3241,151 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return null;
 	}
 
+	/**
+	 * Compiles an action initializer list, in written order, the order in which it is
+	 * applied (PSS 3.1 Section 11.3.1.2 a) leaves it unspecified). The left side of each
+	 * initializer resolves in the traversed action, its right side and the indexes of its
+	 * left side as an in-line constraint does (Sections 11.3.1.1 d), 13.1.4).
+	 *
+	 * @return the list of PSSActionInitializer
+	 */
 	@Override
 	public Object visitAction_initializer_list(PSSParser.Action_initializer_listContext ctx) {
-		PSSUnsupportedScan.rejectLrm(ctx);
-		return null;
+		List<PSSActionInitializer> list = new ArrayList<PSSActionInitializer>();
+		for (PSSParser.Action_initializerContext a : ctx.action_initializer()) {
+			String text = PSSUnsupportedScan.sourceText(a);
+			for (PSSParser.Member_path_elemContext e : a.hierarchical_id().member_path_elem())
+				if (e.function_parameter_list() != null)
+					PSSMessage.Error("PSS 3.1 Section 11.3.1.2 (d)", PSSUnsupportedScan.located(a, "The left side of an"
+							+ " initializer shall be an attribute of the traversed action type: '"
+							+ PSSUnsupportedScan.sourceText(a.hierarchical_id()) + "' calls a function: '" + text + "'"));
+			PSSMemberPathElemExpression head;
+			PSSExpression rhs;
+			PSSScope.Context outer = m_context;
+			try {
+				m_context = PSSScope.Context.ACTION_INIT_TARGET;
+				head = (PSSMemberPathElemExpression) visit(a.hierarchical_id());
+				m_context = PSSScope.Context.ACTION_INITIALIZER;
+				rhs = (PSSExpression) visit(a.expression());
+			} finally {
+				m_context = outer;
+			}
+			list.add(new PSSActionInitializer(new PSSRefPathExpression(null, head, null, null), rhs,
+					PSSUnsupportedScan.located(a, ""), text));
+		}
+		return list;
+	}
+
+	/**
+	 * Checks the left side of each initializer of list against the traversed action type,
+	 * also for a statement that is never evaluated: PSS 3.1 Section 11.3.1.2 d), an
+	 * attribute of the type; e), one that pre_solve can access, which an input, an output
+	 * or an action handle is not (Section 13.4.12); Section 9.1.5, comp is assigned by the
+	 * solve. A name after a struct field that is not indexed is checked against the
+	 * struct type.
+	 */
+	private static void checkInitializerTargets(PSSParser.Action_initializer_listContext list, PSSActionModel type) {
+		for (PSSParser.Action_initializerContext a : list.action_initializer()) {
+			List<PSSParser.Member_path_elemContext> elems = a.hierarchical_id().member_path_elem();
+			String id = elems.get(0).path_identifier().getText();
+			String text = PSSUnsupportedScan.sourceText(a);
+			String name = type.getId();
+			if (id.equals("comp") && elems.size() == 1)
+				PSSMessage.Error("PSS 3.1 Section 9.1.5", PSSUnsupportedScan.located(a, "The comp field is assigned as"
+						+ " part of the solve and may not be assigned by the user: '" + text + "'"));
+			String what = null;
+			for (PSSFlowRefModel ref : type.getFlowref())
+				if (ref.getId().equals(id))
+					what = ref.isOutput() ? "the output" : "the input";
+			if (what == null && type.declaresActionHandle(id))
+				what = "an action handle";
+			if (what != null)
+				PSSMessage.Error("PSS 3.1 Section 11.3.1.2 (e)", PSSUnsupportedScan.located(a, "Only fields of '"
+						+ name + "' that pre_solve can access can be initialized: '" + id + "' is " + what + " of '"
+						+ name + "', a handle-type field that is null until the solve (PSS 3.1 Section 13.4.12): '"
+						+ text + "'"));
+			String path = id;
+			PSSModel owner = type;
+			for (int i = 0; ; i++) {
+				String elem = elems.get(i).path_identifier().getText();
+				if (i > 0)
+					path += "." + elem;
+				if (!owner.declaresField(elem) && !(i == 0 && elem.equals("comp")))
+					PSSMessage.Error("PSS 3.1 Section 11.3.1.2 (d)", PSSUnsupportedScan.located(a, "The left side of an"
+							+ " initializer shall be an attribute of the traversed action type: '" + path
+							+ "' is not a field of '" + (i == 0 ? name : owner.getId()) + "': '" + text + "'"));
+				if (i == 0 && elem.equals("comp"))
+					PSSMessage.Error("PSS 3.1 Section 11.3.1.2 (d)", PSSUnsupportedScan.located(a, "The left side of an"
+							+ " initializer shall be an attribute of the traversed action type: '"
+							+ PSSUnsupportedScan.sourceText(a.hierarchical_id()) + "' is a field of the component of '"
+							+ name + "': '" + text + "'"));
+				if (i + 1 == elems.size() || !elems.get(i).expression().isEmpty())
+					break;
+				PSSModel next = owner.fieldType(elem);
+				if (next instanceof PSSDataTypeModel)
+					next = ((PSSDataTypeModel) next).resolve();
+				if (!(next instanceof PSSStructModel))
+					break;
+				owner = next;
+			}
+		}
+	}
+
+	/**
+	 * Runs the checks of the action initializer lists, once every declaration of the
+	 * model is known, and stops at the first that fails.
+	 */
+	public void checkActionInitializers() {
+		for (Runnable check : m_initializer_checks)
+			check.run();
+	}
+
+	/**
+	 * An action handle declaration with an initializer list, 'A h {.f = e}, g[2];': a
+	 * declaration without one is an attr_field, as visitData_declaration reads it. Each
+	 * traversal of h applies the list (PSS 3.1 Section 11.3.1.1 b) i)).
+	 */
+	@Override
+	@SuppressWarnings("unchecked")
+	public Object visitAction_handle_declaration(PSSParser.Action_handle_declarationContext ctx) {
+		PSSParser.Type_identifierContext t = ctx.action_type_identifier().type_identifier();
+		rejectTemplateInstances(t.type_identifier_elem());
+		annotationAsDataType(t);
+		PSSDataTypeModel type = new PSSDataTypeModel(root, t.getText());
+		root.addChild(type);
+		PSSDataDeclModel decl = new PSSDataDeclModel(type);
+		for (PSSParser.Action_handle_instanceContext h : ctx.action_instantiation().action_handle_instance()) {
+			PSSParser.Action_handle_single_instanceContext single = h.action_handle_single_instance();
+			PSSParser.Action_handle_array_instanceContext array = h.action_handle_array_instance();
+			String id = (single != null ? single.action_identifier() : array.action_identifier()).getText();
+			m_plain_field_ids.computeIfAbsent(root, r -> new HashSet<String>()).add(id);
+			declareFieldId(id);
+			PSSExpression array_dim = null;
+			if (array != null) {
+				PSSUnsupportedScan.rejectLrm(array);
+				array_dim = (PSSExpression) visit(array.array_dim(0).constant_expression());
+				rejectArraySize(ctx, array.array_dim(0).constant_expression(), array_dim, "the array '" + id + "'");
+			}
+			PSSDataInstModel inst = new PSSDataInstModel(id, array_dim, null);
+			inst.setWhere(PSSUnsupportedScan.located(h, ""));
+			if (single != null && single.action_initializer_list() != null) {
+				PSSParser.Action_initializer_listContext list = single.action_initializer_list();
+				inst.setActionInitializers((List<PSSActionInitializer>) visit(list));
+				m_initializer_checks.add(() -> {
+					PSSModel action = type.resolve();
+					if (action instanceof PSSActionModel)
+						checkInitializerTargets(list, (PSSActionModel) action);
+					else
+						PSSMessage.Error("PSS 3.1 Section 11.3.1.2 (d)", PSSUnsupportedScan.located(single,
+								"An initializer list initializes the attributes of an action: '" + t.getText()
+										+ "' is not an action type: '" + PSSUnsupportedScan.sourceText(ctx) + "'"));
+				});
+			}
+			decl.addDataInst(inst);
+		}
+		PSSAttrField field = new PSSAttrField(false, decl);
+		root.addAttrField(field);
+		return field;
 	}
 
 	@Override

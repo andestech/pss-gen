@@ -333,12 +333,6 @@ class PSSUnsupportedScanTest {
 				"f0.pss:4:8", "flow object reference array (PSS 3.1 Section 9.3.4)", "inputs_ti,j[2][2];" },
 			{ "resource r_t { }\ncomponent pss_top {\n    action root_a {\n        share r_t r;\n    }\n}\n",
 				"f0.pss:4:8", "resource claim (PSS 3.1 Section 9.4.2)", "sharer_tr;" },
-			{ "component pss_top {\n    action A { rand int x; }\n    action root_a {\n        A h[2];\n"
-				+ "        activity {\n            h[1] {.x = 1};\n        }\n    }\n}\n",
-				"f0.pss:6:17", "action attribute initialization (PSS 3.1 Section 11.3.1.2)", "{.x=1}" },
-			{ "component pss_top {\n    action A { rand int x; }\n    action root_a {\n        activity {\n"
-				+ "            do A {.x = 1} with { x > 0; }\n        }\n    }\n}\n",
-				"f0.pss:5:17", "action attribute initialization (PSS 3.1 Section 11.3.1.2)", "{.x=1}" },
 			{ "component pss_top {\n    action root_a {\n        int n;\n        exec run_start { n = 1; }\n    }\n}\n",
 				"f0.pss:4:8", "exec run_start (PSS 3.1 Section 20.1.2)", "execrun_start{n=1;}" },
 			{ "component pss_top {\n    exec run_end C = \"done();\";\n    action root_a { }\n}\n",
@@ -492,12 +486,24 @@ class PSSUnsupportedScanTest {
 		assertEquals(lrm("f0.pss:5:19", "action handle array traversal (PSS 3.1 Section 11.3.2)", "h[1];"),
 			run("component pss_top {\n    action A { }\n    action root_a {\n        A h;\n"
 				+ "        activity { h[1]; }\n    }\n}\n"));
+		assertEquals(lrm("f0.pss:6:12", "action handle array traversal (PSS 3.1 Section 11.3.2)", "h[1]{.x=1};"),
+			run("component pss_top {\n    action A { int x; }\n    action root_a {\n        A h[2];\n"
+				+ "        activity {\n            h[1] {.x = 1};\n        }\n    }\n}\n"));
 		assertEquals("v=4\n",
 			generate("component pss_top {\n    action A {\n        rand bit[8] v;\n"
 				+ "        exec body ASM = \"\"\"v={{v}}\"\"\";\n    }\n    action root_a {\n        rand bool t;\n"
 				+ "        constraint t == false;\n        A hs[3];\n        A h;\n"
 				+ "        activity {\n            if (t) { hs[1] with { v == 11; }; }\n            h with { v == 4; };\n"
 				+ "        }\n    }\n}\n"));
+	}
+
+	/** An action initializer list is no finding: the traversed action gets its value. */
+	@Test
+	void actionInitializerListIsNoFinding() throws Exception {
+		assertEquals("x=5 y=1\n",
+			generate("component pss_top {\n    action A {\n        int x;\n        rand bit[4] y;\n"
+				+ "        exec body ASM = \"\"\"x={{x}} y={{y}}\"\"\";\n    }\n    action root_a {\n"
+				+ "        activity {\n            do A {.x = 5} with { y == 1; };\n        }\n    }\n}\n"));
 	}
 
 	/**

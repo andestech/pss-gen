@@ -359,6 +359,54 @@ public class PSSActionInst extends PSSInst {
 	private List<PSSActionInst> m_traversals;
 	/** the scope of the activity statement that traverses this instance, or null */
 	private PSSInst m_traversal_scope;
+	/** for a handle field instance: the initializer list of its declaration, or null */
+	private List<PSSActionInitializer> m_decl_init;
+	/** the initializer list of the traversal statement that traverses this instance, or null */
+	private List<PSSActionInitializer> m_trav_init;
+
+	/**
+	 * Gives this handle field instance the initializer list of its declaration, which
+	 * every traversal of the handle applies.
+	 *
+	 * @param init the list, or null
+	 */
+	public void setDeclInitializers(List<PSSActionInitializer> init) {
+		m_decl_init = init;
+	}
+
+	/**
+	 * Gives this instance the initializer list of the traversal statement that traverses
+	 * it.
+	 *
+	 * @param init the list, or null
+	 */
+	public void setTraversalInitializers(List<PSSActionInitializer> init) {
+		m_trav_init = init;
+	}
+
+	/**
+	 * Applies the initializer lists of this traversal before pre_solve: those of the
+	 * handle declaration, then those of the traversal statement (PSS 3.1 Section 11.3.1.1
+	 * b) i) and ii)). A declaration is in the body of the action that declares the handle,
+	 * so the names of its list resolve there, not in the scope of the activity statement
+	 * that traverses the handle (Section 18.3 b)).
+	 */
+	public void applyInitializers() {
+		List<PSSActionInitializer> decl = m_handle.m_decl_init;
+		if (decl != null) {
+			PSSInst scope = m_traversal_scope;
+			m_traversal_scope = null;
+			try {
+				for (PSSActionInitializer i : decl)
+					i.apply(this);
+			} finally {
+				m_traversal_scope = scope;
+			}
+		}
+		if (m_trav_init != null)
+			for (PSSActionInitializer i : m_trav_init)
+				i.apply(this);
+	}
 
 	/**
 	 * Records the scope of the activity statement that traverses this instance: the

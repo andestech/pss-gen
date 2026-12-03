@@ -1,0 +1,13 @@
+// An action handle declared in an activity is not supported, with an initializer list
+// as without one.
+component pss_top {
+    action A {
+        int x;
+    }
+    action root_a {
+        activity {
+            A h {.x = 1};
+            h;
+        }
+    }
+}

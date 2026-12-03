@@ -1,0 +1,36 @@
+// PSS 3.1 11.3.1.1 d) and 13.1.4: the right side of a traversal's initializer sees the
+// index and iterator of a foreach and the index of a repeat around the traversal, as an
+// in-line constraint does. The initializer list of a handle declaration is in the body of
+// the action, so its i is the field i of root_a, not the repeat index i around the
+// traversal of h (18.3 b)).
+component pss_top {
+    action A {
+        int x;
+        int n;
+        exec body ASM = """x={{x}} n={{n}}""";
+    }
+
+    action root_a {
+        int vals[3];
+        int i;
+        A h {.x = i};
+        exec post_solve {
+            vals[0] = 10;
+            vals[1] = 20;
+            vals[2] = 30;
+            i = 99;
+        }
+
+        activity {
+            foreach (v : vals[j]) {
+                do A {.x = v, .n = j};
+            }
+            repeat (k : 2) {
+                do A {.x = k + 100};
+            }
+            repeat (i : 1) {
+                h {.n = i};
+            }
+        }
+    }
+}

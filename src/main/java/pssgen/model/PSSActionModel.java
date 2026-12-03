@@ -265,6 +265,11 @@ public class PSSActionModel extends PSSModel {
 		evalAttrField(inst);
 		inst.setInitialized(true);
 
+		// PSS 3.1 Section 11.3.1.1 b): the initializer lists of the handle declaration and
+		// of the traversal statement are applied before pre_solve and the solve; they
+		// override the field initializers.
+		inst.applyInitializers();
+
 		// Create solver; it reads the sub-action handles, which evalAttrField makes, to
 		// tell an equality between their references (PSSFlowEquality)
 		PSSSolver solver = createSolver(inst);

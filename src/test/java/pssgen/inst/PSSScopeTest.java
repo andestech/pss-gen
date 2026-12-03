@@ -21,7 +21,7 @@ class PSSScopeTest {
 	void onlyInlineConstraintsIteratorsAndFlowRefsReachTheTraversingAction() {
 		EnumSet<Context> reach = EnumSet.of(Context.ITERATOR, Context.FLOW_REF);
 		for (Context c : Context.values()) {
-			if (c == Context.LOCAL_REDECLARATION || c == Context.INLINE_CONSTRAINT)
+			if (c == Context.LOCAL_REDECLARATION || PSSScope.seesTraversingAction(c) || c == Context.ACTION_INIT_TARGET)
 				continue;
 			EnumSet<Step> expected = EnumSet.complementOf(EnumSet.of(Step.STOP_AT_LOCAL_SCOPE, Step.THIS_TRAVERSING_ACTION));
 			if (!reach.contains(c))
@@ -70,6 +70,30 @@ class PSSScopeTest {
 	@Test
 	void onlyAnInlineConstraintTakesThisToTheTraversingAction() {
 		assertEquals(EnumSet.complementOf(EnumSet.of(Step.STOP_AT_LOCAL_SCOPE)), PSSScope.policy(Context.INLINE_CONSTRAINT));
+	}
+
+	/**
+	 * PSS 3.1 Section 11.3.1.1 d): the right side of an action initializer resolves as an
+	 * in-line constraint does; Section 11.3.1.2 d): its left side names a field of the
+	 * traversed action only.
+	 */
+	@Test
+	void actionInitializerResolvesAsAnInlineConstraintAndItsTargetInTheTraversedAction() {
+		assertEquals(PSSScope.policy(Context.INLINE_CONSTRAINT), PSSScope.policy(Context.ACTION_INITIALIZER));
+		assertEquals(EnumSet.of(Step.ENCLOSING_SCOPES, Step.REST_OF_PATH), PSSScope.policy(Context.ACTION_INIT_TARGET));
+		PSSActionInst root = action(null, "root_a", "r");
+		PSSActionInst mid = action(root, "mid_a", "m");
+		PSSActionInst leaf = action(mid, "leaf_a", "f");
+		assertSame(leaf.findChild("f"), PSSScope.resolve(leaf, "f", Context.ACTION_INIT_TARGET));
+		assertNull(PSSScope.resolve(leaf, "m", Context.ACTION_INIT_TARGET));
+		assertNull(PSSScope.resolve(leaf, "this", Context.ACTION_INIT_TARGET));
+		assertSame(leaf.findChild("f"), PSSScope.resolve(leaf, "f", Context.ACTION_INITIALIZER));
+		assertSame(mid.findChild("m"), PSSScope.resolve(leaf, "m", Context.ACTION_INITIALIZER));
+		assertNull(PSSScope.resolve(leaf, "r", Context.ACTION_INITIALIZER));
+		assertSame(mid, PSSScope.resolve(leaf, "this", Context.ACTION_INITIALIZER));
+		assertNull(PSSScope.hiddenByTraversal(leaf, "m", Context.ACTION_INIT_TARGET));
+		assertTrue(PSSScope.hiddenByTraversal(leaf, "r", Context.ACTION_INITIALIZER).startsWith(
+			"'r' is a field of the traversing action 'root_a' and is not visible in 'mid_a';"));
 	}
 
 	@Test
