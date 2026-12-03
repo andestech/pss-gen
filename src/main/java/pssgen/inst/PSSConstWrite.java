@@ -1,5 +1,6 @@
 package pssgen.inst;
 
+import pssgen.model.PSSFunctionParameter;
 import pssgen.model.PSSPlatformQualifier;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
@@ -17,6 +18,9 @@ import pssgen.util.PSSRun;
  * mutable one is not modified from a target exec block, directly or indirectly (Section
  * 9.1.6). Such a write is checked as a write to a constant is, also through a parameter
  * passed by handle.
+ * <p>
+ * Also the errors for a write to a const parameter in the body of its function (Section
+ * 20.2.3), whatever the caller passes to it: a constant, a literal or a variable.
  */
 public final class PSSConstWrite {
 
@@ -75,6 +79,87 @@ public final class PSSConstWrite {
 		}
 		PSSMessage.Error("PSS 3.1 Section 20.7.3", "A static constant is never modified: '" + text + "' modifies static const '"
 			+ c + "'" + byHandle(first) + sameNameField(c, ctx));
+	}
+
+	/**
+	 * Returns {@code true} if ctx is evaluated in the body of a function that has a
+	 * const parameter: the innermost function invocation that holds ctx, or ctx itself,
+	 * has one. A caller asks before it looks for the const parameter a write names.
+	 *
+	 * @param ctx the instance where a write is evaluated
+	 * @return {@code true} in the body of a function with a const parameter
+	 */
+	public static boolean inConstParameterBody(PSSInst ctx) {
+		for (PSSInst i = ctx; i != null; i = i.getContainer())
+			if (i instanceof PSSFunctionInst)
+				return ((PSSFunctionInst) i).hasConstParameter();
+		return false;
+	}
+
+	/**
+	 * Returns the const parameter that first is the instance of in its function
+	 * invocation, or null. A local variable that hides the parameter is no such instance.
+	 *
+	 * @param first the instance the first name of a path names, or null
+	 * @return the const parameter, or null
+	 */
+	public static PSSFunctionParameter constParameter(PSSInst first) {
+		if (first == null || !(first.getParent() instanceof PSSFunctionInst))
+			return null;
+		return ((PSSFunctionInst) first.getParent()).constParameter(first);
+	}
+
+	/**
+	 * Reports an assignment to a const parameter, or to an element or a field of one, in
+	 * the body of its function (PSS 3.1 Section 20.2.3). first is the instance the first
+	 * name of the assigned path names; the assignment is reported when that is a const
+	 * parameter and target is the parameter, the instance it refers to, or part of
+	 * either, and not when target is a value computed from the parameter.
+	 *
+	 * @param target the instance assigned
+	 * @param text   the assignment as written, e.g. "x = 5"
+	 * @param first  the instance the first name of the assigned path names, or null
+	 */
+	public static void checkConstParameterAssign(PSSInst target, String text, PSSInst first) {
+		String what = partOfConstParameter(target, first);
+		if (what != null)
+			PSSMessage.Error("PSS 3.1 Section 20.2.3", "A const parameter is never assigned in the function body: '" + text
+				+ "' writes " + what);
+	}
+
+	/**
+	 * Reports a call of a method that changes a const parameter or a collection in one,
+	 * in the body of its function (PSS 3.1 Section 20.2.3), as
+	 * {@link #checkConstParameterAssign} reports an assignment.
+	 *
+	 * @param target the instance the method is called on
+	 * @param text   the call as written, e.g. "l.push_back(2)"
+	 * @param first  the instance the first name of the path names, or null
+	 */
+	public static void checkConstParameterModify(PSSInst target, String text, PSSInst first) {
+		String what = partOfConstParameter(target, first);
+		if (what != null)
+			PSSMessage.Error("PSS 3.1 Section 20.2.3", "A const parameter is never modified in the function body: '" + text
+				+ "' modifies " + what);
+	}
+
+	/**
+	 * "const parameter 'x' of 'f'", or "an element of" or "a field of" that, when first is
+	 * a const parameter and target is it, the instance it refers to, or held by either;
+	 * null otherwise. An element has no parent, as in {@link #checkAssign}.
+	 */
+	private static String partOfConstParameter(PSSInst target, PSSInst first) {
+		PSSFunctionParameter param = constParameter(first);
+		if (param == null)
+			return null;
+		PSSInst referent = first instanceof PSSRefInst ? ((PSSRefInst) first).referenceOrNull() : null;
+		String name = "const parameter '" + param.getID() + "' of '" + ((PSSFunctionInst) first.getParent()).name() + "'";
+		if (target == first || (referent != null && target == referent))
+			return name;
+		for (PSSInst i = target.getContainer(); i != null; i = i.getContainer())
+			if (i == first || (referent != null && i == referent))
+				return (target.getParent() == null ? "an element of " : "a field of ") + name;
+		return null;
 	}
 
 	/**

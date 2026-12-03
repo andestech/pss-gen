@@ -1,0 +1,23 @@
+// PSS 3.1 20.2.3, 20.3.2: a local variable initialized from a const parameter holds a
+// copy, so the body may change it; the parameter and the caller's list keep their size.
+// A method that returns a new collection from the parameter may be changed as well.
+function int f(const list<int> l) {
+    list<int> t = l;
+    t.push_back(4);
+    l.to_set().insert(9);
+    return t.size() * 10 + l.size();
+}
+
+component pss_top {
+    action root_a {
+        list<int> my_list;
+        int r;
+        int n;
+        exec post_solve {
+            my_list = {1, 2, 3};
+            r = f(my_list);
+            n = my_list.size();
+        }
+        exec body ASM = """r={{r}} n={{n}}""";
+    }
+}

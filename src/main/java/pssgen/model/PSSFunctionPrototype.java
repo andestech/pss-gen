@@ -24,6 +24,9 @@ public class PSSFunctionPrototype {
     /** the function parameters */
     List<PSSFunctionParameter> m_params;
 
+    /** whether a parameter has the const qualifier (PSS 3.1 Section 20.2.3) */
+    boolean m_has_const;
+
     /**
      * Constructs a function prototype with a return type, a function name, and a
      * list of function parameters.
@@ -41,6 +44,7 @@ public class PSSFunctionPrototype {
         if (params != null) {
             boolean has_default = false;
             for (PSSFunctionParameter param : params) {
+                m_has_const |= param.isConst();
                 if (param.getDefaultValue() != null)
                     has_default = true;
                 else if (has_default)
@@ -115,6 +119,7 @@ public class PSSFunctionPrototype {
             PSSMessage.Error("PSS 3.1 Section 20.2",
                     "The function declaration in the derived component must have the same arguments as that in the base component.");
         }
+        checkConst(p);
         for (int i = 0; i < getParameters().size(); i++) {
             PSSFunctionParameter param = getParameters().get(i);
             PSSFunctionParameter param_re = p.getParameters().get(i);
@@ -124,6 +129,33 @@ public class PSSFunctionPrototype {
             }
         }
         checkDefaults(p);
+    }
+
+    /**
+     * Checks the const qualifiers of p, a redeclaration of this function: const is part
+     * of the function signature and appears in every declaration of the function (PSS
+     * 3.1 Section 20.2.3 c)). Parameters are compared by position.
+     *
+     * @param p the prototype of the redeclared function
+     */
+    public void checkConst(PSSFunctionPrototype p) {
+        for (int i = 0; i < getParameters().size() && i < p.getParameters().size(); i++) {
+            PSSFunctionParameter param = getParameters().get(i);
+            PSSFunctionParameter param_re = p.getParameters().get(i);
+            if (param.isConst() && !param_re.isConst())
+                PSSMessage.Error("PSS 3.1 Section 20.2.3 (c)", "The redeclaration of function '" + m_id
+                        + "' declares parameter '" + param_re.getID()
+                        + "' without the const qualifier, which the original declaration gives it; const is part of the function signature");
+            if (!param.isConst() && param_re.isConst())
+                PSSMessage.Error("PSS 3.1 Section 20.2.3 (c)", "The redeclaration of function '" + m_id
+                        + "' declares parameter '" + param_re.getID()
+                        + "' const, and the original declaration does not; const is part of the function signature");
+        }
+    }
+
+    /** @return whether a parameter of this function has the const qualifier (PSS 3.1 Section 20.2.3) */
+    public boolean hasConstParameter() {
+        return m_has_const;
     }
 
     /**

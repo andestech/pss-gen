@@ -1,0 +1,17 @@
+// PSS 3.1 20.2.3: an assignment to a whole const struct parameter changes its value.
+struct s {
+    int a;
+}
+function void f(const s v, s w) {
+    v = w;
+}
+component pss_top {
+    action root_a {
+        s x;
+        s y;
+        exec post_solve {
+            f(x, y);
+        }
+        exec body ASM = """a={{x.a}}""";
+    }
+}

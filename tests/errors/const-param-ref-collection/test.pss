@@ -1,0 +1,6 @@
+// PSS 3.1 20.2.3 b): the const qualifier is not added on a collection of a reference type.
+component pss_top {
+    action my_a { }
+    function void f(const list<ref my_a> l) { }
+    action root_a { }
+}

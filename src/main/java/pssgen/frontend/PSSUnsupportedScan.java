@@ -133,7 +133,6 @@ public final class PSSUnsupportedScan {
 	static final String SUPER = "super statement (PSS 3.1 Section 20.1.4.2)";
 	static final String STATIC_FUNCTION = "static function (PSS 3.1 Section 20.2)";
 	static final String QUALIFIED_FUNCTION_DECL = "platform qualifier on a function declaration (PSS 3.1 Section 20.2.1.3)";
-	static final String CONST_PARAMETER = "const parameter (PSS 3.1 Section 20.2.3)";
 	static final String NUMERIC_PARAMETER = "type category numeric (PSS 3.1 Section 20.2.5)";
 	static final String EXPORT_FUNCTION = "exported function (PSS 3.1 Section 20.4.2)";
 	static final String QUOTED_TEMPLATE_MUSTACHE = "mustache in a quoted-string target template (PSS 3.1 Section 20.5)";
@@ -241,7 +240,11 @@ public final class PSSUnsupportedScan {
 	 * alone for a tree parsed from no file.
 	 */
 	static String located(ParserRuleContext ctx, String text) {
-		Token start = ctx.getStart();
+		return located(ctx.getStart(), text);
+	}
+
+	/** text after the file, line and column of start, as {@link #located(ParserRuleContext, String)} gives them. */
+	static String located(Token start, String text) {
 		if (IntStream.UNKNOWN_SOURCE_NAME.equals(start.getTokenSource().getSourceName()))
 			return text;
 		return new Finding(start, null, text).toString();
@@ -416,8 +419,6 @@ public final class PSSUnsupportedScan {
 			return ((PSSParser.Import_functionContext) ctx).is_static != null ? STATIC_FUNCTION : null;
 		if (ctx instanceof PSSParser.Target_template_functionContext)
 			return ((PSSParser.Target_template_functionContext) ctx).is_static != null ? STATIC_FUNCTION : TARGET_TEMPLATE_FUNCTION;
-		if (ctx instanceof PSSParser.Function_parameterContext)
-			return ((PSSParser.Function_parameterContext) ctx).is_const != null ? CONST_PARAMETER : null;
 		if (ctx instanceof PSSParser.Plain_type_categoryContext)
 			return ctx.getText().equals("numeric") ? NUMERIC_PARAMETER : null;
 		if (ctx instanceof PSSParser.Export_functionContext)

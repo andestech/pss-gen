@@ -53,6 +53,8 @@ public class PSSRefPathExpression extends PSSExpression {
 		}
 		m_type_identifier_elems = type_identifier_elems;
 		m_ref_path = ref_path;
+		if (ref_path != null && type_identifier_elems != null && !type_identifier_elems.isEmpty())
+			ref_path.setPackageQualified();
 		m_bit_slice_from = bit_slice_from;
 		m_bit_slice_to = bit_slice_to;
 		if (m_bit_slice_from != null ^ m_bit_slice_to != null)

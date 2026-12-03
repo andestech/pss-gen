@@ -115,6 +115,7 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #25 PSSFunctionPrototype
+            m_has_const: false
             m_id: "foo"
             m_params: ArrayList[0]
             m_return_type: #26 PSSFunctionReturnType

@@ -30,9 +30,10 @@ function_parameter_list_prototype
 ;
 
 // PSS 3.1 has no struct in ref_type_category; the 'ref' 'struct' alternatives parse
-// that form only to report it with the rule of PSS 3.1 Section 20.2.5.
+// that form only to report it with the rule of PSS 3.1 Section 20.2.5. Likewise
+// 'const' with a direction parses only to report it with PSS 3.1 Section 20.2.3 a).
 function_parameter
-	: (function_parameter_dir | is_const='const')? data_type identifier ('=' constant_expression)?
+	: (function_parameter_dir is_const='const'? | is_const='const' function_parameter_dir?)? data_type identifier ('=' constant_expression)?
 	| is_const='const'? type='type' identifier
 	| is_const='const'? ref='ref' ref_type_category identifier
 	| is_const='const'? plain_type_category identifier

@@ -10,9 +10,11 @@
       m_static_insts: ArrayList[0]
       m_is_defined: true
       m_prototype: #4 PSSFunctionPrototype
+        m_has_const: false
         m_id: "add"
         m_params: #5 ArrayList[2]
           - #6 PSSFunctionParameter
+            m_const: false
             m_data_type: #7 PSSIntModel
               children: ArrayList[0]
               m_hierarchy_id: "bit[8]"
@@ -25,6 +27,7 @@
             m_type: false
             m_varargs: false
           - #8 PSSFunctionParameter
+            m_const: false
             m_data_type: #9 PSSIntModel
               children: ArrayList[0]
               m_hierarchy_id: "bit[8]"
@@ -81,9 +84,11 @@
       m_static_insts: ArrayList[0]
       m_is_defined: true
       m_prototype: #23 PSSFunctionPrototype
+        m_has_const: false
         m_id: "twice"
         m_params: #24 ArrayList[1]
           - #25 PSSFunctionParameter
+            m_const: false
             m_data_type: #26 PSSIntModel
               children: ArrayList[0]
               m_hierarchy_id: "bit[8]"
@@ -135,9 +140,11 @@
       m_static_insts: ArrayList[0]
       m_is_defined: true
       m_prototype: #38 PSSFunctionPrototype
+        m_has_const: false
         m_id: "vf"
         m_params: #39 ArrayList[1]
           - #40 PSSFunctionParameter
+            m_const: false
             m_data_type: #41 PSSIntModel
               children: ArrayList[0]
               m_hierarchy_id: "int[32]"
@@ -160,14 +167,17 @@
       m_static_insts: ArrayList[0]
       m_is_defined: true
       m_prototype: #44 PSSFunctionPrototype
+        m_has_const: false
         m_id: "tf"
         m_params: #45 ArrayList[3]
           - #46 PSSFunctionParameter
+            m_const: false
             m_id: "t"
             m_struct: false
             m_type: true
             m_varargs: false
           - #47 PSSFunctionParameter
+            m_const: false
             m_id: "r"
             m_struct: false
             m_type: false
@@ -175,6 +185,7 @@
               m_id: "action"
             m_varargs: false
           - #49 PSSFunctionParameter
+            m_const: false
             m_id: "s"
             m_struct: true
             m_type: false

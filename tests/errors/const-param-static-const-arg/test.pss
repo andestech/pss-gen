@@ -1,0 +1,14 @@
+// PSS 3.1 20.2.3: a const parameter that a static constant is passed to is reported as
+// the const parameter, the rule that the body breaks whatever the argument is.
+static const map<string, int> M = {"a" : 1};
+function void touch(const map<string, int> p) {
+    p.insert("b", 2);
+}
+component pss_top {
+    action root_a {
+        exec post_solve {
+            touch(M);
+        }
+        exec body ASM = """m={{M.size()}}""";
+    }
+}

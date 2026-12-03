@@ -420,6 +420,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     + list + "': '" + textUpToHere() + "'"));
         }
 
+        if (Boolean.TRUE.equals(var.methodMutates(name)) && PSSConstWrite.inConstParameterBody(ctx)) {
+            PSSInst first = root().firstInstance(ctx);
+            if (PSSConstWrite.constParameter(first) != null)
+                PSSConstWrite.checkConstParameterModify(var, textUpToHere(), first);
+        }
         if (Boolean.TRUE.equals(var.methodMutates(name)) && PSSConstWrite.reports(var, ctx))
             PSSConstWrite.checkModify(var, textUpToHere(), ctx, root().firstInstance(ctx));
 
@@ -829,7 +834,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             PSSVal key = subscript(ctx);
             PSSInst map = inst instanceof PSSRefInst ? ((PSSRefInst) inst).referenceOrNull() : inst;
             PSSPathReads.creating(map);
-            if (map instanceof PSSMapInst && map.constOf() != null && !((PSSMapInst) map).holds(key))
+            // A store that adds a key to a const parameter is reported as a write to the
+            // parameter, also when the argument is a static constant.
+            if (map instanceof PSSMapInst && map.constOf() != null && !((PSSMapInst) map).holds(key)
+                    && !(m_adds_key && PSSConstWrite.inConstParameterBody(ctx)
+                            && PSSConstWrite.constParameter(root().firstInstance(ctx)) != null))
                 PSSConstWrite.missingKey(map, textUpToHere(), ctx);
             // PSS 3.1 Section 7.9.4: only the index on the left-hand side of an assignment
             // adds a key; any other use of a key the map does not hold is illegal. In a
@@ -967,13 +976,15 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 
     /**
      * The instance the first name of this path names where it is used, without
-     * following a reference; null when the path starts with a call.
+     * following a reference; null when the path starts with a call or a package
+     * qualifies it.
      *
      * @param ctx the instance where the path is used
      */
     public PSSInst firstInstance(PSSInst ctx) {
         PSSMemberPathElemExpression r = root();
-        return r.m_function_parameter_list != null ? null : ctx.findInstance(r.m_id, r.m_context);
+        return r.m_function_parameter_list != null || r.m_qualified || r.m_pkg_qualified ? null
+                : ctx.findInstance(r.m_id, r.m_context);
     }
 
 	@Override
@@ -1398,6 +1409,18 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     /** Marks this element, the first one, as the call that a package qualifies. */
     void setQualified() {
         m_qualified = true;
+    }
+
+    /**
+     * True for the first element of a path that a package qualifies, as in p::K.x, whose
+     * first name is no local name. It is set with the qualifier and is not part of the
+     * model.
+     */
+    private transient boolean m_pkg_qualified;
+
+    /** Marks the first element of this path as the first name of a path that a package qualifies. */
+    void setPackageQualified() {
+        root().m_pkg_qualified = true;
     }
 
     /**

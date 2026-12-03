@@ -68,6 +68,12 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 			rightVal = m_expression.eval(inst);
 		PSSInst leftInst = m_ref.getInst(inst);
 
+		if (PSSConstWrite.inConstParameterBody(inst)) {
+			PSSInst first = m_ref.firstInstance(inst);
+			if (PSSConstWrite.constParameter(first) != null)
+				PSSConstWrite.checkConstParameterAssign(leftInst, m_ref.writtenText() + " " + m_op + " "
+					+ PSSExpression.writtenText(m_expression), first);
+		}
 		if (PSSConstWrite.reports(leftInst, inst))
 			PSSConstWrite.checkAssign(leftInst, m_ref.writtenText() + " " + m_op + " " + PSSExpression.writtenText(m_expression), inst,
 				m_ref.firstInstance(inst));

@@ -651,7 +651,7 @@ pin it.
 | Access modifiers `public`, `protected`, `private` (17.4) | limit the access to an attribute | read and not enforced |
 | `import` in a package declaration statement (18.1.3) | limited to that statement | applies to every statement of the package |
 | `import` in the global scope of a file (18.1.3) | limited to that file | applies to every file of the run |
-| Aggregate constant or literal passed to a parameter without `const` (20.2.3) | illegal | accepted; a write to the constant in the function is an error |
+| Aggregate constant or literal passed to a parameter without `const` (20.2.3) | illegal | accepted; a write to a static constant through the parameter is an error, a write to a literal or to a `const` parameter passed on is not reported |
 | `float32` or `float64` field (7.3) | a supported type | not supported, and reported only when the type that holds the field is instantiated |
 
 ## Known limitations

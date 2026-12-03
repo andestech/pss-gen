@@ -228,6 +228,26 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
         return m_default_of != null && isFormal(child) ? null : child;
     }
 
+    /**
+     * Returns the parameter with the const qualifier whose instance in this invocation
+     * is inst, or null when inst is no such instance (PSS 3.1 Section 20.2.3).
+     *
+     * @param inst an instance
+     * @return the const parameter, or null
+     */
+    public PSSFunctionParameter constParameter(PSSInst inst) {
+        List<PSSFunctionParameter> params = ((PSSFunctionModel) super.getTypeModel()).getPrototype().getParameters();
+        for (int j = 0; j < m_formals.size() && j < params.size(); j++)
+            if (m_formals.get(j) == inst)
+                return params.get(j).isConst() ? params.get(j) : null;
+        return null;
+    }
+
+    /** @return whether a parameter of the called function has the const qualifier */
+    public boolean hasConstParameter() {
+        return ((PSSFunctionModel) super.getTypeModel()).getPrototype().hasConstParameter();
+    }
+
     /** @return whether inst is the instance of a formal parameter of this invocation */
     public boolean isFormal(PSSInst inst) {
         for (PSSInst formal : m_formals)

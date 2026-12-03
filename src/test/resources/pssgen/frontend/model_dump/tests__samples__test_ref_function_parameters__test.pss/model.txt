@@ -331,9 +331,11 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #78 PSSFunctionPrototype
+            m_has_const: false
             m_id: "add"
             m_params: #79 ArrayList[2]
               - #80 PSSFunctionParameter
+                m_const: false
                 m_id: "c1"
                 m_struct: false
                 m_type: false
@@ -341,6 +343,7 @@
                   m_id: "component"
                 m_varargs: false
               - #82 PSSFunctionParameter
+                m_const: false
                 m_id: "c2"
                 m_struct: false
                 m_type: false
@@ -389,9 +392,11 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #95 PSSFunctionPrototype
+            m_has_const: false
             m_id: "double"
             m_params: #96 ArrayList[1]
               - #97 PSSFunctionParameter
+                m_const: false
                 m_id: "c"
                 m_struct: false
                 m_type: false
@@ -437,9 +442,11 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #110 PSSFunctionPrototype
+            m_has_const: false
             m_id: "incr"
             m_params: #111 ArrayList[1]
               - #112 PSSFunctionParameter
+                m_const: false
                 m_id: "a"
                 m_struct: false
                 m_type: false
@@ -490,9 +497,11 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #126 PSSFunctionPrototype
+            m_has_const: false
             m_id: "decr"
             m_params: #127 ArrayList[1]
               - #128 PSSFunctionParameter
+                m_const: false
                 m_id: "s"
                 m_struct: true
                 m_type: false

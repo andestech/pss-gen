@@ -277,8 +277,6 @@ class PSSUnsupportedScanTest {
 				"f0.pss:2:4", "static function (PSS 3.1 Section 20.2)", "targetASMstaticfunctionvoidf()=\"nop\";" },
 			{ "package p {\n    solve function int f();\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
 				"f0.pss:2:4", "platform qualifier on a function declaration (PSS 3.1 Section 20.2.1.3)", "solvefunctionintf();" },
-			{ "function void f(const type t) { }\ncomponent pss_top {\n    action root_a { }\n}\n",
-				"f0.pss:1:16", "const parameter (PSS 3.1 Section 20.2.3)", "consttypet" },
 			{ "function void f(numeric ... n) { }\ncomponent pss_top {\n    action root_a { }\n}\n",
 				"f0.pss:1:16", "type category numeric (PSS 3.1 Section 20.2.5)", "numeric" },
 			{ "function void f(ref monitor m) { }\ncomponent pss_top {\n    action root_a { }\n}\n",

@@ -1,0 +1,14 @@
+// PSS 3.1 20.2.3: an assignment to a bit of a const parameter changes its value.
+function bit[8] f(const bit[8] x) {
+    x[1] = 1;
+    return x;
+}
+component pss_top {
+    action root_a {
+        bit[8] r;
+        exec post_solve {
+            r = f(0);
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

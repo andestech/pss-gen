@@ -1,0 +1,6 @@
+// PSS 3.1 20.2.3 a): the const qualifier is not used together with a direction modifier,
+// also on a parameter before a varargs parameter.
+function void f(const input int x, int ... r);
+component pss_top {
+    action root_a { }
+}

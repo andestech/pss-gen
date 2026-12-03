@@ -1,0 +1,27 @@
+// PSS 3.1 20.2.3, 20.2.4: const scalar parameters, one with a default value. The body
+// reads them and writes a local copy.
+function int scale(const int x, const bit[8] k = 2) {
+    int y = x;
+    y += k;
+    return y * k;
+}
+
+function string tag(const string name, const int n) {
+    if (n > 0)
+        return name;
+    return "none";
+}
+
+component pss_top {
+    action root_a {
+        int r0;
+        int r1;
+        string t;
+        exec post_solve {
+            r0 = scale(5);
+            r1 = scale(5, 3);
+            t = tag("abc", 1);
+        }
+        exec body ASM = """r0={{r0}} r1={{r1}} t={{t}}""";
+    }
+}

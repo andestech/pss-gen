@@ -48,6 +48,12 @@ public class PSSFunctionParameter {
     boolean m_struct;
 
     /**
+     * {@code true} if the parameter has the const qualifier: the function body does not
+     * change its value (PSS 3.1 Section 20.2.3)
+     */
+    boolean m_const;
+
+    /**
      * the default values that other declarations of the function give this parameter,
      * which shall be equal to m_default_value (PSS 3.1 Section 20.2.4 c)) but name a
      * constant and so are compared only at a call that uses the default value
@@ -322,6 +328,17 @@ public class PSSFunctionParameter {
         return m_type_category;
     }
 
+    /** Whether the parameter has the const qualifier (PSS 3.1 Section 20.2.3). */
+    public boolean isConst() {
+        return m_const;
+    }
+
+    /** Gives the parameter the const qualifier (PSS 3.1 Section 20.2.3); returns it. */
+    public PSSFunctionParameter asConst() {
+        m_const = true;
+        return this;
+    }
+
     @Override
     public boolean equals(Object obj) {
         if (obj instanceof PSSFunctionParameter) {
@@ -329,6 +346,8 @@ public class PSSFunctionParameter {
             boolean b1 = isVarargs();
             boolean b2 = p.isVarargs();
             if (b1 ^ b2)
+                return false;
+            if (isConst() != p.isConst())
                 return false;
             b1 = isType();
             b2 = p.isType();
@@ -381,6 +400,7 @@ public class PSSFunctionParameter {
     @Override
     public String toString() {
         StringBuffer sb = new StringBuffer();
+        sb.append(m_const ? "const " : "");
         if (isPlainDataType()) {
             sb.append(m_dir == null ? "" : m_dir.toString() + " ");
             sb.append(m_data_type.getText());

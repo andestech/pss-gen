@@ -51,9 +51,11 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #12 PSSFunctionPrototype
+            m_has_const: false
             m_id: "append"
             m_params: #13 ArrayList[2]
               - #14 PSSFunctionParameter
+                m_const: false
                 m_data_type: #15 PSSListModel
                   children: ArrayList[0]
                   m_hierarchy_id: "list<int[32]>"
@@ -71,6 +73,7 @@
                 m_type: false
                 m_varargs: false
               - #17 PSSFunctionParameter
+                m_const: false
                 m_data_type: #18 PSSListModel
                   children: ArrayList[0]
                   m_hierarchy_id: "list<int[32]>"
@@ -131,9 +134,11 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #33 PSSFunctionPrototype
+            m_has_const: false
             m_id: "reverse"
             m_params: #34 ArrayList[1]
               - #35 PSSFunctionParameter
+                m_const: false
                 m_data_type: #36 PSSListModel
                   children: ArrayList[0]
                   m_hierarchy_id: "list<int[32]>"
@@ -265,9 +270,11 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #70 PSSFunctionPrototype
+            m_has_const: false
             m_id: "mergeSorted"
             m_params: #71 ArrayList[2]
               - #72 PSSFunctionParameter
+                m_const: false
                 m_data_type: #73 PSSListModel
                   children: ArrayList[0]
                   m_hierarchy_id: "list<int[32]>"
@@ -285,6 +292,7 @@
                 m_type: false
                 m_varargs: false
               - #75 PSSFunctionParameter
+                m_const: false
                 m_data_type: #76 PSSListModel
                   children: ArrayList[0]
                   m_hierarchy_id: "list<int[32]>"
@@ -827,9 +835,11 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #246 PSSFunctionPrototype
+            m_has_const: false
             m_id: "mergeSort"
             m_params: #247 ArrayList[1]
               - #248 PSSFunctionParameter
+                m_const: false
                 m_data_type: #249 PSSListModel
                   children: ArrayList[0]
                   m_hierarchy_id: "list<int[32]>"

@@ -1,0 +1,16 @@
+// PSS 3.1 20.2.3 c): const is part of the function signature; a redeclaration without it
+// differs from the declaration.
+function int f(const list<int> l);
+component pss_top {
+    function int f(list<int> l) {
+        return l.size();
+    }
+    action root_a {
+        list<int> my_list;
+        int r;
+        exec post_solve {
+            r = comp.f(my_list);
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

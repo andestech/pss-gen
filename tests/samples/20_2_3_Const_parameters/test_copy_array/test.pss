@@ -1,0 +1,40 @@
+// PSS 3.1 20.2.3, Example 291: a const parameter is read in the function body. It takes
+// a static constant, an aggregate literal and a variable of the caller alike.
+struct s {
+    int a = 1;
+    int b = 2;
+}
+
+static const array<int, 3> MY_ARR = {1, 2, 3};
+static const s MY_STRUCT;
+
+function void copy_array(const array<int, 3> src, array<int, 3> dst) {
+    foreach (dst[i]) {
+        dst[i] = src[i];
+    }
+}
+
+function int sum_s(const s v) {
+    return v.a + v.b;
+}
+
+component pss_top {
+    action root_a {
+        array<int, 3> my_arr;
+        array<int, 3> other;
+        int r0;
+        int r1;
+        int r2;
+        int r3;
+        exec post_solve {
+            copy_array(MY_ARR, my_arr);
+            r0 = my_arr[0] * 100 + my_arr[1] * 10 + my_arr[2];
+            copy_array({4, 5, 6}, my_arr);
+            r1 = my_arr[0] * 100 + my_arr[1] * 10 + my_arr[2];
+            copy_array(my_arr, other);
+            r2 = other[0] * 100 + other[1] * 10 + other[2];
+            r3 = sum_s(MY_STRUCT);
+        }
+        exec body ASM = """r0={{r0}} r1={{r1}} r2={{r2}} r3={{r3}}""";
+    }
+}

@@ -60,9 +60,11 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #12 PSSFunctionPrototype
+            m_has_const: false
             m_id: "factorial"
             m_params: #13 ArrayList[1]
               - #14 PSSFunctionParameter
+                m_const: false
                 m_data_type: #15 PSSIntModel
                   children: ArrayList[0]
                   m_hierarchy_id: "bit[32]"
@@ -170,9 +172,11 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #47 PSSFunctionPrototype
+            m_has_const: false
             m_id: "addy"
             m_params: #48 ArrayList[1]
               - #49 PSSFunctionParameter
+                m_const: false
                 m_data_type: #50 PSSIntModel
                   children: ArrayList[0]
                   m_hierarchy_id: "bit[32]"
@@ -219,9 +223,11 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #61 PSSFunctionPrototype
+            m_has_const: false
             m_id: "addx"
             m_params: #62 ArrayList[1]
               - #63 PSSFunctionParameter
+                m_const: false
                 m_data_type: #64 PSSIntModel
                   children: ArrayList[0]
                   m_hierarchy_id: "bit[32]"
@@ -282,6 +288,7 @@
           m_static_insts: ArrayList[0]
           m_is_defined: true
           m_prototype: #79 PSSFunctionPrototype
+            m_has_const: false
             m_id: "incrx"
             m_params: ArrayList[0]
             m_return_type: #80 PSSFunctionReturnType

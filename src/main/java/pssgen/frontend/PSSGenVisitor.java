@@ -682,11 +682,24 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return category == null ? PSSTypeCategory.STRUCT : (PSSTypeCategory) visit(category);
 	}
 
+	/** PSS 3.1 Section 20.2.3 a) and b): where the const qualifier of a parameter is illegal. */
+	private static void checkConstQualifier(PSSParser.Function_parameterContext ctx) {
+		if (ctx.is_const == null)
+			return;
+		String id = ctx.identifier().getText();
+		if (ctx.function_parameter_dir() != null)
+			PSSMessage.Error("PSS 3.1 Section 20.2.3 (a)", PSSUnsupportedScan.located(ctx.is_const,
+					"The const qualifier shall not be used together with a direction modifier: parameter '" + id + "'"));
+		if (ctx.ref != null || (ctx.data_type() != null && !plainDataNames(ctx.data_type(), new ArrayList<String>())))
+			PSSMessage.Error("PSS 3.1 Section 20.2.3 (b)", PSSUnsupportedScan.located(ctx.is_const,
+					"The const qualifier shall not be added on a reference type or a collection of one: parameter '" + id + "'"));
+	}
+
 	@Override
 	public Object visitFunction_parameter(PSSParser.Function_parameterContext ctx) {
-		PSSUnsupportedScan.rejectLrm(ctx);
 		PSSFunctionParameter param = null;
 		String id = ctx.identifier().getText();
+		checkConstQualifier(ctx);
 		if (ctx.type != null) {
 			param = PSSFunctionParameter.newTypeParameter(id);
 		} else if (ctx.ref != null) {
@@ -705,7 +718,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			}
 			param = PSSFunctionParameter.newPlainDataTypeParameter(dir, data_type, id, exp);
 		}
-		return param;
+		return ctx.is_const != null ? param.asConst() : param;
 	}
 
 	@Override
@@ -726,7 +739,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return param;
 	}
 
-	/** Returns the parameters; with a varargs parameter, only that one. */
+	/**
+	 * Returns the parameters; with a varargs parameter, only that one, and the const
+	 * qualifiers of the parameters before it are checked all the same.
+	 */
 	@Override
 	public Object visitFunction_parameter_list_prototype(PSSParser.Function_parameter_list_prototypeContext ctx) {
 		List<PSSFunctionParameter> params = new ArrayList<PSSFunctionParameter>();
@@ -734,6 +750,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			for (PSSParser.Function_parameterContext c : ctx.function_parameter())
 				params.add((PSSFunctionParameter) visit(c));
 		} else {
+			for (PSSParser.Function_parameterContext c : ctx.function_parameter())
+				checkConstQualifier(c);
 			params.add((PSSFunctionParameter) visit(ctx.varargs_parameter()));
 		}
 
@@ -809,7 +827,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				// PSS 3.1 Section 20.2: a model holds one definition of a function.
 				if (fm.getStatements() == null) {
 					PSSFunctionModel declared = fm;
-					m_type_checks.add(() -> declared.getPrototype().checkDefaults(prototype));
+					m_type_checks.add(() -> {
+						declared.getPrototype().checkConst(prototype);
+						declared.getPrototype().checkDefaults(prototype);
+					});
 					fm.define(stmts);
 				} else {
 					PSSMessage.Error("PSS 3.1 Section 20.2", "Function " + prototype.getID() + " is already defined.");

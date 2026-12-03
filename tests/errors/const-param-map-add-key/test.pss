@@ -1,0 +1,14 @@
+// PSS 3.1 20.2.3, 7.9.4: a store that adds a key to a const map parameter is a write to
+// the parameter, also when the argument is a static constant that lacks the key.
+static const map<string, int> M = {"a" : 1};
+function void touch(const map<string, int> p) {
+    p["b"] = 2;
+}
+component pss_top {
+    action root_a {
+        exec post_solve {
+            touch(M);
+        }
+        exec body ASM = """m={{M.size()}}""";
+    }
+}
