@@ -127,7 +127,13 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 4.7.1.1
   - Message: `[UNSUPPORTED] mustache expression (PSS 3.1 Section 4.7.1.1) is not yet supported: '...'`
   - Test: tests/errors/lrm31-mustache-expression, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
-  - Notes: A target template expands a reference path whose indexes are identifiers or numbers, with white space around it or not (see `{{field}}` under Target Templates); any other mustache text is reported, including an index expression such as `{{l[i + 1]}}`, a bit slice, `{{x[3:0]}}`, white space inside the path, `{{a . b}}`, and text that does not start with an identifier or `::`, `{{ 0 }}`. A mustache runs from a `{{` to the first `}}` after it, on the same line or a later one, and opens at the last `{{` before that `}}`: `{{{x}}}` is `{`, the mustache `{{x}}` and `}`, and in `{{ note {{x}}` the first `{{` is text, as is a `{{` that no `}}` follows. So a C initializer such as `{{1, 2}, {3, 4}}` is reported. The message starts with the file, line and column of the `{{` and quotes the mustache up to its `}}` or to the end of its line, whichever comes first.
+  - Notes: A target template expands a reference path whose indexes are identifiers or numbers, with white space around it or not (see `{{field}}` under Target Templates); any other mustache text is reported, including an index expression such as `{{l[i + 1]}}`, a bit slice, `{{x[3:0]}}`, white space inside the path, `{{a . b}}`, and text that does not start with an identifier or `::`, `{{ 0 }}`. A mustache runs from a `{{` to the first `}}` after it, on the same line or a later one, and opens at the last `{{` before that `}}`: in `{{ note {{x}}` the first `{{` is text, as is a `{{` that no `}}` follows. A mustache with a third `{` before it, `{{{x}}}`, is an error (see the next entry). So a C initializer such as `{{1, 2}, {3, 4}}` is reported. The message starts with the file, line and column of the `{{` and quotes the mustache up to its `}}` or to the end of its line, whichever comes first.
+
+- **Mustache with a third `{` before it, `{{{x}}}`, in a target template**: 🟢 supported
+  - LRM: 4.7, 4.7.1.1
+  - Message: `[PSS 3.1 Section 4.7.1.1] <file>:<line>:<col>: A mustache has no third '{' before it, as the LRM defines no reading of a run of three or more braces: '{{{x}}}'`
+  - Test: tests/errors/mustache-brace-run, tests/samples/4_7_1_Special_elements/test_brace_beside_mustache
+  - Notes: Rejected. A mustache is `{{expression}}` and a brace has no escape (4.7), so the LRM gives such a run no reading: from its first `{{` the expression starts with `{`, from its last the first brace is text. A brace kept apart by white space, `{ {{x}} }`, is text, and so is a `}` after the `}}` that ends a mustache, `{{x}}}`. To write a brace next to a value, put it into a string field: `s = "{ra, s0}";` and `{{s}}`. The message starts with the file, line and column of the first `{` and quotes up to the last `}` of the run that ends the mustache.
 
 - **Control-flow directive `{% if (...) %}`, `{% repeat (...) %}`, `{%%}` and the others of Table 5**: 🔴 unsupported
   - LRM: 4.7.1.2
@@ -1401,8 +1407,8 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`{{field}}`, `{{a.b.c}}`, `{{comp.x}}`, `{{a[0]}}` for int, bit, bool and string fields, and a call with no arguments, `{{l.size()}}`, `{{f()}}`**: 🟢 supported
   - LRM: 4.7.1.1, 20.5.3
-  - Test: tests/samples/test_template_language, test_template_method, tests/samples/4_7_1_Special_elements/test_mustache_white_space, test_triple_brace
-  - Notes: In every target language: `int` signed decimal, `bit` unsigned decimal at any width, `bool` `true` / `false`, `string` as is (4.7.1.1). The reference may have white space around it, a line break included: `{{ x }}`, but not inside it, and its indexes are identifiers or numbers. A mustache opens at the last `{{` before its `}}`, so `{{{x}}}` prints `{5}`, a brace around the value; this is the reading of PSSGen, as 4.7.1.1 has no escape for a brace and no rule for a run of braces; a `{{` is text when no `}}` follows it or another `{{` comes first, so in `# {{ note {{x}}` only `{{x}}` is expanded. Other mustache text is reported (see Lexical Conventions).
+  - Test: tests/samples/test_template_language, test_template_method, tests/samples/4_7_1_Special_elements/test_mustache_white_space, test_brace_beside_mustache
+  - Notes: In every target language: `int` signed decimal, `bit` unsigned decimal at any width, `bool` `true` / `false`, `string` as is (4.7.1.1). The reference may have white space around it, a line break included: `{{ x }}`, but not inside it, and its indexes are identifiers or numbers. A mustache opens at the last `{{` before its `}}`, and one with a third `{` before it, `{{{x}}}`, is an error (see Lexical Conventions); a `{{` is text when no `}}` follows it or another `{{` comes first, so in `# {{ note {{x}}` only `{{x}}` is expanded. Other mustache text is reported (see Lexical Conventions).
 
 > [!WARNING]
 > **`{{e}}` for an enum field**: 🟡 partial

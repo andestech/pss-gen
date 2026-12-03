@@ -31,8 +31,8 @@ public class PSSTargetCode extends PSSModel {
 			"\\s*((?:::)?[A-Za-z_](?:[\\w\\.\\[\\]]|::|\\(\\))*)\\s*");
 
 	/**
-	 * A mustache whose text is a reference. A reference holds no brace, so in a run of
-	 * braces the match starts at the last '{{': {{{x}}} is '{', {{x}} and '}'.
+	 * A mustache whose text is a reference. A mustache with a third '{' before it, as in
+	 * {{{x}}}, is rejected before the template is built (PSSGenVisitor).
 	 */
 	private static final Pattern MUSTACHE = Pattern.compile("\\{\\{" + REFERENCE.pattern() + "\\}\\}");
 

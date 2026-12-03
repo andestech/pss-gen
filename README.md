@@ -647,7 +647,6 @@ pin it.
 | A number without a size (4.6.1, 8.7.1) | 32 bits at least; a number that needs more has the bits it needs | 65 bits, or the bits the number needs; see [A number without a size is 65 bits](#a-number-without-a-size-is-65-bits) |
 | Expression in a constraint (8.7) | has the bit size and signedness of its operands | solved on integers of unlimited size; see [Constraints are solved on integers of unlimited size](#constraints-are-solved-on-integers-of-unlimited-size) |
 | `{{e}}` of an enum field in an `ASM` target template (4.7.1.1) | prints the name of the item | prints the integer value; every other language prints the name |
-| `{{{x}}}` in a target template (4.7.1.1) | no rule for a run of braces | a mustache opens at the last `{{`: prints `{`, the value and `}` |
 | Compound action with an `exec body` (9.2.1) | illegal | accepted; see [A compound action may have an `exec body`](#a-compound-action-may-have-an-exec-body) |
 | `;` after an in-line `with { ... }` (11.3.1, B.9) | an empty statement, so `if (c) a with {...}; else ...` is illegal | part of the traversal |
 | Access modifiers `public`, `protected`, `private` (17.4) | limit the access to an attribute | read and not enforced |

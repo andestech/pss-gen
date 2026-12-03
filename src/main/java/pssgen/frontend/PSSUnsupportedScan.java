@@ -595,12 +595,12 @@ public final class PSSUnsupportedScan {
 	 * triple-quoted string it is text, and the elements inside it are found.
 	 * <p>
 	 * The string is read from left to right. A mustache runs from a '{{' to the first '}}'
-	 * after it, and it opens at the last '{{' before that '}}', as PSSTargetCode matches
-	 * it: '{{{x}}}' is '{', the mustache '{{x}}' and '}' (the LRM defines no escape for a
-	 * brace), and in '{{ a {{x}}' the first '{{' is text. A '{{' that no '}}' follows is
-	 * text. A comment or a directive opens at the last brace of a run, so '{{#' is '{'
-	 * and a comment. The location is that of the element's opening braces, and the text
-	 * runs to the end of the element or of its line, whichever comes first.
+	 * after it, and it opens at the last '{{' before that '}}': in '{{ a {{x}}' the first
+	 * '{{' is text. A '{{' that no '}}' follows is text. A mustache of a target template
+	 * with a third '{' before it, '{{{x}}}', is left to PSSGenVisitor, which rejects it
+	 * (braceRunMustache). A comment or a directive opens at the last brace of a run, so
+	 * '{{#' is '{' and a comment. The location is that of the element's opening braces,
+	 * and the text runs to the end of the element or of its line, whichever comes first.
 	 */
 	private static Finding specialElement(PSSParser.String_literalContext ctx) {
 		if (ctx.TRIPLE_QUOTED_STRING() == null)
@@ -634,8 +634,46 @@ public final class PSSUnsupportedScan {
 			if (close >= 0 && (later < 0 || later > close)) {
 				if (expression)
 					return stringFinding(token, open, close + 2, STRING_SPECIAL_ELEMENT);
-				if (template && !PSSTargetCode.REFERENCE.matcher(text.substring(open + 2, close)).matches())
+				if (template && open == i && !PSSTargetCode.REFERENCE.matcher(text.substring(open + 2, close)).matches())
 					return stringFinding(token, open, close + 2, MUSTACHE_EXPRESSION);
+			}
+			i = run;
+		}
+		return null;
+	}
+
+	/**
+	 * The located text of an error for the first mustache of token, a triple-quoted target
+	 * template, that has a third '{' before it, as in '{{{x}}}', or null. The mustache is
+	 * found as specialElement finds it. PSS 3.1 Section 4.7.1.1 defines a mustache as
+	 * '{{expression}}' and Section 4.7 gives a brace no escape, so it defines no reading of
+	 * such a run: read from its first '{{', the expression starts with '{'; read from its
+	 * last, the first brace is text. The text runs from the first brace of the run to the
+	 * last brace of the run of '}' that ends the mustache, or to the end of its line.
+	 */
+	public static String braceRunMustache(Token token) {
+		String text = token.getText();
+		int end = text.length() - 3;
+		int i = 3;
+		while (i < end) {
+			if (text.charAt(i) != '{') {
+				i++;
+				continue;
+			}
+			int run = i;
+			while (run < end && text.charAt(run) == '{')
+				run++;
+			char next = run < end ? text.charAt(run) : 0;
+			if (next == '#' || next == '%')
+				return null;
+			int close = run - 2 >= i ? text.indexOf("}}", run) : -1;
+			int later = close < 0 ? -1 : text.indexOf("{{", run);
+			if (close >= 0 && (later < 0 || later > close) && run - i > 2) {
+				int stop = close + 2;
+				while (stop < end && text.charAt(stop) == '}')
+					stop++;
+				return stringFinding(token, i, stop, "A mustache has no third '{' before it, as the LRM"
+						+ " defines no reading of a run of three or more braces: '%s'").toString();
 			}
 			i = run;
 		}
@@ -645,7 +683,8 @@ public final class PSSUnsupportedScan {
 	/**
 	 * The finding of label for the special element that starts at index at of the text of
 	 * token, a triple-quoted string, and ends before index stop, or at the end of its line
-	 * when stop is -1 or past that line.
+	 * when stop is -1 or past that line. A label that holds '%s' is the whole message, with
+	 * the element in its place; any other is that of an [UNSUPPORTED] construct.
 	 */
 	private static Finding stringFinding(Token token, int at, int stop, String label) {
 		String text = token.getText();
@@ -664,7 +703,7 @@ public final class PSSUnsupportedScan {
 			eol = text.length() - 3;
 		String element = text.substring(at, stop >= 0 && stop <= eol ? stop : eol).stripTrailing();
 		return new Finding(token.getTokenSource().getSourceName(), line, col, null,
-				PSSMessage.unsupported(label, element));
+				label.contains("%s") ? label.replace("%s", element) : PSSMessage.unsupported(label, element));
 	}
 
 	/**

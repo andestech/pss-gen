@@ -1779,6 +1779,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else {
 			String text = ctx.string_literal().getText();
 			code = text.substring(3, text.length() - 3);
+			String braces = PSSUnsupportedScan.braceRunMustache(ctx.string_literal().TRIPLE_QUOTED_STRING().getSymbol());
+			if (braces != null)
+				PSSMessage.Error("PSS 3.1 Section 4.7.1.1", braces);
 		}
 		PSSTargetCode node = new PSSTargetCode(root, exec_kind, language, code, PSSTemplateRefParser.INSTANCE);
 

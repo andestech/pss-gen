@@ -1,0 +1,11 @@
+// PSS 3.1 Section 4.7.1.1: a mustache is '{{expression}}', and Section 4.7 gives a brace no
+// escape, so a third '{' before a mustache has no defined reading.
+component pss_top {
+    action root_a {
+        rand bit[4] x;
+        constraint x == 5;
+        exec body ASM = """
+    li a0, {{x}}
+    cm.push {{{x}}}, -16""";
+    }
+}

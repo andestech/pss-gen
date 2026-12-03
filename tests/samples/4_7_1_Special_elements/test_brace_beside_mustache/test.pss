@@ -1,0 +1,10 @@
+// PSS 3.1 Section 4.7: characters outside a special element are written as they are. A
+// mustache ends at the first '}}', so a '}' after it is text, and a '{' kept apart from
+// a mustache by white space is text.
+component pss_top {
+    action root_a {
+        rand bit[4] x;
+        constraint x == 5;
+        exec body ASM = """{ {{x}} } vs1_{{x}}}_vd {{x}}}}""";
+    }
+}
