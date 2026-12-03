@@ -78,11 +78,18 @@ public class PSSConditionalExpression extends PSSExpression {
 
 	/**
 	 * The cond_predicate as a self-determined expression, then the chosen operand at p
-	 * (PSS 3.1 Table 22); the other operand is neither evaluated nor typed.
+	 * (PSS 3.1 Table 22), of which the bits of the value that the context reads are read;
+	 * the other operand is neither evaluated nor typed.
 	 */
 	@Override
 	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
-		return chosen(PSSTyped.value(m_cond, scope)).evalAt(scope, p);
+		int bits = PSSTyped.readBits(this);
+		m_unbounded = null;
+		PSSExpression e = chosen(PSSTyped.value(m_cond, scope));
+		PSSVal v = PSSTyped.evalReading(e, scope, p, bits);
+		PSSTyped.reportZeroExtended(scope, () -> PSSExpression.writtenText(this), e, v, p, bits);
+		m_unbounded = PSSTyped.unbounded(e.m_unbounded, e, scope, v, p);
+		return v;
 	}
 
 	@Override

@@ -219,12 +219,15 @@ public class PSSRefPathExpression extends PSSExpression {
 
 	/**
 	 * Reports, with -warn_int_overflow, a store of v into the part [msb:lsb] of inst that
-	 * keeps kept, as PSSIntInst reports a store into a whole field (see PSSRun.intOverflow).
+	 * keeps kept, as PSSIntInst reports a store into a whole field (see PSSRun.intOverflow):
+	 * a store that keeps the value of the expression on integers of unlimited size (see
+	 * PSSIntVal.withUnbounded) is not reported.
 	 */
-	private static void reportPartNarrowed(PSSInst inst, int msb, int lsb, BigInteger v, BigInteger kept) {
+	private static void reportPartNarrowed(PSSInst inst, int msb, int lsb, PSSVal val, BigInteger kept) {
 		PSSRun run = inst.runOrNull();
-		if (run == null || !run.warnsIntOverflow())
+		if (run == null || !run.warnsIntOverflow() || val instanceof PSSIntVal && kept.equals(((PSSIntVal) val).unbounded()))
 			return;
+		BigInteger v = val.toBigInteger();
 		String target = "'" + inst.getWarningPath() + "[" + msb + ":" + lsb + "]' (bit[" + (msb - lsb + 1) + "])";
 		run.intOverflow("store " + target, "the store into " + target + " keeps " + kept + " of the value " + v);
 	}
@@ -245,12 +248,15 @@ public class PSSRefPathExpression extends PSSExpression {
 
 				BigInteger kept = val.extract(msb-lsb,0, var.run().log()).toBigInteger();
 				if (val instanceof PSSIntVal && !kept.equals(val.toBigInteger()))
-					reportPartNarrowed(inst, msb, lsb, val.toBigInteger(), kept);
+					reportPartNarrowed(inst, msb, lsb, val, kept);
 				PSSVal new_val = new PSSIntVal(kept, msb + 1, false);
 				new_val = new_val.LeftShift(lsb);
 				ori_val = ori_val.BitwiseOr(new_val);
 
-				inst.assign(ori_val);
+				if (inst instanceof PSSIntInst)
+					((PSSIntInst) inst).assignBits(ori_val);
+				else
+					inst.assign(ori_val);
 			} else {
 				inst.assign(val);
 			}

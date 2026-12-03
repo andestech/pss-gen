@@ -252,11 +252,24 @@ happens:
 - a store into an `int`, `int[N]` or `bit[N]` field, local, parameter, return value or
   static constant, or into a part-select `x[msb:lsb]` of one, that keeps a different value
   than the one given: an assignment, a compound assignment, an initializer, an argument or a
-  returned value;
+  returned value. A store is not reported when it keeps the value the expression has on
+  integers of unlimited size, each signed operand at its own value: with `int x = -1`,
+  `-((-1*x) & 0x7FF)` is 2^65-1 at `bit[65]` but -1 on unlimited integers, so an `int`
+  that keeps -1 is not reported, while `u * 2` with `bit[64] u = 0xFFFFFFFFFFFFFFFF` is
+  2^65-2 on both, so an `int` that keeps -2 is;
 - an addition, subtraction, multiplication, left shift or negation evaluated at 32 bits, the
-  width of `int`, whose result wraps;
+  width of `int`, whose result wraps. Where the 32 bits come from the target of an assignment,
+  initializer, argument or returned value that is wider than the expression, the warning
+  says so: with `bit[3] b = 5` and `int n = 60`, `t = b << n` into an `int t` reports
+  `'b<<n' at bit[32] (the width of its int[32] target) wraps ...`. In `x op= e` the width
+  of `x` comes from `x` as an operand, which the warning does not mark;
 - a negative `int` operand that the operator converts, by Section 8.7.1, to an unsigned type
-  wider than 32 bits, such as `x + 0x10`, which zero-extends it from 32 bits.
+  wider than 32 bits, such as `x + 0x10`, which zero-extends it from 32 bits, where a bit of
+  it from bit 32 up reaches what is read of the result. Bits only reach higher bits through
+  `+`, `-`, `*`, `&`, `|`, `^`, `~`, unary `-` and `<<`, and `&` with a literal clears
+  those above the literal, so `x + 0x10` stored into a target of up to 32 bits, or
+  `x & 0x7FFFFFFF` anywhere, reads none of them; every bit of an operand of a comparison,
+  `/`, `%` or `>>` is read.
 
 ```
 [0.342s] PSS-WARNING: [INT-OVERFLOW] t.pss:9:12: the store into 'pss_top.root_a.a' (int[32]) keeps 0 of the value 4294967296

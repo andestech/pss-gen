@@ -102,6 +102,41 @@ class IntOverflowWarningTest {
 	}
 
 	@Test
+	void wrapAtTheWidthOfTheTargetNamesTheTarget() throws Exception {
+		String pss = String.join("\n",
+				"component pss_top {",
+				"    action root_a {",
+				"        bit[3] b = 5;",
+				"        int n = 60;",
+				"        int t;",
+				"        int[16] h;",
+				"        int x;",
+				"        exec pre_solve {",
+				"            t = b << n;",
+				"            h = b << n;",
+				"            t = (b << n) + x;",
+				"            t += b << n;",
+				"        }",
+				"        exec body ASM = \"\"\"",
+				"    # t={{t}} h={{h}}",
+				"\"\"\";",
+				"    }",
+				"}",
+				"");
+		Run off = run(pss, false);
+		Run on = run(pss, true);
+		assertEquals(0, off.status, off.log);
+		assertEquals(0, on.status, on.log);
+		assertEquals(List.of(), off.warnings(), off.log);
+		assertEquals(List.of(
+				at(9, 12) + "'b<<n' at bit[32] (the width of its int[32] target) wraps the value 5764607523034234880 to 0",
+				at(11, 12) + "'b<<n' at bit[32] wraps the value 5764607523034234880 to 0",
+				at(12, 12) + "'b<<n' at bit[32] wraps the value 5764607523034234880 to 0"),
+				on.warnings(), on.log);
+		assertArrayEquals(off.test, on.test, "the generated test does not depend on the option");
+	}
+
+	@Test
 	void valuesKeptAreQuiet() throws Exception {
 		String pss = String.join("\n",
 				"component pss_top {",
@@ -128,9 +163,133 @@ class IntOverflowWarningTest {
 				"            k = 0x40000000;",
 				"            bit[64] u = 1;",
 				"            u = k + k + u;",
+				"            bit[20] d;",
+				"            int z = -1623555096;",
+				"            a = z & 0x7FFFFFFF;",
+				"            d = z & 0x000fffff;",
+				"            u = z & 0x7FFFFFFF;",
+				"            z = -1;",
+				"            a = -((-1*z) & 11'h7FF);",
+				"            a = (z << 2) ^ ~z;",
+				"            a += z + 0x10;",
+				"            a = z | 0x1;",
+				"            a = z > 0 ? 1 : -z * 3;",
+				"            a = ~0x0;",
+				"            bit[36] w = (z << 8) & 0xFFFFFFFFF;",
+				"            a = 0;",
+				"            a[31:28] = 0xF;",
+				"            a[31] = 0;",
+				"            a[31] = 1;",
+				"            a[30:27] += 1;",
 				"        }",
 				"        exec body ASM = \"\"\"",
 				"    # a={{a}} w={{w}} m={{m}} r={{r}} x={{x}}",
+				"\"\"\";",
+				"    }",
+				"}",
+				"");
+		Run on = run(pss, true);
+		assertEquals(0, on.status, on.log);
+		assertEquals(List.of(), on.warnings(), on.log);
+	}
+
+	@Test
+	void zeroExtensionIsReportedWhereItsHighBitsAreRead() throws Exception {
+		String pss = String.join("\n",
+				"component pss_top {",
+				"    action root_a {",
+				"        int z;",
+				"        bit[64] u;",
+				"        int r;",
+				"        exec pre_solve {",
+				"            z = -4;",
+				"            u = z & 0xFFFFFFFFF;",
+				"            u += z;",
+				"            if (z + 1 < 0x10) r = 1;",
+				"            u = (z * 2) / 0x2;",
+				"            r = z + 0x100000000;",
+				"            u = r < 0 ? z : 0x0;",
+				"        }",
+				"        exec body ASM = \"\"\"",
+				"    # u={{u}} r={{r}}",
+				"\"\"\";",
+				"    }",
+				"}",
+				"");
+		Run on = run(pss, true);
+		assertEquals(0, on.status, on.log);
+		assertEquals(List.of(
+				at(8, 12) + "'z' of 'z&68719476735' is the int[32] value -4, zero-extended to bit[65] as 4294967292",
+				at(9, 12) + "'z' of 'u += z' is the int[32] value -4, zero-extended to bit[64] as 4294967292",
+				at(10, 12) + "'z' of 'z+1' is the int[32] value -4, zero-extended to bit[65] as 4294967292",
+				at(11, 12) + "'z' of 'z*2' is the int[32] value -4, zero-extended to bit[65] as 4294967292",
+				at(12, 12) + "the store into 'pss_top.root_a.r' (int[32]) keeps -4 of the value 8589934588",
+				at(13, 12) + "'z' of 'r<0?z:0' is the int[32] value -4, zero-extended to bit[65] as 4294967292"),
+				on.warnings(), on.log);
+	}
+
+	@Test
+	void largeUnsignedValuesAreReported() throws Exception {
+		String pss = String.join("\n",
+				"component pss_top {",
+				"    action root_a {",
+				"        bit[64] u;",
+				"        int r;",
+				"        exec pre_solve {",
+				"            u = 0xFFFFFFFFFFFFFFFF;",
+				"            r = u * 2;",
+				"            r = 0x1FFFFFFFFFFFFFFFF;",
+				"        }",
+				"        exec body ASM = \"\"\"",
+				"    # u={{u}} r={{r}}",
+				"\"\"\";",
+				"    }",
+				"}",
+				"");
+		Run on = run(pss, true);
+		assertEquals(0, on.status, on.log);
+		assertEquals(List.of(
+				at(7, 12) + "the store into 'pss_top.root_a.r' (int[32]) keeps -2 of the value 36893488147419103230",
+				at(8, 12) + "the store into 'pss_top.root_a.r' (int[32]) keeps -1 of the value 36893488147419103231"),
+				on.warnings(), on.log);
+	}
+
+	@Test
+	void valuesKeptThroughCallsAndNarrowTypesAreQuiet() throws Exception {
+		String pss = String.join("\n",
+				"component pss_top {",
+				"    function int nm(int b) {",
+				"        return -((-1*b) & 11'h7FF);",
+				"    }",
+				"    function int one() {",
+				"        return 1;",
+				"    }",
+				"    function int add(int x, int y) {",
+				"        return x + y;",
+				"    }",
+				"    static const bit[64] K = 1;",
+				"    action leaf_a {",
+				"    }",
+				"    action root_a {",
+				"        int a;",
+				"        activity {",
+				"            repeat (one() + add(-(K & 0xFF), 1)) {",
+				"                do leaf_a;",
+				"            }",
+				"        }",
+				"        exec pre_solve {",
+				"            a = nm(-1);",
+				"            int z = -1;",
+				"            a = add(-((-1*z) & 11'h7FF), one());",
+				"            bit[12] off = 4;",
+				"            int[12] imm = -off;",
+				"            bit[8] b = 0;",
+				"            int[8] c = ~b;",
+				"            int[16] h = -1;",
+				"            a = h * 0x10000;",
+				"        }",
+				"        exec body ASM = \"\"\"",
+				"    # a={{a}}",
 				"\"\"\";",
 				"    }",
 				"}",

@@ -459,4 +459,40 @@ public class PSSIntVal extends PSSVal {
 		return false;
 	}
 
+	/**
+	 * With -warn_int_overflow, the value on integers of unlimited size of the expression
+	 * that gave this value, when that differs from it (see withUnbounded); else null.
+	 */
+	public BigInteger unbounded() {
+		return null;
+	}
+
+	/**
+	 * This value, as a new value of the same type that also carries u, the value of the
+	 * expression that gave it on integers of unlimited size: a store that narrows it to u
+	 * keeps what the expression means and is not reported (see PSSIntInst.assign). The
+	 * value goes wherever this one would, so u reaches the store however far it is.
+	 *
+	 * @param u the value on integers of unlimited size
+	 * @return the value
+	 */
+	public PSSIntVal withUnbounded(BigInteger u) {
+		return new Unbounded(m_val, getTypeModel(), u);
+	}
+
+	/** a value that carries the value of its expression on integers of unlimited size */
+	private static final class Unbounded extends PSSIntVal {
+		private final BigInteger m_unbounded;
+
+		Unbounded(BigInteger val, PSSModel model, BigInteger u) {
+			super(val, model);
+			m_unbounded = u;
+		}
+
+		@Override
+		public BigInteger unbounded() {
+			return m_unbounded;
+		}
+	}
+
 }

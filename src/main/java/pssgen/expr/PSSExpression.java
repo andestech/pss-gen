@@ -16,6 +16,19 @@ import pssgen.value.PSSVal;
 
 public class PSSExpression {
 
+	/**
+	 * The count of low bits of the value of this node that the context of its next
+	 * evaluation reads; set and taken by PSSTyped.evalReading and PSSTyped.readBits.
+	 */
+	transient int m_read_bits = PSSTyped.ALL_BITS;
+
+	/**
+	 * With -warn_int_overflow, the value the last evaluation of this operator node has on
+	 * integers of unlimited size, when that differs from the value given; else null. Set
+	 * by the nodes PSSTyped.unbounded names, read right after the evaluation.
+	 */
+	transient java.math.BigInteger m_unbounded;
+
 	public PSSExpression() {
 	}
 

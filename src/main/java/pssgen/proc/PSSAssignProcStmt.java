@@ -63,7 +63,7 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 			rightVal = PSSTyped.assignPath(PSSExpression.expecting(m_expression, m_ref, inst), inst,
 					m_ref);
 		else if (compound_type.isInt())
-			rightVal = PSSTyped.compoundOperand(m_op, m_expression, inst, compound_type);
+			rightVal = PSSTyped.compoundOperand(m_op, m_expression, inst, compound_type, left_type);
 		else
 			rightVal = m_expression.eval(inst);
 		PSSInst leftInst = m_ref.getInst(inst);

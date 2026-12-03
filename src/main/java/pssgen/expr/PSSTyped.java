@@ -87,7 +87,92 @@ public final class PSSTyped {
 		}
 		if (e.getClass() == PSSMapExpression.class && t instanceof PSSMapModel)
 			return ((PSSMapExpression) e).evalAt(scope, ((PSSMapModel) t).getKeyType(), ((PSSMapModel) t).getValueType());
-		return e.evalAt(scope, e.selfType(scope).assignTo(PSSExprType.forModel(t)));
+		PSSExprType to = PSSExprType.forModel(t);
+		return carryingUnbounded(e, evalReading(e, scope, sourceType(e.selfType(scope), to), storedBits(to)));
+	}
+
+	/**
+	 * The type a source of type self is evaluated at as the source of an assignment to a
+	 * target of type to (see PSSExprType.assignTo); a type that the target widens names
+	 * the target as the source of its bit size (see PSSExprType.fromTarget).
+	 */
+	private static PSSExprType sourceType(PSSExprType self, PSSExprType to) {
+		PSSExprType p = self.assignTo(to);
+		return p == self ? p : p.fromTarget(to);
+	}
+
+	/** every bit of a value is read */
+	static final int ALL_BITS = Integer.MAX_VALUE;
+
+	/**
+	 * The low bits of a value that a store into a target of type t keeps: the bit size of
+	 * an integer type (PSS 3.1 Section 8.7.2, see PSSIntInst.convert), every bit for any
+	 * other type.
+	 */
+	private static int storedBits(PSSExprType t) {
+		return t.isInt() ? t.width() : ALL_BITS;
+	}
+
+	/**
+	 * e at p, in a context that reads only the low bits bits of its value: an operand of
+	 * type int that a node under e zero-extends changes no bit read when the bits that
+	 * node reads do not pass the width of int (see reportZeroExtended). The count holds
+	 * for this evaluation of e only.
+	 *
+	 * @param e     an expression
+	 * @param scope the instance e is evaluated in
+	 * @param p     the type e is evaluated at
+	 * @param bits  the count of low bits read, or ALL_BITS
+	 * @return the value
+	 */
+	static PSSVal evalReading(PSSExpression e, PSSInst scope, PSSExprType p, int bits) {
+		if (bits == ALL_BITS)
+			return e.evalAt(scope, p);
+		e.m_read_bits = bits;
+		try {
+			return e.evalAt(scope, p);
+		} finally {
+			e.m_read_bits = ALL_BITS;
+		}
+	}
+
+	/**
+	 * The count of low bits of the value of node that the context of this evaluation
+	 * reads (see evalReading). A node takes it before it evaluates anything, so that an
+	 * evaluation of the node that its own operands start reads every bit.
+	 */
+	static int readBits(PSSExpression node) {
+		int bits = node.m_read_bits;
+		node.m_read_bits = ALL_BITS;
+		return bits;
+	}
+
+	/**
+	 * The low bits of an operand of op at p that the node reads when bits of its result
+	 * are read: a bit of the result of '+', '-', '*', '&', '|' and '^' depends only on the
+	 * same and lower bits of the operands, and '&' with a non-negative literal other
+	 * clears every bit from the bit size of other up. An operand of any other operator is
+	 * read whole.
+	 */
+	private static int operandBits(PSSTypedArith.Op op, int bits, PSSExpression other, PSSInst scope,
+			PSSExprType p) {
+		switch (op) {
+			case AND:
+				if (other instanceof PSSPrimaryExpression) {
+					PSSVal mask = other.evalAt(scope, p);
+					if (mask instanceof PSSIntVal && mask.toBigInteger().signum() >= 0)
+						return Math.min(bits, mask.toBigInteger().bitLength());
+				}
+				return bits;
+			case ADD:
+			case SUB:
+			case MUL:
+			case OR:
+			case XOR:
+				return bits;
+			default:
+				return ALL_BITS;
+		}
 	}
 
 	/**
@@ -144,16 +229,57 @@ public final class PSSTyped {
 	 */
 	static PSSVal arith(PSSExpression node, PSSExpression left, PSSExpression right, PSSTypedArith.Op op,
 			PSSInst scope, PSSExprType p) {
+		int bits = readBits(node);
+		node.m_unbounded = null;
 		if (!p.isInt() || !node.selfType(scope).isInt())
 			return node.eval(scope);
-		PSSVal l = left.evalAt(scope, p);
-		PSSVal r = right.evalAt(scope, p);
+		int left_bits = operandBits(op, bits, right, scope, p);
+		int right_bits = operandBits(op, bits, left, scope, p);
+		PSSVal l = evalReading(left, scope, p, left_bits);
+		BigInteger lu = unbounded(left.m_unbounded, left, scope, l, p);
+		PSSVal r = evalReading(right, scope, p, right_bits);
+		BigInteger ru = unbounded(right.m_unbounded, right, scope, r, p);
 		PSSIntVal res = PSSTypedArith.apply(op, l, r, p);
 		Supplier<String> text = () -> PSSExpression.writtenText(node);
-		reportZeroExtended(scope, text, left, l, p);
-		reportZeroExtended(scope, text, right, r, p);
-		reportWrap(scope, text, exact(op, l, r), res, p);
+		reportZeroExtended(scope, text, left, l, p, left_bits);
+		reportZeroExtended(scope, text, right, r, p, right_bits);
+		BigInteger exact = exact(op, l, r);
+		reportWrap(scope, text, exact, res, p);
+		boolean wraps = !p.isSigned() && exact != null && !exact.equals(res.toBigInteger());
+		node.m_unbounded = lu == null && ru == null && !(wraps && warns(scope)) ? null
+				: differing(unboundedOf(op, lu == null ? l.toBigInteger() : lu, ru == null ? r.toBigInteger() : ru), res);
 		return res;
+	}
+
+	/**
+	 * a op b on integers of unlimited size, '&', '|' and '^' on their two's complement
+	 * forms; null for a divisor 0 of '/' or '%'.
+	 */
+	private static BigInteger unboundedOf(PSSTypedArith.Op op, BigInteger a, BigInteger b) {
+		switch (op) {
+			case ADD:
+				return a.add(b);
+			case SUB:
+				return a.subtract(b);
+			case MUL:
+				return a.multiply(b);
+			case AND:
+				return a.and(b);
+			case OR:
+				return a.or(b);
+			case XOR:
+				return a.xor(b);
+			default:
+				if (b.signum() == 0)
+					return null;
+				return op == PSSTypedArith.Op.DIV ? a.divide(b) : a.remainder(b);
+		}
+	}
+
+	/** True when -warn_int_overflow asks for the warnings of the run of scope. */
+	static boolean warns(PSSInst scope) {
+		PSSRun run = scope == null ? null : scope.runOrNull();
+		return run != null && run.warnsIntOverflow();
 	}
 
 	/**
@@ -161,19 +287,21 @@ public final class PSSTyped {
 	 * zero-extended to an unsigned type p wider than int, as PSS 3.1 Section 8.7.1
 	 * converts a signed operand under an unsigned type: an operand of a wider signed type
 	 * would be extended from more bits, so the value at p depends on the width of int
-	 * (see PSSRun.intOverflow).
+	 * (see PSSRun.intOverflow). The two extensions differ only from the width of int up,
+	 * so an operand of which the node reads no bit there is not reported.
 	 *
 	 * @param scope   the instance the node is evaluated in
 	 * @param node    the node as written
 	 * @param operand the operand
 	 * @param at      the value of the operand at p
 	 * @param p       the type the operand is evaluated at
+	 * @param bits    the count of low bits of the operand the node reads (see operandBits)
 	 */
 	static void reportZeroExtended(PSSInst scope, Supplier<String> node, PSSExpression operand, PSSVal at,
-			PSSExprType p) {
+			PSSExprType p, int bits) {
 		if (convertedFromOwnType(operand))
 			reportZeroExtended(scope, node, () -> PSSExpression.writtenText(operand), () -> operand.selfType(scope),
-					at, p);
+					at, p, bits);
 	}
 
 	/**
@@ -188,24 +316,82 @@ public final class PSSTyped {
 	}
 
 	/**
-	 * As reportZeroExtended(scope, node, operand, at, p), for an operand given by its text
-	 * and its type.
+	 * As reportZeroExtended(scope, node, operand, at, p, bits), for an operand given by its
+	 * text and its type.
 	 */
 	static void reportZeroExtended(PSSInst scope, Supplier<String> node, Supplier<String> operand,
-			Supplier<PSSExprType> from, PSSVal at, PSSExprType p) {
-		if (!p.isInt() || p.isSigned() || p.width() <= PSSIntModel.INT_SIZE || !(at instanceof PSSIntVal)
-				|| !at.toBigInteger().testBit(PSSIntModel.INT_SIZE - 1))
+			Supplier<PSSExprType> from, PSSVal at, PSSExprType p, int bits) {
+		if (bits <= PSSIntModel.INT_SIZE)
 			return;
-		PSSRun run = scope == null ? null : scope.runOrNull();
-		if (run == null || !run.warnsIntOverflow())
-			return;
-		PSSExprType t = from.get();
-		if (!t.isInt() || !t.isSigned() || t.width() != PSSIntModel.INT_SIZE)
+		PSSRun run = zeroExtendsNegativeInt(scope, from, at, p);
+		if (run == null)
 			return;
 		BigInteger v = at.toBigInteger();
 		String subject = "'" + operand.get() + "' of '" + node.get() + "'";
-		run.intOverflow("zero-extend " + subject, subject + " is the int[" + t.width() + "] value "
-				+ PSSTypedArith.wrap(v, t) + ", zero-extended to bit[" + p.width() + "] as " + v);
+		run.intOverflow("zero-extend " + subject, subject + " is the int[" + PSSIntModel.INT_SIZE + "] value "
+				+ PSSTypedArith.wrap(v, from.get()) + ", zero-extended to bit[" + p.width() + "] as " + v);
+	}
+
+	/**
+	 * The run to report to when -warn_int_overflow asks for the warnings and at is the
+	 * value of an operand of type int, of the type from, that is negative and
+	 * zero-extended to an unsigned type p wider than int (PSS 3.1 Section 8.7.1); else
+	 * null.
+	 */
+	private static PSSRun zeroExtendsNegativeInt(PSSInst scope, Supplier<PSSExprType> from, PSSVal at,
+			PSSExprType p) {
+		if (!p.isInt() || p.isSigned() || p.width() <= PSSIntModel.INT_SIZE || !(at instanceof PSSIntVal)
+				|| !at.toBigInteger().testBit(PSSIntModel.INT_SIZE - 1))
+			return null;
+		PSSRun run = scope == null ? null : scope.runOrNull();
+		if (run == null || !run.warnsIntOverflow())
+			return null;
+		PSSExprType t = from.get();
+		return t.isInt() && t.isSigned() && t.width() == PSSIntModel.INT_SIZE ? run : null;
+	}
+
+	/**
+	 * With -warn_int_overflow, the value an operand of a node at an unsigned type p would
+	 * have on integers of unlimited size, each operand of a signed type taken at its own
+	 * value: a negative one is not converted to p (PSS 3.1 Section 8.7.1), nor is a result
+	 * that leaves the range of p wrapped to it; null when that is at, the value the
+	 * operand has. A store that keeps it keeps what the expression means and is not
+	 * reported (see PSSIntVal.withUnbounded). The operator nodes that record it for their
+	 * result are those of arith and shift, the unary '-' and '~', and the conditional
+	 * operator; the operand of a signed type converted to p is one whose value at p is
+	 * its value at its own type converted (see convertedFromOwnType).
+	 *
+	 * @param recorded the value the operand recorded right after its evaluation (see
+	 *                 PSSExpression.m_unbounded)
+	 * @param operand  the operand
+	 * @param scope    the instance the operand is evaluated in
+	 * @param at       the value of the operand at p
+	 * @param p        the type the operand is evaluated at
+	 * @return the value, or null
+	 */
+	static BigInteger unbounded(BigInteger recorded, PSSExpression operand, PSSInst scope, PSSVal at,
+			PSSExprType p) {
+		if (recorded != null)
+			return recorded;
+		if (!p.isInt() || p.isSigned() || !(at instanceof PSSIntVal) || at.toBigInteger().signum() <= 0
+				|| !convertedFromOwnType(operand) || !warns(scope))
+			return null;
+		PSSExprType t = operand.selfType(scope);
+		return t.isInt() && t.isSigned() ? differing(PSSTypedArith.wrap(at.toBigInteger(), t), at) : null;
+	}
+
+	/** v, unless it is res, the value of the node: what a node records (see unbounded). */
+	static BigInteger differing(BigInteger v, PSSVal res) {
+		return v == null || v.equals(res.toBigInteger()) ? null : v;
+	}
+
+	/**
+	 * val, the value e gave, carrying the value of e on integers of unlimited size (see
+	 * unbounded) for the store it is given to (see PSSIntVal.withUnbounded).
+	 */
+	private static PSSVal carryingUnbounded(PSSExpression e, PSSVal val) {
+		BigInteger u = e.m_unbounded;
+		return u == null || !(val instanceof PSSIntVal) ? val : ((PSSIntVal) val).withUnbounded(u);
 	}
 
 	/**
@@ -230,7 +416,8 @@ public final class PSSTyped {
 	 * Reports, with -warn_int_overflow, an operator node evaluated at a type p of the
 	 * width of int whose result exact is wrapped to res (see PSSRun.intOverflow). At
 	 * that width an operand of type int is wrapped where a wider type would keep the
-	 * value; a node at any other width is not reported.
+	 * value; a node at any other width is not reported. A p that names the target it takes
+	 * its width from (see PSSExprType.fromTarget) names that target in the report.
 	 *
 	 * @param scope the instance the node is evaluated in
 	 * @param text  the node as written
@@ -252,7 +439,8 @@ public final class PSSTyped {
 			return;
 		String at = (p.isSigned() ? "int" : "bit") + "[" + p.width() + "]";
 		String node = "'" + text.get() + "' at " + at;
-		run.intOverflow("operator " + node, node + " wraps the value " + exact + " to " + res.toBigInteger());
+		String from = p.target() == null ? "" : " (the width of its " + p.target() + " target)";
+		run.intOverflow("operator " + node + from, node + from + " wraps the value " + exact + " to " + res.toBigInteger());
 	}
 
 	/**
@@ -264,16 +452,40 @@ public final class PSSTyped {
 	 */
 	static PSSVal shift(PSSExpression node, PSSExpression left, PSSExpression right, boolean to_left, PSSInst scope,
 			PSSExprType p) {
+		int bits = readBits(node);
+		node.m_unbounded = null;
 		if (!p.isInt() || !node.selfType(scope).isInt())
 			return node.eval(scope);
-		PSSVal l = left.evalAt(scope, p);
+		// a bit of x << n is a lower bit of x; a bit of x >> n is a higher one
+		int left_bits = to_left ? bits : ALL_BITS;
+		PSSVal l = evalReading(left, scope, p, left_bits);
+		BigInteger lu = unbounded(left.m_unbounded, left, scope, l, p);
 		PSSVal amount = value(right, scope);
 		BigInteger n = amount instanceof PSSIntVal ? amount.toBigInteger() : BigInteger.valueOf(amount.toInt());
-		if (!to_left)
-			return PSSTypedArith.shiftRight(l, n, p);
-		PSSIntVal res = PSSTypedArith.shiftLeft(l, n, p);
-		reportShiftLeft(scope, () -> PSSExpression.writtenText(node), l, n, res, p);
+		Supplier<String> text = () -> PSSExpression.writtenText(node);
+		reportZeroExtended(scope, text, left, l, p, to_left ? shiftedOut(left_bits, n) : left_bits);
+		PSSIntVal res = to_left ? PSSTypedArith.shiftLeft(l, n, p) : PSSTypedArith.shiftRight(l, n, p);
+		if (to_left)
+			reportShiftLeft(scope, text, l, n, res, p);
+		node.m_unbounded = unboundedShift(scope, l, lu, n, to_left, res, p);
 		return res;
+	}
+
+	/**
+	 * The value of v << n or v >> n on integers of unlimited size (see unbounded), lu
+	 * being that of v; null when there is none to record: v has none and a left shift
+	 * keeps the result within p, the amount is negative or past MAX_SHOWN_SHIFT.
+	 */
+	private static BigInteger unboundedShift(PSSInst scope, PSSVal v, BigInteger lu, BigInteger n, boolean to_left,
+			PSSIntVal res, PSSExprType p) {
+		if (n.signum() < 0 || n.compareTo(BigInteger.valueOf(MAX_SHOWN_SHIFT)) > 0)
+			return null;
+		if (lu == null) {
+			if (!to_left || p.isSigned() || !warns(scope))
+				return null;
+			return differing(v.toBigInteger().shiftLeft(n.intValue()), res);
+		}
+		return differing(to_left ? lu.shiftLeft(n.intValue()) : lu.shiftRight(n.intValue()), res);
 	}
 
 	/**
@@ -293,6 +505,16 @@ public final class PSSTyped {
 			reportWrapOf(scope, text, x + " * 2^" + n, res, p);
 	}
 
+	/**
+	 * The low bits of x that x << n puts into the low bits of the result, bits of them:
+	 * bit i of the result is bit i - n of x.
+	 */
+	private static int shiftedOut(int bits, BigInteger n) {
+		if (bits == ALL_BITS || n.signum() <= 0)
+			return bits;
+		return n.compareTo(BigInteger.valueOf(bits)) >= 0 ? 0 : bits - n.intValue();
+	}
+
 	/** the largest shift amount whose result before the wrap reportShiftLeft builds */
 	private static final int MAX_SHOWN_SHIFT = 1 << 16;
 
@@ -309,8 +531,8 @@ public final class PSSTyped {
 		PSSVal l = left.evalAt(scope, p);
 		PSSVal r = right.evalAt(scope, p);
 		Supplier<String> text = () -> PSSExpression.writtenText(node);
-		reportZeroExtended(scope, text, left, l, p);
-		reportZeroExtended(scope, text, right, r, p);
+		reportZeroExtended(scope, text, left, l, p, ALL_BITS);
+		reportZeroExtended(scope, text, right, r, p, ALL_BITS);
 		return PSSTypedArith.compare(rel, l, r, p);
 	}
 
@@ -335,7 +557,7 @@ public final class PSSTyped {
 		if (target.getBitSliceFrom() == null)
 			return assign(e, scope, target.declaredType(scope));
 		PSSExprType part = target.partSelectTargetType(scope);
-		return e.evalAt(scope, e.selfType(scope).assignTo(part));
+		return carryingUnbounded(e, evalReading(e, scope, sourceType(e.selfType(scope), part), storedBits(part)));
 	}
 
 	/**
@@ -376,10 +598,30 @@ public final class PSSTyped {
 	 * @param e     e
 	 * @param scope the instance the assignment is executed in
 	 * @param p     an integer type
+	 * @param x     the type of x, which the store of the result keeps the bits of
 	 * @return the value
 	 */
-	public static PSSVal compoundOperand(String op, PSSExpression e, PSSInst scope, PSSExprType p) {
-		return op.equals("<<=") || op.equals(">>=") ? value(e, scope) : e.evalAt(scope, p);
+	public static PSSVal compoundOperand(String op, PSSExpression e, PSSInst scope, PSSExprType p,
+			PSSExprType x) {
+		if (op.equals("<<=") || op.equals(">>="))
+			return value(e, scope);
+		return carryingUnbounded(e, evalReading(e, scope, p, compoundBits(op, x)));
+	}
+
+	/**
+	 * The low bits of an operand of x op= e that the store into x reads: the bits of x
+	 * for '+=', '-=', '&=' and '|=' (see operandBits), every bit for any other operator.
+	 */
+	private static int compoundBits(String op, PSSExprType x) {
+		switch (op) {
+			case "+=":
+			case "-=":
+			case "&=":
+			case "|=":
+				return storedBits(x);
+			default:
+				return ALL_BITS;
+		}
 	}
 
 	/**
@@ -413,9 +655,10 @@ public final class PSSTyped {
 			PSSExprType p, PSSInst scope, Supplier<String> x, PSSExpression e, Supplier<String> text) {
 		PSSVal l = convert(left, left_type, p);
 		if (scope != null) {
-			reportZeroExtended(scope, text, x, () -> left_type, l, p);
+			int bits = compoundBits(op, left_type);
+			reportZeroExtended(scope, text, x, () -> left_type, l, p, bits);
 			if (!op.equals("<<=") && !op.equals(">>="))
-				reportZeroExtended(scope, text, e, right, p);
+				reportZeroExtended(scope, text, e, right, p, bits);
 		}
 		PSSIntVal res;
 		switch (op) {
@@ -423,16 +666,18 @@ public final class PSSTyped {
 				res = PSSTypedArith.apply(PSSTypedArith.Op.ADD, l, right, p);
 				if (scope != null)
 					reportWrap(scope, text, exact(PSSTypedArith.Op.ADD, l, right), res, p);
-				return res;
+				return recordCompound(PSSTypedArith.Op.ADD, l, left_type, right, e, res, scope, p);
 			case "-=":
 				res = PSSTypedArith.apply(PSSTypedArith.Op.SUB, l, right, p);
 				if (scope != null)
 					reportWrap(scope, text, exact(PSSTypedArith.Op.SUB, l, right), res, p);
-				return res;
+				return recordCompound(PSSTypedArith.Op.SUB, l, left_type, right, e, res, scope, p);
 			case "&=":
-				return PSSTypedArith.apply(PSSTypedArith.Op.AND, l, right, p);
+				res = PSSTypedArith.apply(PSSTypedArith.Op.AND, l, right, p);
+				return recordCompound(PSSTypedArith.Op.AND, l, left_type, right, e, res, scope, p);
 			case "|=":
-				return PSSTypedArith.apply(PSSTypedArith.Op.OR, l, right, p);
+				res = PSSTypedArith.apply(PSSTypedArith.Op.OR, l, right, p);
+				return recordCompound(PSSTypedArith.Op.OR, l, left_type, right, e, res, scope, p);
 			default:
 				BigInteger n = right instanceof PSSIntVal ? right.toBigInteger()
 						: BigInteger.valueOf(right.toInt());
@@ -443,6 +688,31 @@ public final class PSSTyped {
 					reportShiftLeft(scope, text, l, n, res, p);
 				return res;
 		}
+	}
+
+	/**
+	 * res, the result l op right of a compound assignment, carrying its value on integers
+	 * of unlimited size (see unbounded) for its store into x: x at its own value when it
+	 * is of a signed type and p is not, e at the value right carries (see
+	 * compoundOperand). Nothing is carried when scope is null.
+	 */
+	private static PSSIntVal recordCompound(PSSTypedArith.Op op, PSSVal l, PSSExprType left_type, PSSVal right,
+			PSSExpression e, PSSIntVal res, PSSInst scope, PSSExprType p) {
+		PSSRun run = scope == null ? null : scope.runOrNull();
+		if (run == null || !run.warnsIntOverflow())
+			return res;
+		BigInteger ru = right instanceof PSSIntVal ? ((PSSIntVal) right).unbounded() : null;
+		if (ru == null && e != null)
+			ru = unbounded(null, e, scope, right, p);
+		BigInteger lu = left_type.isInt() && left_type.isSigned() && !p.isSigned()
+				? differing(PSSTypedArith.wrap(l.toBigInteger(), left_type), l) : null;
+		BigInteger exact = exact(op, l, right);
+		boolean wraps = !p.isSigned() && exact != null && !exact.equals(res.toBigInteger());
+		if (lu == null && ru == null && !wraps)
+			return res;
+		BigInteger u = differing(unboundedOf(op, lu == null ? l.toBigInteger() : lu,
+				ru == null ? right.toBigInteger() : ru), res);
+		return u == null ? res : res.withUnbounded(u);
 	}
 
 	/**

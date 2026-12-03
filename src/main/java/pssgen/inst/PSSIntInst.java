@@ -136,8 +136,8 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 
 	public void assign(PSSVal val) {
 		setInitialized(true);
-		PSSVal result = val;
 		if (m_BitSelect != -1) {
+			PSSVal result;
 			if (val.toBigInteger().testBit(0)) {
 				result = m_val.BitwiseOr(BigInteger.ONE.shiftLeft(m_BitSelect));
 			} else {
@@ -145,18 +145,40 @@ public class PSSIntInst extends PSSInst implements PSSIScalarInst {
 				result = m_val.BitwiseXor(mask);
 			}
 			m_BitSelect = -1;	// clear mask
+			assignBits(result);
+			return;
 		}
-		BigInteger v = result.toBigInteger();
+		BigInteger v = val.toBigInteger();
 		BigInteger stored = m_as_given ? v : convert(v, m_width, m_sign);
 		if (!stored.equals(v))
-			reportNarrowed(v, stored);
+			reportNarrowed(val, v, stored);
 		m_val = new PSSIntVal(stored, m_width, m_sign);
 	}
 
-	/** Reports, with -warn_int_overflow, a store of v that keeps stored (see PSSRun.intOverflow). */
-	private void reportNarrowed(BigInteger v, BigInteger stored) {
+	/**
+	 * Stores the value whose low bits are the bits this field is to hold: the value of
+	 * the field rebuilt with a bit-select or a part-select of it written, as a value
+	 * without a sign, so a bit written at the top of a signed field is its sign bit, not a
+	 * value the store narrows.
+	 *
+	 * @param bits the value
+	 */
+	public void assignBits(PSSVal bits) {
+		setInitialized(true);
+		BigInteger v = bits.toBigInteger();
+		m_val = new PSSIntVal(m_as_given ? v : convert(v, m_width, m_sign), m_width, m_sign);
+	}
+
+	/**
+	 * Reports, with -warn_int_overflow, a store of v, the value of val, that keeps stored
+	 * (see PSSRun.intOverflow). The store is not reported when it keeps the value the
+	 * expression has on integers of unlimited size (see PSSIntVal.withUnbounded).
+	 */
+	private void reportNarrowed(PSSVal val, BigInteger v, BigInteger stored) {
 		PSSRun run = runOrNull();
 		if (run == null || !run.warnsIntOverflow())
+			return;
+		if (val instanceof PSSIntVal && stored.equals(((PSSIntVal) val).unbounded()))
 			return;
 		String target = storeTarget() + " (" + (m_sign ? "int" : "bit") + "[" + m_width + "])";
 		run.intOverflow("store " + target, "the store into " + target + " keeps " + stored + " of the value " + v);

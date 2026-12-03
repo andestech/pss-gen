@@ -59,12 +59,31 @@ public final class PSSExprType {
 	private final Kind m_kind;
 	/** the model of a value of this type; null unless kind is INT */
 	private final PSSIntModel m_model;
+	/**
+	 * the type of the assignment target this type takes its bit size from (see
+	 * fromTarget); null when it has none. equals and hashCode ignore it.
+	 */
+	private final PSSExprType m_target;
 
 	private PSSExprType(int width, boolean signed, Kind kind) {
+		this(width, signed, kind, null);
+	}
+
+	private PSSExprType(int width, boolean signed, Kind kind, PSSExprType target) {
 		m_width = width;
 		m_signed = signed;
 		m_kind = kind;
 		m_model = kind == Kind.INT ? new PSSIntModel(width, signed) : null;
+		m_target = target;
+	}
+
+	/** type with target as the type its bit size comes from; it shares the model of type */
+	private PSSExprType(PSSExprType type, PSSExprType target) {
+		m_width = type.m_width;
+		m_signed = type.m_signed;
+		m_kind = type.m_kind;
+		m_model = type.m_model;
+		m_target = target;
 	}
 
 	/**
@@ -186,6 +205,23 @@ public final class PSSExprType {
 		if (!isInt() || !target.isInt() || target.m_width <= m_width)
 			return this;
 		return of(target.m_width, m_signed);
+	}
+
+	/**
+	 * A type equal to this one that names target as the type its bit size comes from, so
+	 * that a diagnostic of a node evaluated at it can say so. For the type assignTo(target)
+	 * gives a source narrower than target.
+	 *
+	 * @param target the type of the target
+	 * @return the type
+	 */
+	PSSExprType fromTarget(PSSExprType target) {
+		return new PSSExprType(this, target);
+	}
+
+	/** The type of the assignment target this type takes its bit size from, or null. */
+	PSSExprType target() {
+		return m_target;
 	}
 
 	/**
