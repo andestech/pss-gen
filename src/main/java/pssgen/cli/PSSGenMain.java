@@ -79,6 +79,7 @@ public class PSSGenMain {
 			ParseTree  tree  = null;
 			try {
 				run.log().Info("parse file '" + file + "'");
+				run.readSource(file);
 				input = CharStreams.fromFileName(file);
 			} catch (IOException e) {
 				PSSMessage.Error("INPUT", "cannot read input file '" + file + "'");

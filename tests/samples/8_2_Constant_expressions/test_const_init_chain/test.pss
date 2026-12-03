@@ -1,5 +1,5 @@
 // PSS 3.1 8.2: constants whose initializers call pure functions, in a chain: A names B,
-// which is declared after it; a constant is a function argument; a component and an action
+// which is declared before it; a constant is a function argument; a component and an action
 // declare a static const that calls a package function; a sub-component's field initializer
 // reads a constant. A function may copy its aggregate argument into a local and change the
 // local.
@@ -19,8 +19,8 @@ pure function list<int> twice(list<int> l) {
     local.push_back(local[0] * 2);
     return local;
 }
-static const int A = f(B);
 static const int B = g(cfg.x);
+static const int A = f(B);
 static const list<int> L = twice({3, 4});
 
 component sub_c {

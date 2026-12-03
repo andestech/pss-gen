@@ -1165,8 +1165,9 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 > [!WARNING]
 > **Constant referenced in an initializer before its declaration, `const int A = B + 1; const int B = 2;`**: 🟡 partial
 > - LRM: 18.2 c), 19.1.2
-> - Test: tests/samples/8_2_Constant_expressions/test_const_init_chain
-> - Notes: Accepted, although the LRM allows a reference only after the declaration: a constant is evaluated when it is first read, so the order of the declarations, also across files, does not matter. A constant that depends on itself is reported (see the previous entry).
+> - Message: `[PSS 3.1 Section 18.2 c)] <file>:<line>:<col>: A constant is referenced in the initializer of another constant only after its declaration: 'A = C' references my::C, declared later at test.pss:7:14`
+> - Test: tests/errors/const-init-before-declaration, tests/samples/8_2_Constant_expressions/test_const_init_chain, tests/samples/8_2_Constant_expressions/test_const_init_other_file
+> - Notes: Rejected for a constant declared later in the same file, as the LRM requires (Example 264). A constant of another file may be referenced wherever that file comes in the run: PSSGen reads all input files as one multi-file source unit, whose file order the LRM leaves to the tool (18), and it reads the files of a `-y` directory in the order the file system lists them (test_const_init_other_file). The location is that of the read that caused the evaluation, as a constant is evaluated when it is first read. Not checked: an enum item referenced before its declaration, and a constant read by a field initializer of the constant's own type, which is no part of the initializer expression. A constant that depends on itself is reported (see the previous entry).
 
 - **Static constant of a component read through `comp`, e.g. `comp.K`**: 🟢 supported
   - LRM: 9.1.4.1 f)

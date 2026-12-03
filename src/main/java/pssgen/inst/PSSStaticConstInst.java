@@ -49,6 +49,23 @@ public class PSSStaticConstInst extends PSSInst {
 		m_data_type = data_type;
 	}
 
+	/**
+	 * PSS 3.1 Section 18.2 c): a constant is referenced in the initializer of another
+	 * constant only after its declaration, in the same source unit or an earlier one.
+	 * The body of a function the initializer calls is not the initializer, so a reference
+	 * there is not checked (run.constOrder() is -1).
+	 */
+	private void checkDeclaredBefore(PSSRun run) {
+		long outer = run.constOrder();
+		long own = run.sourceOrder(m_decl.getWhere());
+		if (PSSRun.sameSource(own, outer) && own > outer) {
+			String at = m_decl.getWhere();
+			PSSMessage.ErrorInConst("PSS 3.1 Section 18.2 c)", "A constant is referenced in the initializer of "
+				+ "another constant only after its declaration: '" + run.constText() + "' references " + constName()
+				+ ", declared later at " + at.substring(0, at.length() - 2));
+		}
+	}
+
 	/** The name messages give the constant: qualified by its type or package, if any. */
 	public String constName() {
 		String scope = m_scope.getHierarchyId();
@@ -59,6 +76,8 @@ public class PSSStaticConstInst extends PSSInst {
 	public PSSInst resolveStatic(PSSRun run) {
 		if (s_unevaluated > 0)
 			return this;
+		if (run != null && run.inConstInitializer())
+			checkDeclaredBefore(run);
 		if (m_value != null && m_value_run == run)
 			return m_value;
 		PSSPathReads.creating(null);
@@ -72,7 +91,7 @@ public class PSSStaticConstInst extends PSSInst {
 		}
 		m_evaluating = true;
 		if (run != null)
-			run.enterConst(constName(), text);
+			run.enterConst(constName(), text, run.sourceOrder(m_decl.getWhere()));
 		boolean site = run != null && run.warnsIntOverflow();
 		if (site)
 			run.enterSite(m_decl.getWhere());
@@ -88,8 +107,16 @@ public class PSSStaticConstInst extends PSSInst {
 			PSSExpression init = m_decl.getInitExp();
 			// PSS 3.1 Section 8.3: the initializer is the source of an assignment to the
 			// declared type
-			PSSVal init_val = init == null ? null
-				: PSSTyped.assign(PSSExpression.expecting(init, value), context, declaredType());
+			PSSVal init_val = null;
+			if (init != null && run != null)
+				run.constExpression(true);
+			try {
+				init_val = init == null ? null
+					: PSSTyped.assign(PSSExpression.expecting(init, value), context, declaredType());
+			} finally {
+				if (init != null && run != null)
+					run.constExpression(false);
+			}
 			context.addInst(value);
 			// named as the constant in a message about the store
 			value.setConstOf(constName());

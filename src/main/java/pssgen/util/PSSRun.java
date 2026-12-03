@@ -32,10 +32,15 @@ public final class PSSRun {
 		final String name;
 		/** the declaration as written, e.g. "K = mk(3)"; null for a function */
 		final String text;
+		/** the place of the declaration in the source order (see sourceOrder), or -1 */
+		final long order;
+		/** true while the initializer expression itself is evaluated (see constExpression) */
+		boolean expr;
 
-		Frame(String name, String text) {
+		Frame(String name, String text, long order) {
 			this.name = name;
 			this.text = text;
+			this.order = order;
 		}
 	}
 
@@ -102,6 +107,57 @@ public final class PSSRun {
 		return m_test;
 	}
 
+	/** the input files in the order they are read, each with its rank */
+	private final Map<String, Integer> m_sources = new HashMap<String, Integer>();
+
+	/**
+	 * Records that an input file is read: the files read earlier come first in the
+	 * source order.
+	 *
+	 * @param file the file name, as the locations of its declarations write it
+	 */
+	public void readSource(String file) {
+		m_sources.putIfAbsent(file, m_sources.size());
+	}
+
+	/**
+	 * Returns the place of a location in the source order of the run: a file read earlier
+	 * comes first, and within a file a place written earlier.
+	 *
+	 * The order of two files is not a declaration order (see sameSource).
+	 *
+	 * @param where a location as "file:line:col: ", as the parser writes it
+	 * @return a number that is larger for a later place, or -1 for a location in no file
+	 *         the run read or of another form
+	 */
+	public long sourceOrder(String where) {
+		if (where == null)
+			return -1;
+		String w = where.endsWith(": ") ? where.substring(0, where.length() - 2) : where;
+		int c = w.lastIndexOf(':');
+		int l = c < 0 ? -1 : w.lastIndexOf(':', c - 1);
+		Integer file = l <= 0 ? null : m_sources.get(w.substring(0, l));
+		if (file == null)
+			return -1;
+		try {
+			long line = Long.parseLong(w.substring(l + 1, c));
+			long col = Long.parseLong(w.substring(c + 1));
+			return ((long) file << 40) | (Math.min(line, 0xFFFFFF) << 16) | Math.min(col, 0xFFFF);
+		} catch (NumberFormatException e) {
+			return -1;
+		}
+	}
+
+	/**
+	 * True when two places of sourceOrder are in the same file. All input files form one
+	 * multi-file source unit, whose file order PSS 3.1 Section 18 leaves to the tool, and the
+	 * files of a -y directory are read in the order the file system lists them; so a
+	 * declaration order holds only within a file.
+	 */
+	public static boolean sameSource(long a, long b) {
+		return a >= 0 && b >= 0 && (a >>> 40) == (b >>> 40);
+	}
+
 	/** the state that packages above util keep for this run, one object per class */
 	private final Map<Class<?>, Object> m_state = new HashMap<Class<?>, Object>();
 
@@ -125,7 +181,18 @@ public final class PSSRun {
 	 * @param text its declaration as written, e.g. "K = mk(3)"
 	 */
 	public void enterConst(String name, String text) {
-		m_const_frames.push(new Frame(name, text));
+		enterConst(name, text, -1);
+	}
+
+	/**
+	 * Starts the evaluation of a static constant declared at a known place.
+	 *
+	 * @param name  the constant's name
+	 * @param text  its declaration as written, e.g. "K = mk(3)"
+	 * @param order its place in the source order (see sourceOrder), or -1
+	 */
+	public void enterConst(String name, String text, long order) {
+		m_const_frames.push(new Frame(name, text, order));
 	}
 
 	/** Ends the evaluation that {@link #enterConst} started last. */
@@ -143,7 +210,7 @@ public final class PSSRun {
 	public boolean enterFunction(String name) {
 		if (!inConstEvaluation())
 			return false;
-		m_const_frames.push(new Frame(name, null));
+		m_const_frames.push(new Frame(name, null, -1));
 		return true;
 	}
 
@@ -296,6 +363,30 @@ public final class PSSRun {
 				return f.text;
 		}
 		return null;
+	}
+
+	/**
+	 * The place in the source order of the constant whose initializer expression is
+	 * evaluated now (see constExpression); -1 in the body of a function it calls, outside
+	 * the expression, or when the place is not known.
+	 */
+	public long constOrder() {
+		Frame f = m_const_frames.peek();
+		return f == null || f.text == null || !f.expr ? -1 : f.order;
+	}
+
+	/**
+	 * Marks the start or the end of the evaluation of the initializer expression of the
+	 * constant that {@link #enterConst} started last. Outside it, while the value of the
+	 * constant is made, the initializers of the fields of its type are evaluated, which
+	 * are no initializer of a constant.
+	 *
+	 * @param on true at the start, false at the end
+	 */
+	public void constExpression(boolean on) {
+		Frame f = m_const_frames.peek();
+		if (f != null && f.text != null)
+			f.expr = on;
 	}
 
 	/** The function the evaluation is in now; null in the initializer itself. */
