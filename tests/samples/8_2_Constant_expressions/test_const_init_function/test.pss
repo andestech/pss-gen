@@ -12,7 +12,7 @@ static const options_s opts;
 pure function int mk(int w) {
     return w / 8 + 1;
 }
-pure function set<string> mk_set(set<string> base) {
+pure function set<string> mk_set(const set<string> base) {
     set<string> s = base;
     s.insert(opts.tag);
     return s;

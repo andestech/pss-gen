@@ -68,7 +68,7 @@ function int[8] dflt_s8(int[8] p = 200) {
 	return p;
 }
 
-function int first_s8(list<int[8]> l) {
+function int first_s8(const list<int[8]> l) {
 	return l[0];
 }
 

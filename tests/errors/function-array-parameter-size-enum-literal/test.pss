@@ -2,7 +2,7 @@
 // the array." The literal of 2 enumeration items is given to a parameter of type
 // array<e_t, 3> (8.4.3: the parameter type is the expected type of the argument).
 enum e_t { A, B, C };
-function int f(array<e_t, 3> p) {
+function int f(const array<e_t, 3> p) {
     return p.size();
 }
 component pss_top {

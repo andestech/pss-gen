@@ -3,7 +3,7 @@
 function bool has_name(string d) {
     return d in pss_top.root_a.names;
 }
-pure function set<string> select_names(set<string> base) {
+pure function set<string> select_names(const set<string> base) {
     set<string> s;
     foreach (e : base) {
         if (has_name(e)) {

@@ -3,7 +3,7 @@
 function bool defined(string name) {
     return name in features;
 }
-pure function set<string> enabled(set<string> names) {
+pure function set<string> enabled(const set<string> names) {
     set<string> res;
     foreach (n : names) {
         if (defined(n)) {

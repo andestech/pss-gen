@@ -1,0 +1,16 @@
+// PSS 3.1 20.2.3, Example 291: an aggregate literal is a constant in the context of the call,
+// so it is passed only to a const parameter.
+function void copy_array(const array<int, 3> src, array<int, 3> dst) {
+    foreach (dst[i]) {
+        dst[i] = src[i];
+    }
+}
+component pss_top {
+    array<int, 3> my_arr;
+    exec init_up {
+        copy_array(my_arr, {1, 2, 3});
+    }
+    action root_a {
+        exec body ASM = """a={{comp.my_arr[0]}}""";
+    }
+}

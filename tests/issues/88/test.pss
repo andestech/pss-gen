@@ -21,11 +21,11 @@ component pss_top {
         return {e_t::TWO, e_t::ONE};
     }
 
-    function int pick(list<e_t> l, array<e_t, 2> a) {
+    function int pick(const list<e_t> l, const array<e_t, 2> a) {
         return l[0] * 10 + a[1];
     }
 
-    function int low(map<e_t, bit[4]> m) {
+    function int low(const map<e_t, bit[4]> m) {
         return m[e_t::ONE];
     }
 

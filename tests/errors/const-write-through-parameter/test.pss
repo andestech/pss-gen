@@ -1,5 +1,5 @@
-// PSS 3.1 20.3.2, 20.7.3: an aggregate argument is passed by handle, so a function that
-// changes its parameter would change the static constant passed to it.
+// PSS 3.1 20.2.3, 20.3.2: an aggregate argument is passed by handle, so a static constant of
+// an aggregate type is passed only to a const parameter, which the function cannot change.
 static const map<string, int> M = {"a" : 1};
 function void touch(map<string, int> p) {
     p.insert("b", 2);

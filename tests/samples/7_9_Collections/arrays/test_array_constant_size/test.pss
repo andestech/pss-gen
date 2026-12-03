@@ -13,7 +13,7 @@
 // elements of its array type.
 package p {
     static const int N = 3;
-    function int f(array<int, N> a) {
+    function int f(const array<int, N> a) {
         return a[0] + a[2];
     }
     function array<int, N + 1> g() {
@@ -25,23 +25,23 @@ package p {
     function array<int, 3> g3() {
         return {7, 8, 9};
     }
-    function int fw(array<int, N> a) {
+    function int fw(const array<int, N> a) {
         return f(a);
     }
-    function array<int, N> id(array<int, N> a) {
+    function array<int, N> id(const array<int, N> a) {
         return a;
     }
     function array<int, N> gloc() {
         int N = 5;
         return {1, 2, 3};
     }
-    function int hn(int N, array<int, N> a) {
+    function int hn(int N, const array<int, N> a) {
         return N * 100 + a.size();
     }
-    function int w(array<int[8], N> a) {
+    function int w(const array<int[8], N> a) {
         return a[0];
     }
-    function int sz(array<int, N> a) {
+    function int sz(const array<int, N> a) {
         return a.size();
     }
 }
@@ -50,16 +50,16 @@ component pss_top {
     function array<int, M> h() {
         return {5, 6};
     }
-    function int k(array<int, 2 * M> a) {
+    function int k(const array<int, 2 * M> a) {
         return a[3];
     }
-    function int c(array<int, p::N> a) {
+    function int c(const array<int, p::N> a) {
         return a[1];
     }
     function array<int, p::N> gc() {
         return {4, 5, 6};
     }
-    function int nest(array<array<int, M>, p::N> a) {
+    function int nest(const array<array<int, M>, p::N> a) {
         return a.size();
     }
     action root_a {

@@ -2,7 +2,7 @@
 // of the array, also as a key in a map literal given to a parameter of a map type with that
 // array type as key type; 8.4.3: the parameter type is the expected type of the actual.
 component pss_top {
-    function int f(map<array<int, 2>, int> m) {
+    function int f(const map<array<int, 2>, int> m) {
         return m.size();
     }
     action root_a {

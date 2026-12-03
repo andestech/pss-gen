@@ -4,7 +4,7 @@
 pure function int add(int a, int b) {
     return a + b;
 }
-pure function int count(set<string> s) {
+pure function int count(const set<string> s) {
     return s.size();
 }
 static const int K = add(2, 3);

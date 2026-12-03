@@ -14,7 +14,7 @@ pure function int f(int b) {
 pure function int g(int x) {
     return x + 2;
 }
-pure function list<int> twice(list<int> l) {
+pure function list<int> twice(const list<int> l) {
     list<int> local = l;
     local.push_back(local[0] * 2);
     return local;

@@ -1,7 +1,7 @@
 // PSS 3.1 20.3.2: collection arguments whose element, key and value types are those of
 // the parameter are passed as handles: a list, an array field, a set, a map and a list
 // of lists. A value list literal is converted to the type of the parameter.
-function int first(list<bit[8]> l) {
+function int first(const list<bit[8]> l) {
     return l[0];
 }
 

@@ -19,7 +19,7 @@
 //   push_back, a built-in method, is evaluated as the source of an assignment to the
 //   element type of the list (Table 23): 15 + 1 at 8 bits is 16 (pq).
 package p {
-    function int sum8(list<int[8]> a) {
+    function int sum8(const list<int[8]> a) {
         int s = 0;
         foreach (e : a) {
             s += e;

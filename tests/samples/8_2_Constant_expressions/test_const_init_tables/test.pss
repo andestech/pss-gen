@@ -34,7 +34,7 @@ function bool item_enabled(string item) {
     }
     return false;
 }
-pure function set<string> select_items(set<string> items) {
+pure function set<string> select_items(const set<string> items) {
     set<string> res;
     foreach (i : items) {
         if (item_enabled(i)) {

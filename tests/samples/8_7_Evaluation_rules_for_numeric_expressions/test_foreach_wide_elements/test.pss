@@ -47,7 +47,7 @@ component pss_top {
 		return x;
 	}
 
-	function int tsum(type x) {
+	function int tsum(const type x) {
 		int s = 0;
 		foreach (e : x.to_set()) {
 			s = s + e;

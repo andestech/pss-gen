@@ -23,7 +23,7 @@ not support (docs/SUPPORT.md), is not reported.
 make
 @endcode
 */
-function int n(list<float32> l) {
+function int n(const list<float32> l) {
 	return l.size();
 }
 

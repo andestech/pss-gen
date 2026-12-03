@@ -8,9 +8,9 @@ import pssgen.util.PSSRun;
 /**
  * The errors for a write to a static constant. PSS 3.1 Section 18.1.1.1 b) calls the
  * field a static constant, and Section 20.7.3 lists what an assignment in an exec block
- * or a function may set, which a constant is not; Section 20.3.2 passes an aggregate
- * argument by handle, so a write through such a parameter writes the constant too.
- * Section 7.9.4 makes the use of a key a map does not hold illegal, which for a constant
+ * or a function may set, which a constant is not. Section 20.2.3 passes a constant of an
+ * aggregate type only to a const parameter, so a write through a parameter reaches a
+ * constant only as a write to a const parameter. Section 7.9.4 makes the use of a key a map does not hold illegal, which for a constant
  * map is always a mistake: no write can add the key later.
  * <p>
  * Also the errors for a write to component data: a field that is not declared mutable
@@ -48,9 +48,8 @@ public final class PSSConstWrite {
 	 * @param target the instance assigned
 	 * @param text   the assignment as written, e.g. "K = 5"
 	 * @param ctx    the instance where the assignment is evaluated
-	 * @param first  the instance the first name of the assigned path names, or null
 	 */
-	public static void checkAssign(PSSInst target, String text, PSSInst ctx, PSSInst first) {
+	public static void checkAssign(PSSInst target, String text, PSSInst ctx) {
 		String c = target.constOf();
 		if (c == null) {
 			checkComponentWrite(target, text, ctx);
@@ -59,7 +58,7 @@ public final class PSSConstWrite {
 		String what = target.isConstValue() ? "static const" : target.getParent() == null
 			? "an element of static const" : "a field of static const";
 		PSSMessage.Error("PSS 3.1 Section 20.7.3", "A static constant is never assigned: '" + text + "' writes " + what
-			+ " '" + c + "'" + byHandle(first) + sameNameField(c, ctx));
+			+ " '" + c + "'" + sameNameField(c, ctx));
 	}
 
 	/**
@@ -69,16 +68,15 @@ public final class PSSConstWrite {
 	 * @param target the instance the method is called on
 	 * @param text   the call as written, e.g. "L.push_back(2)"
 	 * @param ctx    the instance where the call is evaluated
-	 * @param first  the instance the first name of the path names, or null
 	 */
-	public static void checkModify(PSSInst target, String text, PSSInst ctx, PSSInst first) {
+	public static void checkModify(PSSInst target, String text, PSSInst ctx) {
 		String c = target.constOf();
 		if (c == null) {
 			checkComponentWrite(target, text, ctx);
 			return;
 		}
 		PSSMessage.Error("PSS 3.1 Section 20.7.3", "A static constant is never modified: '" + text + "' modifies static const '"
-			+ c + "'" + byHandle(first) + sameNameField(c, ctx));
+			+ c + "'" + sameNameField(c, ctx));
 	}
 
 	/**
@@ -209,13 +207,6 @@ public final class PSSConstWrite {
 			return PSSPlatformQualifier.inTargetExec(ctx);
 		PSSRun run = ctx.runOrNull();
 		return run != null && run.isConstructed();
-	}
-
-	/** ", passed to 'f' by handle (...)" when first is an aggregate parameter of a function. */
-	private static String byHandle(PSSInst first) {
-		if (!(first instanceof PSSRefInst) || !(first.getParent() instanceof PSSFunctionInst))
-			return "";
-		return ", passed to '" + first.getParent().getTypeModel().getId() + "' by handle (PSS 3.1 Section 20.3.2)";
 	}
 
 	/**

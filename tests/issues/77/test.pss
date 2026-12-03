@@ -24,7 +24,7 @@ struct pair_s {
     int b;
 }
 
-function int list_size(list<int> l) {
+function int list_size(const list<int> l) {
     return l.size();
 }
 
@@ -42,23 +42,23 @@ function int grown_size(list<int> l) {
     return l.size() * 10 + l[1];
 }
 
-function int string_list_size(list<string> l) {
+function int string_list_size(const list<string> l) {
     return l.size();
 }
 
-function int nested_list_size(list<list<bit[8]>> l) {
+function int nested_list_size(const list<list<bit[8]>> l) {
     return l.size();
 }
 
-function int struct_list_size(list<pair_s> l) {
+function int struct_list_size(const list<pair_s> l) {
     return l.size();
 }
 
-function int set_size(set<int> s) {
+function int set_size(const set<int> s) {
     return s.size();
 }
 
-function int map_size(map<int, int> m) {
+function int map_size(const map<int, int> m) {
     return m.size();
 }
 
@@ -87,10 +87,11 @@ component pss_top {
             list<int> l = make_list();
             set<int> s = make_set();
             map<string, int> m = make_map();
+            list<int> g = {};
             by_argument = list_size({});
             by_default = default_size();
             by_return = l.size();
-            grown = grown_size({});
+            grown = grown_size(g);
             of_string = string_list_size({});
             of_list = nested_list_size({});
             of_struct = struct_list_size({});

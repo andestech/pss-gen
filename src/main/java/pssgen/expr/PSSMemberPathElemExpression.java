@@ -431,7 +431,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 PSSConstWrite.checkConstParameterModify(var, textUpToHere(), first);
         }
         if (Boolean.TRUE.equals(var.methodMutates(name)) && PSSConstWrite.reports(var, ctx))
-            PSSConstWrite.checkModify(var, textUpToHere(), ctx, root().firstInstance(ctx));
+            PSSConstWrite.checkModify(var, textUpToHere(), ctx);
 
         /* Invoke method: it reads its receiver */
         PSSPathReads.seen(var);
@@ -487,6 +487,56 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 return (PSSNamespaceInst) inst;
         }
         return null;
+    }
+
+    /**
+     * PSS 3.1 Section 20.2.3 and Example 291: an aggregate literal is a constant in the
+     * context of the call, and a constant of an aggregate type is passed only to a
+     * parameter with the const qualifier. A constant is a static constant or a part of
+     * one, and a const parameter of the calling function. A reference parameter takes no
+     * aggregate, and a scalar is passed by value.
+     *
+     * @param arg   the argument as written
+     * @param inst  the instance the argument evaluates to
+     * @param param the parameter the argument is passed to
+     * @param ctx   the instance where the call is evaluated
+     */
+    private void rejectConstantArgument(PSSExpression arg, PSSInst inst, PSSFunctionParameter param, PSSInst ctx) {
+        boolean literal = arg instanceof PSSAggregateExpression || arg instanceof PSSMapExpression;
+        if (param.isConst() || !(inst instanceof PSSIAggregate || literal && aggregateParameter(param)))
+            return;
+        String what;
+        String c = inst == null ? null : inst.constOf();
+        PSSInst first = arg instanceof PSSRefPathExpression ? ((PSSRefPathExpression) arg).firstInstance(ctx)
+                : arg instanceof PSSMemberPathElemExpression ? ((PSSMemberPathElemExpression) arg).firstInstance(ctx)
+                : null;
+        PSSFunctionParameter cp = PSSConstWrite.constParameter(first);
+        if (literal)
+            what = "an aggregate literal";
+        else if (cp != null)
+            what = (arg.bareName() != null ? "" : "part of ") + "const parameter '" + cp.getID() + "' of '"
+                    + ((PSSFunctionInst) first.getParent()).name() + "'";
+        else if (c != null)
+            what = (inst.isConstValue() ? "static const" : inst.getParent() == null ? "an element of static const"
+                    : "a field of static const") + " '" + c + "'";
+        else
+            return;
+        PSSMessage.Error("PSS 3.1 Section 20.2.3", (m_call_where == null ? "" : m_call_where)
+                + "An aggregate literal or a constant of an aggregate type is passed only to a const parameter: '"
+                + arg.getText() + "' is " + what + ", and parameter '" + param.getID() + "' of '" + m_id
+                + "' is not const");
+    }
+
+    /** True when param takes an aggregate: one of an aggregate data type, a generic type or a generic struct. */
+    private static boolean aggregateParameter(PSSFunctionParameter param) {
+        if (param.isType() || param.isStruct())
+            return true;
+        if (!param.isPlainDataType())
+            return false;
+        PSSModel t = param.getDataType();
+        if (t instanceof PSSDataTypeModel)
+            t = ((PSSDataTypeModel) t).resolve();
+        return t instanceof PSSIAggregate;
     }
 
     /**
@@ -810,6 +860,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     if (j < params.size() && params.get(j).isPlainDataType())
                         arg = expecting(arg, params.get(j).getDataType());
                     PSSInst arg_inst = arg.getInst(ctx);
+                    if (j < params.size())
+                        rejectConstantArgument(arg, arg_inst, params.get(j), ctx);
                     // PSS 3.1 Section 20.3.2
                     // Parameters of aggregate data types are passed as a handle to the instance in
                     // the caller. Updates to these parameters in the callee will modify the

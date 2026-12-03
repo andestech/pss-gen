@@ -19,7 +19,7 @@ struct pt_s {
 };
 static const pt_s P;
 
-function int sum_list(list<int> l) {
+function int sum_list(const list<int> l) {
     int t = 0;
     foreach (e : l) {
         t += e;
