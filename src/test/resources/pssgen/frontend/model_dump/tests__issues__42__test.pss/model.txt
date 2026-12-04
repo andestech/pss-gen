@@ -65,6 +65,7 @@
                             m_bare_left: "value"
                             m_left: #21 PSSComparedPathExpression
                               m_ref_path: #22 PSSMemberPathElemExpression
+                                m_accessor: @5
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "value"
                               m_type_identifier_elems: ""
@@ -75,10 +76,12 @@
                                     m_type_identifier_elems: ""
                                   - #26 PSSRefPathExpression
                                     m_ref_path: #27 PSSMemberPathElemExpression
+                                      m_accessor: @5
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "val_list"
                                       m_index: #28 PSSRefPathExpression
                                         m_ref_path: #29 PSSMemberPathElemExpression
+                                          m_accessor: @5
                                           m_context: Context.INLINE_CONSTRAINT
                                           m_id: "j"
                                         m_type_identifier_elems: ""
@@ -96,6 +99,7 @@
                     m_type_id: "print"
               m_expression: #35 PSSRefPathExpression
                 m_ref_path: #36 PSSMemberPathElemExpression
+                  m_accessor: @5
                   m_context: Context.ACTIVITY
                   m_id: "val_list"
                 m_type_identifier_elems: ""
@@ -143,10 +147,12 @@
                     m_expression: #48 PSSEqualExpression
                       m_left: #49 PSSComparedPathExpression
                         m_ref_path: #50 PSSMemberPathElemExpression
+                          m_accessor: @5
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "val_list"
                           m_index: #51 PSSRefPathExpression
                             m_ref_path: #52 PSSMemberPathElemExpression
+                              m_accessor: @5
                               m_context: Context.MEMBER_CONSTRAINT
                               m_id: "i"
                             m_type_identifier_elems: ""
@@ -158,6 +164,7 @@
                               m_type_identifier_elems: ""
                             - #56 PSSRefPathExpression
                               m_ref_path: #57 PSSMemberPathElemExpression
+                                m_accessor: @5
                                 m_context: Context.MEMBER_CONSTRAINT
                                 m_id: "i"
                               m_type_identifier_elems: ""
@@ -167,6 +174,7 @@
                         m_context: @53
                 m_expression: #59 PSSRefPathExpression
                   m_ref_path: #60 PSSMemberPathElemExpression
+                    m_accessor: @5
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "val_list"
                   m_type_identifier_elems: ""

@@ -1,0 +1,13 @@
+// PSS 3.1 17.4 b) and 13.1.4: a name in an in-line constraint resolves in the traversed
+// action first, so v is the private attribute of leaf_a, not root_a's own v.
+component pss_top {
+    action leaf_a {
+        private rand bit[4] v;
+    }
+    action root_a {
+        rand bit[4] v;
+        activity {
+            do leaf_a with { v == 1; };
+        }
+    }
+}

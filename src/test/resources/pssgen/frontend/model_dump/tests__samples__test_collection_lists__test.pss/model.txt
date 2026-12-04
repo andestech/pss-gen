@@ -88,6 +88,7 @@
                     m_expression: #21 PSSEqualExpression
                       m_left: #22 PSSComparedPathExpression
                         m_ref_path: #23 PSSMemberPathElemExpression
+                          m_accessor: @5
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "val"
                         m_type_identifier_elems: ""
@@ -98,6 +99,7 @@
                               m_type_identifier_elems: ""
                             - #27 PSSRefPathExpression
                               m_ref_path: #28 PSSMemberPathElemExpression
+                                m_accessor: @5
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "pop_front"
                               m_type_identifier_elems: ""
@@ -126,6 +128,7 @@
                     m_expression: #35 PSSEqualExpression
                       m_left: #36 PSSComparedPathExpression
                         m_ref_path: #37 PSSMemberPathElemExpression
+                          m_accessor: @5
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "val"
                         m_type_identifier_elems: ""
@@ -136,6 +139,7 @@
                               m_type_identifier_elems: ""
                             - #41 PSSRefPathExpression
                               m_ref_path: #42 PSSMemberPathElemExpression
+                                m_accessor: @5
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "my_list1"
                                 m_index: #43 PSSPrimaryExpression
@@ -174,6 +178,7 @@
                     m_expression: #52 PSSEqualExpression
                       m_left: #53 PSSComparedPathExpression
                         m_ref_path: #54 PSSMemberPathElemExpression
+                          m_accessor: @5
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "val"
                         m_type_identifier_elems: ""
@@ -184,6 +189,7 @@
                               m_type_identifier_elems: ""
                             - #58 PSSRefPathExpression
                               m_ref_path: #59 PSSMemberPathElemExpression
+                                m_accessor: @5
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "my_list1"
                                 m_index: #60 PSSPrimaryExpression
@@ -222,6 +228,7 @@
                     m_expression: #69 PSSEqualExpression
                       m_left: #70 PSSComparedPathExpression
                         m_ref_path: #71 PSSMemberPathElemExpression
+                          m_accessor: @5
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "val"
                         m_type_identifier_elems: ""
@@ -232,6 +239,7 @@
                               m_type_identifier_elems: ""
                             - #75 PSSRefPathExpression
                               m_ref_path: #76 PSSMemberPathElemExpression
+                                m_accessor: @5
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "my_list1"
                                 m_index: #77 PSSPrimaryExpression
@@ -272,6 +280,7 @@
                     m_val: 999
                 m_right: #87 PSSRefPathExpression
                   m_ref_path: #88 PSSMemberPathElemExpression
+                    m_accessor: @5
                     m_context: Context.ACTIVITY
                     m_id: "my_list1"
                   m_type_identifier_elems: ""
@@ -292,6 +301,7 @@
                       m_expression: #93 PSSEqualExpression
                         m_left: #94 PSSComparedPathExpression
                           m_ref_path: #95 PSSMemberPathElemExpression
+                            m_accessor: @5
                             m_context: Context.INLINE_CONSTRAINT
                             m_id: "val"
                           m_type_identifier_elems: ""
@@ -324,6 +334,7 @@
               m_cond: #104 PSSEqualExpression
                 m_left: #105 PSSComparedPathExpression
                   m_ref_path: #106 PSSMemberPathElemExpression
+                    m_accessor: @5
                     m_context: Context.ACTIVITY
                     m_id: "my_list1"
                   m_type_identifier_elems: ""
@@ -334,6 +345,7 @@
                         m_type_identifier_elems: ""
                       - #110 PSSRefPathExpression
                         m_ref_path: #111 PSSMemberPathElemExpression
+                          m_accessor: @5
                           m_context: Context.ACTIVITY
                           m_id: "my_list2"
                         m_type_identifier_elems: ""
@@ -358,6 +370,7 @@
                       m_expression: #117 PSSEqualExpression
                         m_left: #118 PSSComparedPathExpression
                           m_ref_path: #119 PSSMemberPathElemExpression
+                            m_accessor: @5
                             m_context: Context.INLINE_CONSTRAINT
                             m_id: "val"
                           m_type_identifier_elems: ""
@@ -398,6 +411,7 @@
                     m_expression: #131 PSSEqualExpression
                       m_left: #132 PSSComparedPathExpression
                         m_ref_path: #133 PSSMemberPathElemExpression
+                          m_accessor: @5
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "val"
                         m_type_identifier_elems: ""
@@ -408,7 +422,9 @@
                               m_type_identifier_elems: ""
                             - #137 PSSRefPathExpression
                               m_ref_path: #138 PSSMemberPathElemExpression
+                                m_accessor: @5
                                 m_child: #139 PSSMemberPathElemExpression
+                                  m_accessor: @5
                                   m_context: Context.INLINE_CONSTRAINT
                                   m_function_parameter_list: ArrayList[0]
                                   m_id: "size"
@@ -447,6 +463,7 @@
                       m_expression: #147 PSSEqualExpression
                         m_left: #148 PSSComparedPathExpression
                           m_ref_path: #149 PSSMemberPathElemExpression
+                            m_accessor: @5
                             m_context: Context.INLINE_CONSTRAINT
                             m_id: "val"
                           m_type_identifier_elems: ""
@@ -457,6 +474,7 @@
                                 m_type_identifier_elems: ""
                               - #153 PSSRefPathExpression
                                 m_ref_path: #154 PSSMemberPathElemExpression
+                                  m_accessor: @5
                                   m_context: Context.INLINE_CONSTRAINT
                                   m_id: "element"
                                 m_type_identifier_elems: ""
@@ -470,6 +488,7 @@
                 m_type_id: "printf"
               m_expression: #157 PSSRefPathExpression
                 m_ref_path: #158 PSSMemberPathElemExpression
+                  m_accessor: @5
                   m_context: Context.ACTIVITY
                   m_id: "my_list1"
                 m_type_identifier_elems: ""
@@ -680,6 +699,7 @@
                   m_op: "="
                   m_ref: #207 PSSRefPathExpression
                     m_ref_path: #208 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "my_list1"
                     m_type_identifier_elems: ""
@@ -692,6 +712,7 @@
                   m_where: "<input>:14:12: "
                   func: #210 PSSFunctionCallExpression
                     m_path: #211 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_child: #212 PSSMemberPathElemExpression
                         m_context: Context.EXEC_BLOCK
                         m_function_parameter_list: #213 ArrayList[1]
@@ -718,6 +739,7 @@
                   m_where: "<input>:15:12: "
                   func: #218 PSSFunctionCallExpression
                     m_path: #219 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_child: #220 PSSMemberPathElemExpression
                         m_context: Context.EXEC_BLOCK
                         m_function_parameter_list: #221 ArrayList[2]
@@ -754,7 +776,9 @@
                   m_where: "<input>:16:12: "
                   m_expression: #229 PSSRefPathExpression
                     m_ref_path: #230 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_child: #231 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_function_parameter_list: ArrayList[0]
                         m_id: "pop_front"
@@ -765,6 +789,7 @@
                   m_op: "="
                   m_ref: #232 PSSRefPathExpression
                     m_ref_path: #233 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "pop_front"
                     m_type_identifier_elems: ""
@@ -777,6 +802,7 @@
                   m_where: "<input>:17:12: "
                   func: #235 PSSFunctionCallExpression
                     m_path: #236 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_child: #237 PSSMemberPathElemExpression
                         m_context: Context.EXEC_BLOCK
                         m_function_parameter_list: #238 ArrayList[1]
@@ -803,6 +829,7 @@
                   m_where: "<input>:18:12: "
                   func: #243 PSSFunctionCallExpression
                     m_path: #244 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_child: #245 PSSMemberPathElemExpression
                         m_context: Context.EXEC_BLOCK
                         m_function_parameter_list: #246 ArrayList[1]
@@ -829,6 +856,7 @@
                   m_where: "<input>:19:12: "
                   func: #251 PSSFunctionCallExpression
                     m_path: #252 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_child: #253 PSSMemberPathElemExpression
                         m_context: Context.EXEC_BLOCK
                         m_function_parameter_list: #254 ArrayList[1]
@@ -855,6 +883,7 @@
                   m_where: "<input>:20:12: "
                   func: #259 PSSFunctionCallExpression
                     m_path: #260 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_child: #261 PSSMemberPathElemExpression
                         m_context: Context.EXEC_BLOCK
                         m_function_parameter_list: #262 ArrayList[1]
@@ -903,6 +932,7 @@
                   m_op: "="
                   m_ref: #276 PSSRefPathExpression
                     m_ref_path: #277 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "my_list3"
                     m_type_identifier_elems: ""
@@ -915,7 +945,9 @@
                   m_where: "<input>:23:12: "
                   m_expression: #279 PSSRefPathExpression
                     m_ref_path: #280 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_child: #281 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_function_parameter_list: ArrayList[0]
                         m_id: "to_set"
@@ -926,6 +958,7 @@
                   m_op: "="
                   m_ref: #282 PSSRefPathExpression
                     m_ref_path: #283 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "my_list3_set"
                     m_type_identifier_elems: ""

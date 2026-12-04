@@ -1,0 +1,17 @@
+// PSS 3.1 17.4 b) and 11.3.1.2: the left side of an initializer names an attribute of
+// the traversed action from the containing action. It is checked also in a branch that
+// is not taken.
+component pss_top {
+    action leaf_a {
+        private rand bit[4] v;
+    }
+    action root_a {
+        rand bit[4] x;
+        constraint x == 1;
+        activity {
+            if (x == 7) {
+                do leaf_a {.v = 1};
+            }
+        }
+    }
+}

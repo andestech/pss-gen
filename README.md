@@ -646,7 +646,6 @@ pin it.
 |---|---|---|
 | A number without a size (4.6.1, 8.7.1) | 32 bits at least; a number that needs more has the bits it needs | 65 bits, or the bits the number needs; see [A number without a size is 65 bits](#a-number-without-a-size-is-65-bits) |
 | Expression in a constraint (8.7) | has the bit size and signedness of its operands | solved on integers of unlimited size; see [Constraints are solved on integers of unlimited size](#constraints-are-solved-on-integers-of-unlimited-size) |
-| Access modifiers `public`, `protected`, `private` (17.4) | limit the access to an attribute | read and not enforced |
 | `import` in a package declaration statement (18.1.3) | limited to that statement | applies to every statement of the package |
 | `import` in the global scope of a file (18.1.3) | limited to that file | applies to every file of the run |
 | `float32` or `float64` field (7.3) | a supported type | not supported, and reported only when the type that holds the field is instantiated |

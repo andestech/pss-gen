@@ -59,6 +59,7 @@ import pssgen.expr.PSSUnaryMinusExpression;
 import pssgen.inst.PSSActionInitializer;
 import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSScope;
+import pssgen.model.PSSAccess;
 import pssgen.model.PSSActionModel;
 import pssgen.model.PSSAnnotationModel;
 import pssgen.model.PSSArrayModel;
@@ -268,6 +269,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 */
 	private final Map<PSSModel, Set<String>> m_plain_field_ids = new IdentityHashMap<PSSModel, Set<String>>();
 	private final Map<PSSModel, Set<String>> m_object_ref_ids = new IdentityHashMap<PSSModel, Set<String>>();
+	/**
+	 * The block access modifier in effect in the body of each type (PSS 3.1 Section 17.4):
+	 * it applies to the attributes declared after it in that body, and each body, a
+	 * nested type's included, starts out public. A type without an entry, or with null, is
+	 * public.
+	 */
+	private final Map<PSSModel, PSSAccess> m_block_access = new IdentityHashMap<PSSModel, PSSAccess>();
 	private final List<Runnable> m_bound_checks = new ArrayList<Runnable>();
 	/** The iterator and index names of the foreach constraints around the constraint being read. */
 	private final Deque<String> m_foreach_ids = new ArrayDeque<String>();
@@ -453,8 +461,29 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSComponentDataDeclModel data_decl = new PSSComponentDataDeclModel(decl, mutable);
 		root.addComponentDataDecl(data_decl);
+		declareAccess(decl.ids(), ctx.access_modifier());
 
 		return data_decl;
+	}
+
+	/** Sets the block access modifier of the body being read (PSS 3.1 Section 17.4). */
+	@Override
+	public Object visitAttr_group(PSSParser.Attr_groupContext ctx) {
+		m_block_access.put(root, PSSAccess.of(ctx.access_modifier().getText()));
+		return null;
+	}
+
+	/**
+	 * Records the access protection of the attributes ids that root declares: that of
+	 * their own modifier, else the block modifier in effect (PSS 3.1 Section 17.4).
+	 *
+	 * @param ids      the attributes
+	 * @param modifier their access modifier, or null when they have none
+	 */
+	private void declareAccess(List<String> ids, PSSParser.Access_modifierContext modifier) {
+		PSSAccess access = modifier != null ? PSSAccess.of(modifier.getText()) : m_block_access.get(root);
+		for (String id : ids)
+			root.declareAccess(id, access);
 	}
 
 	/**
@@ -2016,14 +2045,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				if (handle.isEmpty()) {
 					PSSModel t = node.findDeclaration(type);
 					if (t instanceof PSSActionModel)
-						checkInitializerTargets(list, (PSSActionModel) t);
+						checkInitializerTargets(list, (PSSActionModel) t, owner);
 					return;
 				}
 				PSSModel t = owner.fieldType(handle);
 				if (t instanceof PSSDataTypeModel)
 					t = ((PSSDataTypeModel) t).resolve();
 				if (t instanceof PSSActionModel && !indexed)
-					checkInitializerTargets(list, (PSSActionModel) t);
+					checkInitializerTargets(list, (PSSActionModel) t, owner);
 				else if (t != null && !(t instanceof PSSArrayModel))
 					PSSMessage.Error("PSS 3.1 Section 11.3.1", PSSUnsupportedScan.located(ctx, "A traversal statement"
 							+ " names an action handle or an action type: '" + handle + "' is a field of type '"
@@ -2567,6 +2596,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 
 		PSSMemberPathElemExpression elem = new PSSMemberPathElemExpression(id, args, index, m_context);
+		elem.setAccessor(root);
 		// Whether a slice, a method call or the built-in attribute uid is implemented
 		// depends on what it applies to, which is known only when the path is evaluated;
 		// its message needs the source. A slice that does not end a reference path, or
@@ -2867,6 +2897,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 
 		PSSMemberPathElemExpression static_ref_path = (PSSMemberPathElemExpression) visit(ctx.static_ref_path().member_path_elem());
+		if (type_identifier_elem != null)
+			static_ref_path.setQualifiedWhere(PSSUnsupportedScan.located(ctx, ""));
 
 		if (ctx.hierarchical_id() != null) {
 			PSSMemberPathElemExpression hierarchical_id = (PSSMemberPathElemExpression) visit(ctx.hierarchical_id());
@@ -3400,10 +3432,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 * also for a statement that is never evaluated: PSS 3.1 Section 11.3.1.2 d), an
 	 * attribute of the type; e), one that pre_solve can access, which an input, an output
 	 * or an action handle is not (Section 13.4.12); Section 9.1.5, comp is assigned by the
-	 * solve. A name after a struct field that is not indexed is checked against the
-	 * struct type.
+	 * solve; Section 17.4, an attribute that accessor, the type the initializer is written
+	 * in, may access. A name after a struct field that is not indexed is checked against
+	 * the struct type.
 	 */
-	private static void checkInitializerTargets(PSSParser.Action_initializer_listContext list, PSSActionModel type) {
+	private static void checkInitializerTargets(PSSParser.Action_initializer_listContext list, PSSActionModel type,
+			PSSModel accessor) {
 		for (PSSParser.Action_initializerContext a : list.action_initializer()) {
 			List<PSSParser.Member_path_elemContext> elems = a.hierarchical_id().member_path_elem();
 			String id = elems.get(0).path_identifier().getText();
@@ -3433,6 +3467,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 					PSSMessage.Error("PSS 3.1 Section 11.3.1.2 (d)", PSSUnsupportedScan.located(a, "The left side of an"
 							+ " initializer shall be an attribute of the traversed action type: '" + path
 							+ "' is not a field of '" + (i == 0 ? name : owner.getId()) + "': '" + text + "'"));
+				PSSAccess denied = owner.deniedAccess(elem, accessor);
+				if (denied != null)
+					PSSMessage.Error(denied.rule(), PSSUnsupportedScan.located(a, denied.message(path, elem, owner,
+							accessor)));
 				if (i == 0 && elem.equals("comp"))
 					PSSMessage.Error("PSS 3.1 Section 11.3.1.2 (d)", PSSUnsupportedScan.located(a, "The left side of an"
 							+ " initializer shall be an attribute of the traversed action type: '"
@@ -3489,11 +3527,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			inst.setWhere(PSSUnsupportedScan.located(h, ""));
 			if (single != null && single.action_initializer_list() != null) {
 				PSSParser.Action_initializer_listContext list = single.action_initializer_list();
+				PSSModel accessor = root;
 				inst.setActionInitializers((List<PSSActionInitializer>) visit(list));
 				m_initializer_checks.add(() -> {
 					PSSModel action = type.resolve();
 					if (action instanceof PSSActionModel)
-						checkInitializerTargets(list, (PSSActionModel) action);
+						checkInitializerTargets(list, (PSSActionModel) action, accessor);
 					else
 						PSSMessage.Error("PSS 3.1 Section 11.3.1.2 (d)", PSSUnsupportedScan.located(single,
 								"An initializer list initializes the attributes of an action: '" + t.getText()
@@ -3504,6 +3543,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 		PSSAttrField field = new PSSAttrField(false, decl);
 		root.addAttrField(field);
+		// The declaration has no access modifier of its own (PSS 3.1 Annex B.2), so only
+		// a block access modifier applies to it.
+		declareAccess(decl.ids(), null);
 		return field;
 	}
 
@@ -3915,6 +3957,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			objectField(ctx, ctx.data_declaration().data_type());
 		PSSAttrField attrfield = new PSSAttrField(rand, decl);
 		root.addAttrField(attrfield);
+		declareAccess(decl.ids(), ctx.access_modifier());
 
 		return attrfield;
 	}

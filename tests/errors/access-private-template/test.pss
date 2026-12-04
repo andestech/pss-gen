@@ -1,0 +1,12 @@
+// PSS 3.1 17.4 b): a mustache of a target template reads a private attribute of a struct
+// field.
+struct S1 {
+    rand bit[4] a;
+    private rand bit[4] b;
+}
+component pss_top {
+    action root_a {
+        rand S1 s1;
+        exec body ASM = """a={{s1.a}} b={{s1.b}}""";
+    }
+}

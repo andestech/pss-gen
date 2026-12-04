@@ -26,6 +26,9 @@ public class PSSModel {
 	private final transient List<PSSModel> m_enum_children = new ArrayList<PSSModel>();
 	private final transient List<PSSImportStmtModel> m_import_children = new ArrayList<PSSImportStmtModel>();
 
+	/** the attributes this type declares private or protected (PSS 3.1 Section 17.4); null while all are public */
+	private Map<String, PSSAccess> m_restricted;
+
 	public PSSModel(String id) {
 		m_id = id;
 		m_hierarchy_id = m_id;
@@ -445,6 +448,39 @@ public class PSSModel {
 
 	public final PSSModel getParent() {
 		return m_parent;
+	}
+
+	/**
+	 * Records the access protection of the attribute id that this type declares.
+	 *
+	 * @param id     the attribute
+	 * @param access its protection; null for public, which is not recorded
+	 */
+	public final void declareAccess(String id, PSSAccess access) {
+		if (access == null)
+			return;
+		if (m_restricted == null)
+			m_restricted = new HashMap<String, PSSAccess>();
+		m_restricted.put(id, access);
+	}
+
+	/**
+	 * The protection of the attribute id that this type declares, when code written in
+	 * accessor may not access it (PSS 3.1 Section 17.4): accessor is neither this type
+	 * nor a type nested in it.
+	 *
+	 * @param id       the attribute
+	 * @param accessor the type or package the access is written in
+	 * @return the protection that denies the access, or null when it is allowed
+	 */
+	public final PSSAccess deniedAccess(String id, PSSModel accessor) {
+		PSSAccess access = m_restricted == null ? null : m_restricted.get(id);
+		if (access == null)
+			return null;
+		for (PSSModel m = accessor; m != null; m = m.m_parent)
+			if (m == this)
+				return null;
+		return access;
 	}
 
 	public final void setParent(PSSModel m_parent) {

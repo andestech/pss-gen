@@ -1,0 +1,22 @@
+// PSS 3.1 17.4 b): a private attribute of a buffer type is accessible from the buffer
+// type only, not from an action that inputs the buffer.
+component pss_top {
+    buffer buf_s {
+        rand bit[4] a;
+        private rand bit[4] p;
+    }
+    action prod_a {
+        output buf_s out_b;
+    }
+    action cons_a {
+        input buf_s in_b;
+        constraint in_b.a == 1;
+        constraint in_b.p == 1;
+    }
+    action root_a {
+        activity {
+            do prod_a;
+            do cons_a;
+        }
+    }
+}

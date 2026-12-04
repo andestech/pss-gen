@@ -1,0 +1,13 @@
+// PSS 3.1 17.4 b): a private attribute of a component is accessible from the component
+// and the types declared in it, not from an action of another component.
+component sub_c {
+    private int k = 9;
+}
+component pss_top {
+    sub_c sub;
+    action root_a {
+        rand int x;
+        constraint x == comp.sub.k;
+        exec body ASM = """x={{x}}""";
+    }
+}

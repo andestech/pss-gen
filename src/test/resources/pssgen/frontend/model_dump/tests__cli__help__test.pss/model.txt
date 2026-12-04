@@ -158,7 +158,9 @@
                     m_expression: #43 PSSEqualExpression
                       m_left: #44 PSSComparedPathExpression
                         m_ref_path: #45 PSSMemberPathElemExpression
+                          m_accessor: @31
                           m_child: #46 PSSMemberPathElemExpression
+                            m_accessor: @31
                             m_context: Context.INLINE_CONSTRAINT
                             m_id: "s"
                             m_parent: @45
@@ -213,7 +215,9 @@
                     m_expression: #61 PSSEqualExpression
                       m_left: #62 PSSComparedPathExpression
                         m_ref_path: #63 PSSMemberPathElemExpression
+                          m_accessor: @31
                           m_child: #64 PSSMemberPathElemExpression
+                            m_accessor: @31
                             m_context: Context.INLINE_CONSTRAINT
                             m_id: "s"
                             m_parent: @63

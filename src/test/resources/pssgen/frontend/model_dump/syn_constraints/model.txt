@@ -89,6 +89,7 @@
                 m_expression: #23 PSSLessThanExpression
                   m_left: #24 PSSComparedPathExpression
                     m_ref_path: #25 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "w"
                     m_type_identifier_elems: ""
@@ -118,6 +119,7 @@
                 m_static_insts: ArrayList[0]
                 m_expression: #35 PSSEqualExpression
                   m_left: #36 PSSMemberPathElemExpression
+                    m_accessor: @5
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "v"
                   m_right: #37 PSSPrimaryExpression
@@ -216,6 +218,7 @@
                     m_expression: #59 PSSEqualExpression
                       m_left: #60 PSSComparedPathExpression
                         m_ref_path: #61 PSSMemberPathElemExpression
+                          m_accessor: @41
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "v"
                         m_type_identifier_elems: ""
@@ -245,6 +248,7 @@
                     m_static_insts: ArrayList[0]
                     m_expression: #71 PSSEqualExpression
                       m_left: #72 PSSMemberPathElemExpression
+                        m_accessor: @41
                         m_context: Context.INLINE_CONSTRAINT
                         m_id: "w"
                       m_right: #73 PSSPrimaryExpression
@@ -390,6 +394,7 @@
                 m_expression: #106 PSSLessThanExpression
                   m_left: #107 PSSComparedPathExpression
                     m_ref_path: #108 PSSMemberPathElemExpression
+                      m_accessor: @41
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "x"
                     m_type_identifier_elems: ""
@@ -417,6 +422,7 @@
                 m_static_insts: ArrayList[0]
                 m_cond: #116 PSSRefPathExpression
                   m_ref_path: #117 PSSMemberPathElemExpression
+                    m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "flag"
                   m_type_identifier_elems: ""
@@ -430,6 +436,7 @@
                     m_expression: #120 PSSEqualExpression
                       m_left: #121 PSSComparedPathExpression
                         m_ref_path: #122 PSSMemberPathElemExpression
+                          m_accessor: @41
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "y"
                         m_type_identifier_elems: ""
@@ -459,6 +466,7 @@
                     m_expression: #131 PSSEqualExpression
                       m_left: #132 PSSComparedPathExpression
                         m_ref_path: #133 PSSMemberPathElemExpression
+                          m_accessor: @41
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "y"
                         m_type_identifier_elems: ""
@@ -470,6 +478,7 @@
                             - #137 PSSAddExpression
                               m_left: #138 PSSRefPathExpression
                                 m_ref_path: #139 PSSMemberPathElemExpression
+                                  m_accessor: @41
                                   m_context: Context.MEMBER_CONSTRAINT
                                   m_id: "x"
                                 m_type_identifier_elems: ""
@@ -499,6 +508,7 @@
                     m_expression: #146 PSSNotEqualExpression
                       m_left: #147 PSSComparedPathExpression
                         m_ref_path: #148 PSSMemberPathElemExpression
+                          m_accessor: @41
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "e"
                         m_type_identifier_elems: ""
@@ -509,6 +519,7 @@
                               m_type_identifier_elems: ""
                             - #152 PSSRefPathExpression
                               m_ref_path: #153 PSSMemberPathElemExpression
+                                m_accessor: @41
                                 m_context: Context.MEMBER_CONSTRAINT
                                 m_id: "i"
                               m_type_identifier_elems: ""
@@ -518,6 +529,7 @@
                         m_context: @149
                 m_expression: #155 PSSRefPathExpression
                   m_ref_path: #156 PSSMemberPathElemExpression
+                    m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "arr"
                   m_type_identifier_elems: ""
@@ -531,9 +543,11 @@
                 m_static_insts: ArrayList[0]
                 m_id_list: #158 ArrayList[2]
                   - #159 PSSMemberPathElemExpression
+                    m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "x"
                   - #160 PSSMemberPathElemExpression
+                    m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "y"
               - #161 PSSExpressionConstraint
@@ -546,6 +560,7 @@
                   m_bare_left: "x"
                   m_left: #163 PSSComparedPathExpression
                     m_ref_path: #164 PSSMemberPathElemExpression
+                      m_accessor: @41
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "x"
                     m_type_identifier_elems: ""
@@ -600,6 +615,7 @@
                 m_expression: #182 PSSGreaterThanExpression
                   m_left: #183 PSSComparedPathExpression
                     m_ref_path: #184 PSSMemberPathElemExpression
+                      m_accessor: @41
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "y"
                     m_type_identifier_elems: ""
@@ -628,6 +644,7 @@
                 m_expression: #192 PSSNotEqualExpression
                   m_left: #193 PSSComparedPathExpression
                     m_ref_path: #194 PSSMemberPathElemExpression
+                      m_accessor: @41
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "x"
                     m_type_identifier_elems: ""
@@ -656,6 +673,7 @@
                 m_expression: #202 PSSNotEqualExpression
                   m_left: #203 PSSComparedPathExpression
                     m_ref_path: #204 PSSMemberPathElemExpression
+                      m_accessor: @41
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "y"
                     m_type_identifier_elems: ""
@@ -685,6 +703,7 @@
                 m_static_insts: ArrayList[0]
                 m_expression: #214 PSSEqualExpression
                   m_left: #215 PSSMemberPathElemExpression
+                    m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "x"
                   m_right: #216 PSSPrimaryExpression
@@ -709,6 +728,7 @@
                 m_static_insts: ArrayList[0]
                 m_expression: #222 PSSEqualExpression
                   m_left: #223 PSSMemberPathElemExpression
+                    m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "e"
                   m_right: #224 PSSPrimaryExpression

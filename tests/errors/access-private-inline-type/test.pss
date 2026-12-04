@@ -1,0 +1,13 @@
+// PSS 3.1 17.4 b) and 13.1.4: an in-line constraint on an anonymous traversal is written
+// in the containing action, so it does not access a private attribute of the traversed
+// action type.
+component pss_top {
+    action leaf_a {
+        private rand bit[4] v;
+    }
+    action root_a {
+        activity {
+            do leaf_a with { v == 1; };
+        }
+    }
+}

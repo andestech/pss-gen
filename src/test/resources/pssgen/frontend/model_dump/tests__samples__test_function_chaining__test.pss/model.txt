@@ -291,6 +291,7 @@
                     m_expression: #72 PSSEqualExpression
                       m_left: #73 PSSComparedPathExpression
                         m_ref_path: #74 PSSMemberPathElemExpression
+                          m_accessor: @66
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "x"
                         m_type_identifier_elems: ""
@@ -301,9 +302,13 @@
                               m_type_identifier_elems: ""
                             - #78 PSSRefPathExpression
                               m_ref_path: #79 PSSMemberPathElemExpression
+                                m_accessor: @66
                                 m_child: #80 PSSMemberPathElemExpression
+                                  m_accessor: @66
                                   m_child: #81 PSSMemberPathElemExpression
+                                    m_accessor: @66
                                     m_child: #82 PSSMemberPathElemExpression
+                                      m_accessor: @66
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_function_parameter_list: ArrayList[0]
                                       m_id: "size"
@@ -343,6 +348,7 @@
                     m_expression: #89 PSSEqualExpression
                       m_left: #90 PSSComparedPathExpression
                         m_ref_path: #91 PSSMemberPathElemExpression
+                          m_accessor: @66
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "x"
                         m_type_identifier_elems: ""
@@ -353,8 +359,11 @@
                               m_type_identifier_elems: ""
                             - #95 PSSRefPathExpression
                               m_ref_path: #96 PSSMemberPathElemExpression
+                                m_accessor: @66
                                 m_child: #97 PSSMemberPathElemExpression
+                                  m_accessor: @66
                                   m_child: #98 PSSMemberPathElemExpression
+                                    m_accessor: @66
                                     m_context: Context.INLINE_CONSTRAINT
                                     m_function_parameter_list: ArrayList[0]
                                     m_id: "size"
@@ -391,6 +400,7 @@
                     m_expression: #105 PSSEqualExpression
                       m_left: #106 PSSComparedPathExpression
                         m_ref_path: #107 PSSMemberPathElemExpression
+                          m_accessor: @66
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "x"
                         m_type_identifier_elems: ""
@@ -401,7 +411,9 @@
                               m_type_identifier_elems: ""
                             - #111 PSSRefPathExpression
                               m_ref_path: #112 PSSMemberPathElemExpression
+                                m_accessor: @66
                                 m_child: #113 PSSMemberPathElemExpression
+                                  m_accessor: @66
                                   m_context: Context.INLINE_CONSTRAINT
                                   m_id: "a"
                                   m_index: #114 PSSPrimaryExpression
@@ -456,6 +468,7 @@
                           m_expression: #126 PSSEqualExpression
                             m_left: #127 PSSComparedPathExpression
                               m_ref_path: #128 PSSMemberPathElemExpression
+                                m_accessor: @66
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "x"
                               m_type_identifier_elems: ""
@@ -466,6 +479,7 @@
                                     m_type_identifier_elems: ""
                                   - #132 PSSRefPathExpression
                                     m_ref_path: #133 PSSMemberPathElemExpression
+                                      m_accessor: @66
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "v"
                                     m_type_identifier_elems: ""
@@ -479,7 +493,9 @@
                     m_type_id: "A"
               m_expression: #136 PSSRefPathExpression
                 m_ref_path: #137 PSSMemberPathElemExpression
+                  m_accessor: @66
                   m_child: #138 PSSMemberPathElemExpression
+                    m_accessor: @66
                     m_context: Context.ACTIVITY
                     m_id: "mi"
                     m_parent: @137
@@ -517,6 +533,7 @@
                           m_expression: #146 PSSEqualExpression
                             m_left: #147 PSSComparedPathExpression
                               m_ref_path: #148 PSSMemberPathElemExpression
+                                m_accessor: @66
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "x"
                               m_type_identifier_elems: ""
@@ -527,6 +544,7 @@
                                     m_type_identifier_elems: ""
                                   - #152 PSSRefPathExpression
                                     m_ref_path: #153 PSSMemberPathElemExpression
+                                      m_accessor: @66
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "v"
                                       m_index: #154 PSSPrimaryExpression
@@ -550,8 +568,11 @@
                     m_type_id: "A"
               m_expression: #159 PSSRefPathExpression
                 m_ref_path: #160 PSSMemberPathElemExpression
+                  m_accessor: @66
                   m_child: #161 PSSMemberPathElemExpression
+                    m_accessor: @66
                     m_child: #162 PSSMemberPathElemExpression
+                      m_accessor: @66
                       m_context: Context.ACTIVITY
                       m_function_parameter_list: ArrayList[0]
                       m_id: "values"
@@ -606,6 +627,7 @@
                                 m_expression: #173 PSSEqualExpression
                                   m_left: #174 PSSComparedPathExpression
                                     m_ref_path: #175 PSSMemberPathElemExpression
+                                      m_accessor: @66
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "x"
                                     m_type_identifier_elems: ""
@@ -616,6 +638,7 @@
                                           m_type_identifier_elems: ""
                                         - #179 PSSRefPathExpression
                                           m_ref_path: #180 PSSMemberPathElemExpression
+                                            m_accessor: @66
                                             m_context: Context.INLINE_CONSTRAINT
                                             m_id: "vv"
                                           m_type_identifier_elems: ""
@@ -629,14 +652,18 @@
                           m_type_id: "A"
                     m_expression: #183 PSSRefPathExpression
                       m_ref_path: #184 PSSMemberPathElemExpression
+                        m_accessor: @66
                         m_context: Context.ACTIVITY
                         m_id: "v"
                       m_type_identifier_elems: ""
                     m_iterator_identifier: "vv"
               m_expression: #185 PSSRefPathExpression
                 m_ref_path: #186 PSSMemberPathElemExpression
+                  m_accessor: @66
                   m_child: #187 PSSMemberPathElemExpression
+                    m_accessor: @66
                     m_child: #188 PSSMemberPathElemExpression
+                      m_accessor: @66
                       m_context: Context.ACTIVITY
                       m_function_parameter_list: ArrayList[0]
                       m_id: "values"
@@ -678,6 +705,7 @@
                           m_expression: #196 PSSEqualExpression
                             m_left: #197 PSSComparedPathExpression
                               m_ref_path: #198 PSSMemberPathElemExpression
+                                m_accessor: @66
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "x"
                               m_type_identifier_elems: ""
@@ -688,6 +716,7 @@
                                     m_type_identifier_elems: ""
                                   - #202 PSSRefPathExpression
                                     m_ref_path: #203 PSSMemberPathElemExpression
+                                      m_accessor: @66
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "v"
                                     m_type_identifier_elems: ""
@@ -701,8 +730,11 @@
                     m_type_id: "A"
               m_expression: #206 PSSRefPathExpression
                 m_ref_path: #207 PSSMemberPathElemExpression
+                  m_accessor: @66
                   m_child: #208 PSSMemberPathElemExpression
+                    m_accessor: @66
                     m_child: #209 PSSMemberPathElemExpression
+                      m_accessor: @66
                       m_context: Context.ACTIVITY
                       m_function_parameter_list: ArrayList[0]
                       m_id: "values"
@@ -973,6 +1005,7 @@
               m_op: "="
               m_ref: #278 PSSRefPathExpression
                 m_ref_path: #279 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "mi"
                 m_type_identifier_elems: ""
@@ -1008,6 +1041,7 @@
               m_op: "="
               m_ref: #289 PSSRefPathExpression
                 m_ref_path: #290 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "ma"
                   m_index: #291 PSSPrimaryExpression
@@ -1053,6 +1087,7 @@
               m_op: "="
               m_ref: #303 PSSRefPathExpression
                 m_ref_path: #304 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "ma"
                   m_index: #305 PSSPrimaryExpression
@@ -1086,7 +1121,9 @@
               m_op: "="
               m_ref: #312 PSSRefPathExpression
                 m_ref_path: #313 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_child: #314 PSSMemberPathElemExpression
+                    m_accessor: @3
                     m_context: Context.EXEC_BLOCK
                     m_function_parameter_list: ArrayList[0]
                     m_id: "values"
@@ -1136,7 +1173,9 @@
               m_op: "="
               m_ref: #327 PSSRefPathExpression
                 m_ref_path: #328 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_child: #329 PSSMemberPathElemExpression
+                    m_accessor: @3
                     m_context: Context.EXEC_BLOCK
                     m_function_parameter_list: ArrayList[0]
                     m_id: "values"
@@ -1163,6 +1202,7 @@
               m_where: "<input>:34:4: "
               m_expression: #334 PSSRefPathExpression
                 m_ref_path: #335 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "ma"
                   m_index: #336 PSSPrimaryExpression
@@ -1179,6 +1219,7 @@
               m_op: "="
               m_ref: #339 PSSRefPathExpression
                 m_ref_path: #340 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "a"
                 m_type_identifier_elems: ""
@@ -1214,7 +1255,9 @@
               m_op: "="
               m_ref: #350 PSSRefPathExpression
                 m_ref_path: #351 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_child: #352 PSSMemberPathElemExpression
+                    m_accessor: @3
                     m_context: Context.EXEC_BLOCK
                     m_function_parameter_list: ArrayList[0]
                     m_id: "values"
@@ -1252,6 +1295,7 @@
               m_op: "="
               m_ref: #360 PSSRefPathExpression
                 m_ref_path: #361 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "a"
                   m_index: #362 PSSPrimaryExpression
@@ -1274,7 +1318,9 @@
               m_where: "<input>:37:4: "
               func: #366 PSSFunctionCallExpression
                 m_path: #367 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_child: #368 PSSMemberPathElemExpression
+                    m_accessor: @3
                     m_child: #369 PSSMemberPathElemExpression
                       m_context: Context.EXEC_BLOCK
                       m_function_parameter_list: #370 ArrayList[1]

@@ -1,0 +1,19 @@
+// PSS 3.1 17.4 (Example 253): the block modifier private: stays in effect after the
+// attribute y that is declared public, so z is private.
+struct S2 {
+    private:
+        rand bit[4] w;
+        public rand bit[4] y;
+        rand bit[4] z;
+    public:
+        rand bit[4] s;
+}
+component pss_top {
+    action root_a {
+        rand S2 s2;
+        rand bit[4] x;
+        constraint x == s2.y + s2.s;
+        constraint x == s2.z;
+        exec body ASM = """x={{x}}""";
+    }
+}

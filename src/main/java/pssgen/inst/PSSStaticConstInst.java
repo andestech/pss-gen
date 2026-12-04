@@ -66,6 +66,11 @@ public class PSSStaticConstInst extends PSSInst {
 		}
 	}
 
+	/** @return the type or package that declares this constant */
+	public PSSModel scope() {
+		return m_scope;
+	}
+
 	/** The name messages give the constant: qualified by its type or package, if any. */
 	public String constName() {
 		String scope = m_scope.getHierarchyId();

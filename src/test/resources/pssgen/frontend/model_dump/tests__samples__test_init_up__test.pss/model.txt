@@ -201,7 +201,9 @@
                   m_where: "<input>:24:3: "
                   m_expression: #45 PSSRefPathExpression
                     m_ref_path: #46 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #47 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_context: Context.EXEC_BLOCK
                         m_id: "label_global"
                         m_parent: @46
@@ -211,8 +213,11 @@
                   m_op: "="
                   m_ref: #48 PSSRefPathExpression
                     m_ref_path: #49 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #50 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_child: #51 PSSMemberPathElemExpression
+                          m_accessor: @38
                           m_context: Context.EXEC_BLOCK
                           m_id: "label"
                           m_parent: @50
@@ -231,7 +236,9 @@
                   m_where: "<input>:25:3: "
                   m_expression: #53 PSSRefPathExpression
                     m_ref_path: #54 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #55 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_context: Context.EXEC_BLOCK
                         m_id: "align_global"
                         m_parent: @54
@@ -241,8 +248,11 @@
                   m_op: "="
                   m_ref: #56 PSSRefPathExpression
                     m_ref_path: #57 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #58 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_child: #59 PSSMemberPathElemExpression
+                          m_accessor: @38
                           m_context: Context.EXEC_BLOCK
                           m_id: "align"
                           m_parent: @58
@@ -261,7 +271,9 @@
                   m_where: "<input>:26:3: "
                   m_expression: #61 PSSRefPathExpression
                     m_ref_path: #62 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #63 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_context: Context.EXEC_BLOCK
                         m_id: "size_global"
                         m_parent: @62
@@ -271,8 +283,11 @@
                   m_op: "="
                   m_ref: #64 PSSRefPathExpression
                     m_ref_path: #65 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #66 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_child: #67 PSSMemberPathElemExpression
+                          m_accessor: @38
                           m_context: Context.EXEC_BLOCK
                           m_id: "size"
                           m_parent: @66
@@ -457,6 +472,7 @@
               m_op: "="
               m_ref: #102 PSSRefPathExpression
                 m_ref_path: #103 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "label_global"
                 m_type_identifier_elems: ""
@@ -480,6 +496,7 @@
               m_op: "="
               m_ref: #108 PSSRefPathExpression
                 m_ref_path: #109 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "align_global"
                 m_type_identifier_elems: ""
@@ -503,6 +520,7 @@
               m_op: "="
               m_ref: #114 PSSRefPathExpression
                 m_ref_path: #115 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "size_global"
                 m_type_identifier_elems: ""

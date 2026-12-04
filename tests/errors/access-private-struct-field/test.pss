@@ -1,0 +1,14 @@
+// PSS 3.1 17.4 b): a private attribute of a struct is accessible only from the struct;
+// an action constrains it through a field of the struct type.
+struct S1 {
+    rand bit[4] a;
+    private rand bit[4] b;
+}
+component pss_top {
+    action root_a {
+        rand S1 s1;
+        rand bit[4] x;
+        constraint x == s1.b;
+        exec body ASM = """x={{x}}""";
+    }
+}

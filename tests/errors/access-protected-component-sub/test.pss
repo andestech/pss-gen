@@ -1,0 +1,15 @@
+// PSS 3.1 17.4 c): the block modifier protected: of a component applies to the
+// attributes after it; an action of another component reads one.
+component sub_c {
+    int n = 1;
+    protected:
+        int m = 10;
+}
+component pss_top {
+    sub_c sub;
+    action root_a {
+        rand int x;
+        constraint x == comp.sub.m;
+        exec body ASM = """x={{x}}""";
+    }
+}

@@ -1,0 +1,14 @@
+// PSS 3.1 17.4 b): a private attribute of an element of an array of structs.
+struct S1 {
+    rand bit[4] a;
+    private rand bit[4] b;
+}
+component pss_top {
+    action root_a {
+        rand S1 sa[2];
+        rand bit[4] x;
+        constraint x == sa[1].a;
+        constraint x == sa[1].b;
+        exec body ASM = """x={{x}}""";
+    }
+}

@@ -126,6 +126,7 @@
                           m_expression: #32 PSSEqualExpression
                             m_left: #33 PSSComparedPathExpression
                               m_ref_path: #34 PSSMemberPathElemExpression
+                                m_accessor: @23
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "out"
                               m_type_identifier_elems: ""
@@ -136,6 +137,7 @@
                                     m_type_identifier_elems: ""
                                   - #38 PSSRefPathExpression
                                     m_ref_path: #39 PSSMemberPathElemExpression
+                                      m_accessor: @23
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "v"
                                     m_type_identifier_elems: ""
@@ -149,7 +151,9 @@
                     m_type_id: "print"
               m_expression: #42 PSSRefPathExpression
                 m_ref_path: #43 PSSMemberPathElemExpression
+                  m_accessor: @23
                   m_child: #44 PSSMemberPathElemExpression
+                    m_accessor: @23
                     m_context: Context.ACTIVITY
                     m_id: "l"
                     m_parent: @43
@@ -302,11 +306,13 @@
                     m_where: "<input>:7:12: "
                     func: #77 PSSFunctionCallExpression
                       m_path: #78 PSSMemberPathElemExpression
+                        m_accessor: @3
                         m_child: #79 PSSMemberPathElemExpression
                           m_context: Context.EXEC_BLOCK
                           m_function_parameter_list: #80 ArrayList[1]
                             - #81 PSSRefPathExpression
                               m_ref_path: #82 PSSMemberPathElemExpression
+                                m_accessor: @3
                                 m_context: Context.EXEC_BLOCK
                                 m_id: "i"
                               m_type_identifier_elems: ""
@@ -323,6 +329,7 @@
                     m_expression: #84 PSSAddExpression
                       m_left: #85 PSSRefPathExpression
                         m_ref_path: #86 PSSMemberPathElemExpression
+                          m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
                         m_type_identifier_elems: ""
@@ -339,6 +346,7 @@
                     m_op: "="
                     m_ref: #90 PSSRefPathExpression
                       m_ref_path: #91 PSSMemberPathElemExpression
+                        m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "i"
                       m_type_identifier_elems: ""
@@ -416,6 +424,7 @@
                     m_expression: #108 PSSAddExpression
                       m_left: #109 PSSRefPathExpression
                         m_ref_path: #110 PSSMemberPathElemExpression
+                          m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
                         m_type_identifier_elems: ""
@@ -432,6 +441,7 @@
                     m_op: "="
                     m_ref: #114 PSSRefPathExpression
                       m_ref_path: #115 PSSMemberPathElemExpression
+                        m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "i"
                       m_type_identifier_elems: ""
@@ -445,6 +455,7 @@
                       m_left: #118 PSSModExpression
                         m_left: #119 PSSRefPathExpression
                           m_ref_path: #120 PSSMemberPathElemExpression
+                            m_accessor: @3
                             m_context: Context.EXEC_BLOCK
                             m_id: "i"
                           m_type_identifier_elems: ""
@@ -482,11 +493,13 @@
                     m_where: "<input>:16:11: "
                     func: #129 PSSFunctionCallExpression
                       m_path: #130 PSSMemberPathElemExpression
+                        m_accessor: @3
                         m_child: #131 PSSMemberPathElemExpression
                           m_context: Context.EXEC_BLOCK
                           m_function_parameter_list: #132 ArrayList[1]
                             - #133 PSSRefPathExpression
                               m_ref_path: #134 PSSMemberPathElemExpression
+                                m_accessor: @3
                                 m_context: Context.EXEC_BLOCK
                                 m_id: "i"
                               m_type_identifier_elems: ""
@@ -504,6 +517,7 @@
               m_cond: #136 PSSLessThanExpression
                 m_left: #137 PSSComparedPathExpression
                   m_ref_path: #138 PSSMemberPathElemExpression
+                    m_accessor: @3
                     m_context: Context.EXEC_BLOCK
                     m_id: "i"
                   m_type_identifier_elems: ""
@@ -539,6 +553,7 @@
                     m_expression: #148 PSSAddExpression
                       m_left: #149 PSSRefPathExpression
                         m_ref_path: #150 PSSMemberPathElemExpression
+                          m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
                         m_type_identifier_elems: ""
@@ -555,6 +570,7 @@
                     m_op: "="
                     m_ref: #154 PSSRefPathExpression
                       m_ref_path: #155 PSSMemberPathElemExpression
+                        m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "i"
                       m_type_identifier_elems: ""
@@ -568,6 +584,7 @@
                       m_left: #158 PSSModExpression
                         m_left: #159 PSSRefPathExpression
                           m_ref_path: #160 PSSMemberPathElemExpression
+                            m_accessor: @3
                             m_context: Context.EXEC_BLOCK
                             m_id: "i"
                           m_type_identifier_elems: ""
@@ -605,11 +622,13 @@
                     m_where: "<input>:21:11: "
                     func: #169 PSSFunctionCallExpression
                       m_path: #170 PSSMemberPathElemExpression
+                        m_accessor: @3
                         m_child: #171 PSSMemberPathElemExpression
                           m_context: Context.EXEC_BLOCK
                           m_function_parameter_list: #172 ArrayList[1]
                             - #173 PSSRefPathExpression
                               m_ref_path: #174 PSSMemberPathElemExpression
+                                m_accessor: @3
                                 m_context: Context.EXEC_BLOCK
                                 m_id: "i"
                               m_type_identifier_elems: ""
@@ -627,6 +646,7 @@
               m_cond: #176 PSSLessThanExpression
                 m_left: #177 PSSComparedPathExpression
                   m_ref_path: #178 PSSMemberPathElemExpression
+                    m_accessor: @3
                     m_context: Context.EXEC_BLOCK
                     m_id: "i"
                   m_type_identifier_elems: ""
@@ -662,6 +682,7 @@
                     m_expression: #188 PSSAddExpression
                       m_left: #189 PSSRefPathExpression
                         m_ref_path: #190 PSSMemberPathElemExpression
+                          m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
                         m_type_identifier_elems: ""
@@ -678,6 +699,7 @@
                     m_op: "="
                     m_ref: #194 PSSRefPathExpression
                       m_ref_path: #195 PSSMemberPathElemExpression
+                        m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "i"
                       m_type_identifier_elems: ""
@@ -691,6 +713,7 @@
                       m_left: #198 PSSModExpression
                         m_left: #199 PSSRefPathExpression
                           m_ref_path: #200 PSSMemberPathElemExpression
+                            m_accessor: @3
                             m_context: Context.EXEC_BLOCK
                             m_id: "i"
                           m_type_identifier_elems: ""
@@ -728,11 +751,13 @@
                     m_where: "<input>:26:11: "
                     func: #209 PSSFunctionCallExpression
                       m_path: #210 PSSMemberPathElemExpression
+                        m_accessor: @3
                         m_child: #211 PSSMemberPathElemExpression
                           m_context: Context.EXEC_BLOCK
                           m_function_parameter_list: #212 ArrayList[1]
                             - #213 PSSRefPathExpression
                               m_ref_path: #214 PSSMemberPathElemExpression
+                                m_accessor: @3
                                 m_context: Context.EXEC_BLOCK
                                 m_id: "i"
                               m_type_identifier_elems: ""
@@ -749,6 +774,7 @@
               m_where: "<input>:28:8: "
               m_expression: #216 PSSRefPathExpression
                 m_ref_path: #217 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "suffix"
                 m_type_identifier_elems: ""
@@ -770,6 +796,7 @@
                     m_expression: #221 PSSAddExpression
                       m_left: #222 PSSRefPathExpression
                         m_ref_path: #223 PSSMemberPathElemExpression
+                          m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
                         m_type_identifier_elems: ""
@@ -786,6 +813,7 @@
                     m_op: "="
                     m_ref: #227 PSSRefPathExpression
                       m_ref_path: #228 PSSMemberPathElemExpression
+                        m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "i"
                       m_type_identifier_elems: ""
@@ -798,6 +826,7 @@
                     m_cond: #230 PSSGreaterThanExpression
                       m_left: #231 PSSComparedPathExpression
                         m_ref_path: #232 PSSMemberPathElemExpression
+                          m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
                         m_type_identifier_elems: ""
@@ -831,11 +860,13 @@
                     m_where: "<input>:31:12: "
                     func: #241 PSSFunctionCallExpression
                       m_path: #242 PSSMemberPathElemExpression
+                        m_accessor: @3
                         m_child: #243 PSSMemberPathElemExpression
                           m_context: Context.EXEC_BLOCK
                           m_function_parameter_list: #244 ArrayList[1]
                             - #245 PSSRefPathExpression
                               m_ref_path: #246 PSSMemberPathElemExpression
+                                m_accessor: @3
                                 m_context: Context.EXEC_BLOCK
                                 m_id: "s"
                               m_type_identifier_elems: ""

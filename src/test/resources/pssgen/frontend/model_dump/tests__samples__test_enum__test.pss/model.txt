@@ -147,6 +147,7 @@
                       m_static_insts: ArrayList[0]
                       m_init_exp: #27 PSSRefPathExpression
                         m_ref_path: #28 PSSMemberPathElemExpression
+                          m_accessor: @9
                           m_context: Context.DECLARATION
                           m_id: "IN_NEG"
                         m_type_identifier_elems: ""
@@ -177,6 +178,7 @@
                       m_static_insts: ArrayList[0]
                       m_init_exp: #34 PSSRefPathExpression
                         m_ref_path: #35 PSSMemberPathElemExpression
+                          m_accessor: @9
                           m_context: Context.DECLARATION
                           m_id: "SAME_NAME"
                         m_type_identifier_elems: ""
@@ -207,6 +209,7 @@
                       m_static_insts: ArrayList[0]
                       m_init_exp: #41 PSSRefPathExpression
                         m_ref_path: #42 PSSMemberPathElemExpression
+                          m_accessor: @9
                           m_context: Context.DECLARATION
                           m_id: "OUT_4"
                         m_type_identifier_elems: ""
@@ -237,6 +240,7 @@
                       m_static_insts: ArrayList[0]
                       m_init_exp: #48 PSSRefPathExpression
                         m_ref_path: #49 PSSMemberPathElemExpression
+                          m_accessor: @9
                           m_context: Context.DECLARATION
                           m_id: "SAME_NAME"
                         m_type_identifier_elems: "out_e"
@@ -347,6 +351,7 @@
                   m_bare_left: "inVal"
                   m_left: #74 PSSComparedPathExpression
                     m_ref_path: #75 PSSMemberPathElemExpression
+                      m_accessor: @55
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "inVal"
                     m_type_identifier_elems: ""
@@ -432,6 +437,7 @@
                     m_expression: #101 PSSEqualExpression
                       m_left: #102 PSSComparedPathExpression
                         m_ref_path: #103 PSSMemberPathElemExpression
+                          m_accessor: @92
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "outVal"
                         m_type_identifier_elems: ""
@@ -442,6 +448,7 @@
                               m_type_identifier_elems: ""
                             - #107 PSSRefPathExpression
                               m_ref_path: #108 PSSMemberPathElemExpression
+                                m_accessor: @92
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "OUT_3"
                               m_type_identifier_elems: ""
@@ -458,6 +465,7 @@
                     m_expression: #111 PSSEqualExpression
                       m_left: #112 PSSComparedPathExpression
                         m_ref_path: #113 PSSMemberPathElemExpression
+                          m_accessor: @92
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "inVal"
                         m_type_identifier_elems: ""
@@ -468,6 +476,7 @@
                               m_type_identifier_elems: ""
                             - #117 PSSRefPathExpression
                               m_ref_path: #118 PSSMemberPathElemExpression
+                                m_accessor: @92
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "IN_4"
                               m_type_identifier_elems: ""
@@ -497,6 +506,7 @@
                       m_bare_left: "outVal"
                       m_left: #126 PSSComparedPathExpression
                         m_ref_path: #127 PSSMemberPathElemExpression
+                          m_accessor: @92
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "outVal"
                         m_type_identifier_elems: ""
@@ -507,6 +517,7 @@
                               m_type_identifier_elems: ""
                             - #131 PSSRefPathExpression
                               m_ref_path: #132 PSSMemberPathElemExpression
+                                m_accessor: @92
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "OUT_4"
                               m_type_identifier_elems: ""
@@ -526,6 +537,7 @@
                     m_expression: #138 PSSLessThanExpression
                       m_left: #139 PSSComparedPathExpression
                         m_ref_path: #140 PSSMemberPathElemExpression
+                          m_accessor: @92
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "inVal"
                         m_type_identifier_elems: ""
@@ -536,6 +548,7 @@
                               m_type_identifier_elems: ""
                             - #144 PSSRefPathExpression
                               m_ref_path: #145 PSSMemberPathElemExpression
+                                m_accessor: @92
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "IN_3"
                               m_type_identifier_elems: ""

@@ -178,6 +178,7 @@
                           m_expression: #47 PSSEqualExpression
                             m_left: #48 PSSComparedPathExpression
                               m_ref_path: #49 PSSMemberPathElemExpression
+                                m_accessor: @33
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "bit_val"
                               m_type_identifier_elems: ""
@@ -242,6 +243,7 @@
                           m_expression: #67 PSSEqualExpression
                             m_left: #68 PSSComparedPathExpression
                               m_ref_path: #69 PSSMemberPathElemExpression
+                                m_accessor: @33
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "bit_val"
                               m_type_identifier_elems: ""
@@ -252,6 +254,7 @@
                                     m_type_identifier_elems: ""
                                   - #73 PSSRefPathExpression
                                     m_ref_path: #74 PSSMemberPathElemExpression
+                                      m_accessor: @33
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "i"
                                     m_type_identifier_elems: ""
@@ -280,6 +283,7 @@
                     m_expression: #81 PSSEqualExpression
                       m_left: #82 PSSComparedPathExpression
                         m_ref_path: #83 PSSMemberPathElemExpression
+                          m_accessor: @33
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "val"
                         m_type_identifier_elems: ""
@@ -290,6 +294,7 @@
                               m_type_identifier_elems: ""
                             - #87 PSSRefPathExpression
                               m_ref_path: #88 PSSMemberPathElemExpression
+                                m_accessor: @33
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "repeat_sum"
                               m_type_identifier_elems: ""
@@ -448,6 +453,7 @@
                         m_op: "+="
                         m_ref: #130 PSSRefPathExpression
                           m_ref_path: #131 PSSMemberPathElemExpression
+                            m_accessor: @33
                             m_context: Context.EXEC_BLOCK
                             m_id: "repeat_sum"
                           m_type_identifier_elems: ""
@@ -470,6 +476,7 @@
                         m_op: "+="
                         m_ref: #136 PSSRefPathExpression
                           m_ref_path: #137 PSSMemberPathElemExpression
+                            m_accessor: @33
                             m_context: Context.EXEC_BLOCK
                             m_id: "subtrahend_a"
                             m_index: #138 PSSPrimaryExpression
@@ -517,12 +524,14 @@
                         m_where: "<input>:29:16: "
                         m_expression: #148 PSSRefPathExpression
                           m_ref_path: #149 PSSMemberPathElemExpression
+                            m_accessor: @33
                             m_context: Context.EXEC_BLOCK
                             m_id: "i"
                           m_type_identifier_elems: ""
                         m_op: "+="
                         m_ref: #150 PSSRefPathExpression
                           m_ref_path: #151 PSSMemberPathElemExpression
+                            m_accessor: @33
                             m_context: Context.EXEC_BLOCK
                             m_id: "repeat_sum"
                           m_type_identifier_elems: ""
@@ -534,12 +543,14 @@
                         m_where: "<input>:30:16: "
                         m_expression: #153 PSSRefPathExpression
                           m_ref_path: #154 PSSMemberPathElemExpression
+                            m_accessor: @33
                             m_context: Context.EXEC_BLOCK
                             m_id: "i"
                           m_type_identifier_elems: ""
                         m_op: "+="
                         m_ref: #155 PSSRefPathExpression
                           m_ref_path: #156 PSSMemberPathElemExpression
+                            m_accessor: @33
                             m_context: Context.EXEC_BLOCK
                             m_id: "subtrahend_a"
                             m_index: #157 PSSPrimaryExpression
@@ -618,12 +629,14 @@
                         m_where: "<input>:36:16: "
                         m_expression: #174 PSSRefPathExpression
                           m_ref_path: #175 PSSMemberPathElemExpression
+                            m_accessor: @33
                             m_context: Context.EXEC_BLOCK
                             m_id: "i"
                           m_type_identifier_elems: ""
                         m_op: "+="
                         m_ref: #176 PSSRefPathExpression
                           m_ref_path: #177 PSSMemberPathElemExpression
+                            m_accessor: @33
                             m_context: Context.EXEC_BLOCK
                             m_id: "repeat_sum"
                           m_type_identifier_elems: ""
@@ -636,6 +649,7 @@
                   m_where: "<input>:39:12: "
                   m_expression: #179 PSSRefPathExpression
                     m_ref_path: #180 PSSMemberPathElemExpression
+                      m_accessor: @33
                       m_context: Context.EXEC_BLOCK
                       m_id: "subtrahend_a"
                       m_index: #181 PSSPrimaryExpression
@@ -652,6 +666,7 @@
                   m_op: "-="
                   m_ref: #184 PSSRefPathExpression
                     m_ref_path: #185 PSSMemberPathElemExpression
+                      m_accessor: @33
                       m_context: Context.EXEC_BLOCK
                       m_id: "repeat_sum"
                     m_type_identifier_elems: ""
@@ -664,6 +679,7 @@
                   m_where: "<input>:40:12: "
                   m_expression: #187 PSSRefPathExpression
                     m_ref_path: #188 PSSMemberPathElemExpression
+                      m_accessor: @33
                       m_context: Context.EXEC_BLOCK
                       m_id: "subtrahend_a"
                       m_index: #189 PSSPrimaryExpression
@@ -680,6 +696,7 @@
                   m_op: "-="
                   m_ref: #192 PSSRefPathExpression
                     m_ref_path: #193 PSSMemberPathElemExpression
+                      m_accessor: @33
                       m_context: Context.EXEC_BLOCK
                       m_id: "repeat_sum"
                     m_type_identifier_elems: ""

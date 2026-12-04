@@ -1,0 +1,17 @@
+// PSS 3.1 17.4 c): the block modifier protected: of an action applies to the attributes
+// after it; root_a reads one through the handle of a traversed sub-action.
+component pss_top {
+    action leaf_a {
+        rand bit[4] p;
+        protected:
+            rand bit[4] u;
+    }
+    action root_a {
+        leaf_a h;
+        rand bit[4] x;
+        activity {
+            h;
+            do leaf_a with { p == h.u; };
+        }
+    }
+}

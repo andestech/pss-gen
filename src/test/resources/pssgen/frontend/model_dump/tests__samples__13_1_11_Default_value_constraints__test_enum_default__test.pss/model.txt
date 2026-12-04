@@ -103,6 +103,7 @@
                 m_cond: #25 PSSEqualExpression
                   m_left: #26 PSSComparedPathExpression
                     m_ref_path: #27 PSSMemberPathElemExpression
+                      m_accessor: @7
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "color_val"
                     m_type_identifier_elems: ""
@@ -113,6 +114,7 @@
                           m_type_identifier_elems: ""
                         - #31 PSSRefPathExpression
                           m_ref_path: #32 PSSMemberPathElemExpression
+                            m_accessor: @7
                             m_context: Context.MEMBER_CONSTRAINT
                             m_id: "RED"
                           m_type_identifier_elems: ""
@@ -131,6 +133,7 @@
                     m_expression: #36 PSSEqualExpression
                       m_left: #37 PSSComparedPathExpression
                         m_ref_path: #38 PSSMemberPathElemExpression
+                          m_accessor: @7
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "res_val"
                         m_type_identifier_elems: ""
@@ -159,6 +162,7 @@
                 m_cond: #46 PSSEqualExpression
                   m_left: #47 PSSComparedPathExpression
                     m_ref_path: #48 PSSMemberPathElemExpression
+                      m_accessor: @7
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "color_val"
                     m_type_identifier_elems: ""
@@ -169,6 +173,7 @@
                           m_type_identifier_elems: ""
                         - #52 PSSRefPathExpression
                           m_ref_path: #53 PSSMemberPathElemExpression
+                            m_accessor: @7
                             m_context: Context.MEMBER_CONSTRAINT
                             m_id: "GREEN"
                           m_type_identifier_elems: ""
@@ -187,6 +192,7 @@
                     m_expression: #57 PSSEqualExpression
                       m_left: #58 PSSComparedPathExpression
                         m_ref_path: #59 PSSMemberPathElemExpression
+                          m_accessor: @7
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "res_val"
                         m_type_identifier_elems: ""
@@ -215,6 +221,7 @@
                 m_cond: #67 PSSEqualExpression
                   m_left: #68 PSSComparedPathExpression
                     m_ref_path: #69 PSSMemberPathElemExpression
+                      m_accessor: @7
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "color_val"
                     m_type_identifier_elems: ""
@@ -225,6 +232,7 @@
                           m_type_identifier_elems: ""
                         - #73 PSSRefPathExpression
                           m_ref_path: #74 PSSMemberPathElemExpression
+                            m_accessor: @7
                             m_context: Context.MEMBER_CONSTRAINT
                             m_id: "BLUE"
                           m_type_identifier_elems: ""
@@ -243,6 +251,7 @@
                     m_expression: #78 PSSEqualExpression
                       m_left: #79 PSSComparedPathExpression
                         m_ref_path: #80 PSSMemberPathElemExpression
+                          m_accessor: @7
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "res_val"
                         m_type_identifier_elems: ""
@@ -272,10 +281,12 @@
                 m_static_insts: ArrayList[0]
                 m_expression: #90 PSSEqualExpression
                   m_left: #91 PSSMemberPathElemExpression
+                    m_accessor: @7
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "color_val"
                   m_right: #92 PSSComparedPathExpression
                     m_ref_path: #93 PSSMemberPathElemExpression
+                      m_accessor: @7
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "GREEN"
                     m_type_identifier_elems: ""

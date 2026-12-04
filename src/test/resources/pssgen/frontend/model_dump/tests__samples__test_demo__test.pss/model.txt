@@ -140,6 +140,7 @@
                     m_expression: #38 PSSEqualExpression
                       m_left: #39 PSSComparedPathExpression
                         m_ref_path: #40 PSSMemberPathElemExpression
+                          m_accessor: @22
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "imm"
                         m_type_identifier_elems: ""
@@ -172,6 +173,7 @@
               m_cond: #49 PSSLessThanExpression
                 m_left: #50 PSSComparedPathExpression
                   m_ref_path: #51 PSSMemberPathElemExpression
+                    m_accessor: @22
                     m_context: Context.ACTIVITY
                     m_id: "icount"
                   m_type_identifier_elems: ""
@@ -215,6 +217,7 @@
                           m_expression: #64 PSSEqualExpression
                             m_left: #65 PSSComparedPathExpression
                               m_ref_path: #66 PSSMemberPathElemExpression
+                                m_accessor: @22
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "imm"
                               m_type_identifier_elems: ""
@@ -255,6 +258,7 @@
                           m_expression: #78 PSSEqualExpression
                             m_left: #79 PSSComparedPathExpression
                               m_ref_path: #80 PSSMemberPathElemExpression
+                                m_accessor: @22
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "imm"
                               m_type_identifier_elems: ""
@@ -302,6 +306,7 @@
                           m_expression: #94 PSSEqualExpression
                             m_left: #95 PSSComparedPathExpression
                               m_ref_path: #96 PSSMemberPathElemExpression
+                                m_accessor: @22
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "imm"
                               m_type_identifier_elems: ""
@@ -565,6 +570,7 @@
                         m_cond: #163 PSSEqualExpression
                           m_left: #164 PSSComparedPathExpression
                             m_ref_path: #165 PSSMemberPathElemExpression
+                              m_accessor: @22
                               m_context: Context.ACTIVITY
                               m_id: "xlen"
                             m_type_identifier_elems: ""
@@ -713,6 +719,7 @@
                   m_bare_left: "icount"
                   m_left: #201 PSSComparedPathExpression
                     m_ref_path: #202 PSSMemberPathElemExpression
+                      m_accessor: @22
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "icount"
                     m_type_identifier_elems: ""
@@ -790,6 +797,7 @@
                   m_op: "="
                   m_ref: #228 PSSRefPathExpression
                     m_ref_path: #229 PSSMemberPathElemExpression
+                      m_accessor: @22
                       m_context: Context.EXEC_BLOCK
                       m_id: "xlen"
                     m_type_identifier_elems: ""
@@ -887,6 +895,7 @@
                   m_bare_left: "rs1"
                   m_left: #252 PSSComparedPathExpression
                     m_ref_path: #253 PSSMemberPathElemExpression
+                      m_accessor: @237
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rs1"
                     m_type_identifier_elems: ""
@@ -930,6 +939,7 @@
                   m_bare_left: "rs2"
                   m_left: #268 PSSComparedPathExpression
                     m_ref_path: #269 PSSMemberPathElemExpression
+                      m_accessor: @237
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rs2"
                     m_type_identifier_elems: ""
@@ -973,6 +983,7 @@
                   m_bare_left: "rd"
                   m_left: #284 PSSComparedPathExpression
                     m_ref_path: #285 PSSMemberPathElemExpression
+                      m_accessor: @237
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rd"
                     m_type_identifier_elems: ""
@@ -1087,6 +1098,7 @@
                   m_bare_left: "rs1"
                   m_left: #317 PSSComparedPathExpression
                     m_ref_path: #318 PSSMemberPathElemExpression
+                      m_accessor: @302
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rs1"
                     m_type_identifier_elems: ""
@@ -1130,6 +1142,7 @@
                   m_bare_left: "rs2"
                   m_left: #333 PSSComparedPathExpression
                     m_ref_path: #334 PSSMemberPathElemExpression
+                      m_accessor: @302
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rs2"
                     m_type_identifier_elems: ""
@@ -1173,6 +1186,7 @@
                   m_bare_left: "rd"
                   m_left: #349 PSSComparedPathExpression
                     m_ref_path: #350 PSSMemberPathElemExpression
+                      m_accessor: @302
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rd"
                     m_type_identifier_elems: ""
@@ -1306,6 +1320,7 @@
                   m_bare_left: "rd"
                   m_left: #386 PSSComparedPathExpression
                     m_ref_path: #387 PSSMemberPathElemExpression
+                      m_accessor: @367
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rd"
                     m_type_identifier_elems: ""

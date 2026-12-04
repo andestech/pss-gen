@@ -24,8 +24,10 @@ import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
 import pssgen.inst.PSSSetInst;
+import pssgen.inst.PSSStaticConstInst;
 import pssgen.inst.PSSStringInst;
 import pssgen.inst.PSSStructInst;
+import pssgen.model.PSSAccess;
 import pssgen.model.PSSActionModel;
 import pssgen.model.PSSComponentModel;
 import pssgen.model.PSSDataTypeModel;
@@ -87,6 +89,13 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      */
     private transient String m_where;
     private transient String m_source;
+
+    /**
+     * The type or package whose body the path is written in, which an attribute that is
+     * not public is checked against (PSS 3.1 Section 17.4); null for a path that PSSGen
+     * makes itself, which is not checked.
+     */
+    private PSSModel m_accessor;
 
     /**
      * The location of the call that this element makes, as the prefix "file:line:col: " of
@@ -173,6 +182,46 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     public void setSource(String where, String text) {
         m_where = where;
         m_source = text;
+    }
+
+    /**
+     * Records the location of a path qualified by a type or package, whose first element
+     * does not start the path, when no location was recorded.
+     *
+     * @param where the location of the path, as "file:line:col: ", or empty
+     */
+    public void setQualifiedWhere(String where) {
+        if (m_where == null)
+            m_where = where;
+    }
+
+    /**
+     * Records the type or package whose body the path is written in.
+     *
+     * @param accessor the type or package
+     */
+    public void setAccessor(PSSModel accessor) {
+        m_accessor = accessor;
+    }
+
+    /**
+     * PSS 3.1 Section 17.4: the attribute inst that this element names is accessed from
+     * m_accessor. The type that holds the attribute declares it; a static constant has
+     * no holder, and its type or package declares it.
+     *
+     * @param pkg  the type or package that qualifies this element, or null
+     * @param inst the attribute
+     */
+    private void checkAccess(PSSModel pkg, PSSInst inst) {
+        PSSModel owner;
+        if (inst instanceof PSSStaticConstInst)
+            owner = ((PSSStaticConstInst) inst).scope();
+        else
+            owner = inst.getParent() == null ? null : inst.getParent().getTypeModel();
+        PSSAccess denied = owner == null ? null : owner.deniedAccess(m_id, m_accessor);
+        if (denied != null)
+            PSSMessage.Error(denied.rule(), pathLocated(denied.message(
+                    (pkg != null ? pkg.getHierarchyId() + "::" : "") + textUpToHere(), m_id, owner, m_accessor)));
     }
 
     /**
@@ -732,6 +781,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             } else {
                 inst = pkg.findStaticInst(m_id, ctx.runOrNull());
             }
+            if (inst != null && m_accessor != null)
+                checkAccess(pkg, inst);
             if (inst == null && m_parent == null && pkg == null) {
                 PSSRun run = ctx.runOrNull();
                 if (run != null && run.inConstEvaluation() && INSTANCE_KEYWORDS.contains(m_id)) {

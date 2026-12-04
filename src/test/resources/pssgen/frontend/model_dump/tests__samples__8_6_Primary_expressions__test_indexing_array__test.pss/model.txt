@@ -458,6 +458,7 @@
                   m_op: "="
                   m_ref: #112 PSSRefPathExpression
                     m_ref_path: #113 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_0"
                       m_index: #114 PSSPrimaryExpression
@@ -480,6 +481,7 @@
                   m_where: "<input>:37:12: "
                   m_expression: #118 PSSRefPathExpression
                     m_ref_path: #119 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_0"
                       m_index: #120 PSSPrimaryExpression
@@ -496,6 +498,7 @@
                   m_op: "="
                   m_ref: #123 PSSRefPathExpression
                     m_ref_path: #124 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_0"
                       m_index: #125 PSSPrimaryExpression
@@ -518,6 +521,7 @@
                   m_where: "<input>:38:12: "
                   m_expression: #129 PSSRefPathExpression
                     m_ref_path: #130 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_0"
                       m_index: #131 PSSPrimaryExpression
@@ -534,6 +538,7 @@
                   m_op: "|="
                   m_ref: #134 PSSRefPathExpression
                     m_ref_path: #135 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_0"
                       m_index: #136 PSSPrimaryExpression
@@ -567,6 +572,7 @@
                   m_op: "="
                   m_ref: #143 PSSRefPathExpression
                     m_ref_path: #144 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_1"
                       m_index: #145 PSSPrimaryExpression
@@ -589,6 +595,7 @@
                   m_where: "<input>:41:12: "
                   m_expression: #149 PSSRefPathExpression
                     m_ref_path: #150 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_1"
                       m_index: #151 PSSPrimaryExpression
@@ -605,6 +612,7 @@
                   m_op: "="
                   m_ref: #154 PSSRefPathExpression
                     m_ref_path: #155 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_1"
                       m_index: #156 PSSPrimaryExpression
@@ -627,6 +635,7 @@
                   m_where: "<input>:42:12: "
                   m_expression: #160 PSSRefPathExpression
                     m_ref_path: #161 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_1"
                       m_index: #162 PSSPrimaryExpression
@@ -643,6 +652,7 @@
                   m_op: "|="
                   m_ref: #165 PSSRefPathExpression
                     m_ref_path: #166 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_1"
                       m_index: #167 PSSPrimaryExpression
@@ -665,6 +675,7 @@
                   m_where: "<input>:44:12: "
                   m_expression: #171 PSSRefPathExpression
                     m_ref_path: #172 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_0"
                       m_index: #173 PSSPrimaryExpression
@@ -681,6 +692,7 @@
                   m_op: "="
                   m_ref: #176 PSSRefPathExpression
                     m_ref_path: #177 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibble_0_0"
                     m_type_identifier_elems: ""
@@ -693,6 +705,7 @@
                   m_where: "<input>:45:12: "
                   m_expression: #179 PSSRefPathExpression
                     m_ref_path: #180 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_0"
                       m_index: #181 PSSPrimaryExpression
@@ -709,6 +722,7 @@
                   m_op: "="
                   m_ref: #184 PSSRefPathExpression
                     m_ref_path: #185 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibble_0_1"
                     m_type_identifier_elems: ""
@@ -721,6 +735,7 @@
                   m_where: "<input>:46:12: "
                   m_expression: #187 PSSRefPathExpression
                     m_ref_path: #188 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_0"
                       m_index: #189 PSSPrimaryExpression
@@ -737,6 +752,7 @@
                   m_op: "="
                   m_ref: #192 PSSRefPathExpression
                     m_ref_path: #193 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibble_0_2"
                     m_type_identifier_elems: ""
@@ -749,6 +765,7 @@
                   m_where: "<input>:48:12: "
                   m_expression: #195 PSSRefPathExpression
                     m_ref_path: #196 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_1"
                       m_index: #197 PSSPrimaryExpression
@@ -765,6 +782,7 @@
                   m_op: "="
                   m_ref: #200 PSSRefPathExpression
                     m_ref_path: #201 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibble_1_0"
                     m_type_identifier_elems: ""
@@ -777,6 +795,7 @@
                   m_where: "<input>:49:12: "
                   m_expression: #203 PSSRefPathExpression
                     m_ref_path: #204 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_1"
                       m_index: #205 PSSPrimaryExpression
@@ -793,6 +812,7 @@
                   m_op: "="
                   m_ref: #208 PSSRefPathExpression
                     m_ref_path: #209 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibble_1_1"
                     m_type_identifier_elems: ""
@@ -805,6 +825,7 @@
                   m_where: "<input>:50:12: "
                   m_expression: #211 PSSRefPathExpression
                     m_ref_path: #212 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibbleArray_1"
                       m_index: #213 PSSPrimaryExpression
@@ -821,6 +842,7 @@
                   m_op: "="
                   m_ref: #216 PSSRefPathExpression
                     m_ref_path: #217 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "nibble_1_2"
                     m_type_identifier_elems: ""

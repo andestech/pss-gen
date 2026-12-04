@@ -121,6 +121,7 @@
                     m_expression: #31 PSSEqualExpression
                       m_left: #32 PSSComparedPathExpression
                         m_ref_path: #33 PSSMemberPathElemExpression
+                          m_accessor: @17
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "v"
                         m_type_identifier_elems: ""
@@ -173,6 +174,7 @@
                     m_expression: #48 PSSEqualExpression
                       m_left: #49 PSSComparedPathExpression
                         m_ref_path: #50 PSSMemberPathElemExpression
+                          m_accessor: @17
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "v"
                         m_type_identifier_elems: ""
@@ -244,6 +246,7 @@
                         m_expression: #70 PSSLessThanExpression
                           m_left: #71 PSSComparedPathExpression
                             m_ref_path: #72 PSSMemberPathElemExpression
+                              m_accessor: @17
                               m_context: Context.INLINE_CONSTRAINT
                               m_id: "v"
                             m_type_identifier_elems: ""
@@ -322,6 +325,7 @@
                         m_expression: #94 PSSGreaterThanExpression
                           m_left: #95 PSSComparedPathExpression
                             m_ref_path: #96 PSSMemberPathElemExpression
+                              m_accessor: @17
                               m_context: Context.INLINE_CONSTRAINT
                               m_id: "v"
                             m_type_identifier_elems: ""
@@ -390,6 +394,7 @@
               m_static_insts: ArrayList[0]
               m_count: #114 PSSRefPathExpression
                 m_ref_path: #115 PSSMemberPathElemExpression
+                  m_accessor: @17
                   m_context: Context.ACTIVITY
                   m_id: "n"
                 m_type_identifier_elems: ""
@@ -411,6 +416,7 @@
                       m_expression: #120 PSSEqualExpression
                         m_left: #121 PSSComparedPathExpression
                           m_ref_path: #122 PSSMemberPathElemExpression
+                            m_accessor: @17
                             m_context: Context.INLINE_CONSTRAINT
                             m_id: "v"
                           m_type_identifier_elems: ""
@@ -421,6 +427,7 @@
                                 m_type_identifier_elems: ""
                               - #126 PSSRefPathExpression
                                 m_ref_path: #127 PSSMemberPathElemExpression
+                                  m_accessor: @17
                                   m_context: Context.INLINE_CONSTRAINT
                                   m_id: "i"
                                 m_type_identifier_elems: ""
@@ -441,6 +448,7 @@
               m_cond: #131 PSSLessThanExpression
                 m_left: #132 PSSComparedPathExpression
                   m_ref_path: #133 PSSMemberPathElemExpression
+                    m_accessor: @17
                     m_context: Context.ACTIVITY
                     m_id: "n"
                   m_type_identifier_elems: ""
@@ -509,6 +517,7 @@
                           m_expression: #152 PSSEqualExpression
                             m_left: #153 PSSComparedPathExpression
                               m_ref_path: #154 PSSMemberPathElemExpression
+                                m_accessor: @17
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "v"
                               m_type_identifier_elems: ""
@@ -520,11 +529,13 @@
                                   - #158 PSSAddExpression
                                     m_left: #159 PSSRefPathExpression
                                       m_ref_path: #160 PSSMemberPathElemExpression
+                                        m_accessor: @17
                                         m_context: Context.INLINE_CONSTRAINT
                                         m_id: "e"
                                       m_type_identifier_elems: ""
                                     m_right: #161 PSSRefPathExpression
                                       m_ref_path: #162 PSSMemberPathElemExpression
+                                        m_accessor: @17
                                         m_context: Context.INLINE_CONSTRAINT
                                         m_id: "k"
                                       m_type_identifier_elems: ""
@@ -535,6 +546,7 @@
                     m_type_id: "leaf_a"
               m_expression: #164 PSSRefPathExpression
                 m_ref_path: #165 PSSMemberPathElemExpression
+                  m_accessor: @17
                   m_context: Context.ACTIVITY
                   m_id: "arr"
                 m_type_identifier_elems: ""
@@ -574,6 +586,7 @@
                   m_cond: #173 PSSGreaterThanExpression
                     m_left: #174 PSSComparedPathExpression
                       m_ref_path: #175 PSSMemberPathElemExpression
+                        m_accessor: @17
                         m_context: Context.ACTIVITY
                         m_id: "n"
                       m_type_identifier_elems: ""
@@ -610,6 +623,7 @@
                           m_expression: #186 PSSEqualExpression
                             m_left: #187 PSSComparedPathExpression
                               m_ref_path: #188 PSSMemberPathElemExpression
+                                m_accessor: @17
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "v"
                               m_type_identifier_elems: ""
@@ -688,6 +702,7 @@
               m_cond: #209 PSSGreaterThanExpression
                 m_left: #210 PSSComparedPathExpression
                   m_ref_path: #211 PSSMemberPathElemExpression
+                    m_accessor: @17
                     m_context: Context.ACTIVITY
                     m_id: "n"
                   m_type_identifier_elems: ""
@@ -731,6 +746,7 @@
                           m_expression: #224 PSSEqualExpression
                             m_left: #225 PSSComparedPathExpression
                               m_ref_path: #226 PSSMemberPathElemExpression
+                                m_accessor: @17
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "v"
                               m_type_identifier_elems: ""
@@ -775,6 +791,7 @@
               m_cond: #238 PSSGreaterThanExpression
                 m_left: #239 PSSComparedPathExpression
                   m_ref_path: #240 PSSMemberPathElemExpression
+                    m_accessor: @17
                     m_context: Context.ACTIVITY
                     m_id: "n"
                   m_type_identifier_elems: ""
@@ -821,6 +838,7 @@
               m_static_insts: ArrayList[0]
               m_cond: #253 PSSRefPathExpression
                 m_ref_path: #254 PSSMemberPathElemExpression
+                  m_accessor: @17
                   m_context: Context.ACTIVITY
                   m_id: "n"
                 m_type_identifier_elems: ""
@@ -910,6 +928,7 @@
                         m_expression: #284 PSSEqualExpression
                           m_left: #285 PSSComparedPathExpression
                             m_ref_path: #286 PSSMemberPathElemExpression
+                              m_accessor: @17
                               m_context: Context.INLINE_CONSTRAINT
                               m_id: "v"
                             m_type_identifier_elems: ""

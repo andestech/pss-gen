@@ -32,6 +32,14 @@ public class PSSDataDeclModel extends PSSModel {
 		m_inst_list.add(data_inst);
 	}
 
+	/** the names of the fields this declaration declares, in order */
+	public List<String> ids() {
+		List<String> ids = new ArrayList<String>();
+		for (int i=0; i<m_inst_list.size(); i++)
+			ids.add(m_inst_list.get(i).getId());
+		return ids;
+	}
+
 	/** true if this declaration declares a field of this name */
 	boolean declares(String id) {
 		for (int i=0; i<m_inst_list.size(); i++) {

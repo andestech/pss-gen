@@ -3257,12 +3257,14 @@
                   m_where: "<input>:80:12: "
                   m_expression: #734 PSSRefPathExpression
                     m_ref_path: #735 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "byte_0"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #736 PSSRefPathExpression
                     m_ref_path: #737 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_byte_0"
                     m_type_identifier_elems: ""
@@ -3275,12 +3277,14 @@
                   m_where: "<input>:81:12: "
                   m_expression: #739 PSSRefPathExpression
                     m_ref_path: #740 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "byte_1"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #741 PSSRefPathExpression
                     m_ref_path: #742 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_byte_1"
                     m_type_identifier_elems: ""
@@ -3293,12 +3297,14 @@
                   m_where: "<input>:82:12: "
                   m_expression: #744 PSSRefPathExpression
                     m_ref_path: #745 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "byte_2"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #746 PSSRefPathExpression
                     m_ref_path: #747 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_byte_2"
                     m_type_identifier_elems: ""
@@ -3311,12 +3317,14 @@
                   m_where: "<input>:83:12: "
                   m_expression: #749 PSSRefPathExpression
                     m_ref_path: #750 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "byte_3"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #751 PSSRefPathExpression
                     m_ref_path: #752 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_byte_3"
                     m_type_identifier_elems: ""
@@ -3329,12 +3337,14 @@
                   m_where: "<input>:84:12: "
                   m_expression: #754 PSSRefPathExpression
                     m_ref_path: #755 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "byte_4"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #756 PSSRefPathExpression
                     m_ref_path: #757 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_byte_4"
                     m_type_identifier_elems: ""
@@ -3347,12 +3357,14 @@
                   m_where: "<input>:85:12: "
                   m_expression: #759 PSSRefPathExpression
                     m_ref_path: #760 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "byte_5"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #761 PSSRefPathExpression
                     m_ref_path: #762 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_byte_5"
                     m_type_identifier_elems: ""
@@ -3365,12 +3377,14 @@
                   m_where: "<input>:86:12: "
                   m_expression: #764 PSSRefPathExpression
                     m_ref_path: #765 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "word_0"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #766 PSSRefPathExpression
                     m_ref_path: #767 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_word_0"
                     m_type_identifier_elems: ""
@@ -3383,12 +3397,14 @@
                   m_where: "<input>:87:12: "
                   m_expression: #769 PSSRefPathExpression
                     m_ref_path: #770 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "word_1"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #771 PSSRefPathExpression
                     m_ref_path: #772 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_word_1"
                     m_type_identifier_elems: ""
@@ -3401,12 +3417,14 @@
                   m_where: "<input>:88:12: "
                   m_expression: #774 PSSRefPathExpression
                     m_ref_path: #775 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "word_2"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #776 PSSRefPathExpression
                     m_ref_path: #777 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_word_2"
                     m_type_identifier_elems: ""
@@ -3419,12 +3437,14 @@
                   m_where: "<input>:89:12: "
                   m_expression: #779 PSSRefPathExpression
                     m_ref_path: #780 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "word_3"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #781 PSSRefPathExpression
                     m_ref_path: #782 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_word_3"
                     m_type_identifier_elems: ""
@@ -3437,12 +3457,14 @@
                   m_where: "<input>:90:12: "
                   m_expression: #784 PSSRefPathExpression
                     m_ref_path: #785 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "word_4"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #786 PSSRefPathExpression
                     m_ref_path: #787 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_word_4"
                     m_type_identifier_elems: ""
@@ -3455,12 +3477,14 @@
                   m_where: "<input>:91:12: "
                   m_expression: #789 PSSRefPathExpression
                     m_ref_path: #790 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "word_5"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #791 PSSRefPathExpression
                     m_ref_path: #792 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_word_5"
                     m_type_identifier_elems: ""
@@ -3473,12 +3497,14 @@
                   m_where: "<input>:92:12: "
                   m_expression: #794 PSSRefPathExpression
                     m_ref_path: #795 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "long_0"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #796 PSSRefPathExpression
                     m_ref_path: #797 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_long_0"
                     m_type_identifier_elems: ""
@@ -3491,12 +3517,14 @@
                   m_where: "<input>:93:12: "
                   m_expression: #799 PSSRefPathExpression
                     m_ref_path: #800 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "long_1"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #801 PSSRefPathExpression
                     m_ref_path: #802 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_long_1"
                     m_type_identifier_elems: ""
@@ -3509,12 +3537,14 @@
                   m_where: "<input>:94:12: "
                   m_expression: #804 PSSRefPathExpression
                     m_ref_path: #805 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "long_2"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #806 PSSRefPathExpression
                     m_ref_path: #807 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_long_2"
                     m_type_identifier_elems: ""
@@ -3527,12 +3557,14 @@
                   m_where: "<input>:95:12: "
                   m_expression: #809 PSSRefPathExpression
                     m_ref_path: #810 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "long_3"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #811 PSSRefPathExpression
                     m_ref_path: #812 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_long_3"
                     m_type_identifier_elems: ""
@@ -3545,12 +3577,14 @@
                   m_where: "<input>:96:12: "
                   m_expression: #814 PSSRefPathExpression
                     m_ref_path: #815 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "long_4"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #816 PSSRefPathExpression
                     m_ref_path: #817 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_long_4"
                     m_type_identifier_elems: ""
@@ -3563,12 +3597,14 @@
                   m_where: "<input>:97:12: "
                   m_expression: #819 PSSRefPathExpression
                     m_ref_path: #820 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "long_5"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #821 PSSRefPathExpression
                     m_ref_path: #822 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_long_5"
                     m_type_identifier_elems: ""
@@ -3581,12 +3617,14 @@
                   m_where: "<input>:98:12: "
                   m_expression: #824 PSSRefPathExpression
                     m_ref_path: #825 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "vector_0"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #826 PSSRefPathExpression
                     m_ref_path: #827 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_vector_0"
                     m_type_identifier_elems: ""
@@ -3599,12 +3637,14 @@
                   m_where: "<input>:99:12: "
                   m_expression: #829 PSSRefPathExpression
                     m_ref_path: #830 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "vector_1"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #831 PSSRefPathExpression
                     m_ref_path: #832 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_vector_1"
                     m_type_identifier_elems: ""
@@ -3617,12 +3657,14 @@
                   m_where: "<input>:100:12: "
                   m_expression: #834 PSSRefPathExpression
                     m_ref_path: #835 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "vector_2"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #836 PSSRefPathExpression
                     m_ref_path: #837 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_vector_2"
                     m_type_identifier_elems: ""
@@ -3635,12 +3677,14 @@
                   m_where: "<input>:101:12: "
                   m_expression: #839 PSSRefPathExpression
                     m_ref_path: #840 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "vector_3"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #841 PSSRefPathExpression
                     m_ref_path: #842 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_vector_3"
                     m_type_identifier_elems: ""
@@ -3653,12 +3697,14 @@
                   m_where: "<input>:102:12: "
                   m_expression: #844 PSSRefPathExpression
                     m_ref_path: #845 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "vector_4"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #846 PSSRefPathExpression
                     m_ref_path: #847 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_vector_4"
                     m_type_identifier_elems: ""
@@ -3671,12 +3717,14 @@
                   m_where: "<input>:103:12: "
                   m_expression: #849 PSSRefPathExpression
                     m_ref_path: #850 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "vector_5"
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #851 PSSRefPathExpression
                     m_ref_path: #852 PSSMemberPathElemExpression
+                      m_accessor: @5
                       m_context: Context.EXEC_BLOCK
                       m_id: "default_vector_5"
                     m_type_identifier_elems: ""
@@ -3699,6 +3747,7 @@
                     m_bare_left: "byte_0"
                     m_left: #857 PSSComparedPathExpression
                       m_ref_path: #858 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "byte_0"
                       m_type_identifier_elems: ""
@@ -3751,6 +3800,7 @@
                     m_op: "="
                     m_ref: #875 PSSRefPathExpression
                       m_ref_path: #876 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_byte_0"
                       m_type_identifier_elems: ""
@@ -3765,6 +3815,7 @@
                     m_bare_left: "byte_1"
                     m_left: #879 PSSComparedPathExpression
                       m_ref_path: #880 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "byte_1"
                       m_type_identifier_elems: ""
@@ -3806,6 +3857,7 @@
                     m_op: "="
                     m_ref: #894 PSSRefPathExpression
                       m_ref_path: #895 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_byte_1"
                       m_type_identifier_elems: ""
@@ -3820,6 +3872,7 @@
                     m_bare_left: "byte_2"
                     m_left: #898 PSSComparedPathExpression
                       m_ref_path: #899 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "byte_2"
                       m_type_identifier_elems: ""
@@ -3872,6 +3925,7 @@
                     m_op: "="
                     m_ref: #916 PSSRefPathExpression
                       m_ref_path: #917 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_byte_2"
                       m_type_identifier_elems: ""
@@ -3886,6 +3940,7 @@
                     m_bare_left: "byte_3"
                     m_left: #920 PSSComparedPathExpression
                       m_ref_path: #921 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "byte_3"
                       m_type_identifier_elems: ""
@@ -3938,6 +3993,7 @@
                     m_op: "="
                     m_ref: #938 PSSRefPathExpression
                       m_ref_path: #939 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_byte_3"
                       m_type_identifier_elems: ""
@@ -3952,6 +4008,7 @@
                     m_bare_left: "byte_4"
                     m_left: #942 PSSComparedPathExpression
                       m_ref_path: #943 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "byte_4"
                       m_type_identifier_elems: ""
@@ -4004,6 +4061,7 @@
                     m_op: "="
                     m_ref: #960 PSSRefPathExpression
                       m_ref_path: #961 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_byte_4"
                       m_type_identifier_elems: ""
@@ -4018,6 +4076,7 @@
                     m_bare_left: "byte_5"
                     m_left: #964 PSSComparedPathExpression
                       m_ref_path: #965 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "byte_5"
                       m_type_identifier_elems: ""
@@ -4070,6 +4129,7 @@
                     m_op: "="
                     m_ref: #982 PSSRefPathExpression
                       m_ref_path: #983 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_byte_5"
                       m_type_identifier_elems: ""
@@ -4084,6 +4144,7 @@
                     m_bare_left: "word_0"
                     m_left: #986 PSSComparedPathExpression
                       m_ref_path: #987 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "word_0"
                       m_type_identifier_elems: ""
@@ -4136,6 +4197,7 @@
                     m_op: "="
                     m_ref: #1004 PSSRefPathExpression
                       m_ref_path: #1005 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_word_0"
                       m_type_identifier_elems: ""
@@ -4150,6 +4212,7 @@
                     m_bare_left: "word_1"
                     m_left: #1008 PSSComparedPathExpression
                       m_ref_path: #1009 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "word_1"
                       m_type_identifier_elems: ""
@@ -4191,6 +4254,7 @@
                     m_op: "="
                     m_ref: #1023 PSSRefPathExpression
                       m_ref_path: #1024 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_word_1"
                       m_type_identifier_elems: ""
@@ -4205,6 +4269,7 @@
                     m_bare_left: "word_2"
                     m_left: #1027 PSSComparedPathExpression
                       m_ref_path: #1028 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "word_2"
                       m_type_identifier_elems: ""
@@ -4257,6 +4322,7 @@
                     m_op: "="
                     m_ref: #1045 PSSRefPathExpression
                       m_ref_path: #1046 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_word_2"
                       m_type_identifier_elems: ""
@@ -4271,6 +4337,7 @@
                     m_bare_left: "word_3"
                     m_left: #1049 PSSComparedPathExpression
                       m_ref_path: #1050 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "word_3"
                       m_type_identifier_elems: ""
@@ -4323,6 +4390,7 @@
                     m_op: "="
                     m_ref: #1067 PSSRefPathExpression
                       m_ref_path: #1068 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_word_3"
                       m_type_identifier_elems: ""
@@ -4337,6 +4405,7 @@
                     m_bare_left: "word_4"
                     m_left: #1071 PSSComparedPathExpression
                       m_ref_path: #1072 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "word_4"
                       m_type_identifier_elems: ""
@@ -4389,6 +4458,7 @@
                     m_op: "="
                     m_ref: #1089 PSSRefPathExpression
                       m_ref_path: #1090 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_word_4"
                       m_type_identifier_elems: ""
@@ -4403,6 +4473,7 @@
                     m_bare_left: "word_5"
                     m_left: #1093 PSSComparedPathExpression
                       m_ref_path: #1094 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "word_5"
                       m_type_identifier_elems: ""
@@ -4478,6 +4549,7 @@
                     m_op: "="
                     m_ref: #1118 PSSRefPathExpression
                       m_ref_path: #1119 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_word_5"
                       m_type_identifier_elems: ""
@@ -4491,6 +4563,7 @@
                   m_cond: #1121 PSSGreaterEqualExpression
                     m_left: #1122 PSSComparedPathExpression
                       m_ref_path: #1123 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "long_0"
                       m_type_identifier_elems: ""
@@ -4529,6 +4602,7 @@
                     m_op: "="
                     m_ref: #1134 PSSRefPathExpression
                       m_ref_path: #1135 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_long_0"
                       m_type_identifier_elems: ""
@@ -4543,6 +4617,7 @@
                     m_bare_left: "long_1"
                     m_left: #1138 PSSComparedPathExpression
                       m_ref_path: #1139 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "long_1"
                       m_type_identifier_elems: ""
@@ -4584,6 +4659,7 @@
                     m_op: "="
                     m_ref: #1153 PSSRefPathExpression
                       m_ref_path: #1154 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_long_1"
                       m_type_identifier_elems: ""
@@ -4597,6 +4673,7 @@
                   m_cond: #1156 PSSGreaterEqualExpression
                     m_left: #1157 PSSComparedPathExpression
                       m_ref_path: #1158 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "long_2"
                       m_type_identifier_elems: ""
@@ -4635,6 +4712,7 @@
                     m_op: "="
                     m_ref: #1169 PSSRefPathExpression
                       m_ref_path: #1170 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_long_2"
                       m_type_identifier_elems: ""
@@ -4649,6 +4727,7 @@
                     m_bare_left: "long_3"
                     m_left: #1173 PSSComparedPathExpression
                       m_ref_path: #1174 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "long_3"
                       m_type_identifier_elems: ""
@@ -4701,6 +4780,7 @@
                     m_op: "="
                     m_ref: #1191 PSSRefPathExpression
                       m_ref_path: #1192 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_long_3"
                       m_type_identifier_elems: ""
@@ -4715,6 +4795,7 @@
                     m_bare_left: "long_4"
                     m_left: #1195 PSSComparedPathExpression
                       m_ref_path: #1196 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "long_4"
                       m_type_identifier_elems: ""
@@ -4767,6 +4848,7 @@
                     m_op: "="
                     m_ref: #1213 PSSRefPathExpression
                       m_ref_path: #1214 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_long_4"
                       m_type_identifier_elems: ""
@@ -4782,6 +4864,7 @@
                       m_bare_left: "long_5"
                       m_left: #1218 PSSComparedPathExpression
                         m_ref_path: #1219 PSSMemberPathElemExpression
+                          m_accessor: @5
                           m_context: Context.EXEC_BLOCK
                           m_id: "long_5"
                         m_type_identifier_elems: ""
@@ -4841,6 +4924,7 @@
                     m_right: #1239 PSSGreaterEqualExpression
                       m_left: #1240 PSSComparedPathExpression
                         m_ref_path: #1241 PSSMemberPathElemExpression
+                          m_accessor: @5
                           m_context: Context.EXEC_BLOCK
                           m_id: "long_5"
                         m_type_identifier_elems: ""
@@ -4879,6 +4963,7 @@
                     m_op: "="
                     m_ref: #1252 PSSRefPathExpression
                       m_ref_path: #1253 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_long_5"
                       m_type_identifier_elems: ""
@@ -4892,6 +4977,7 @@
                   m_cond: #1255 PSSGreaterEqualExpression
                     m_left: #1256 PSSComparedPathExpression
                       m_ref_path: #1257 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "vector_0"
                       m_type_identifier_elems: ""
@@ -4930,6 +5016,7 @@
                     m_op: "="
                     m_ref: #1268 PSSRefPathExpression
                       m_ref_path: #1269 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_vector_0"
                       m_type_identifier_elems: ""
@@ -4944,6 +5031,7 @@
                     m_bare_left: "vector_1"
                     m_left: #1272 PSSComparedPathExpression
                       m_ref_path: #1273 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "vector_1"
                       m_type_identifier_elems: ""
@@ -4985,6 +5073,7 @@
                     m_op: "="
                     m_ref: #1287 PSSRefPathExpression
                       m_ref_path: #1288 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_vector_1"
                       m_type_identifier_elems: ""
@@ -4998,6 +5087,7 @@
                   m_cond: #1290 PSSGreaterEqualExpression
                     m_left: #1291 PSSComparedPathExpression
                       m_ref_path: #1292 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "vector_2"
                       m_type_identifier_elems: ""
@@ -5036,6 +5126,7 @@
                     m_op: "="
                     m_ref: #1303 PSSRefPathExpression
                       m_ref_path: #1304 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_vector_2"
                       m_type_identifier_elems: ""
@@ -5050,6 +5141,7 @@
                     m_bare_left: "vector_3"
                     m_left: #1307 PSSComparedPathExpression
                       m_ref_path: #1308 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "vector_3"
                       m_type_identifier_elems: ""
@@ -5102,6 +5194,7 @@
                     m_op: "="
                     m_ref: #1325 PSSRefPathExpression
                       m_ref_path: #1326 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_vector_3"
                       m_type_identifier_elems: ""
@@ -5116,6 +5209,7 @@
                     m_bare_left: "vector_4"
                     m_left: #1329 PSSComparedPathExpression
                       m_ref_path: #1330 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "vector_4"
                       m_type_identifier_elems: ""
@@ -5168,6 +5262,7 @@
                     m_op: "="
                     m_ref: #1347 PSSRefPathExpression
                       m_ref_path: #1348 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_vector_4"
                       m_type_identifier_elems: ""
@@ -5183,6 +5278,7 @@
                       m_bare_left: "vector_5"
                       m_left: #1352 PSSComparedPathExpression
                         m_ref_path: #1353 PSSMemberPathElemExpression
+                          m_accessor: @5
                           m_context: Context.EXEC_BLOCK
                           m_id: "vector_5"
                         m_type_identifier_elems: ""
@@ -5242,6 +5338,7 @@
                     m_right: #1373 PSSGreaterEqualExpression
                       m_left: #1374 PSSComparedPathExpression
                         m_ref_path: #1375 PSSMemberPathElemExpression
+                          m_accessor: @5
                           m_context: Context.EXEC_BLOCK
                           m_id: "vector_5"
                         m_type_identifier_elems: ""
@@ -5280,6 +5377,7 @@
                     m_op: "="
                     m_ref: #1386 PSSRefPathExpression
                       m_ref_path: #1387 PSSMemberPathElemExpression
+                        m_accessor: @5
                         m_context: Context.EXEC_BLOCK
                         m_id: "check_vector_5"
                       m_type_identifier_elems: ""
