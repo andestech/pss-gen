@@ -1,0 +1,11 @@
+// PSS 3.1 9.3.1 c), 18.2: the buffer type of a plain field may be declared after the action
+// that uses it; the field is still not declared under an action.
+component pss_top {
+    action root_a {
+        rand arg_buf a, b;
+        exec body ASM = """#v {{a.v}} {{b.v}}""";
+    }
+    buffer arg_buf {
+        rand bit [8] v;
+    }
+}

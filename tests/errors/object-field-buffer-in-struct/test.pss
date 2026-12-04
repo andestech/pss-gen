@@ -1,0 +1,13 @@
+// PSS 3.1 9.3.1 c): a struct is no buffer type, so it does not hold a field of a buffer type.
+buffer data_buf {
+    rand bit [8] v;
+}
+struct holder_s {
+    rand data_buf d;
+}
+component pss_top {
+    action root_a {
+        rand holder_s h;
+        exec body ASM = """#v {{h.d.v}}""";
+    }
+}

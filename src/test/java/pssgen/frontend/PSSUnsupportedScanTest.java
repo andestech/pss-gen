@@ -917,9 +917,13 @@ class PSSUnsupportedScanTest {
 			assertEquals("[T] PSS-ERROR: [PSS 3.1 Section 7.9.2] " + c[1] + ": the template array syntax cannot be used for "
 				+ c[2] + "\n", run(c[0]), c[0]);
 		}
-		// A flow or resource object array may be a field of a flow or resource object.
+		// A flow or resource object array may be a field of an object of the same kind
+		// only (PSS 3.1 Section 9.3.1 c)).
+		assertEquals("[T] PSS-ERROR: [PSS 3.1 Section 9.3.1] f0.pss:3:4: An instance field of buffer type 'b_t' is declared"
+			+ " only in a buffer type, as its data attribute: 'array<b_t, 2> rparts;'\n",
+			run("buffer b_t { }\nresource r_t {\n    array<b_t, 2> rparts;\n}\n" + top));
 		assertEquals("", generate("buffer b_t { }\nbuffer c_t {\n    array<b_t, 2> parts;\n}\n"
-			+ "resource r_t {\n    array<b_t, 2> rparts;\n}\n" + top));
+			+ "resource r_t { }\nresource q_t {\n    array<r_t, 2> rparts;\n}\n" + top));
 	}
 
 	/**

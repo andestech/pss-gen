@@ -1,0 +1,17 @@
+// PSS 3.1 11.2.1, B.2: an action handle field is declared without a modifier; 'rand' on one has no
+// meaning in the LRM, and PSSGen traverses the handle as it does one without 'rand'.
+component pss_top {
+    action sub_a {
+        rand bit [5] v;
+        exec body ASM = """#v {{v}}""";
+    }
+    action root_a {
+        rand sub_a h;
+        rand sub_a unused;
+        activity {
+            repeat (4) {
+                h with { v < 20; };
+            }
+        }
+    }
+}

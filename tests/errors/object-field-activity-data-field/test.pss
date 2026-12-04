@@ -1,0 +1,10 @@
+// PSS 3.1 9.3.1 c): an activity data field ('action' data_declaration) is an instance field of
+// its action too, so it does not have a buffer type.
+buffer data_buf {
+    rand bit [8] v;
+}
+component pss_top {
+    action root_a {
+        action data_buf d;
+    }
+}

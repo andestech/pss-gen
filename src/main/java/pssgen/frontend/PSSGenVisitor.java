@@ -251,6 +251,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 */
 	private final List<Runnable> m_mutable_checks = new ArrayList<Runnable>();
 	/**
+	 * The checks of the instance fields that may have a flow or resource object type, in
+	 * source order; checkObjectFields runs them once every declaration is known.
+	 */
+	private final List<Runnable> m_object_field_checks = new ArrayList<Runnable>();
+	/**
 	 * The names of the fields of each type that are not static constants, those of its
 	 * flow and resource object references, and the checks of the domain bounds and of the
 	 * default constraints that may read one, in source order; checkDomainBounds runs them
@@ -438,6 +443,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		boolean mutable = qualifier != null && qualifier.getText().equals("mutable");
 		if (mutable)
 			mutableComponentField(ctx, decl);
+		if (qualifier == null || mutable)
+			objectField(ctx, ctx.data_declaration().data_type());
 
 		PSSComponentDataDeclModel data_decl = new PSSComponentDataDeclModel(decl, mutable);
 		root.addComponentDataDecl(data_decl);
@@ -603,6 +610,88 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 */
 	public void checkMutableFields() {
 		for (Runnable check : m_mutable_checks)
+			check.run();
+	}
+
+	/**
+	 * Stops when ctx, an instance field of root, has a buffer, stream, state or resource
+	 * object type t, or a collection of one, and root is no object of the kind of t. PSS
+	 * 3.1 Sections 9.3.1 c), 9.3.2, 9.3.3 and 9.4.1 declare an instance field of such a type
+	 * only in an object type of the same kind, as its data attribute; an action refers to an
+	 * object with an input or output (lock or share) reference instead. The type may be
+	 * declared after the field (PSS 3.1 Section 18.2), so checkObjectFields resolves it.
+	 */
+	private void objectField(ParserRuleContext ctx, PSSParser.Data_typeContext t) {
+		List<PSSDataTypeModel> types = new ArrayList<PSSDataTypeModel>();
+		namedTypes(t, types);
+		if (types.isEmpty())
+			return;
+		PSSModel scope = root;
+		m_object_field_checks.add(() -> {
+			for (PSSDataTypeModel type : types) {
+				// A type that does not resolve is reported where the field is used, which
+				// may be never, as for a field of an action that is not traversed.
+				PSSModel decl;
+				try {
+					decl = type.resolve();
+				} catch (PSSException e) {
+					continue;
+				}
+				if (!(decl instanceof PSSStructModel))
+					continue;
+				PSSStructKind kind = ((PSSStructModel) decl).getStructKind();
+				if (!kind.isObject())
+					continue;
+				if (scope instanceof PSSStructModel && ((PSSStructModel) scope).getStructKind().equals(kind))
+					continue;
+				String k = kind.toString();
+				String section = k.equals("buffer") ? "9.3.1" : k.equals("stream") ? "9.3.2"
+					: k.equals("state") ? "9.3.3" : "9.4.1";
+				String refs = k.equals("resource") ? "a lock or share" : "an input or output";
+				String hint = scope instanceof PSSActionModel ? "; an action declares " + refs + " reference instead" : "";
+				PSSMessage.Error("PSS 3.1 Section " + section, PSSUnsupportedScan.located(ctx, "An instance field of "
+					+ k + " type '" + type.getText() + "' is declared only in a " + k + " type, as its data attribute"
+					+ hint + ": '" + PSSUnsupportedScan.sourceText(ctx) + "'"));
+			}
+		});
+	}
+
+	/**
+	 * Adds to out the types named by t and, for a collection, by its element, key and value
+	 * types, each resolved in root. The grammar takes a bare type name as an enum type
+	 * first, so a name of any user-defined type may come as one.
+	 */
+	private void namedTypes(PSSParser.Data_typeContext t, List<PSSDataTypeModel> out) {
+		if (t.type_identifier() != null) {
+			out.add(new PSSDataTypeModel(root, t.type_identifier().getText()));
+			return;
+		}
+		PSSParser.Scalar_data_typeContext s = t.scalar_data_type();
+		if (s != null) {
+			if (s.enum_type() != null && s.enum_type().domain_open_range_list() == null)
+				out.add(new PSSDataTypeModel(root, s.enum_type().enum_type_identifier().getText()));
+			return;
+		}
+		PSSParser.Collection_typeContext c = t.collection_type();
+		if (c == null)
+			return;
+		if (c.array_type() != null)
+			namedTypes(c.array_type().data_type(), out);
+		else if (c.list_type() != null)
+			namedTypes(c.list_type().data_type(), out);
+		else if (c.set_type() != null)
+			namedTypes(c.set_type().data_type(), out);
+		else
+			for (PSSParser.Data_typeContext d : c.map_type().data_type())
+				namedTypes(d, out);
+	}
+
+	/**
+	 * Runs the checks of the instance fields of flow and resource object types, once every
+	 * declaration of the model is known, and stops at the first that fails.
+	 */
+	public void checkObjectFields() {
+		for (Runnable check : m_object_field_checks)
 			check.run();
 	}
 
@@ -3554,7 +3643,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 * Stops when elem, the element type of the template array ctx, is a component,
 	 * action, or flow or resource object type, for which PSS 3.1 Section 7.9.2 does not
 	 * allow the template array syntax. A flow or resource object array may be a field of
-	 * a flow or resource object. The message names the declaration to write instead
+	 * a flow or resource object; checkObjectFields requires the same kind. The message names the declaration to write instead
 	 * where one is legal, arrayHint. The name is resolved in checkArrayElementTypes, as
 	 * the type may be declared after the use (PSS 3.1 Section 18.2).
 	 */
@@ -3792,6 +3881,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		// stays readable through an instance, as a field that is not random.
 		if (ctx.rand_or_static_const() != null && !rand)
 			decl.declStatic(root);
+		else
+			objectField(ctx, ctx.data_declaration().data_type());
 		PSSAttrField attrfield = new PSSAttrField(rand, decl);
 		root.addAttrField(attrfield);
 
@@ -3809,6 +3900,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		if (c.map_type() != null || c.set_type() != null)
 			return false;
 		return randomizable(c.array_type() != null ? c.array_type().data_type() : c.list_type().data_type());
+	}
+
+	@Override
+	public Object visitActivity_data_field(PSSParser.Activity_data_fieldContext ctx) {
+		objectField(ctx, ctx.data_declaration().data_type());
+		return super.visitActivity_data_field(ctx);
 	}
 
 	/** PSS 3.1 Section 18.1.1.1 b): a const field of a package is a static constant. */
