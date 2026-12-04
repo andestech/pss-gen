@@ -52,8 +52,14 @@ component pss_top {
             c = f3();
         }
         activity {
+            do root_a_body_a {.a = this.a, .b = this.b, .c = this.c};
             do lib_c::la;
         }
+    }
+    action root_a_body_a {
+        int a = 0;
+        int b = 0;
+        int c = 0;
         exec body ASM = """ # root f2={{a}} own_first={{b}} f3={{c}} field={{comp.X}} """;
     }
 }

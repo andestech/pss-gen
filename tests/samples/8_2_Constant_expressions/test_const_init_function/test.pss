@@ -2,7 +2,8 @@
 // arguments (literals, aggregate literals, other constants); the function may read other
 // static constants. A struct constant without initializer has the field defaults (7.1.1).
 // The constants are read from a member constraint, an in-line constraint, an exec block, a
-// template, an activity if, a package function and field initializers of pss_top.
+// template, an activity if, a package function and field initializers of pss_top. The
+// compound action root_a prints its fields through the atomic action root_a_body_a.
 struct options_s {
     int width = 64;
     string tag = "t64";
@@ -42,8 +43,8 @@ component pss_top {
             sz = S.size();
             f = k_plus(2);
         }
-        exec body ASM = """c={{c}} e={{e}} K={{K}} sz={{sz}} f={{f}} top={{pss_top.from_init}} copy={{pss_top.s_copy.size()}}""";
         activity {
+            do root_a_body_a {.c = this.c, .e = this.e, .sz = this.sz, .f = this.f};
             do sub_a with { v == K + 10; };
             if ("t64" in S) {
                 do sub_a with { v == 1; };
@@ -52,5 +53,12 @@ component pss_top {
                 do sub_a with { v == 2; };
             }
         }
+    }
+    action root_a_body_a {
+        int c;
+        int e;
+        int sz;
+        int f;
+        exec body ASM = """c={{c}} e={{e}} K={{K}} sz={{sz}} f={{f}} top={{pss_top.from_init}} copy={{pss_top.s_copy.size()}}""";
     }
 }

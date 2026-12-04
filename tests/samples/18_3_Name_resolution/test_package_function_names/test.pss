@@ -57,9 +57,15 @@ component pss_top {
             c = comp_rd();
         }
         activity {
+            do root_a_body_a {.a = this.a, .b = this.b, .c = this.c};
             do lib_c::la;
             do done_a;
         }
+    }
+    action root_a_body_a {
+        int a = 0;
+        int b = 0;
+        int c = 0;
         exec body ASM = """ # root rd_t1={{a}} rd_sz={{b}} comp_rd={{c}} """;
     }
     action done_a {

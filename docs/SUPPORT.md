@@ -664,11 +664,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 9.2.3.1, 9.2.3.2
   - Test: tests/samples/test_demo
 
-> [!WARNING]
-> **Compound action that also has an `exec body`**: 🟡 partial
-> - LRM: 9.2.1
-> - Test: tests/samples/test_demo
-> - Notes: Accepted and not reported, although the LRM forbids it: the body's output comes before the output of the activity (`main_a` of the test). See README, Known limitations.
+- **Compound action that also has an `exec body`**: 🟢 supported
+  - LRM: 9.2.1 a)
+  - Message: `[PSS 3.1 Section 9.2.1] <file>:<line>:<col>: Action '<id>' has an activity, so it is a compound action, which specifies no body exec block; an atomic action that the activity traverses first takes the body: 'exec body <language>'`
+  - Test: tests/errors/compound-action-body, compound-action-body-empty-activity, tests/samples/test_handle_fields_atomic_body
+  - Notes: Rejected, as the LRM requires: "A compound action, which contains instances of other actions and activity_declaration items, shall not specify body exec_block_stmt items" (9.2.1 a)). An action is compound when it declares an `activity`, an empty `activity { }` included, in whatever order the activity and the body come; the location is that of the first body. An action whose only sub-action content is action handle fields, with no activity, is atomic and keeps its body (test_handle_fields_atomic_body). The other exec kinds, `header`, `declaration`, `pre_solve` and `post_solve`, stay allowed in a compound action. A procedural `exec body` of an action is reported unsupported before this check (see Exec Blocks). The usual rewrite moves the body into an atomic action that the activity traverses first; fields of the compound that the body reads go to that action through an attribute initializer, `do region_body_a {.n = this.n};` (11.3.1.2).
 
 - **`override action` in a component**: 🔴 unsupported
   - LRM: 9.2.2

@@ -24,6 +24,7 @@ sub v={{v}}
             }
         }
         activity {
+            do root_a_body_a {.x = this.x, .a = this.a, .b = this.b};
             foreach (e : ll[0][i]) {
                 do sub_a with { v == e * 10 + i; };
             }
@@ -33,6 +34,12 @@ sub v={{v}}
                 x = x + e * 10 + i;
             }
         }
+    }
+
+    action root_a_body_a {
+        int x;
+        bit[8] a;
+        bit[8] b;
         exec body ASM = """
 x={{x}} a={{a}} b={{b}}
 """;

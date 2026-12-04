@@ -1,0 +1,19 @@
+// PSS 3.1 9.2.1 a): an action is compound when it has an activity. work_a declares action
+// handle fields only, with no activity, so it is atomic and keeps its body exec block.
+component pss_top {
+    action sub_a {
+        exec body ASM = """sub""";
+    }
+    action work_a {
+        sub_a h;
+        rand bit[4] n;
+        constraint n == 3;
+        exec body ASM = """work n={{n}}""";
+    }
+    action root_a {
+        activity {
+            do work_a;
+            do sub_a;
+        }
+    }
+}

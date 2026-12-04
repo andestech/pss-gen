@@ -17,12 +17,23 @@ component pss_top {
         constraint n < 10;
         constraint unique {arr};
         activity {
+            do show_a {.b1 = this.b1, .b2 = this.b2, .name = this.name, .n = this.n,
+                .a0 = this.arr[0], .a1 = this.arr[1], .a2 = this.arr[2],
+                .x0 = this.ps[0].x, .y0 = this.ps[0].y, .x1 = this.ps[1].x, .y1 = this.ps[1].y};
             repeat (3) {
                 do leaf;
             }
         }
+    }
+    action show_a {
+        bool b1;
+        bool b2;
+        string name;
+        bit [4] n;
+        bit [4] a0, a1, a2;
+        bit [4] x0, y0, x1, y1;
         exec body ASM = """
-B b1={{b1}} b2={{b2}} name={{name}} n={{n}} arr={{arr[0]}},{{arr[1]}},{{arr[2]}} ps={{ps[0].x}}<{{ps[0].y}},{{ps[1].x}}<{{ps[1].y}}
+B b1={{b1}} b2={{b2}} name={{name}} n={{n}} arr={{a0}},{{a1}},{{a2}} ps={{x0}}<{{y0}},{{x1}}<{{y1}}
 """;
     }
     action leaf {

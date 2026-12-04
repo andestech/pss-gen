@@ -54,11 +54,18 @@ component pss_top {
 		}
 
 		activity {
+			do root_a_body_a {.lt = this.lt, .f_lt = this.f_lt, .s_lt = this.s_lt};
 			if (x < y)
 				do sub_lt;
 			else
 				do sub_ge;
 		}
+	}
+
+	action root_a_body_a {
+		bit     lt;
+		bit     f_lt;
+		bit     s_lt;
 
 		exec body ASM = """lt={{lt}} f_lt={{f_lt}} s_lt={{s_lt}}""";
 	}

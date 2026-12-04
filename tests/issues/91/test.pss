@@ -10,10 +10,15 @@ component pss_top {
         rand bit[4] q;
         constraint q == 6;
         activity {
+            do root_a_body_a {.q = this.q};
             do sub_a with {
                 v == q;
             };
         }
+    }
+    // Prints the root_a field q; a compound action takes no body exec block.
+    action root_a_body_a {
+        bit[4] q;
         exec body ASM = """q = {{q}}""";
     }
 }

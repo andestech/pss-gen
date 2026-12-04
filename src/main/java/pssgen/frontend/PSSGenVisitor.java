@@ -215,6 +215,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 */
 	private List<PSSParser.Activity_declarationContext> m_activities = new ArrayList<PSSParser.Activity_declarationContext>();
 	/**
+	 * The body exec blocks of the action being built; checkCompoundBody checks them against
+	 * its activities when the action is complete, as either may come first.
+	 */
+	private List<PSSParser.Target_code_exec_blockContext> m_bodies = new ArrayList<PSSParser.Target_code_exec_blockContext>();
+	/**
 	 * The package aliases declared so far, per namespace (PSS 3.1 Section 18.1.4): the
 	 * alias names, each with the source file and the lexical scope that declares it.
 	 */
@@ -967,12 +972,16 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		root = node;
 
 		List<PSSParser.Activity_declarationContext> outer_activities = m_activities;
+		List<PSSParser.Target_code_exec_blockContext> outer_bodies = m_bodies;
 		m_activities = new ArrayList<PSSParser.Activity_declarationContext>();
+		m_bodies = new ArrayList<PSSParser.Target_code_exec_blockContext>();
 		for (int i = 0; i < ctx.action_body_item().size(); i++) {
 			visit(ctx.action_body_item(i));
 		}
+		checkCompoundBody(id, m_activities, m_bodies);
 		checkActivityLabels(node, m_activities);
 		m_activities = outer_activities;
+		m_bodies = outer_bodies;
 
 		root = node.getParent();
 
@@ -1903,7 +1912,28 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSTargetCode node = new PSSTargetCode(root, exec_kind, language, code, PSSTemplateRefParser.INSTANCE);
 
 		((PSSActionModel) root).addTargetCode(node);
+		if (exec_kind == PSSExecKind.body)
+			m_bodies.add(ctx);
 		return node;
+	}
+
+	/**
+	 * Stops when the action id has both an activity, even an empty one, and a body exec
+	 * block: an action with an activity is compound, and a compound action shall not
+	 * specify a body exec block (PSS 3.1 Section 9.2.1 a)). An action whose only sub-action
+	 * content is action handle fields has no activity and stays atomic. The procedural body
+	 * of an action is reported unsupported where it is built, so only target templates
+	 * reach this check.
+	 */
+	private static void checkCompoundBody(String id, List<PSSParser.Activity_declarationContext> activities,
+			List<PSSParser.Target_code_exec_blockContext> bodies) {
+		if (activities.isEmpty() || bodies.isEmpty())
+			return;
+		PSSParser.Target_code_exec_blockContext body = bodies.get(0);
+		PSSMessage.Error("PSS 3.1 Section 9.2.1", PSSUnsupportedScan.located(body, "Action '" + id
+			+ "' has an activity, so it is a compound action, which specifies no body exec block; an atomic"
+			+ " action that the activity traverses first takes the body: 'exec body "
+			+ body.language_identifier().getText() + "'"));
 	}
 
 	/**

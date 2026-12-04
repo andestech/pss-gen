@@ -54,11 +54,16 @@ component pss_top {
 		}
 
 		activity {
+			do root_a_body_a {.h1 = this.h1, .h2 = this.h2, .h4 = this.h4};
 			repeat (j : 2) {
 				if (j - 1 < 0)
 					do sub_neg;
 			}
 		}
+	}
+
+	action root_a_body_a {
+		int       h1, h2, h4;
 
 		exec body ASM = """h1={{h1}} h2={{h2}} h4={{h4}}""";
 	}

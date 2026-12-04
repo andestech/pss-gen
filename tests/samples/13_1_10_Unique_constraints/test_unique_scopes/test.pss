@@ -34,11 +34,18 @@ component pss_top {
             a0 = aa[0];
             a1 = aa[1];
         }
-        exec body ASM = """ok={{ok}} w={{w[0]}}{{w[1]}} aa={{a0[0]}}{{a0[1]}} {{a1[0]}}{{a1[1]}}""";
         activity {
+            do root_a_body_a {.ok = this.ok, .w = this.w, .a0 = this.a0, .a1 = this.a1};
             repeat (2) {
                 do sub_a with { unique arr; };
             }
         }
+    }
+    action root_a_body_a {
+        bool ok;
+        bit[1] w[2];
+        array<bit[1], 2> a0;
+        array<bit[1], 2> a1;
+        exec body ASM = """ok={{ok}} w={{w[0]}}{{w[1]}} aa={{a0[0]}}{{a0[1]}} {{a1[0]}}{{a1[1]}}""";
     }
 }

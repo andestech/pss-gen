@@ -646,7 +646,6 @@ pin it.
 |---|---|---|
 | A number without a size (4.6.1, 8.7.1) | 32 bits at least; a number that needs more has the bits it needs | 65 bits, or the bits the number needs; see [A number without a size is 65 bits](#a-number-without-a-size-is-65-bits) |
 | Expression in a constraint (8.7) | has the bit size and signedness of its operands | solved on integers of unlimited size; see [Constraints are solved on integers of unlimited size](#constraints-are-solved-on-integers-of-unlimited-size) |
-| Compound action with an `exec body` (9.2.1) | illegal | accepted; see [A compound action may have an `exec body`](#a-compound-action-may-have-an-exec-body) |
 | Access modifiers `public`, `protected`, `private` (17.4) | limit the access to an attribute | read and not enforced |
 | `import` in a package declaration statement (18.1.3) | limited to that statement | applies to every statement of the package |
 | `import` in the global scope of a file (18.1.3) | limited to that file | applies to every file of the run |
@@ -699,24 +698,6 @@ The type of the field still limits the values it can take. Code that a constrain
 that is not part of it (a field initializer, a field an exec block has set, the body of a
 function it calls) is evaluated by Section 8.7. Where the wrap matters, compute the value
 there and constrain the field to it.
-
-### A compound action may have an `exec body`
-
-The LRM forbids a compound action, one with an `activity`, to specify a `body` exec block
-(PSS 3.1 Section 9.2.1). PSSGen accepts it and does not report it: the body's output comes
-before the output of the actions its activity traverses.
-
-```pss
-action region_a {
-    exec body ASM = """region:""";   // printed first
-    activity {
-        do fill_a;                   // then the body of fill_a
-    }
-}
-```
-
-A description meant for other LRM tools should move the body into an atomic action that the
-activity traverses first.
 
 ### An activity expression behind a traversal that waits for a flow object
 

@@ -14,10 +14,14 @@ component pss_top {
             }
         }
         activity {
+            do show_a {.sum = this.sum};
             foreach (e : arr[i]) {
                 do sub_a with { val == e + i; };
             }
         }
+    }
+    action show_a {
+        bit[8] sum;
         exec body ASM = """sum={{sum}}""";
     }
     action sub_a {

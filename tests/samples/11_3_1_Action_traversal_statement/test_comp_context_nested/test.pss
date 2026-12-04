@@ -12,11 +12,14 @@ component leaf_c {
 component mid_c {
     int tag = 0;
     leaf_c l;
+    action mid_a_body_a {
+        exec body ASM = """mid_a tag={{comp.tag}}""";
+    }
     action mid_a {
         activity {
+            do mid_a_body_a;
             do leaf_c::leaf_a;
         }
-        exec body ASM = """mid_a tag={{comp.tag}}""";
     }
 }
 

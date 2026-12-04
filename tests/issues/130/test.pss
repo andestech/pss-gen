@@ -42,13 +42,22 @@ component pss_top {
             handle_null = handle_is_null(null);
             handle_h = handle_is_null(h);
         }
-        exec body ASM = """comp_set={{comp_set}} given_null={{given_null}} given_s1={{given_s1}} handle_null={{handle_null}} handle_h={{handle_h}}""";
         activity {
+            do root_a_body_a {.comp_set = this.comp_set, .given_null = this.given_null, .given_s1 = this.given_s1, .handle_null = this.handle_null, .handle_h = this.handle_h};
             repeat (4) {
                 do sub_c::sub_a with { comp != null; };
             }
             do sub_c::sub_a with { null != comp; comp != (pss_top.s1); };
             h;
         }
+    }
+    // Prints the root_a results; a compound action takes no body exec block.
+    action root_a_body_a {
+        int comp_set = 0;
+        int given_null = 0;
+        int given_s1 = 0;
+        int handle_null = 0;
+        int handle_h = 0;
+        exec body ASM = """comp_set={{comp_set}} given_null={{given_null}} given_s1={{given_s1}} handle_null={{handle_null}} handle_h={{handle_h}}""";
     }
 }

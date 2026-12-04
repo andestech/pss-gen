@@ -195,6 +195,15 @@ component pss_top {
 		int       fau, flu, mb, mc;
 
 		activity {
+			do root_a_body_a {
+				.fi = this.fi, .sc = this.sc, .dpv = this.dpv, .ca = this.ca, .cs = this.cs,
+				.co = this.co, .cn = this.cn, .sl = this.sl, .fe = this.fe, .cw = this.cw,
+				.sr = this.sr, .xb = this.xb, .cg = this.cg,
+				.wk = this.wk, .rw = this.rw, .rc = this.rc, .ms = this.ms, .mi = this.mi,
+				.fdn = this.fdn, .fan = this.fan, .ldn = this.ldn, .fn = this.fn, .fx = this.fx,
+				.fu = this.fu, .fl = this.fl, .fa4 = this.fa4, .fs = this.fs, .fv = this.fv,
+				.fk = this.fk, .fau = this.fau, .flu = this.flu, .mb = this.mb, .mc = this.mc
+			};
 			select {
 				((n4 + 4'h1) == 4'h0): do sub_g0;
 				((n4 + 4'h1) != 4'h0): do sub_g16;
@@ -314,6 +323,14 @@ component pss_top {
 					fk += 1;
 			}
 		}
+	}
+
+	action root_a_body_a {
+		bit[4] fi, sc, dpv, ca, cs, co, cn, sl, fe, cw;
+		bit[8] sr, xb;
+		int[8] cg;
+		int    wk, rw, rc, ms, mi, fdn, fan, ldn, fn, fx, fu, fl, fa4, fs, fv, fk;
+		int    fau, flu, mb, mc;
 
 		exec body ASM = """
 fi={{fi}} sc={{sc}} dpv={{dpv}} ca={{ca}} wk={{wk}} rw={{rw}} rc={{rc}}

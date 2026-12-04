@@ -12,10 +12,14 @@ component pss_top {
         list<bit[4]> nl = {7, 8, 9};
         constraint q < 7;
         activity {
+            do root_a_body_a {.q = this.q};
             do sub_a with {
                 q in nl;
             };
         }
+    }
+    action root_a_body_a {
+        bit[4] q;
         exec body ASM = """q = {{q}}""";
     }
 }

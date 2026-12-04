@@ -83,6 +83,11 @@ sub w={{w}}
 		}
 
 		activity {
+			do root_a_body_a {
+				.e70_0 = this.e70_0, .e70_1 = this.e70_1, .e65 = this.e65, .lit = this.lit,
+				.cw = this.cw, .mix_0 = this.mix_0, .mix_1 = this.mix_1, .g70 = this.g70,
+				.ts = this.ts, .ks = this.ks, .vs = this.vs, .gs = this.gs
+			};
 			foreach (e : r70) {
 				do sub_a with { w == e; };
 			}
@@ -129,6 +134,14 @@ sub w={{w}}
 			}
 			gs = tsum({8'sd1, 300});
 		}
+	}
+
+	action root_a_body_a {
+		bit[256] e70_0, e70_1, e65, lit;
+		bit[70]  cw;
+		int[128] mix_0, mix_1;
+		bit[128] g70;
+		int      ts, ks, vs, gs;
 
 		exec body ASM = """
 e70_0={{e70_0}} e70_1={{e70_1}} e65={{e65}}

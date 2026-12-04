@@ -66,8 +66,8 @@ component pss_top {
             n_b = Group_B_Set.size();
             n_none = Group_None_Set.size();
         }
-        exec body ASM = """a={{n_a}} b={{n_b}} none={{n_none}}""";
         activity {
+            do root_a_body_a {.n_a = this.n_a, .n_b = this.n_b, .n_none = this.n_none};
             foreach (e : Group_A_Set) {
                 do print_a with { name == e; };
             }
@@ -82,5 +82,11 @@ component pss_top {
                 (item in Group_A_Set) [10] : do print_a with { name == "a"; };
             }
         }
+    }
+    action root_a_body_a {
+        int n_a;
+        int n_b;
+        int n_none;
+        exec body ASM = """a={{n_a}} b={{n_b}} none={{n_none}}""";
     }
 }

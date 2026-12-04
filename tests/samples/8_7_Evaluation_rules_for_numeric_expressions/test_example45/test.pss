@@ -76,11 +76,20 @@ component pss_top {
 		}
 
 		activity {
+			do root_a_body_a {.in_l = this.in_l, .in_r = this.in_r, .f_l = this.f_l, .f_r = this.f_r, .in_n = this.in_n};
 			if ((x + y) in [a + b..c + d])
 				do sub_in;
 			else
 				do sub_out;
 		}
+	}
+
+	action root_a_body_a {
+		bit       in_l;
+		bit       in_r;
+		bit       f_l;
+		bit       f_r;
+		bit       in_n;
 
 		exec body ASM = """in_l={{in_l}} in_r={{in_r}} f_l={{f_l}} f_r={{f_r}} in_n={{in_n}}""";
 	}

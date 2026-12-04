@@ -33,13 +33,17 @@ component b_c {
 
 component a_c {
     int tag = 0;
+    action x_body_a {
+        bit[8] p;
+        exec body ASM = """x p={{p}} tag={{comp.tag}}""";
+    }
     action x {
         rand bit[8] p;
         activity {
+            do x_body_a {.p = this.p};
             do b_c::y;
             do u_c::z;
         }
-        exec body ASM = """x p={{p}} tag={{comp.tag}}""";
     }
 }
 
@@ -53,9 +57,14 @@ component pss_top {
         a.tag = 2;
         b.tag = 3;
     }
+    action root_a_body_a {
+        bit[8] r;
+        exec body ASM = """root r={{r}}""";
+    }
     action root_a {
         rand bit[8] r;
         activity {
+            do root_a_body_a {.r = this.r};
             repeat (3) {
                 do sub_c::sub_a;
                 do u_c::util_a;
@@ -63,6 +72,5 @@ component pss_top {
             do a_c::x;
             do sub_c::sub_a;
         }
-        exec body ASM = """root r={{r}}""";
     }
 }

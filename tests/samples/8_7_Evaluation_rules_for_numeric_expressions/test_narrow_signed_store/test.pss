@@ -129,6 +129,18 @@ sub w={{w}}
 		}
 
 		activity {
+			do root_a_body_a {
+				.init_s8 = this.init_s8, .a200 = this.a200, .a255 = this.a255, .am129 = this.am129,
+				.bit7 = this.bit7, .shl4 = this.shl4, .cast200 = this.cast200, .c12s = this.c12s,
+				.c12i = this.c12i, .cf0 = this.cf0, .cf1 = this.cf1, .rr = this.rr, .rc = this.rc,
+				.p200 = this.p200, .r200 = this.r200, .d200 = this.d200, .k200 = this.k200,
+				.lp200 = this.lp200, .lr200 = this.lr200,
+				.st_f = this.st_f, .lv_o = this.lv_o, .rr_o = this.rr_o,
+				.l4_0 = this.l4_0, .l4_1 = this.l4_1, .mv_1 = this.mv_1, .m4_15 = this.m4_15,
+				.m4_size = this.m4_size, .mc_15 = this.mc_15, .md_15 = this.md_15,
+				.ms_m1 = this.ms_m1, .ss_m1 = this.ss_m1, .km_1f = this.km_1f,
+				.it_0 = this.it_0, .it_1 = this.it_1, .it_n = this.it_n
+			};
 			foreach (e : l4) {
 				do sub_n with { w == e; };
 			}
@@ -179,6 +191,17 @@ sub w={{w}}
 				it_n = it_n + 1;
 			}
 		}
+	}
+
+	action root_a_body_a {
+		int[8]  init_s8, a200, a255, am129, bit7, shl4, cast200, c12s;
+		int     c12i;
+		int[8]  cf0, cf1, rr;
+		int[16] rc;
+		int     p200, r200, d200, k200, lp200, lr200;
+		int     st_f, lv_o, rr_o;
+		int     l4_0, l4_1, mv_1, m4_15, m4_size, mc_15, md_15, ms_m1, ss_m1, km_1f;
+		int     it_0, it_1, it_n;
 
 		exec body ASM = """
 init_s8={{init_s8}} a200={{a200}} a255={{a255}} am129={{am129}} bit7={{bit7}}

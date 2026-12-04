@@ -140,9 +140,22 @@ component pss_top {
 		}
 
 		activity {
+			do root_a_body_a {.a = this.a, .b = this.b, .c = this.c, .d = this.d, .e = this.e, .f = this.f, .g = this.g, .y = this.y,
+				.l0 = this.l0, .l1 = this.l1, .m0 = this.m0, .m1 = this.m1, .q = this.q, .r = this.r, .qe = this.qe, .re = this.re,
+				.f2 = this.f2, .rd = this.rd, .rs = this.rs, .ru = this.ru};
 			do sub_w with { x == (n4 + 4'h1); };
 		}
 
+	}
+
+	action root_a_body_a {
+		int a, b, c, d, f, y, q, r;
+		int[64] e;
+		int g, l0, l1, m0, m1, qe, re;
+		int f2;
+		bit[4] rd;
+		bit[12] rs;
+		bit[65] ru;
 		exec body ASM = """
 a={{a}} b={{b}} c={{c}} d={{d}} e={{e}} f={{f}} g={{g}} y={{y}}
 l0={{l0}} l1={{l1}} m0={{m0}} m1={{m1}} q={{q}} r={{r}} qe={{qe}} re={{re}}

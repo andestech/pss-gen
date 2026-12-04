@@ -18,9 +18,16 @@ component pss_top {
         constraint if (true) { e == 6; } else { };
         constraint { };
         activity {
+            do root_a_body_a {.a = this.a, .b = this.b, .e = this.e};
             do q with if (true) { v == 8; } else { };
             do q with { if (true) { v == 9; } else { }; };
         }
+    }
+
+    action root_a_body_a {
+        bit[4] a;
+        bit[4] b;
+        bit[4] e;
         exec body ASM = """a = {{a}} b = {{b}} e = {{e}}""";
     }
 }

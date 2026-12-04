@@ -649,8 +649,9 @@ class PSSUnsupportedScanTest {
 			generate("component pss_top {\n    bit[8] uid = 3;\n    action sub_a {\n        rand bit[8] uid;\n"
 				+ "        constraint uid == 4;\n        exec body ASM = \"\"\"u={{uid}}\"\"\";\n    }\n"
 				+ "    action root_a {\n        sub_a h;\n        bit[32] k;\n"
-				+ "        activity {\n            h;\n            if (h.uid == 4) { h; }\n        }\n"
-				+ "        exec post_solve { k = comp.uid; }\n        exec body ASM = \"\"\"k={{k}}\"\"\";\n    }\n}\n"));
+				+ "        activity {\n            do show_a {.k = this.k};\n            h;\n            if (h.uid == 4) { h; }\n        }\n"
+				+ "        exec post_solve { k = comp.uid; }\n    }\n"
+				+ "    action show_a {\n        bit[32] k;\n        exec body ASM = \"\"\"k={{k}}\"\"\";\n    }\n}\n"));
 	}
 
 	/**

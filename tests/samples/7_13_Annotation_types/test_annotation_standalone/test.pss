@@ -41,6 +41,7 @@ component pss_top {
         }
         activity {
             @mark_s;
+            do root_a_body_a {.s = this.s, .n = this.n};
             do sub_a with {
                 @mark_s;
                 v == 4;
@@ -54,6 +55,11 @@ component pss_top {
             @mark_s;
             n = util_pkg::inc(s.f);
         }
+    }
+
+    action root_a_body_a {
+        s_t s;
+        int n;
         exec body ASM = """root: s.f = {{s.f}} n = {{n}}""";
     }
 }

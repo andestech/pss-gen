@@ -59,11 +59,19 @@ component pss_top {
 		}
 
 		activity {
+			do root_a_body_a {.eq = this.eq, .f_eq = this.f_eq, .z = this.z, .f_z = this.f_z};
 			if ((x + y) == 12'he0)
 				do sub_eq;
 			else
 				do sub_ne;
 		}
+	}
+
+	action root_a_body_a {
+		bit     eq;
+		bit     f_eq;
+		bit[16] z;
+		bit[16] f_z;
 
 		exec body ASM = """eq={{eq}} f_eq={{f_eq}} z={{z}} f_z={{f_z}}""";
 	}

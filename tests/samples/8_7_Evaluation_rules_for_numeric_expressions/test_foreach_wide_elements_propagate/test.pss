@@ -52,6 +52,7 @@ sub w={{w}}
 		}
 
 		activity {
+			do root_a_body_a {.e70_0 = this.e70_0, .e70_1 = this.e70_1, .cw = this.cw};
 			foreach (e : r70) {
 				do sub_a with { w == e; };
 			}
@@ -68,6 +69,11 @@ sub w={{w}}
 				n = n + 1;
 			}
 		}
+	}
+
+	action root_a_body_a {
+		bit[256] e70_0, e70_1;
+		bit[70]  cw;
 
 		exec body ASM = """
 e70_0={{e70_0}} e70_1={{e70_1}} cw={{cw}}

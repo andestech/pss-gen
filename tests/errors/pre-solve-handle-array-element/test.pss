@@ -13,9 +13,13 @@ component pss_top {
             r = h[0].x;
         }
         activity {
+            do root_a_body_a {.r = this.r};
             h[0];
             h[1];
         }
+    }
+    action root_a_body_a {
+        int r = 0;
         exec body ASM = """r={{r}}""";
     }
 }

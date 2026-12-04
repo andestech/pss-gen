@@ -7,12 +7,17 @@ component pss_top {
     action root_a {
         rand bit[4] w;
         activity {
+            do root_a_body_a {.w = this.w};
             do sub_a with { default w == 4; };
             do sub_a with { w == 9; };
         }
         constraint {
             w == 11;
         }
+    }
+    // Prints the compound root_a field; a compound action takes no body exec block.
+    action root_a_body_a {
+        bit[4] w;
         exec body ASM = """root w={{w}}""";
     }
 }

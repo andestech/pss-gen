@@ -6,11 +6,14 @@ component c_c {
     action inner {
         exec body ASM = """inner tag={{comp.tag}}""";
     }
+    action outer_body_a {
+        exec body ASM = """outer tag={{comp.tag}}""";
+    }
     action outer {
         activity {
+            do outer_body_a;
             do inner;
         }
-        exec body ASM = """outer tag={{comp.tag}}""";
     }
 }
 

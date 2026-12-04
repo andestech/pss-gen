@@ -73,6 +73,7 @@ component pss_top {
             wr_cnt(1);
         }
         activity {
+            do root_a_body_a;
             worker;
             do lib_c::leaf_c;
             do lib_c::leaf_e;
@@ -82,6 +83,8 @@ component pss_top {
         exec post_solve {
             wr_cnt(100);
         }
+    }
+    action root_a_body_a {
         exec body ASM = """ # root cnt={{pss_top.root_a.cnt}} rd_sn={{rd_sn()}} vals={{pss_top.root_a.worker.vals.size()}} """;
     }
 }

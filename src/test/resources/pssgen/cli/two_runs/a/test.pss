@@ -23,6 +23,8 @@ component pss_top {
             first = util_pkg::mix(li);
         }
         activity {
+            do show_a {.v = this.v, .narrowed = this.narrowed, .from_bool = this.from_bool, .s = this.s,
+                .flag = this.flag, .first = this.first, .li = this.li};
             select {
                 do sub_a;
                 do sub_b;
@@ -32,6 +34,15 @@ component pss_top {
                 do sub_b;
             }
         }
+    }
+    action show_a {
+        bit [8] v;
+        bit [8] narrowed;
+        bit [4] from_bool;
+        string s;
+        bool flag;
+        int first;
+        list<int> li;
         exec body ASM = """
 A v={{v}} narrowed={{narrowed}} from_bool={{from_bool}} s={{s}} flag={{flag}} first={{first}} li={{li[0]}},{{li[1]}},{{li[5]}}
 """;

@@ -16,11 +16,14 @@ component sub_c {
         input msg_buf i;
         exec body ASM = """cons_a tag={{comp.tag}}""";
     }
+    action run_a_body_a {
+        exec body ASM = """run_a tag={{comp.tag}}""";
+    }
     action run_a {
         activity {
+            do run_a_body_a;
             do cons_a;
         }
-        exec body ASM = """run_a tag={{comp.tag}}""";
     }
 }
 

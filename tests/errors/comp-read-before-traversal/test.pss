@@ -16,8 +16,12 @@ component pss_top {
             t = h.comp.tag;
         }
         activity {
+            do root_a_body_a {.t = this.t};
             h;
         }
+    }
+    action root_a_body_a {
+        int t = 0;
         exec body ASM = """root t={{t}}""";
     }
 }
