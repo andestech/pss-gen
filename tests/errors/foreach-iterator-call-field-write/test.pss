@@ -1,0 +1,22 @@
+// PSS 3.1 20.7.8.1 g): the iterator of a foreach statement over a function result is
+// read-only as well, a field of it included.
+struct s_t {
+    bit[8] f;
+}
+function list<s_t> two() {
+    list<s_t> l;
+    s_t s;
+    l.push_back(s);
+    l.push_back(s);
+    return l;
+}
+component pss_top {
+    action root_a {
+        exec post_solve {
+            foreach (it : two()) {
+                it.f = 7;
+            }
+        }
+        exec body ASM = """x""";
+    }
+}

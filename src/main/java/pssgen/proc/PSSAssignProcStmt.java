@@ -8,6 +8,7 @@ import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSRefPathExpression;
 import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSConstWrite;
+import pssgen.inst.PSSForeachWrite;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSListInst;
@@ -80,6 +81,8 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 			PSSMessage.Error("PSS 3.1 Section 20.7.6.1 (c)", "The index variable '" + leftInst.getId()
 				+ "' of a repeat statement is read-only and shall not be changed within the loop body: '"
 				+ m_ref.writtenText() + " " + m_op + " " + PSSExpression.writtenText(m_expression) + "'");
+		PSSForeachWrite.check(leftInst, m_ref.writtenText() + " " + m_op + " "
+				+ PSSExpression.writtenText(m_expression), () -> m_ref.firstInstance(inst));
 		if (leftInst.isReadOnly())
 			PSSMessage.Error("", m_ref.getText() + " is read-only");
 

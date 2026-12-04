@@ -1371,7 +1371,10 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 
 - **`foreach`**: 🟢 supported
   - LRM: 20.7.8
-  - Test: tests/samples/test_continue, tests/samples/test_foreach_indexed_collection
+  - Message: `[PSS 3.1 Section 20.7.8.1 (g)] <file>:<line>:<col>: The iterator variable '<it>' of a foreach statement is read-only and shall not be changed within the foreach body: '<write>'` (`The index variable '<i>' ...` for the index)
+  - Message: `[PSS 3.1 Section 20.7.8.1 (g)] <file>:<line>:<col>: The collection '<c>' that a foreach statement iterates shall not be changed within the foreach body: '<write>'`
+  - Test: tests/samples/test_continue, tests/samples/test_foreach_indexed_collection, tests/samples/test_foreach_collection_writes, tests/errors/foreach-iterator-write, foreach-iterator-field-write, foreach-iterator-bit-select-write, foreach-iterator-call-field-write, foreach-index-write, foreach-collection-method, foreach-collection-function-method, foreach-collection-assign
+  - Notes: The iterator and the index are read-only (20.7.8.1 g)): an assignment to either, or to a part of the iterator, a field, an element or a bit-select (the iterator is an alias of the element, 20.7.8.1 c)), and a call of a changing method on a part of it, is the first Message. The contents of the iterated collection do not change within the body (20.7.8.1 g)): an assignment to the whole collection and a call of a method that changes it (`push_back`, `delete`, `clear`, `shuffle`, ...) is the second Message, also from a function the body calls. A write to an element through the collection, `dst[i] = src[i]` in `foreach (dst[i])`, is legal: the LRM conflicts with itself here, as Example 291 (20.2.3) writes so and calls it OK, and PSSGen follows the example. The collection is checked when the foreach names it by a path without a call; a collection that is a function result is a value of its own. Both are reported when the write is evaluated, with the file, line and column of the write.
 
 > [!WARNING]
 > **Names in a `foreach` body that never runs**: 🟡 partial

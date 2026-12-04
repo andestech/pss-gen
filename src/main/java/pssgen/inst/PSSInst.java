@@ -65,6 +65,16 @@ public class PSSInst {
 	/** {@code true} if this instance is read-only */
 	boolean m_readonly;
 
+	/** "iterator" or "index" for a variable of a procedural foreach statement, else null */
+	private String m_foreach_variable;
+
+	/**
+	 * how many procedural foreach statements iterate this collection now, and the
+	 * collection as the outermost writes it; run-time state of the statements
+	 */
+	private transient int m_foreach_count;
+	private transient String m_foreach_text;
+
 	/** the run of a root instance (see {@link #run()}); null below the root */
 	private PSSRun m_run;
 
@@ -563,6 +573,98 @@ public class PSSInst {
 	/** True when this instance is the value of a static constant itself, not a part of it. */
 	public boolean isConstValue() {
 		return m_const_of != null;
+	}
+
+	/**
+	 * Makes this instance, which is read-only, the iterator or the index variable of a
+	 * procedural foreach statement (PSS 3.1 Section 20.7.8.1 g)), so a write to it or to
+	 * a part of it names the rule (see {@link PSSForeachWrite}).
+	 *
+	 * @param kind "iterator" or "index"
+	 */
+	public void setForeachVariable(String kind) {
+		m_foreach_variable = kind;
+		m_readonly = true;
+	}
+
+	/**
+	 * Marks the start of an iteration of this collection by a procedural foreach
+	 * statement, which ends with {@link #endForeach()}; such statements may nest.
+	 *
+	 * @param text the collection as the statement writes it, which the first of nested
+	 *             statements sets
+	 */
+	public void beginForeach(String text) {
+		if (m_foreach_count++ == 0)
+			m_foreach_text = text;
+	}
+
+	/** Marks the end of an iteration that {@link #beginForeach(String)} started. */
+	public void endForeach() {
+		if (--m_foreach_count == 0)
+			m_foreach_text = null;
+	}
+
+	/**
+	 * Returns the foreach variable this instance is or is a part of, at any depth (see
+	 * {@link #setForeachVariable(String)}), walking the containers as {@link #constOf()}
+	 * does.
+	 *
+	 * @return the variable, or null
+	 */
+	PSSInst foreachVariableOf() {
+		return containing(i -> i.m_foreach_variable != null);
+	}
+
+	/** The kind {@link #setForeachVariable(String)} gave this instance, or null. */
+	String foreachVariable() {
+		return m_foreach_variable;
+	}
+
+	/**
+	 * Returns this instance, or the instance it refers to through references, when a
+	 * procedural foreach statement iterates it now. A part of the collection, an element
+	 * or a field of one, is not the collection.
+	 *
+	 * @return the collection, or null
+	 */
+	PSSInst iteratedCollection() {
+		Set<PSSInst> seen = null;
+		PSSInst i = this;
+		while (i instanceof PSSRefInst) {
+			if (seen == null)
+				seen = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
+			if (!seen.add(i))
+				return null;
+			i = ((PSSRefInst) i).referenceOrNull();
+		}
+		return i != null && i.m_foreach_count > 0 ? i : null;
+	}
+
+	/** The collection text {@link #beginForeach(String)} recorded. */
+	String foreachText() {
+		return m_foreach_text;
+	}
+
+	/**
+	 * The first of this instance and the instances that hold it, through references
+	 * too, that meets p, as {@link #constOf()} walks them.
+	 */
+	private PSSInst containing(java.util.function.Predicate<PSSInst> p) {
+		Set<PSSInst> seen = null;
+		for (PSSInst i = this; i != null;) {
+			if (p.test(i))
+				return i;
+			if (i instanceof PSSRefInst) {
+				if (seen == null)
+					seen = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
+				if (!seen.add(i))
+					return null;
+				i = ((PSSRefInst) i).referenceOrNull();
+			} else
+				i = i.getContainer();
+		}
+		return null;
 	}
 
 	/**

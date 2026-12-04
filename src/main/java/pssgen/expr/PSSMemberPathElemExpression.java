@@ -12,6 +12,7 @@ import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSConstWrite;
 import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSFlowRefInst;
+import pssgen.inst.PSSForeachWrite;
 import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSIScalarInst;
@@ -432,6 +433,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         }
         if (Boolean.TRUE.equals(var.methodMutates(name)) && PSSConstWrite.reports(var, ctx))
             PSSConstWrite.checkModify(var, textUpToHere(), ctx);
+        if (Boolean.TRUE.equals(var.methodMutates(name)))
+            PSSForeachWrite.check(var, textUpToHere(), () -> root().firstInstance(ctx));
 
         /* Invoke method: it reads its receiver */
         PSSPathReads.seen(var);

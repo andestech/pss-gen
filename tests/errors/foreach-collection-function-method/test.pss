@@ -1,0 +1,18 @@
+// PSS 3.1 20.7.8.1 g): the iterated collection does not change within the foreach
+// body, also not from a function the body calls.
+component pss_top {
+    mutable list<bit[8]> l;
+    function void grow() {
+        l.push_back(3);
+    }
+    action root_a {
+        exec post_solve {
+            comp.l.push_back(1);
+            foreach (it : comp.l) {
+                if (it == 1)
+                    comp.grow();
+            }
+        }
+        exec body ASM = """x""";
+    }
+}

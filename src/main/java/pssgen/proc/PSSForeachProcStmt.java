@@ -4,6 +4,7 @@ import java.util.Map;
 
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSTyped;
+import pssgen.inst.PSSForeachWrite;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSScope;
@@ -40,11 +41,29 @@ public class PSSForeachProcStmt extends PSSProcStmt {
      * declared with the integer type of the elements and of the index of the collection
      * (PSS 3.1 Section 20.7.8; see PSSTyped.iteratorType and PSSTyped.indexType), so a
      * store converts to it; without one, with the type of the first value, holding each
-     * value as given.
+     * value as given. Both are read-only, and the collection, when it is a field or a
+     * variable, stays unchanged while the body runs (Section 20.7.8.1 g); see
+     * PSSForeachWrite).
      */
     @Override
     public void eval(PSSInst inst) {
         PSSVal e = PSSTyped.iterated(m_expression, inst);
+        PSSInst coll = m_expression.fieldInst(inst);
+        if (coll != null)
+            coll.beginForeach(PSSExpression.writtenText(m_expression));
+        if (m_iterator_identifier != null)
+            PSSForeachWrite.iteratorBegin();
+        try {
+            evalElements(inst, e);
+        } finally {
+            if (m_iterator_identifier != null)
+                PSSForeachWrite.iteratorEnd();
+            if (coll != null)
+                coll.endForeach();
+        }
+    }
+
+    private void evalElements(PSSInst inst, PSSVal e) {
         PSSModel key_type = m_index_identifier == null ? null
                 : PSSTyped.indexType(m_expression, inst);
         PSSModel val_type = m_iterator_identifier == null ? null
@@ -75,7 +94,7 @@ public class PSSForeachProcStmt extends PSSProcStmt {
                     PSSModel key_model = key_type != null ? key_type : key.getTypeModel();
                     key_model.declInst(foreach_inst, m_index_identifier, false);
                     key_inst = foreach_inst.findInstance(m_index_identifier, PSSScope.Context.ITERATOR);
-                    key_inst.setReadOnly(true);
+                    key_inst.setForeachVariable("index");
                     if (key_type == null)
                         key_inst.holdValuesAsGiven();
                 }
@@ -86,7 +105,7 @@ public class PSSForeachProcStmt extends PSSProcStmt {
                     PSSModel val_model = val_type != null ? val_type : val.getTypeModel();
                     val_model.declInst(foreach_inst, m_iterator_identifier, false);
                     val_inst = foreach_inst.findInstance(m_iterator_identifier, PSSScope.Context.ITERATOR);
-                    val_inst.setReadOnly(true);
+                    val_inst.setForeachVariable("iterator");
                     if (val_type == null)
                         val_inst.holdValuesAsGiven();
                 }

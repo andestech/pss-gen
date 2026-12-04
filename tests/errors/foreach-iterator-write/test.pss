@@ -1,0 +1,13 @@
+// PSS 3.1 20.7.8.1 g): the iterator variable of a foreach statement is read-only;
+// its value shall not be changed within the foreach body.
+component pss_top {
+    action root_a {
+        bit[8] arr[2];
+        exec post_solve {
+            foreach (it : arr) {
+                it = 3;
+            }
+        }
+        exec body ASM = """x""";
+    }
+}

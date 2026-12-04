@@ -1,0 +1,13 @@
+// PSS 3.1 20.7.8.1 g): a bit-select of the read-only iterator of a foreach statement
+// is not written either.
+component pss_top {
+    action root_a {
+        bit[8] arr[2];
+        exec post_solve {
+            foreach (it : arr) {
+                it[0] = 1;
+            }
+        }
+        exec body ASM = """x""";
+    }
+}
