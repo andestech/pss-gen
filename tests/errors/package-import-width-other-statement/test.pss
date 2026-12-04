@@ -1,0 +1,22 @@
+// PSS 3.1 18.1.3: an import in a package declaration statement is in effect in that
+// statement only. The second statement of p does not see W of w_pkg in a width.
+package w_pkg {
+    const int W = 4;
+}
+package p {
+    import w_pkg::*;
+    struct S1 {
+        rand bit[W] v;
+    }
+}
+package p {
+    struct S2 {
+        rand bit[W] v;
+    }
+}
+component pss_top {
+    action root_a {
+        rand p::S2 s2;
+        exec body ASM = """v={{s2.v}}""";
+    }
+}

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 
 import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSScope;
 import pssgen.solver.PSSDomain;
 import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSMessage;
@@ -42,7 +43,10 @@ public class PSSInExpression extends PSSExpression {
 	private void checkLeft(PSSInst var) {
 		if (m_bare_left == null || var == null)
 			return;
-		PSSInst item = var.findStaticInst(m_bare_left);
+		PSSMemberPathElemExpression path = m_left instanceof PSSRefPathExpression
+				? ((PSSRefPathExpression) m_left).getRefPath() : null;
+		PSSInst item = path == null ? var.findStaticInst(m_bare_left)
+				: PSSScope.findStatic(var, m_bare_left, path.getContext(), path.lexicalAt(var));
 		if (item != null && item == m_left.getInst(var))
 			PSSMessage.Error("PSS 3.1 Section 8.5.9",
 				"The left-hand side of 'in' shall not be an unqualified enum item: '" + m_bare_left + "'");

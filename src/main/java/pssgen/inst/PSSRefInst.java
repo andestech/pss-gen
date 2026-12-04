@@ -7,6 +7,7 @@ import pssgen.model.PSSArrayModel;
 import pssgen.model.PSSDataTypeModel;
 import pssgen.model.PSSEnumModel;
 import pssgen.model.PSSIntModel;
+import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSListModel;
 import pssgen.model.PSSMapModel;
 import pssgen.model.PSSModel;
@@ -107,8 +108,8 @@ public class PSSRefInst extends PSSInst {
     }
 
     @Override
-    public PSSInst findInstance(String hierarchy_id, PSSScope.Context context) {
-        return getReference().findInstance(hierarchy_id, context);
+    public PSSInst findInstance(String hierarchy_id, PSSScope.Context context, PSSLexicalScope lex) {
+        return getReference().findInstance(hierarchy_id, context, lex);
     }
 
     @Override

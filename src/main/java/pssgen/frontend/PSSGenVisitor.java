@@ -81,6 +81,7 @@ import pssgen.model.PSSFunctionPrototype;
 import pssgen.model.PSSFunctionReturnType;
 import pssgen.model.PSSImportStmtModel;
 import pssgen.model.PSSIntModel;
+import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSListModel;
 import pssgen.model.PSSMapModel;
 import pssgen.model.PSSModel;
@@ -231,6 +232,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 */
 	private ParseTree m_import_scope;
 	/**
+	 * The lexical scope whose imports apply to the names being visited (PSS 3.1 Section
+	 * 18.1.3): the package declaration statement around them, or the global scope of
+	 * their file. Null in a visitor of template text, whose names are in the scope of root.
+	 */
+	private PSSLexicalScope m_lexical;
+	/**
 	 * The checks of the annotation rules that resolve type names, in source order;
 	 * checkAnnotations runs them once every declaration is known.
 	 */
@@ -310,12 +317,30 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitModel(PSSParser.ModelContext ctx) {
 		ParseTree outer_scope = m_import_scope;
+		PSSLexicalScope outer_lexical = m_lexical;
 		m_import_scope = ctx;
+		m_lexical = new PSSLexicalScope(root, null);
 		try {
 			return visitChildren(ctx);
 		} finally {
 			m_import_scope = outer_scope;
+			m_lexical = outer_lexical;
 		}
+	}
+
+	/** The lexical scope of the names being visited (see m_lexical). */
+	private PSSLexicalScope lexical() {
+		return m_lexical != null ? m_lexical : root.lexical();
+	}
+
+	/**
+	 * Adds a declaration to root, recording the lexical scope it is written in: the
+	 * global package and a package are declared by several (see PSSModel.lexical).
+	 */
+	private <T extends PSSModel> T declare(T node) {
+		node.setLexical(lexical());
+		root.addChild(node);
+		return node;
 	}
 
 	@Override
@@ -344,13 +369,16 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 
 		ParseTree outer_scope = m_import_scope;
+		PSSLexicalScope outer_lexical = m_lexical;
 		m_import_scope = ctx;
+		m_lexical = new PSSLexicalScope(node, m_lexical);
 		try {
 			for (int i = 0; i < ctx.package_body_item().size(); i++) {
 				visit(ctx.package_body_item(i));
 			}
 		} finally {
 			m_import_scope = outer_scope;
+			m_lexical = outer_lexical;
 		}
 
 		root = outer;
@@ -369,7 +397,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		if (!alias.isEmpty())
 			declareAlias(new Alias(alias, m_import_scope, ctx));
 		PSSImportStmtModel node = new PSSImportStmtModel(type_id, q != null && q.package_import_wildcard() != null, alias);
-		root.addChild(node);
+		declare(node);
 
 		return node;
 	}
@@ -413,7 +441,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSComponentModel node = new PSSComponentModel(id);
 
-		root.addChild(node);
+		declare(node);
 		root = node;
 
 		ParseTree outer_scope = m_import_scope;
@@ -452,7 +480,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		// it also stays readable through an instance.
 		PSSParser.Component_data_decl_qualifierContext qualifier = ctx.component_data_decl_qualifier();
 		if (qualifier != null && qualifier.getChild(0).getText().equals("static"))
-			decl.declStatic(root);
+			decl.declStatic(root, lexical());
 		boolean mutable = qualifier != null && qualifier.getText().equals("mutable");
 		if (mutable)
 			mutableComponentField(ctx, decl);
@@ -697,13 +725,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 */
 	private void namedTypes(PSSParser.Data_typeContext t, List<PSSDataTypeModel> out) {
 		if (t.type_identifier() != null) {
-			out.add(new PSSDataTypeModel(root, t.type_identifier().getText()));
+			out.add(new PSSDataTypeModel(root, t.type_identifier().getText(), lexical()));
 			return;
 		}
 		PSSParser.Scalar_data_typeContext s = t.scalar_data_type();
 		if (s != null) {
 			if (s.enum_type() != null && s.enum_type().domain_open_range_list() == null)
-				out.add(new PSSDataTypeModel(root, s.enum_type().enum_type_identifier().getText()));
+				out.add(new PSSDataTypeModel(root, s.enum_type().enum_type_identifier().getText(), lexical()));
 			return;
 		}
 		PSSParser.Collection_typeContext c = t.collection_type();
@@ -734,7 +762,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSUnsupportedScan.rejectLrm(ctx);
 		String enum_id = ctx.enum_identifier().getText();
 		PSSEnumModel node = new PSSEnumModel(enum_id);
-		root.addChild(node);
+		declare(node);
 		root = node;
 
 		for (int i = 0; i < ctx.enum_item().size(); i++) {
@@ -760,7 +788,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			} else {
 				// A name resolves once every declaration is known (PSS 3.1 Section 18.3).
 				PSSModel scope = enum_model.getParent();
-				enum_model.addEnumItem(id, () -> enumItemValue(ctx, expression, scope));
+				PSSLexicalScope lex = lexical();
+				enum_model.addEnumItem(id, () -> enumItemValue(ctx, expression, scope, lex));
 				m_enums.add(enum_model);
 			}
 		} else {
@@ -905,7 +934,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSFunctionModel f = new PSSFunctionModel(pure, prototype);
 
 		// Check 20.2 (shadowed function declaration) and 20.2.4 (c)
-		PSSModel m = root.findDeclaration(prototype.getID());
+		PSSModel m = root.findDeclaration(prototype.getID(), lexical());
 		if (m instanceof PSSFunctionModel) {
 			PSSFunctionModel fm = (PSSFunctionModel) m;
 
@@ -916,7 +945,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			m_type_checks.add(() -> fm.getPrototype().redeclare(prototype));
 		}
 
-		root.addChild(f);
+		declare(f);
 		return f;
 	}
 
@@ -942,7 +971,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		// Find existing declaration
 		PSSFunctionModel fm = null;
-		PSSModel m = root.findDeclaration(prototype.getID());
+		PSSModel m = root.findDeclaration(prototype.getID(), lexical());
 		if (m instanceof PSSFunctionModel) {
 			// Redeclaration of a function
 			fm = (PSSFunctionModel) m;
@@ -950,7 +979,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		if (fm == null) {
 			// This is the first definition
-			root.addChild(f);
+			declare(f);
 		} else {
 			if (root == fm.getParent()) {
 				// Both functions are in the same model
@@ -962,6 +991,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 						declared.getPrototype().checkDefaults(prototype);
 					});
 					fm.define(stmts);
+					// The body is written in this lexical scope, which may be another
+					// statement of the package than the prototype's (PSS 3.1 Section 20.2).
+					fm.setLexical(lexical());
 				} else {
 					PSSMessage.Error("PSS 3.1 Section 20.2", "Function " + prototype.getID() + " is already defined.");
 				}
@@ -970,7 +1002,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				fm.redeclare(f);
 				PSSFunctionModel shadowed = fm;
 				m_type_checks.add(() -> shadowed.getPrototype().redeclare(prototype));
-				root.addChild(f);
+				declare(f);
 			}
 		}
 
@@ -997,7 +1029,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		String id = ctx.action_identifier().getText();
 
 		PSSActionModel node = new PSSActionModel(id);
-		root.addChild(node);
+		declare(node);
 		root = node;
 
 		List<PSSParser.Activity_declarationContext> outer_activities = m_activities;
@@ -1052,7 +1084,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		String id = ctx.struct_identifier().getText();
 
 		PSSStructModel node = new PSSStructModel(kind, id);
-		root.addChild(node);
+		declare(node);
 		root = node;
 
 		for (int i = 0; i < ctx.struct_body_item().size(); i++) {
@@ -1213,7 +1245,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			rejectTemplateInstances(ctx.type_identifier().type_identifier_elem());
 			annotationAsDataType(ctx.type_identifier());
 			String text = ctx.type_identifier().getText();
-			return new TypeSpec(new PSSDataTypeModel(root, text));
+			return new TypeSpec(new PSSDataTypeModel(root, text, lexical()));
 		}
 	}
 
@@ -1237,7 +1269,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			}
 			annotationAsDataType(ctx.enum_type().enum_type_identifier().type_identifier());
 			String text = ctx.enum_type().getText();
-			return new TypeSpec(new PSSDataTypeModel(root, text));
+			return new TypeSpec(new PSSDataTypeModel(root, text, lexical()));
 		}
 	}
 
@@ -1346,7 +1378,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			PSSExpression exp = (PSSExpression) visit(width_ctx);
 			if (!PSSLiterals.only(exp))
 				return namedWidth(ctx, exp, sign, domain);
-			width = checkedWidth(ctx, widthValue(ctx, exp, null));
+			width = checkedWidth(ctx, widthValue(ctx, exp, null, null));
 		}
 		return integerType(ctx, width, sign, domain);
 	}
@@ -1382,6 +1414,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 */
 	private TypeSpec namedWidth(PSSParser.Integer_typeContext ctx, PSSExpression exp, boolean sign, TypeSpec domain) {
 		PSSModel scope = root;
+		PSSLexicalScope lex = lexical();
 		List<String> fields = fieldNames(ctx.constant_expression());
 		boolean closed = domain != null && (domain.ranges != null ? 1 : 0) + domain.open_ended.size() > 1;
 		PSSOpenRangeListExpression ranges = closed ? new PSSOpenRangeListExpression() : null;
@@ -1395,7 +1428,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 							+ widthText(ctx) + "' reads the field '" + name + "' of '" + scope.getId()
 							+ "'; a width is a constant expression: '" + PSSUnsupportedScan.sourceText(typeOwner(ctx)) + "'"));
 				}
-				int width = checkedWidth(ctx, widthValue(ctx, exp, scope));
+				int width = checkedWidth(ctx, widthValue(ctx, exp, scope, lex));
 				if (written != null) {
 					type.setInitial(PSSDomainBoundExpression.smallestWithoutZero(written.ranges, written.open_ended, width, sign));
 					if (ranges != null) {
@@ -1449,14 +1482,15 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 * width of literals and operators only has no scope. The width is evaluated as the
 	 * initializer of a static constant is, so a call names a pure function of the scope
 	 * or of those around it and the run draws no random value (PSS 3.1 Section 8.2). An
-	 * error is given the location of the construct that holds the type.
+	 * error is given the location of the construct that holds the type. The names of
+	 * the width are written in the lexical scope lex.
 	 */
-	private PSSVal widthValue(PSSParser.Integer_typeContext type, PSSExpression exp, PSSModel scope) {
+	private PSSVal widthValue(PSSParser.Integer_typeContext type, PSSExpression exp, PSSModel scope, PSSLexicalScope lex) {
 		String text = widthText(type);
 		try {
 			if (scope == null)
 				return PSSTyped.value(exp, null);
-			return asConstant(text, scope, context -> PSSTyped.value(exp, context));
+			return asConstant(text, scope, lex, context -> PSSTyped.value(exp, context));
 		} catch (PSSException e) {
 			throw e.withDetail(" (while evaluating the width of '" + text + "')")
 				.at(PSSUnsupportedScan.located(typeOwner(type), ""));
@@ -1467,11 +1501,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 * The value of the enum item ctx whose value exp names a declaration, evaluated in
 	 * scope, the type or package that holds the enum, as the source of an assignment to
 	 * int (PSS 3.1 Section 7.5.1) and as the initializer of a static constant is (8.2).
+	 * The names of the value are written in the lexical scope lex.
 	 */
-	private PSSVal enumItemValue(PSSParser.Enum_itemContext ctx, PSSExpression exp, PSSModel scope) {
+	private PSSVal enumItemValue(PSSParser.Enum_itemContext ctx, PSSExpression exp, PSSModel scope, PSSLexicalScope lex) {
 		String text = PSSUnsupportedScan.sourceText(ctx);
 		try {
-			return asConstant(text, scope, context -> PSSTyped.enumItem(exp, context));
+			return asConstant(text, scope, lex, context -> PSSTyped.enumItem(exp, context));
 		} catch (PSSException e) {
 			throw e.withDetail(" (while evaluating the enum item '" + text + "')")
 				.at(PSSUnsupportedScan.located(ctx, ""));
@@ -1482,10 +1517,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 * Evaluates a constant expression of the declaration text in scope, as the
 	 * initializer of a static constant is: in the run's frame of a constant, so that a
 	 * call names a pure function and a constant that reads itself is an error (PSS 3.1
-	 * Section 8.2).
+	 * Section 8.2). Its names are written in the lexical scope lex.
 	 */
-	private PSSVal asConstant(String text, PSSModel scope, java.util.function.Function<PSSNamespaceInst, PSSVal> eval) {
+	private PSSVal asConstant(String text, PSSModel scope, PSSLexicalScope lex,
+			java.util.function.Function<PSSNamespaceInst, PSSVal> eval) {
 		PSSNamespaceInst context = new PSSNamespaceInst("", scope);
+		context.setLexicalScope(lex);
 		context.setConstDecl(text);
 		if (m_width_run == null)
 			return eval.apply(context);
@@ -2038,12 +2075,13 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		if (init != null) {
 			PSSParser.Action_initializer_listContext list = ctx.action_initializer_list();
 			PSSModel owner = root;
+			PSSLexicalScope lex = lexical();
 			String type = type_id;
 			String handle = handle_id;
 			boolean indexed = !ctx.expression().isEmpty();
 			m_initializer_checks.add(() -> {
 				if (handle.isEmpty()) {
-					PSSModel t = node.findDeclaration(type);
+					PSSModel t = node.findDeclaration(type, lex);
 					if (t instanceof PSSActionModel)
 						checkInitializerTargets(list, (PSSActionModel) t, owner);
 					return;
@@ -2597,6 +2635,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSMemberPathElemExpression elem = new PSSMemberPathElemExpression(id, args, index, m_context);
 		elem.setAccessor(root);
+		elem.setLexical(lexical());
 		// Whether a slice, a method call or the built-in attribute uid is implemented
 		// depends on what it applies to, which is known only when the path is evaluated;
 		// its message needs the source. A slice that does not end a reference path, or
@@ -3028,6 +3067,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 
 		PSSFunctionCallExpression call = new PSSFunctionCallExpression(path, id, args, m_context);
+		call.setLexical(lexical());
 		ParserRuleContext where = ctx.getParent() instanceof PSSParser.Function_callContext
 				? (ParserRuleContext) ctx.getParent() : ctx;
 		if (PSSMemberPathElemExpression.isCollectionMethod(id))
@@ -3508,8 +3548,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSParser.Type_identifierContext t = ctx.action_type_identifier().type_identifier();
 		rejectTemplateInstances(t.type_identifier_elem());
 		annotationAsDataType(t);
-		PSSDataTypeModel type = new PSSDataTypeModel(root, t.getText());
-		root.addChild(type);
+		PSSDataTypeModel type = new PSSDataTypeModel(root, t.getText(), lexical());
+		declare(type);
 		PSSDataDeclModel decl = new PSSDataDeclModel(type);
 		for (PSSParser.Action_handle_instanceContext h : ctx.action_instantiation().action_handle_instance()) {
 			PSSParser.Action_handle_single_instanceContext single = h.action_handle_single_instance();
@@ -3566,14 +3606,15 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		rejectTemplate(ctx, ctx.template_param_decl_list());
 		String id = ctx.identifier().getText();
 		PSSAnnotationModel node = new PSSAnnotationModel(id);
-		root.addChild(node);
+		declare(node);
 		m_annotation_ids.add(id);
 
 		PSSModel scope = root;
+		PSSLexicalScope lex = lexical();
 		if (ctx.annotation_super_spec() != null) {
 			PSSParser.Type_identifierContext type = ctx.annotation_super_spec().type_identifier();
 			m_annotation_checks.add(() -> {
-				if (!(scope.findDeclaration(type.getText()) instanceof PSSAnnotationModel))
+				if (!(scope.findDeclaration(type.getText(), lex) instanceof PSSAnnotationModel))
 					PSSMessage.Error("PSS 3.1 Section 7.13", PSSUnsupportedScan.located(type,
 						"the super type '" + type.getText() + "' of annotation '" + id + "' shall be an annotation type"));
 			});
@@ -3613,10 +3654,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		List<String> names = new ArrayList<String>();
 		boolean reference = !plainDataNames(decl.data_type(), names);
 		PSSModel scope = root;
+		PSSLexicalScope lex = lexical();
 		m_annotation_checks.add(() -> {
 			boolean plain = !reference;
 			for (String name : names)
-				plain &= namesPlainData(scope.findDeclaration(name));
+				plain &= namesPlainData(scope.findDeclaration(name, lex));
 			if (!plain)
 				PSSMessage.Error("PSS 3.1 Section 7.13", PSSUnsupportedScan.located(field,
 					"annotation attribute '" + decl.data_instantiation(0).identifier().getText() + "' of '" + id
@@ -3683,23 +3725,24 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 */
 	private void annotationAsDataType(PSSParser.Type_identifierContext type) {
 		PSSModel scope = root;
+		PSSLexicalScope lex = lexical();
 		m_annotation_checks.add(() -> {
-			if (namesAnnotation(scope, type))
+			if (namesAnnotation(scope, lex, type))
 				PSSMessage.Error("PSS 3.1 Section 7.13",
 					PSSUnsupportedScan.located(type, PSSAnnotationModel.notADataType(type.getText())));
 		});
 	}
 
 	/**
-	 * True when type, resolved in scope, is an annotation type. Only a name that ends in
+	 * True when type, resolved in scope from the lexical scope lex, is an annotation type. Only a name that ends in
 	 * the name of a declared annotation type is resolved, so that a model without
 	 * annotations resolves no type name before its uses do.
 	 */
-	private boolean namesAnnotation(PSSModel scope, PSSParser.Type_identifierContext type) {
+	private boolean namesAnnotation(PSSModel scope, PSSLexicalScope lex, PSSParser.Type_identifierContext type) {
 		List<PSSParser.Type_identifier_elemContext> elems = type.type_identifier_elem();
 		if (!m_annotation_ids.contains(elems.get(elems.size() - 1).identifier().getText()))
 			return false;
-		return scope.findDeclaration(type.getText()) instanceof PSSAnnotationModel;
+		return scope.findDeclaration(type.getText(), lex) instanceof PSSAnnotationModel;
 	}
 
 	/**
@@ -3952,7 +3995,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		// PSS 3.1 Section 18.3: a static const is a static member of the type; it also
 		// stays readable through an instance, as a field that is not random.
 		if (ctx.rand_or_static_const() != null && !rand)
-			decl.declStatic(root);
+			decl.declStatic(root, lexical());
 		else
 			objectField(ctx, ctx.data_declaration().data_type());
 		PSSAttrField attrfield = new PSSAttrField(rand, decl);
@@ -3985,7 +4028,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitConst_field_declaration(PSSParser.Const_field_declarationContext ctx) {
 		PSSDataDeclModel decl = (PSSDataDeclModel) visit(ctx.data_declaration());
-		decl.declStatic(root);
+		decl.declStatic(root, lexical());
 		return decl;
 	}
 
@@ -3993,7 +4036,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitData_declaration(PSSParser.Data_declarationContext ctx) {
 		TypeSpec type = (TypeSpec) visit(ctx.data_type());
 		PSSModel data_type = type.model;
-		root.addChild(data_type);
+		declare(data_type);
 
 		PSSDataDeclModel data_decl = new PSSDataDeclModel(data_type);
 

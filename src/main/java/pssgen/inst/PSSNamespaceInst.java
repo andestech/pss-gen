@@ -1,6 +1,7 @@
 package pssgen.inst;
 
 import pssgen.activity.PSSTraversalList;
+import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 
 /**
@@ -21,6 +22,26 @@ public class PSSNamespaceInst extends PSSInst implements PSSIScope {
 	 */
 	public PSSNamespaceInst(String id, PSSModel type_decl) {
 		super(id, "", type_decl, false);
+	}
+
+	/**
+	 * the lexical scope of the code evaluated in this scope when its model is a package
+	 * or the global package (see {@link PSSInst#lexicalScope}); null otherwise
+	 */
+	private transient PSSLexicalScope m_lexical;
+
+	/**
+	 * Sets the lexical scope that the code evaluated in this scope is written in.
+	 *
+	 * @param lex the package declaration statement or the global scope of the file
+	 */
+	public void setLexicalScope(PSSLexicalScope lex) {
+		m_lexical = lex;
+	}
+
+	@Override
+	protected PSSLexicalScope ownLexicalScope() {
+		return m_lexical;
 	}
 
 	/** the declaration of the static constant whose initializer this scope evaluates; null otherwise */

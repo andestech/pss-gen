@@ -29,6 +29,12 @@ public class PSSModel {
 	/** the attributes this type declares private or protected (PSS 3.1 Section 17.4); null while all are public */
 	private Map<String, PSSAccess> m_restricted;
 
+	/**
+	 * The lexical scope this declaration is written in (see {@link #lexical}); null for a
+	 * declaration that is written in the scope of its parent.
+	 */
+	private transient PSSLexicalScope m_lexical;
+
 	public PSSModel(String id) {
 		m_id = id;
 		m_hierarchy_id = m_id;
@@ -79,6 +85,19 @@ public class PSSModel {
 	 * @return the instance, or null
 	 */
 	public PSSInst findStaticInst(String id, PSSRun run) {
+		return findStaticInst(id, run, lexical());
+	}
+
+	/**
+	 * Returns the static instance named id in this model, its enums and the packages it
+	 * wildcard-imports into the lexical scope lex.
+	 *
+	 * @param id  the name
+	 * @param run the run the lookup belongs to (see {@link #findStaticInst(String, PSSRun)})
+	 * @param lex the lexical scope the name is written in (see {@link #applies})
+	 * @return the instance, or null
+	 */
+	public PSSInst findStaticInst(String id, PSSRun run, PSSLexicalScope lex) {
 		PSSInst own = findOwnStaticInst(id, run);
 		if (own != null)
 			return own;
@@ -88,6 +107,8 @@ public class PSSModel {
 		// wildcard-imported packages is imported from neither)
 		PSSInst imported = null;
 		for (PSSImportStmtModel c : m_import_children) {
+			if (!applies(c, lex))
+				continue;
 			PSSInst inst = c.findImportedStatic(id, run);
 			if (inst != null && imported != null && inst != imported)
 				return null;
@@ -121,6 +142,19 @@ public class PSSModel {
 				return inst;
 		}
 		return null;
+	}
+
+	/**
+	 * Returns the static constant or enum item named id that a qualified name {@code
+	 * T::id} names: one this model declares. An import does not declare what it imports
+	 * (PSS 3.1 Section 18.1.3), so it is not a member.
+	 *
+	 * @param id  the name
+	 * @param run the run the lookup belongs to (see {@link #findStaticInst(String, PSSRun)})
+	 * @return the instance, or null
+	 */
+	public PSSInst findMemberStatic(String id, PSSRun run) {
+		return findOwnStaticInst(id, run);
 	}
 
 	public void addComponentDataDecl(PSSComponentDataDeclModel data_decl) {
@@ -249,12 +283,14 @@ public class PSSModel {
 	}
 
 	/**
-	 * Finds a declaration under this model.
+	 * Finds a declaration among the members of this model and the packages it imports
+	 * into the lexical scope lex.
 	 *
-	 * @param hierarchy_id
-	 * @return
+	 * @param hierarchy_id the name, possibly qualified by {@code ::}
+	 * @param lex          the lexical scope the name is written in (see {@link #applies})
+	 * @return the declaration, or null
 	 */
-	public PSSModel findDeclarationUnder(String hierarchy_id) {
+	private PSSModel findDeclarationUnder(String hierarchy_id, PSSLexicalScope lex) {
 		String id = hierarchy_id;
 		String child_id = "";
 
@@ -277,30 +313,41 @@ public class PSSModel {
 
 			if (child.m_id.equals(id)) {
 				if (child instanceof PSSImportStmtModel) {
-					if (alias == null)
+					if (alias == null && applies((PSSImportStmtModel) child, lex))
 						alias = child;
 					continue;
 				}
-				if (child_id.length() == 0) {
-					return child;
-				} else {
-					return child.findDeclaration(child_id);
-				}
+				return child_id.length() == 0 ? child : child.findMember(child_id);
 			}
 		}
 		if (alias != null)
-			return child_id.length() == 0 ? alias : alias.findDeclaration(child_id);
+			return child_id.length() == 0 ? alias : alias.findMember(child_id);
 		// PSS 3.1 Section 18.3 b): the members of the scope come before the members of
 		// the packages it imports.
-		for (int i = 0; i < children.size(); i++) {
-			PSSModel child = children.get(i);
+		for (PSSImportStmtModel child : m_import_children) {
+			if (!applies(child, lex))
+				continue;
+			PSSModel node = child.findImported(id);
+			if (node != null)
+				return child_id.length() == 0 ? node : node.findMember(child_id);
+		}
+		return null;
+	}
 
-			if (child.getClass().getSimpleName().equals("PSSImportStmtModel")) {
-				PSSModel node = child.findDeclaration(id);
-				if (node != null) {
-					return node;
-				}
-			}
+	/**
+	 * Finds the declaration that a qualified name {@code T::hierarchy_id} names, where T
+	 * is this model: a member of this model, and so on along the name. What a package
+	 * imports is not its member (PSS 3.1 Section 18.1.3, Example 271).
+	 *
+	 * @param hierarchy_id the name after {@code T::}, possibly qualified by {@code ::}
+	 * @return the declaration, or null
+	 */
+	public PSSModel findMember(String hierarchy_id) {
+		int scope = hierarchy_id.indexOf("::");
+		String id = scope < 0 ? hierarchy_id : hierarchy_id.substring(0, scope);
+		for (PSSModel child : children) {
+			if (!(child instanceof PSSImportStmtModel) && child.m_id.equals(id))
+				return scope < 0 ? child : child.findMember(hierarchy_id.substring(scope + 2));
 		}
 		return null;
 	}
@@ -314,30 +361,57 @@ public class PSSModel {
 	 * @return the function, or null
 	 */
 	public PSSFunctionModel findFunction(String id) {
+		return findFunction(id, lexical());
+	}
+
+	/**
+	 * Finds the function an unqualified call written in the lexical scope lex names, from
+	 * this scope outward (see {@link #findFunction(String)}).
+	 *
+	 * @param id  the function name
+	 * @param lex the lexical scope the call is written in (see {@link #applies})
+	 * @return the function, or null
+	 */
+	public PSSFunctionModel findFunction(String id, PSSLexicalScope lex) {
 		for (PSSModel child : children) {
 			if (child instanceof PSSFunctionModel && child.m_id.equals(id))
 				return (PSSFunctionModel) child;
 		}
-		for (PSSModel child : children) {
-			if (child instanceof PSSImportStmtModel) {
-				PSSModel node = child.findDeclaration(id);
-				if (node instanceof PSSFunctionModel)
-					return (PSSFunctionModel) node;
-			}
+		for (PSSImportStmtModel child : m_import_children) {
+			if (!applies(child, lex))
+				continue;
+			PSSModel node = child.findImported(id);
+			if (node instanceof PSSFunctionModel)
+				return (PSSFunctionModel) node;
 		}
-		return m_parent == null ? null : m_parent.findFunction(id);
+		return m_parent == null ? null : m_parent.findFunction(id, lex);
 	}
 
+	/**
+	 * Finds the declaration a name written in this model names, from this scope outward.
+	 *
+	 * Examples:
+	 * - findDeclaration("action_a")
+	 * - findDeclaration("component_c::action_a")
+	 * - findDeclaration("package_p::component_c::action_a")
+	 *
+	 * @param hierarchy_id the name, possibly qualified by {@code ::}
+	 * @return the declaration, or null
+	 */
 	public PSSModel findDeclaration(String hierarchy_id) {
-		/**
-		 * @breif find the declaration of a mode from the current namespace
-		 *
-		 *        Examples:
-		 *        - findDeclaration("action_a")
-		 *        - findDeclaration("component_c::action_a")
-		 *        - findDeclaration("package_p::component_c::action_a")
-		 */
-		PSSModel res = findDeclarationUnder(hierarchy_id);
+		return findDeclaration(hierarchy_id, lexical());
+	}
+
+	/**
+	 * Finds the declaration a name written in the lexical scope lex names, from this
+	 * scope outward (see {@link #findDeclaration(String)}).
+	 *
+	 * @param hierarchy_id the name, possibly qualified by {@code ::}
+	 * @param lex          the lexical scope the name is written in (see {@link #applies})
+	 * @return the declaration, or null
+	 */
+	public PSSModel findDeclaration(String hierarchy_id, PSSLexicalScope lex) {
+		PSSModel res = findDeclarationUnder(hierarchy_id, lex);
 
 		if (res != null)
 			return res;
@@ -348,10 +422,59 @@ public class PSSModel {
 				if (scope < 0)
 					return this;
 				else
-					return findDeclarationUnder(hierarchy_id.substring(scope + 2));
+					return findDeclarationUnder(hierarchy_id.substring(scope + 2), lex);
 			return null;
 		} else
-			return m_parent.findDeclaration(hierarchy_id);
+			return m_parent.findDeclaration(hierarchy_id, lex);
+	}
+
+	/**
+	 * True for the global package and a package: several statements, in one source
+	 * file or in several, declare their members, while an import applies in its own
+	 * statement or file only (PSS 3.1 Section 18.1.3).
+	 */
+	private boolean mergesStatements() {
+		return m_parent == null || this instanceof PSSPackageModel;
+	}
+
+	/**
+	 * Records the lexical scope this declaration is written in. A declaration whose
+	 * parent is the global package or a package records it, as that parent is declared
+	 * by several lexical scopes.
+	 *
+	 * @param lex the package declaration statement or the global scope of the file
+	 */
+	public final void setLexical(PSSLexicalScope lex) {
+		m_lexical = lex;
+	}
+
+	/**
+	 * The lexical scope that the code written in this model is in: the package
+	 * declaration statement or the global scope of the file around its declaration.
+	 *
+	 * @return the scope; null for the global package and a package, which several
+	 *         lexical scopes declare, and for a declaration that records none
+	 */
+	public final PSSLexicalScope lexical() {
+		if (mergesStatements())
+			return null;
+		return m_lexical != null ? m_lexical : m_parent.lexical();
+	}
+
+	/**
+	 * Tells whether the import c, a child of this model, applies to a name written in
+	 * the lexical scope lex (PSS 3.1 Section 18.1.3): an import of a component applies
+	 * in the component; an import of the global package or of a package applies in the
+	 * statement or file that holds it and in the scopes nested in that one, so it applies
+	 * when that statement or file is lex or a scope around lex.
+	 */
+	private boolean applies(PSSImportStmtModel c, PSSLexicalScope lex) {
+		if (!mergesStatements())
+			return true;
+		for (PSSLexicalScope s = lex; s != null; s = s.outer())
+			if (s.owner() == this)
+				return ((PSSModel) c).m_lexical == s;
+		return false;
 	}
 
 	/**

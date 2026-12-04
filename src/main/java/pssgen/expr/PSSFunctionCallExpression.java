@@ -5,6 +5,7 @@ import java.util.ArrayList;
 
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSScope;
+import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSVal;
@@ -37,6 +38,18 @@ public class PSSFunctionCallExpression extends PSSExpression {
 		}
 	}
 
+
+	/**
+	 * Records the lexical scope the call is written in on each element of its path that
+	 * has none yet.
+	 *
+	 * @param lex the package declaration statement or the global scope of the file
+	 */
+	public void setLexical(PSSLexicalScope lex) {
+		for (PSSMemberPathElemExpression e = m_path; e != null; e = e.getChild())
+			if (e.lexicalAt(null) == null)
+				e.setLexical(lex);
+	}
 
 	/**
 	 * Records the source of the call, for the message of a method that PSSGen does not
@@ -80,12 +93,21 @@ public class PSSFunctionCallExpression extends PSSExpression {
 	private PSSModel findPackage(PSSInst var) {
 		PSSModel scope = var.scopeModel();
 		String pkg = m_package;
+		// a leading '::' starts at the outermost namespace, where no import applies
+		PSSLexicalScope lex = m_path.lexicalAt(var);
 		if (scope != null && pkg.startsWith("::")) {
 			while (scope.getParent() != null)
 				scope = scope.getParent();
 			pkg = pkg.substring(2);
+			lex = null;
 		}
-		PSSModel m = scope == null ? null : scope.findDeclaration(pkg);
+		PSSModel m = scope == null ? null : scope.findDeclaration(pkg, lex);
+		// In an in-line constraint or an action initializer the call is written in the
+		// traversing action, whose scopes are searched after those of var (PSS 3.1
+		// Section 13.1.4).
+		PSSInst traversing = m == null && lex != null ? PSSScope.traversingAction(var, m_path.getContext()) : null;
+		if (traversing != null && traversing.scopeModel() != null)
+			m = traversing.scopeModel().findDeclaration(pkg, lex);
 		if (m == null)
 			PSSMessage.Error("", "Function " + getText() + " is not defined.");
 		return m;

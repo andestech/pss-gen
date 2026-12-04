@@ -4,6 +4,7 @@ import java.util.*;
 
 import pssgen.activity.PSSTraversalList;
 import pssgen.model.PSSExecKind;
+import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 import pssgen.solver.PSSConstraintList;
 import pssgen.solver.PSSDomain;
@@ -340,13 +341,61 @@ public class PSSInst {
 		return m;
 	}
 
+	/**
+	 * The lexical scope of the code evaluated at this instance (PSS 3.1 Section 18.1.3),
+	 * which tells the imports a name written there sees: that of the instance whose type
+	 * model {@link #scopeModel} gives, unless that instance names one itself.
+	 *
+	 * @return the scope, or null when none is known
+	 */
+	public PSSLexicalScope lexicalScope() {
+		PSSInst base = this;
+		while (base != null && base.getTypeModel() == null)
+			base = base.m_parent;
+		if (base == null)
+			return null;
+		PSSLexicalScope own = base.ownLexicalScope();
+		return own != null ? own : base.getTypeModel().lexical();
+	}
+
+	/**
+	 * The lexical scope of the code evaluated at this instance when its type model does
+	 * not tell it, as for a package, which several lexical scopes declare.
+	 *
+	 * @return the scope, or null to take that of the type model
+	 */
+	protected PSSLexicalScope ownLexicalScope() {
+		return null;
+	}
+
+	/**
+	 * Finds the static constant or enum item named hierarchiy_id from the scope of this
+	 * instance outward.
+	 *
+	 * @param hierarchiy_id the name
+	 * @return the instance, or null
+	 */
 	public PSSInst findStaticInst(String hierarchiy_id) {
-		// Currently, find enum items only.
+		return findStaticInst(hierarchiy_id, null);
+	}
+
+	/**
+	 * Finds the static constant or enum item named hierarchiy_id from the scope of this
+	 * instance outward, with the imports in effect in the lexical scope lex.
+	 *
+	 * @param hierarchiy_id the name
+	 * @param lex           the lexical scope the name is written in; null for that of
+	 *                      this instance
+	 * @return the instance, or null
+	 */
+	public PSSInst findStaticInst(String hierarchiy_id, PSSLexicalScope lex) {
 		PSSInst res = null;
 		PSSModel m = scopeModel();
+		if (lex == null)
+			lex = lexicalScope();
 		PSSRun run = runOrNull();
 		while (m != null) {
-			res = m.findStaticInst(hierarchiy_id, run);
+			res = m.findStaticInst(hierarchiy_id, run, lex);
 			if (res != null)
 				break;
 			m = m.getParent();
@@ -361,8 +410,21 @@ public class PSSInst {
 	 * @param context      where the path is used
 	 * @return the instance the path names, or null
 	 */
-	public PSSInst findInstance(String hierarchy_id, PSSScope.Context context) {
-		return PSSScope.resolve(this, hierarchy_id, context);
+	public final PSSInst findInstance(String hierarchy_id, PSSScope.Context context) {
+		return findInstance(hierarchy_id, context, null);
+	}
+
+	/**
+	 * Resolves a path used at this instance (see {@link PSSScope}).
+	 *
+	 * @param hierarchy_id a path of tokens separated by dots
+	 * @param context      where the path is used
+	 * @param lex          the lexical scope the path is written in, which tells the
+	 *                     imports a static name sees; null for that of this instance
+	 * @return the instance the path names, or null
+	 */
+	public PSSInst findInstance(String hierarchy_id, PSSScope.Context context, PSSLexicalScope lex) {
+		return PSSScope.resolve(this, hierarchy_id, context, lex);
 	}
 
 	/**

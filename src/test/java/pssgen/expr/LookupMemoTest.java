@@ -21,6 +21,7 @@ import pssgen.inst.PSSScope;
 import pssgen.model.PSSActionModel;
 import pssgen.model.PSSAttrField;
 import pssgen.model.PSSComponentModel;
+import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSRun;
 
@@ -132,11 +133,17 @@ class LookupMemoTest {
 		assertNotNull(act);
 		PSSMemberPathElemExpression e = new PSSMemberPathElemExpression("act",
 			new ArrayList<PSSExpression>(), null, PSSScope.Context.EXEC_BLOCK);
+		Class<?> search = Class.forName(PSSMemberPathElemExpression.class.getName() + "$Search");
+		Object function = search.getEnumConstants()[0];
+		Object declaration = search.getEnumConstants()[1];
+		assertEquals("FUNCTION", function.toString());
+		assertEquals("DECLARATION", declaration.toString());
 		Method searched = PSSMemberPathElemExpression.class.getDeclaredMethod("searched",
-			PSSModel.class, boolean.class);
+			PSSModel.class, search, PSSLexicalScope.class);
 		searched.setAccessible(true);
-		assertNull(searched.invoke(e, c_a, true));
-		assertSame(act, searched.invoke(e, c_a, false));
-		assertNull(searched.invoke(e, c_a, true));
+		PSSLexicalScope lex = c_a.lexical();
+		assertNull(searched.invoke(e, c_a, function, lex));
+		assertSame(act, searched.invoke(e, c_a, declaration, lex));
+		assertNull(searched.invoke(e, c_a, function, lex));
 	}
 }

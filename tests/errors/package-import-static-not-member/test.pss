@@ -1,0 +1,17 @@
+// PSS 3.1 18.3.1 Example 271 (4): importing a package does not introduce its symbols into
+// the importing namespace, so p::K does not name K of k_pkg.
+package k_pkg {
+    const int K = 7;
+}
+package p {
+    import k_pkg::*;
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = p::K;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

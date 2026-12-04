@@ -115,11 +115,12 @@ public class PSSDataDeclModel extends PSSModel {
 	 * scope.
 	 *
 	 * @param scope the type or package that declares the constants
+	 * @param lex   the lexical scope the declaration is written in
 	 */
-	public void declStatic(PSSModel scope) {
+	public void declStatic(PSSModel scope, PSSLexicalScope lex) {
 		m_static = new ArrayList<PSSStaticConstInst>();
 		for (int i=0; i<m_inst_list.size(); i++) {
-			PSSStaticConstInst c = new PSSStaticConstInst(scope, m_inst_list.get(i), m_type);
+			PSSStaticConstInst c = new PSSStaticConstInst(scope, m_inst_list.get(i), m_type, lex);
 			m_static.add(c);
 			scope.addStaticInst(c);
 		}

@@ -2,6 +2,7 @@ package pssgen.inst;
 
 import java.util.*;
 
+import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSStructKind;
 import pssgen.model.PSSStructModel;
@@ -127,11 +128,11 @@ public class PSSFlowRefInst extends PSSInst {
 	}
 
 	@Override
-	public PSSInst findInstance(String hierarchy_id, PSSScope.Context context) {
+	public PSSInst findInstance(String hierarchy_id, PSSScope.Context context, PSSLexicalScope lex) {
 		if (m_var == null) {
 			PSSMessage.Error("REF", "'" + getHierarchyId() + "' is not bound");
 		}
-		return m_var.findInstance(hierarchy_id, context);
+		return m_var.findInstance(hierarchy_id, context, lex);
 	}
 
 	@Override

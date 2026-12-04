@@ -8,6 +8,7 @@ import java.util.Set;
 
 import pssgen.model.PSSActionModel;
 import pssgen.model.PSSComponentModel;
+import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSStructModel;
 import pssgen.util.PSSMessage;
@@ -172,6 +173,21 @@ public final class PSSScope {
 	 * @return the instance the path names, or null
 	 */
 	public static PSSInst resolve(PSSInst start, String path, Context c) {
+		return resolve(start, path, c, null);
+	}
+
+	/**
+	 * Resolves a path used at an instance.
+	 *
+	 * @param start the instance where the path is used
+	 * @param path  a path of tokens separated by dots
+	 * @param c     the context of the use
+	 * @param lex   the lexical scope the path is written in, whose imports a static
+	 *              constant or enum item is found through (PSS 3.1 Section 18.1.3); null
+	 *              for that of start
+	 * @return the instance the path names, or null
+	 */
+	public static PSSInst resolve(PSSInst start, String path, Context c, PSSLexicalScope lex) {
 		Set<Step> steps = policy(c);
 		String[] tokens = path.split("\\.", 2);
 
@@ -208,10 +224,44 @@ public final class PSSScope {
 		if (steps.contains(Step.REST_OF_PATH) && inst != null && tokens.length > 1)
 			inst = inst.findInstanceUnder(tokens[1]);
 
-		if (steps.contains(Step.STATIC_ITEMS) && inst == null)
-			inst = start.findStaticInst(path);
+		if (steps.contains(Step.STATIC_ITEMS) && inst == null) {
+			inst = findStatic(start, path, c, lex);
+		}
 
 		return inst;
+	}
+
+	/**
+	 * The action whose scopes a name written in an in-line constraint or on the right
+	 * side of an action initializer is also looked up in: the action that traverses the
+	 * one at start, as that is where the name is written (PSS 3.1 Section 13.1.4).
+	 *
+	 * @param start the instance where the name is used
+	 * @param c     the context of the use
+	 * @return the traversing action; null in another context or without one
+	 */
+	public static PSSInst traversingAction(PSSInst start, Context c) {
+		if (!seesTraversingAction(c))
+			return null;
+		PSSInst traversed = nearestAction(start);
+		return traversed == null ? null : nearestAction(traversed.getParent());
+	}
+
+	/**
+	 * Finds the static constant or enum item a name used at start names: from the scope
+	 * of start outward, then from that of the traversing action (see
+	 * {@link #traversingAction}).
+	 *
+	 * @param start the instance where the name is used
+	 * @param path  the name
+	 * @param c     the context of the use
+	 * @param lex   the lexical scope the name is written in; null for that of start
+	 * @return the constant or item, or null
+	 */
+	public static PSSInst findStatic(PSSInst start, String path, Context c, PSSLexicalScope lex) {
+		PSSInst inst = start.findStaticInst(path, lex);
+		PSSInst traversing = inst == null ? traversingAction(start, c) : null;
+		return traversing == null ? inst : traversing.findStaticInst(path, lex);
 	}
 
 	/**

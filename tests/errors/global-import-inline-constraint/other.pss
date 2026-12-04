@@ -1,0 +1,12 @@
+import k1::*;
+
+package k1 {
+    const int D = 1;
+}
+
+component sub_c {
+    action sub_a {
+        rand int x;
+        exec body ASM = """x={{x}}""";
+    }
+}

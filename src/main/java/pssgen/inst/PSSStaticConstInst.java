@@ -7,6 +7,7 @@ import pssgen.expr.PSSPathReads;
 import pssgen.expr.PSSTyped;
 import pssgen.model.PSSArrayModel;
 import pssgen.model.PSSDataInstModel;
+import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
@@ -30,6 +31,8 @@ public class PSSStaticConstInst extends PSSInst {
 	private final PSSModel m_scope;
 	private final PSSDataInstModel m_decl;
 	private final PSSModel m_data_type;
+	/** the lexical scope the declaration is written in, which tells the imports its initializer sees */
+	private final transient PSSLexicalScope m_lexical;
 	/** the run m_value belongs to */
 	private PSSRun m_value_run;
 	private PSSInst m_value;
@@ -41,12 +44,14 @@ public class PSSStaticConstInst extends PSSInst {
 	 * @param scope     the type or package that declares it
 	 * @param decl      its name and initializer
 	 * @param data_type its data type
+	 * @param lex       the lexical scope the declaration is written in
 	 */
-	public PSSStaticConstInst(PSSModel scope, PSSDataInstModel decl, PSSModel data_type) {
+	public PSSStaticConstInst(PSSModel scope, PSSDataInstModel decl, PSSModel data_type, PSSLexicalScope lex) {
 		super(decl.getId(), "", false);
 		m_scope = scope;
 		m_decl = decl;
 		m_data_type = data_type;
+		m_lexical = lex;
 	}
 
 	/**
@@ -103,6 +108,7 @@ public class PSSStaticConstInst extends PSSInst {
 		PSSInst value;
 		try {
 			PSSNamespaceInst context = new PSSNamespaceInst("", m_scope);
+			context.setLexicalScope(m_lexical);
 			context.setConstDecl(text);
 			if (run != null)
 				context.setRun(run);

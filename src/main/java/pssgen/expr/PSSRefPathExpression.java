@@ -11,6 +11,8 @@ import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
+import pssgen.inst.PSSScope;
+import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSException;
@@ -103,7 +105,9 @@ public class PSSRefPathExpression extends PSSExpression {
 
 	/**
 	 * The declaration the qualifier names, or null when it names none; a leading '::'
-	 * starts at the outermost namespace.
+	 * starts at the outermost namespace, where no import applies. In an in-line
+	 * constraint or an action initializer the qualifier is written in the traversing
+	 * action, whose scopes are searched after those of var (PSS 3.1 Section 13.1.4).
 	 */
 	private PSSModel findQualifier(PSSInst var) {
 		PSSModel scope = var.scopeModel();
@@ -113,9 +117,26 @@ public class PSSRefPathExpression extends PSSExpression {
 		if (qualifier.startsWith("::")) {
 			while (scope.getParent() != null)
 				scope = scope.getParent();
-			qualifier = qualifier.substring(2);
+			return scope.findDeclaration(qualifier.substring(2), null);
 		}
-		return scope.findDeclaration(qualifier);
+		PSSLexicalScope lex = m_ref_path.lexicalAt(var);
+		PSSModel m = scope.findDeclaration(qualifier, lex);
+		PSSInst traversing = m == null ? PSSScope.traversingAction(var, m_ref_path.getContext()) : null;
+		if (traversing != null && traversing.scopeModel() != null)
+			m = traversing.scopeModel().findDeclaration(qualifier, lex);
+		return m;
+	}
+
+	/**
+	 * The declaration the qualifier names; an error when it names none, as the path
+	 * after it is then no member of anything (PSS 3.1 Section 18.3).
+	 */
+	private PSSModel qualifier(PSSInst var) {
+		PSSModel m = findQualifier(var);
+		if (m == null)
+			PSSMessage.Error("PSSMemberPathElemExpression", m_type_identifier_elems + "::" + m_ref_path.getText()
+					+ " is not defined.");
+		return m;
 	}
 
 	@Override
@@ -158,7 +179,7 @@ public class PSSRefPathExpression extends PSSExpression {
 	public PSSInst getInst(PSSInst var) {
 		PSSInst inst = null;
 		if (m_type_identifier_elems != null && !m_type_identifier_elems.equals("")) {
-			PSSModel m = findQualifier(var);
+			PSSModel m = qualifier(var);
 			inst = m_ref_path.getInst(m, var);
 		} else {
 			inst = m_ref_path.getInst(var);
@@ -306,7 +327,7 @@ public class PSSRefPathExpression extends PSSExpression {
 	private PSSVal evalOriVal (PSSInst var) {
 		PSSVal res = null;
 		if (m_type_identifier_elems != null && !m_type_identifier_elems.equals("")) {
-			PSSModel m = findQualifier(var);
+			PSSModel m = qualifier(var);
 			res = m_ref_path.eval(m, var);
 		} else {
 			res = m_ref_path.eval(var);

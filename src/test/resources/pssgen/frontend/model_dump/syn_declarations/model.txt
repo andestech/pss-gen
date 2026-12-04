@@ -460,7 +460,6 @@
           m_id: ""
           m_parent: @118
           m_static_insts: ArrayList[0]
-          m_searching: false
           m_type_id: "pk"
           m_wildcard: true
         - #121 PSSImportStmtModel
@@ -469,7 +468,6 @@
           m_id: ""
           m_parent: @118
           m_static_insts: ArrayList[0]
-          m_searching: false
           m_type_id: "outer::inner"
           m_wildcard: false
         - #122 PSSDataTypeModel

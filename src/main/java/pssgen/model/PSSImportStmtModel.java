@@ -52,9 +52,6 @@ public class PSSImportStmtModel extends PSSModel {
 		return package_decl.findOwnStaticInst(id, run);
 	}
 
-	/** true while a lookup searches the imported package through this import */
-	private boolean m_searching;
-
 	/**
 	 * Returns the imported package.
 	 *
@@ -69,25 +66,34 @@ public class PSSImportStmtModel extends PSSModel {
 		return package_decl;
 	}
 
-	@Override
-	public PSSInst findStaticInst(String id, PSSRun run) {
-		if (getId().isEmpty())
-			return super.findStaticInst(id, run);
-		return findPackage().findStaticInst(id, run);
+	/**
+	 * Returns the declaration named id that this import makes visible: a member of the
+	 * package that this wildcard import imports; an alias or an import of the package
+	 * name makes no member visible by its bare name. Imports are not transitive and a wildcard imports the content of
+	 * that exact namespace (PSS 3.1 Section 18.1.3), so neither the package's own imports
+	 * nor the namespaces around it are searched.
+	 *
+	 * @param id the name, unqualified
+	 * @return the declaration, or null
+	 */
+	public PSSModel findImported(String id) {
+		if (!m_wildcard)
+			return null;
+		PSSModel package_decl = findPackage();
+		return package_decl == null ? null : package_decl.findMember(id);
 	}
 
-	public PSSModel findDeclaration(String id) {
+	/** A qualified name {@code pp::x} names x in the package of the alias pp. */
+	@Override
+	public PSSModel findMember(String hierarchy_id) {
 		PSSModel package_decl = findPackage();
+		return package_decl == null ? null : package_decl.findMember(hierarchy_id);
+	}
 
-		// Two packages may import each other; a lookup that comes back to this import
-		// has searched the package already.
-		if (m_searching)
-			return null;
-		m_searching = true;
-		try {
-			return package_decl.findDeclaration(id);
-		} finally {
-			m_searching = false;
-		}
+	/** A qualified name {@code pp::x} names x in the package of the alias pp. */
+	@Override
+	public PSSInst findMemberStatic(String id, PSSRun run) {
+		PSSModel package_decl = findPackage();
+		return package_decl == null ? null : package_decl.findMemberStatic(id, run);
 	}
 }

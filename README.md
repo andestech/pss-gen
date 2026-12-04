@@ -638,7 +638,7 @@ and an unqualified call of a component function in the action runs on it. A cons
 ## PSS 3.1 deviations
 
 PSSGen reads the constructs below in another way than PSS 3.1 does. It writes no message
-where one of them is used, apart from the two cases the last two rows name, and no option
+where one of them is used, apart from the case the last row names, and no option
 turns one on. [docs/SUPPORT.md](docs/SUPPORT.md) has an entry for each, with the tests that
 pin it.
 
@@ -646,8 +646,6 @@ pin it.
 |---|---|---|
 | A number without a size (4.6.1, 8.7.1) | 32 bits at least; a number that needs more has the bits it needs | 65 bits, or the bits the number needs; see [A number without a size is 65 bits](#a-number-without-a-size-is-65-bits) |
 | Expression in a constraint (8.7) | has the bit size and signedness of its operands | solved on integers of unlimited size; see [Constraints are solved on integers of unlimited size](#constraints-are-solved-on-integers-of-unlimited-size) |
-| `import` in a package declaration statement (18.1.3) | limited to that statement | applies to every statement of the package |
-| `import` in the global scope of a file (18.1.3) | limited to that file | applies to every file of the run |
 | `float32` or `float64` field (7.3) | a supported type | not supported, and reported only when the type that holds the field is instantiated |
 
 ## Known limitations

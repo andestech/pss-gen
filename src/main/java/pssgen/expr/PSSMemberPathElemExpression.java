@@ -34,6 +34,7 @@ import pssgen.model.PSSDataTypeModel;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSFunctionModel;
 import pssgen.model.PSSFunctionParameter;
+import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSPlatformQualifier;
 import pssgen.model.PSSRefModel;
@@ -96,6 +97,15 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      * makes itself, which is not checked.
      */
     private PSSModel m_accessor;
+
+    /**
+     * The lexical scope the path is written in, whose imports its names see (PSS 3.1
+     * Section 18.1.3): also where the instance it is evaluated at is declared elsewhere,
+     * as for an in-line constraint, a default parameter value or a struct constraint.
+     * Null for a path that PSSGen makes itself, which takes the scope of that instance.
+     * It is not part of the model.
+     */
+    private transient PSSLexicalScope m_lexical;
 
     /**
      * The location of the call that this element makes, as the prefix "file:line:col: " of
@@ -193,6 +203,35 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     public void setQualifiedWhere(String where) {
         if (m_where == null)
             m_where = where;
+    }
+
+    /** @return where the path is written */
+    public PSSScope.Context getContext() {
+        return m_context;
+    }
+
+    /**
+     * Records the lexical scope the path is written in.
+     *
+     * @param lex the package declaration statement or the global scope of the file
+     */
+    public void setLexical(PSSLexicalScope lex) {
+        m_lexical = lex;
+    }
+
+    /**
+     * The lexical scope a name of this element is written in.
+     *
+     * @param var the instance the element is evaluated at
+     * @return the recorded scope; else that of var
+     */
+    public PSSLexicalScope lexicalAt(PSSInst var) {
+        return m_lexical != null || var == null ? m_lexical : var.lexicalScope();
+    }
+
+    /** The recorded lexical scope; else fallback, that of the scope the lookup starts at. */
+    private PSSLexicalScope lexicalOr(PSSLexicalScope fallback) {
+        return m_lexical != null ? m_lexical : fallback;
     }
 
     /**
@@ -762,7 +801,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 if (m_parent != null && parent instanceof PSSFlowRefInst && !((PSSFlowRefInst) parent).isBound()
                         && parent.getParent() != ctx && parent.getTypeModel().declaresField(m_id))
                     rejectUntraversedHandleField(parent.getParent(), m_parent.m_parent);
-                inst = m_parent == null ? ctx.findInstance(m_id, m_context) : parent.findInstanceUnder(m_id);
+                inst = m_parent == null ? ctx.findInstance(m_id, m_context, m_lexical) : parent.findInstanceUnder(m_id);
                 // PSS 3.1 Section 9.1.4.1 f): the field of a component instance that stands for
                 // a static constant (PSSDataDeclModel) is not reached through comp.
                 if (inst != null && inst.constOf() != null && parent instanceof PSSComponentRefInst
@@ -779,7 +818,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                         && ((PSSActionInst) parent.getParent()).traverseRecorded((PSSActionInst) parent))
                     inst = parent.findInstanceUnder(m_id);
             } else {
-                inst = pkg.findStaticInst(m_id, ctx.runOrNull());
+                inst = pkg.findMemberStatic(m_id, ctx.runOrNull());
             }
             if (inst != null && m_accessor != null)
                 checkAccess(pkg, inst);
@@ -854,12 +893,12 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 if (action != null && action.getTypeDecl().getParent() != null) {
                     // PSS 3.1 Section 18.3 b) 5) and 20.2.1.1 d): an unqualified call in an
                     // action names a function of the action's component, called on comp.
-                    m = action.getTypeDecl().getParent().findFunction(m_id);
+                    m = action.getTypeDecl().getParent().findFunction(m_id, lexicalOr(action.getTypeDecl().lexical()));
                     PSSInst comp = action.findInstanceUnder("comp");
                     if (comp instanceof PSSComponentRefInst && ((PSSComponentRefInst) comp).getReference() != null)
                         ci = ((PSSComponentRefInst) comp).getReference();
                 } else if (ci != null) {
-                    m = ci.getTypeModel().findDeclaration(m_id);
+                    m = ci.getTypeModel().findDeclaration(m_id, lexicalOr(ci.getTypeModel().lexical()));
                 } else {
                     // PSS 3.1 Section 18.3 c): in a function of a package, which runs
                     // without a component, a call names a function of that package.
@@ -867,18 +906,18 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     while (f != null && !(f instanceof PSSFunctionInst))
                         f = f.getParent();
                     if (f != null) {
-                        m = f.getTypeModel().getParent().findDeclaration(m_id);
+                        m = f.getTypeModel().getParent().findDeclaration(m_id, lexicalOr(f.getTypeModel().lexical()));
                     } else {
                         // PSS 3.1 Section 8.2: the initializer of a static constant may
                         // call a function of its scope or of the scopes around it.
                         PSSNamespaceInst scope = constScope(parent);
-                        m = scope == null ? null : scope.getTypeModel().findFunction(m_id);
+                        m = scope == null ? null : scope.getTypeModel().findFunction(m_id, lexicalOr(scope.lexicalScope()));
                     }
                 }
             } else {
                 // Find in package
                 ci = null;
-                m = pkg.findDeclaration(m_id);
+                m = pkg.findMember(m_id);
             }
 
             if (m instanceof PSSFunctionModel) {
@@ -1132,7 +1171,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     public PSSInst firstInstance(PSSInst ctx) {
         PSSMemberPathElemExpression r = root();
         return r.m_function_parameter_list != null || r.m_qualified || r.m_pkg_qualified ? null
-                : ctx.findInstance(r.m_id, r.m_context);
+                : ctx.findInstance(r.m_id, r.m_context, r.m_lexical);
     }
 
 	@Override
@@ -1409,7 +1448,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     private PSSModel declaredPath(PSSModel pkg, PSSInst ctx, PSSMemberPathElemExpression last) {
         PSSModel t;
         if (m_function_parameter_list == null)
-            t = PSSDeclaredTypes.of(pkg == null ? ctx.findInstance(m_id, m_context) : pkg.findStaticInst(m_id, ctx.runOrNull()));
+            t = PSSDeclaredTypes.of(pkg == null ? ctx.findInstance(m_id, m_context, m_lexical) : pkg.findMemberStatic(m_id, ctx.runOrNull()));
         else
             t = PSSDeclaredTypes.returnType(declaredFunction(pkg, ctx));
         for (PSSMemberPathElemExpression e = this; ; e = e.m_child) {
@@ -1432,23 +1471,24 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      */
     private PSSModel declaredFunction(PSSModel pkg, PSSInst ctx) {
         if (pkg != null)
-            return searched(pkg, false);
+            return searched(pkg, Search.MEMBER, null);
         PSSActionInst action = callingAction(ctx);
         PSSModel action_type = action == null ? null : action.getTypeDecl();
         if (action_type != null && action_type.getParent() != null)
-            return searched(action_type.getParent(), true);
+            return searched(action_type.getParent(), Search.FUNCTION, lexicalOr(action_type.lexical()));
         PSSInst ci = ctx.getComponentInst();
         if (ci != null)
-            return ci.getTypeModel() == null ? null : searched(ci.getTypeModel(), false);
+            return ci.getTypeModel() == null ? null
+                    : searched(ci.getTypeModel(), Search.DECLARATION, lexicalOr(ci.getTypeModel().lexical()));
         PSSInst f = ctx;
         while (f != null && !(f instanceof PSSFunctionInst))
             f = f.getParent();
         if (f != null)
             return f.getTypeModel() == null || f.getTypeModel().getParent() == null ? null
-                    : searched(f.getTypeModel().getParent(), false);
+                    : searched(f.getTypeModel().getParent(), Search.DECLARATION, lexicalOr(f.getTypeModel().lexical()));
         PSSNamespaceInst scope = constScope(ctx);
         return scope == null || scope.getTypeModel() == null ? null
-                : searched(scope.getTypeModel(), true);
+                : searched(scope.getTypeModel(), Search.FUNCTION, lexicalOr(scope.lexicalScope()));
     }
 
     /**
@@ -1472,29 +1512,42 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     private transient Lookup m_function_lookup;
     private transient Lookup m_member_lookup;
 
+    /** How searched looks m_id up in a model. */
+    private enum Search {
+        /** PSSModel.findFunction */
+        FUNCTION,
+        /** PSSModel.findDeclaration */
+        DECLARATION,
+        /** PSSModel.findMember: a name qualified by the model */
+        MEMBER
+    }
+
     /** An entry of m_function_lookup or m_member_lookup: the key and the answer. */
     private static final class Lookup {
         final PSSModel key;
-        final boolean function;
+        final Search search;
+        final PSSLexicalScope lexical;
         final PSSModel answer;
 
-        Lookup(PSSModel key, boolean function, PSSModel answer) {
+        Lookup(PSSModel key, Search search, PSSLexicalScope lexical, PSSModel answer) {
             this.key = key;
-            this.function = function;
+            this.search = search;
+            this.lexical = lexical;
             this.answer = answer;
         }
     }
 
     /**
-     * The function named m_id that declaredFunction finds in the model m: by findFunction
-     * when function, else by findDeclaration (see m_function_lookup).
+     * The function named m_id that declaredFunction finds in the model m, written in the
+     * lexical scope lex, as search says (see m_function_lookup).
      */
-    private PSSModel searched(PSSModel m, boolean function) {
+    private PSSModel searched(PSSModel m, Search search, PSSLexicalScope lex) {
         Lookup last = m_function_lookup;
-        if (last != null && last.key == m && last.function == function)
+        if (last != null && last.key == m && last.search == search && last.lexical == lex)
             return last.answer;
-        PSSModel answer = function ? m.findFunction(m_id) : m.findDeclaration(m_id);
-        m_function_lookup = new Lookup(m, function, answer);
+        PSSModel answer = search == Search.FUNCTION ? m.findFunction(m_id, lex)
+                : search == Search.DECLARATION ? m.findDeclaration(m_id, lex) : m.findMember(m_id);
+        m_function_lookup = new Lookup(m, search, lex, answer);
         return answer;
     }
 
@@ -1514,7 +1567,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             answer = PSSDeclaredTypes.returnType(owner.findDeclaration(m_id));
         else
             answer = PSSDeclaredTypes.builtin(owner, m_id);
-        m_member_lookup = new Lookup(owner, false, answer);
+        m_member_lookup = new Lookup(owner, Search.DECLARATION, null, answer);
         return answer;
     }
 

@@ -1,0 +1,17 @@
+// PSS 3.1 18.1.3, 18.1.4: 'import p as pp;' names the package p pp and makes none of its
+// members visible by their bare names, so the function f of p is reached only as pp::f().
+package p {
+    function int f() {
+        return 1;
+    }
+}
+component pss_top {
+    import p as pp;
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = pp::f() + f();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

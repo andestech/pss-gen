@@ -1,0 +1,24 @@
+// PSS 3.1 18.1.3: a default parameter value sees the imports of the package declaration
+// statement it is written in. The prototype of f is in the first statement of p, which
+// has no import; the import of k_pkg in the statement of the body does not apply to it.
+package k_pkg {
+    const int K = 7;
+}
+package p {
+    function int f(int a = K);
+}
+package p {
+    import k_pkg::*;
+    function int f(int a) {
+        return a;
+    }
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = p::f();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}
