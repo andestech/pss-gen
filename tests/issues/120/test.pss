@@ -1,0 +1,65 @@
+// The init_down and init_up blocks of the elements of a component array are evaluated
+// like those of a single instance (PSS 3.1 Sections 9.1.4, 20.1.2): init_down top-down,
+// init_up bottom-up, and the elements of one array in index order.
+component leaf_c {
+    int d = 0;
+    exec init_down { d = 3; }
+}
+
+component sub_c {
+    int tag = 0;
+    int d = 0;
+    int u = 0;
+    leaf_c leaves[2];
+    exec init_down {
+        d = 10;
+        pss_top.seq = pss_top.seq * 10 + tag;
+    }
+    exec init_up {
+        u = 20 + leaves[0].d + leaves[1].d;
+        pss_top.useq = pss_top.useq * 10 + tag;
+    }
+    action sub_a {
+        exec body ASM = """sub_a tag={{comp.tag}} d={{comp.d}} u={{comp.u}}""";
+    }
+}
+
+component my_c {
+    int id;
+    exec init_down {
+        id = 5;
+    }
+    action A_a {
+        exec body ASM = """id={{comp.id}}""";
+    }
+}
+
+component pss_top {
+    int seq = 0;
+    int useq = 0;
+    int total = 0;
+    sub_c one;
+    sub_c arr[2];
+    my_c ids[2];
+    exec init_down {
+        one.tag = 7;
+        arr[0].tag = 1;
+        arr[1].tag = 2;
+    }
+    exec init_up {
+        total = one.u + arr[0].u + arr[1].u;
+    }
+    action show_a {
+        exec body ASM = """seq={{comp.seq}} useq={{comp.useq}} total={{comp.total}}""";
+    }
+    action root_a {
+        activity {
+            do sub_c::sub_a with { comp == this.comp.one; };
+            do sub_c::sub_a with { comp == this.comp.arr[0]; };
+            do sub_c::sub_a with { comp == this.comp.arr[1]; };
+            do my_c::A_a;
+            do my_c::A_a;
+            do show_a;
+        }
+    }
+}
