@@ -725,34 +725,6 @@ Put the traversals that the expression reads, with the `bind` statements of thei
 objects, before the traversal that waits for a flow object, and bind an input that waits for
 a producer to the output of a traversal in front of it.
 
-### `repeat (index : count)` and `this`
-
-Inside `repeat`, `this` does not refer to the index variable. A constraint such as
-`foo_val == this.foo_val` refers to `foo_val` of the enclosing action instead, and the
-traversal fails:
-
-```pss
-action main {
-    activity {
-        repeat (foo_val : 5) {
-            do foo with { foo_val == this.foo_val; };
-        }
-    }
-}
-```
-
-Give the index a name that the called action does not use:
-
-```pss
-action main {
-    activity {
-        repeat (i : 5) {
-            do foo with { foo_val == i; };
-        }
-    }
-}
-```
-
 ### Solving a constraint that draws cannot find
 
 Every solver finds a solution by drawing values and checking the constraints, so a model
