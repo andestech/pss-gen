@@ -10,6 +10,7 @@ import pssgen.model.PSSEnumModel;
 import pssgen.model.PSSModel;
 import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSStringVal;
 import pssgen.value.PSSVal;
@@ -227,12 +228,13 @@ public class PSSExpression {
 	 *
 	 * @param e        an expression
 	 * @param expected the field whose type is the expected type of e, or null
+	 * @param run      the run e is evaluated in, or null
 	 * @return the expression to evaluate for e
 	 */
-	public static PSSExpression expecting(PSSExpression e, PSSInst expected) {
+	public static PSSExpression expecting(PSSExpression e, PSSInst expected, PSSRun run) {
 		String name = e.bareName();
 		if (name != null && expected instanceof PSSEnumInst) {
-			PSSVal item = ((PSSEnumInst) expected).itemValue(name);
+			PSSVal item = ((PSSEnumInst) expected).itemValue(name, run);
 			if (item != null)
 				return new PSSPrimaryExpression(item);
 		}
@@ -240,20 +242,30 @@ public class PSSExpression {
 	}
 
 	/**
+	 * As {@link #expecting(PSSExpression, PSSInst, PSSRun)}, in the run of expected.
+	 */
+	public static PSSExpression expecting(PSSExpression e, PSSInst expected) {
+		return expecting(e, expected, expected == null ? null : expected.runOrNull());
+	}
+
+	/**
 	 * As {@link #expecting(PSSExpression, PSSInst)}, where the expected type is type.
 	 *
 	 * @param e    an expression
 	 * @param type the expected type of e, or null
+	 * @param run  the run e is evaluated in, or null
 	 * @return the expression to evaluate for e
 	 */
-	public static PSSExpression expecting(PSSExpression e, PSSModel type) {
+	public static PSSExpression expecting(PSSExpression e, PSSModel type, PSSRun run) {
 		String name = e.bareName();
 		if (name == null)
 			return e;
 		if (type instanceof PSSDataTypeModel)
 			type = ((PSSDataTypeModel) type).resolve();
-		if (type instanceof PSSEnumModel && ((PSSEnumModel) type).hasEnumItem(name))
+		if (type instanceof PSSEnumModel && ((PSSEnumModel) type).hasEnumItem(name)) {
+			((PSSEnumModel) type).checkReferenced(name, run);
 			return new PSSPrimaryExpression(new PSSIntVal(((PSSEnumModel) type).getEnumItemValue(name)));
+		}
 		return e;
 	}
 
@@ -264,7 +276,9 @@ public class PSSExpression {
 	public static PSSExpression expecting(PSSExpression e, PSSExpression other, PSSInst var) {
 		if (e.bareName() == null)
 			return e;
-		return expecting(e, other.plainInst(var));
+		PSSRun run = var.runOrNull();
+		PSSInst expected = run == null ? other.plainInst(var) : run.probing(() -> other.plainInst(var));
+		return expecting(e, expected, run);
 	}
 
 	/**

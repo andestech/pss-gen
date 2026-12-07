@@ -86,7 +86,7 @@ public class PSSStaticConstInst extends PSSInst {
 	public PSSInst resolveStatic(PSSRun run) {
 		if (s_unevaluated > 0)
 			return this;
-		if (run != null && run.inConstInitializer())
+		if (run != null && run.inConstInitializer() && !run.inProbe())
 			checkDeclaredBefore(run);
 		if (m_value != null && m_value_run == run)
 			return m_value;
@@ -123,7 +123,7 @@ public class PSSStaticConstInst extends PSSInst {
 				run.constExpression(true);
 			try {
 				init_val = init == null ? null
-					: PSSTyped.assign(PSSExpression.expecting(init, value), context, declaredType());
+					: PSSTyped.assign(PSSExpression.expecting(init, value, run), context, declaredType());
 			} finally {
 				if (init != null && run != null)
 					run.constExpression(false);

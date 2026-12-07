@@ -951,7 +951,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     // of its parameter.
                     PSSExpression arg = m_function_parameter_list.get(j);
                     if (j < params.size() && params.get(j).isPlainDataType())
-                        arg = expecting(arg, params.get(j).getDataType());
+                        arg = expecting(arg, params.get(j).getDataType(), run);
                     PSSInst arg_inst = arg.getInst(ctx);
                     if (j < params.size())
                         rejectConstantArgument(arg, arg_inst, params.get(j), ctx);

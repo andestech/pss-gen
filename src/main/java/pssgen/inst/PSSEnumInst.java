@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import pssgen.model.PSSEnumModel;
+import pssgen.util.PSSRun;
 import pssgen.value.PSSIntVal;
 
 public class PSSEnumInst extends PSSIntInst {
@@ -54,12 +55,15 @@ public class PSSEnumInst extends PSSIntInst {
 	 * Returns the value of an item of this field's enum type.
 	 *
 	 * @param name an item name
+	 * @param run  the run the item is referenced in, or null
 	 * @return the value, or null when the type has no such item
 	 */
-	public PSSIntVal itemValue(String name) {
+	public PSSIntVal itemValue(String name, PSSRun run) {
 		for (String item : m_enum_model.getEnumItems()) {
-			if (item.equals(name))
+			if (item.equals(name)) {
+				m_enum_model.checkReferenced(item, run);
 				return new PSSIntVal(m_enum_model.getEnumItemValue(item));
+			}
 		}
 		return null;
 	}

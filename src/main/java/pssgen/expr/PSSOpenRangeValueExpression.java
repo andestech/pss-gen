@@ -34,9 +34,9 @@ public class PSSOpenRangeValueExpression extends PSSExpression {
 	 * @return the value or range
 	 */
 	public PSSVal eval(PSSInst var, PSSInst expected) {
-		PSSVal begin_val = expecting(m_begin, expected).eval(var);
+		PSSVal begin_val = expecting(m_begin, expected, var.runOrNull()).eval(var);
 		if (m_end != null) {
-			PSSVal end_val = expecting(m_end, expected).eval(var);
+			PSSVal end_val = expecting(m_end, expected, var.runOrNull()).eval(var);
 			return new PSSRangeVal(begin_val.toBigInteger(), end_val.toBigInteger());
 		}
 		else {

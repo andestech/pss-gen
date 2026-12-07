@@ -101,7 +101,7 @@ class TypedNodeTest {
 
 	/** The enum field c set to an item of color_e. */
 	private void color(String item) {
-		f.set("c", ((PSSEnumInst) f.field("c")).itemValue(item));
+		f.set("c", ((PSSEnumInst) f.field("c")).itemValue(item, null));
 	}
 
 	/** The typed value of text is the value eval gives, or the error eval raises. */

@@ -5,6 +5,7 @@ import java.util.*;
 import pssgen.activity.PSSInferredAction;
 import pssgen.activity.PSSInferredActionList;
 import pssgen.inst.PSSInst;
+import pssgen.inst.PSSStaticConstInst;
 import pssgen.proc.PSSExecBlock;
 import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
@@ -104,18 +105,19 @@ public class PSSModel {
 		// the static constants and enum items of the packages this model imports, after
 		// its own (PSS 3.1 Sections 18.3 b) 4) and c) 2); 18.1.3: a local declaration
 		// takes precedence over a wildcard import; a name declared in two
-		// wildcard-imported packages is imported from neither)
+		// wildcard-imported packages is imported from neither). The candidates are found
+		// unevaluated, as only the one imported is referenced (PSS 3.1 Section 18.2 c)).
 		PSSInst imported = null;
 		for (PSSImportStmtModel c : m_import_children) {
 			if (!applies(c, lex))
 				continue;
-			PSSInst inst = c.findImportedStatic(id, run);
+			PSSInst inst = PSSStaticConstInst.unevaluated(() -> c.findImportedStatic(id, run));
 			if (inst != null && imported != null && inst != imported)
 				return null;
 			if (inst != null)
 				imported = inst;
 		}
-		return imported;
+		return imported == null ? null : imported.resolveStatic(run);
 	}
 
 	/**

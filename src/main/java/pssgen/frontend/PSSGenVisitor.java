@@ -795,6 +795,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else {
 			enum_model.addEnumItem(id);
 		}
+		enum_model.setItemWhere(id, PSSUnsupportedScan.located(ctx, ""));
 
 		return null;
 	}

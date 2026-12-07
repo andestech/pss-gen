@@ -9,6 +9,7 @@ import pssgen.inst.PSSEnumItemInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.util.PSSMessage;
+import pssgen.util.PSSRun;
 import pssgen.value.PSSIntVal;
 import pssgen.value.PSSVal;
 
@@ -56,6 +57,40 @@ public class PSSEnumModel extends PSSModel {
 	 */
 	public boolean hasEnumItem(String item) {
 		return m_items.containsKey(item);
+	}
+
+	/** where each item is declared, as "file:line:col: " (see PSSRun.sourceOrder) */
+	private final Map<String, String> m_item_where = new LinkedHashMap<String, String>();
+
+	/**
+	 * Records where an item is declared.
+	 *
+	 * @param item  the item
+	 * @param where its location as "file:line:col: "
+	 */
+	public void setItemWhere(String item, String where) {
+		m_item_where.put(item, where);
+	}
+
+	/**
+	 * PSS 3.1 Section 18.2 c): an enum item is referenced in the initializer of a constant
+	 * only after its declaration. A declaration order holds only within a file (see
+	 * PSSRun.sameSource), so an item of another file is never reported.
+	 *
+	 * @param item the item referenced
+	 * @param run  the run the reference is evaluated in, or null
+	 */
+	public void checkReferenced(String item, PSSRun run) {
+		if (run == null || !run.inConstInitializer())
+			return;
+		String at = m_item_where.get(item);
+		long own = run.sourceOrder(at);
+		long outer = run.constOrder();
+		if (PSSRun.sameSource(own, outer) && own > outer) {
+			PSSMessage.ErrorInConst("PSS 3.1 Section 18.2 c)", "An enum item is referenced in the initializer of "
+				+ "a constant only after its declaration: '" + run.constText() + "' references "
+				+ getHierarchyId() + "::" + item + ", declared later at " + at.substring(0, at.length() - 2));
+		}
 	}
 
 	public void addEnumItem(String id) {
@@ -158,7 +193,7 @@ public class PSSEnumModel extends PSSModel {
 		m_items_declared = true;
 		int width = fieldWidth();
 		m_items.forEach((key, v) -> {
-			PSSIntInst item = new PSSEnumItemInst(key, width);
+			PSSIntInst item = new PSSEnumItemInst(key, width, this);
 			PSSIntVal val = new PSSIntVal(v);
 			item.assign(val);
 

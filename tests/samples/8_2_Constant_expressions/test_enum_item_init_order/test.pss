@@ -1,0 +1,30 @@
+// PSS 3.1 Section 18.2 c): an enum item may be referenced in the initializer of a constant
+// after its declaration, by a qualified name, by a bare name the expected type resolves, or
+// as an argument. PSSGen applies the order to the initializer of a constant declaration
+// only (docs/SUPPORT.md): the value of the item Y reads the constant L declared after it,
+// and the body of f reads the item Z declared after the constants that call f.
+pure function int f(e_t x) {
+    return x == e_t::Y ? 5 + (int) g_t::Z : 2;
+}
+enum e_t { X, Y = L };
+static const int A = (int) e_t::X + 10;
+static const e_t B = X;
+static const int C = f(X);
+static const int D = f(e_t::Y);
+static const int L = 3;
+enum g_t { Z = 1 };
+component pss_top {
+    action root_a {
+        int a = 0;
+        int b = 0;
+        int c = 0;
+        int d = 0;
+        exec post_solve {
+            a = A;
+            b = (int) B;
+            c = C;
+            d = D;
+        }
+        exec body ASM = """ # a={{a}} b={{b}} c={{c}} d={{d}}""";
+    }
+}

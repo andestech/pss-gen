@@ -9,142 +9,149 @@
       m_parent: @1
       m_static_insts: ArrayList[0]
       m_default_val: 3
-      m_items: #4 LinkedHashMap[3]
+      m_item_where: #4 LinkedHashMap[3]
+        key: "RED"
+        val: "<input>:20:15: "
+        key: "GREEN"
+        val: "<input>:20:20: "
+        key: "BLUE"
+        val: "<input>:20:27: "
+      m_items: #5 LinkedHashMap[3]
         key: "RED"
         val: 0
         key: "GREEN"
         val: 1
         key: "BLUE"
         val: 2
-    - #5 PSSComponentModel
-      children: #6 ArrayList[1]
-        - #7 PSSActionModel
-          children: #8 ArrayList[2]
-            - #9 PSSDataTypeModel
+    - #6 PSSComponentModel
+      children: #7 ArrayList[1]
+        - #8 PSSActionModel
+          children: #9 ArrayList[2]
+            - #10 PSSDataTypeModel
               children: ArrayList[0]
               m_hierarchy_id: "pss_top::root_a::"
               m_id: ""
-              m_parent: @7
+              m_parent: @8
               m_static_insts: ArrayList[0]
-              m_location: @7
+              m_location: @8
               m_type: "color_e"
-            - #10 PSSIntModel
+            - #11 PSSIntModel
               children: ArrayList[0]
               m_hierarchy_id: "pss_top::root_a::int[32]"
               m_id: "int[32]"
-              m_parent: @7
+              m_parent: @8
               m_static_insts: ArrayList[0]
               m_sign: true
               m_width: 32
           m_hierarchy_id: "pss_top::root_a"
           m_id: "root_a"
-          m_parent: @5
+          m_parent: @6
           m_static_insts: ArrayList[0]
           m_activity: ArrayList[0]
-          m_attrfield: #11 ArrayList[2]
-            - #12 PSSAttrField
+          m_attrfield: #12 ArrayList[2]
+            - #13 PSSAttrField
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @7
+              m_parent: @8
               m_static_insts: ArrayList[0]
-              m_data_decl: #13 PSSDataDeclModel
+              m_data_decl: #14 PSSDataDeclModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_inst_list: #14 PSSDataInstListModel
+                m_inst_list: #15 PSSDataInstListModel
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
                   m_static_insts: ArrayList[0]
-                  m_list: #15 ArrayList[1]
-                    - #16 PSSDataInstModel
+                  m_list: #16 ArrayList[1]
+                    - #17 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "color_val"
                       m_id: "color_val"
                       m_static_insts: ArrayList[0]
                       m_where: "<input>:24:21: "
-                m_type: @9
+                m_type: @10
               m_rand: true
-            - #17 PSSAttrField
+            - #18 PSSAttrField
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @7
+              m_parent: @8
               m_static_insts: ArrayList[0]
-              m_data_decl: #18 PSSDataDeclModel
+              m_data_decl: #19 PSSDataDeclModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_inst_list: #19 PSSDataInstListModel
+                m_inst_list: #20 PSSDataInstListModel
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
                   m_static_insts: ArrayList[0]
-                  m_list: #20 ArrayList[1]
-                    - #21 PSSDataInstModel
+                  m_list: #21 ArrayList[1]
+                    - #22 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "res_val"
                       m_id: "res_val"
                       m_static_insts: ArrayList[0]
                       m_where: "<input>:25:17: "
-                m_type: @10
+                m_type: @11
               m_rand: true
-          m_constraint: #22 PSSConstraintList
-            m_list: #23 ArrayList[3]
-              - #24 PSSIfConstraint
+          m_constraint: #23 PSSConstraintList
+            m_list: #24 ArrayList[3]
+              - #25 PSSIfConstraint
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
-                m_parent: @7
+                m_parent: @8
                 m_static_insts: ArrayList[0]
-                m_cond: #25 PSSEqualExpression
-                  m_left: #26 PSSComparedPathExpression
-                    m_ref_path: #27 PSSMemberPathElemExpression
-                      m_accessor: @7
+                m_cond: #26 PSSEqualExpression
+                  m_left: #27 PSSComparedPathExpression
+                    m_ref_path: #28 PSSMemberPathElemExpression
+                      m_accessor: @8
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "color_val"
                     m_type_identifier_elems: ""
-                    m_context: #28 PSSComparisonContext
-                      m_operands: #29 List12[2]
-                        - #30 PSSRefPathExpression
-                          m_ref_path: @27
-                          m_type_identifier_elems: ""
+                    m_context: #29 PSSComparisonContext
+                      m_operands: #30 List12[2]
                         - #31 PSSRefPathExpression
-                          m_ref_path: #32 PSSMemberPathElemExpression
-                            m_accessor: @7
+                          m_ref_path: @28
+                          m_type_identifier_elems: ""
+                        - #32 PSSRefPathExpression
+                          m_ref_path: #33 PSSMemberPathElemExpression
+                            m_accessor: @8
                             m_context: Context.MEMBER_CONSTRAINT
                             m_id: "RED"
                           m_type_identifier_elems: ""
-                  m_right: #33 PSSComparedPathExpression
-                    m_ref_path: @32
+                  m_right: #34 PSSComparedPathExpression
+                    m_ref_path: @33
                     m_type_identifier_elems: ""
-                    m_context: @28
+                    m_context: @29
                 m_false: ArrayList[0]
-                m_true: #34 ArrayList[1]
-                  - #35 PSSExpressionConstraint
+                m_true: #35 ArrayList[1]
+                  - #36 PSSExpressionConstraint
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
-                    m_parent: @24
+                    m_parent: @25
                     m_static_insts: ArrayList[0]
-                    m_expression: #36 PSSEqualExpression
-                      m_left: #37 PSSComparedPathExpression
-                        m_ref_path: #38 PSSMemberPathElemExpression
-                          m_accessor: @7
+                    m_expression: #37 PSSEqualExpression
+                      m_left: #38 PSSComparedPathExpression
+                        m_ref_path: #39 PSSMemberPathElemExpression
+                          m_accessor: @8
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "res_val"
                         m_type_identifier_elems: ""
-                        m_context: #39 PSSComparisonContext
-                          m_operands: #40 List12[2]
-                            - #41 PSSRefPathExpression
-                              m_ref_path: @38
+                        m_context: #40 PSSComparisonContext
+                          m_operands: #41 List12[2]
+                            - #42 PSSRefPathExpression
+                              m_ref_path: @39
                               m_type_identifier_elems: ""
-                            - #42 PSSPrimaryExpression
-                              m_val: #43 PSSIntVal
-                                m_type: #44 PSSIntModel
+                            - #43 PSSPrimaryExpression
+                              m_val: #44 PSSIntVal
+                                m_type: #45 PSSIntModel
                                   children: ArrayList[0]
                                   m_hierarchy_id: "int[65]"
                                   m_id: "int[65]"
@@ -152,58 +159,58 @@
                                   m_sign: true
                                   m_width: 65
                                 m_val: 0
-                      m_right: @42
-              - #45 PSSIfConstraint
+                      m_right: @43
+              - #46 PSSIfConstraint
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
-                m_parent: @7
+                m_parent: @8
                 m_static_insts: ArrayList[0]
-                m_cond: #46 PSSEqualExpression
-                  m_left: #47 PSSComparedPathExpression
-                    m_ref_path: #48 PSSMemberPathElemExpression
-                      m_accessor: @7
+                m_cond: #47 PSSEqualExpression
+                  m_left: #48 PSSComparedPathExpression
+                    m_ref_path: #49 PSSMemberPathElemExpression
+                      m_accessor: @8
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "color_val"
                     m_type_identifier_elems: ""
-                    m_context: #49 PSSComparisonContext
-                      m_operands: #50 List12[2]
-                        - #51 PSSRefPathExpression
-                          m_ref_path: @48
-                          m_type_identifier_elems: ""
+                    m_context: #50 PSSComparisonContext
+                      m_operands: #51 List12[2]
                         - #52 PSSRefPathExpression
-                          m_ref_path: #53 PSSMemberPathElemExpression
-                            m_accessor: @7
+                          m_ref_path: @49
+                          m_type_identifier_elems: ""
+                        - #53 PSSRefPathExpression
+                          m_ref_path: #54 PSSMemberPathElemExpression
+                            m_accessor: @8
                             m_context: Context.MEMBER_CONSTRAINT
                             m_id: "GREEN"
                           m_type_identifier_elems: ""
-                  m_right: #54 PSSComparedPathExpression
-                    m_ref_path: @53
+                  m_right: #55 PSSComparedPathExpression
+                    m_ref_path: @54
                     m_type_identifier_elems: ""
-                    m_context: @49
+                    m_context: @50
                 m_false: ArrayList[0]
-                m_true: #55 ArrayList[1]
-                  - #56 PSSExpressionConstraint
+                m_true: #56 ArrayList[1]
+                  - #57 PSSExpressionConstraint
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
-                    m_parent: @45
+                    m_parent: @46
                     m_static_insts: ArrayList[0]
-                    m_expression: #57 PSSEqualExpression
-                      m_left: #58 PSSComparedPathExpression
-                        m_ref_path: #59 PSSMemberPathElemExpression
-                          m_accessor: @7
+                    m_expression: #58 PSSEqualExpression
+                      m_left: #59 PSSComparedPathExpression
+                        m_ref_path: #60 PSSMemberPathElemExpression
+                          m_accessor: @8
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "res_val"
                         m_type_identifier_elems: ""
-                        m_context: #60 PSSComparisonContext
-                          m_operands: #61 List12[2]
-                            - #62 PSSRefPathExpression
-                              m_ref_path: @59
+                        m_context: #61 PSSComparisonContext
+                          m_operands: #62 List12[2]
+                            - #63 PSSRefPathExpression
+                              m_ref_path: @60
                               m_type_identifier_elems: ""
-                            - #63 PSSPrimaryExpression
-                              m_val: #64 PSSIntVal
-                                m_type: #65 PSSIntModel
+                            - #64 PSSPrimaryExpression
+                              m_val: #65 PSSIntVal
+                                m_type: #66 PSSIntModel
                                   children: ArrayList[0]
                                   m_hierarchy_id: "int[65]"
                                   m_id: "int[65]"
@@ -211,58 +218,58 @@
                                   m_sign: true
                                   m_width: 65
                                 m_val: 1
-                      m_right: @63
-              - #66 PSSIfConstraint
+                      m_right: @64
+              - #67 PSSIfConstraint
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
-                m_parent: @7
+                m_parent: @8
                 m_static_insts: ArrayList[0]
-                m_cond: #67 PSSEqualExpression
-                  m_left: #68 PSSComparedPathExpression
-                    m_ref_path: #69 PSSMemberPathElemExpression
-                      m_accessor: @7
+                m_cond: #68 PSSEqualExpression
+                  m_left: #69 PSSComparedPathExpression
+                    m_ref_path: #70 PSSMemberPathElemExpression
+                      m_accessor: @8
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "color_val"
                     m_type_identifier_elems: ""
-                    m_context: #70 PSSComparisonContext
-                      m_operands: #71 List12[2]
-                        - #72 PSSRefPathExpression
-                          m_ref_path: @69
-                          m_type_identifier_elems: ""
+                    m_context: #71 PSSComparisonContext
+                      m_operands: #72 List12[2]
                         - #73 PSSRefPathExpression
-                          m_ref_path: #74 PSSMemberPathElemExpression
-                            m_accessor: @7
+                          m_ref_path: @70
+                          m_type_identifier_elems: ""
+                        - #74 PSSRefPathExpression
+                          m_ref_path: #75 PSSMemberPathElemExpression
+                            m_accessor: @8
                             m_context: Context.MEMBER_CONSTRAINT
                             m_id: "BLUE"
                           m_type_identifier_elems: ""
-                  m_right: #75 PSSComparedPathExpression
-                    m_ref_path: @74
+                  m_right: #76 PSSComparedPathExpression
+                    m_ref_path: @75
                     m_type_identifier_elems: ""
-                    m_context: @70
+                    m_context: @71
                 m_false: ArrayList[0]
-                m_true: #76 ArrayList[1]
-                  - #77 PSSExpressionConstraint
+                m_true: #77 ArrayList[1]
+                  - #78 PSSExpressionConstraint
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
-                    m_parent: @66
+                    m_parent: @67
                     m_static_insts: ArrayList[0]
-                    m_expression: #78 PSSEqualExpression
-                      m_left: #79 PSSComparedPathExpression
-                        m_ref_path: #80 PSSMemberPathElemExpression
-                          m_accessor: @7
+                    m_expression: #79 PSSEqualExpression
+                      m_left: #80 PSSComparedPathExpression
+                        m_ref_path: #81 PSSMemberPathElemExpression
+                          m_accessor: @8
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "res_val"
                         m_type_identifier_elems: ""
-                        m_context: #81 PSSComparisonContext
-                          m_operands: #82 List12[2]
-                            - #83 PSSRefPathExpression
-                              m_ref_path: @80
+                        m_context: #82 PSSComparisonContext
+                          m_operands: #83 List12[2]
+                            - #84 PSSRefPathExpression
+                              m_ref_path: @81
                               m_type_identifier_elems: ""
-                            - #84 PSSPrimaryExpression
-                              m_val: #85 PSSIntVal
-                                m_type: #86 PSSIntModel
+                            - #85 PSSPrimaryExpression
+                              m_val: #86 PSSIntVal
+                                m_type: #87 PSSIntModel
                                   children: ArrayList[0]
                                   m_hierarchy_id: "int[65]"
                                   m_id: "int[65]"
@@ -270,37 +277,37 @@
                                   m_sign: true
                                   m_width: 65
                                 m_val: 2
-                      m_right: @84
-          m_default_constraint: #87 PSSConstraintList
-            m_list: #88 ArrayList[1]
-              - #89 PSSExpressionConstraint
+                      m_right: @85
+          m_default_constraint: #88 PSSConstraintList
+            m_list: #89 ArrayList[1]
+              - #90 PSSExpressionConstraint
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
-                m_parent: @7
+                m_parent: @8
                 m_static_insts: ArrayList[0]
-                m_expression: #90 PSSEqualExpression
-                  m_left: #91 PSSMemberPathElemExpression
-                    m_accessor: @7
+                m_expression: #91 PSSEqualExpression
+                  m_left: #92 PSSMemberPathElemExpression
+                    m_accessor: @8
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "color_val"
-                  m_right: #92 PSSComparedPathExpression
-                    m_ref_path: #93 PSSMemberPathElemExpression
-                      m_accessor: @7
+                  m_right: #93 PSSComparedPathExpression
+                    m_ref_path: #94 PSSMemberPathElemExpression
+                      m_accessor: @8
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "GREEN"
                     m_type_identifier_elems: ""
-                    m_context: #94 PSSComparisonContext
-                      m_operands: #95 List12[2]
-                        - @91
-                        - #96 PSSRefPathExpression
-                          m_ref_path: @93
+                    m_context: #95 PSSComparisonContext
+                      m_operands: #96 List12[2]
+                        - @92
+                        - #97 PSSRefPathExpression
+                          m_ref_path: @94
                           m_type_identifier_elems: ""
           m_exec_list: ArrayList[0]
           m_flowref: ArrayList[0]
-          m_target_code: #97 PSSTargetCodeList
-            m_list: #98 ArrayList[1]
-              - #99 PSSTargetCode
+          m_target_code: #98 PSSTargetCodeList
+            m_list: #99 ArrayList[1]
+              - #100 PSSTargetCode
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
@@ -309,12 +316,12 @@
                 m_exec_kind: PSSExecKind.body
                 m_language: "ASM"
                 m_ref_parser: PSSTemplateRefParser {}
-                m_root: @7
+                m_root: @8
       m_hierarchy_id: "pss_top"
       m_id: "pss_top"
       m_parent: @1
       m_static_insts: ArrayList[0]
-      m_data_list: #100 PSSComponentDataDeclListModel
+      m_data_list: #101 PSSComponentDataDeclListModel
         children: ArrayList[0]
         m_hierarchy_id: ""
         m_id: ""

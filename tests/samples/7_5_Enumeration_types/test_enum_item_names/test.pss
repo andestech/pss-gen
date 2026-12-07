@@ -40,13 +40,13 @@ enum e_t { A = (bit[W]) 300, B, C = p::K + 10 };
 
 enum h_t { H0 = (int) FC + 10, H1 };
 
-const f_t FC = F1;
-
 pure function int six() {
 	return 6;
 }
 
 enum f_t { F0 = six(), F1 };
+
+const f_t FC = F1;
 
 component pss_top {
 	e_t ce = C;

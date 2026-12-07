@@ -1,0 +1,17 @@
+// PSS 3.1 Section 18.2 c): an enum item is referenced in the initializer of a constant only
+// after its declaration. The argument B of f has the expected type e_t of its parameter
+// (PSS 3.1 Section 18.3 a)), whose item B is declared after K.
+pure function int f(e_t x) {
+    return x == e_t::B ? 7 : 1;
+}
+static const int K = f(B);
+enum e_t { X, B };
+component pss_top {
+    action root_a {
+        int v = 0;
+        exec post_solve {
+            v = K;
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

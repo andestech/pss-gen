@@ -343,6 +343,35 @@ public final class PSSRun {
 		m_log.WarningOnce("[INT-OVERFLOW] " + where + subject, "[INT-OVERFLOW] " + where + msg);
 	}
 
+	/** the number of const frames where a lookup of probing() runs, or -1 outside one */
+	private int m_probe_depth = -1;
+
+	/**
+	 * Runs lookup as a probe: a name that an operand of a comparison resolves to by scope
+	 * only to give the other operand an expected type is not what the operand references
+	 * when its own expected type resolves it otherwise (PSS 3.1 Section 18.3 a)), so it is
+	 * no reference of PSS 3.1 Section 18.2 c). A constant that the probe evaluates is
+	 * one frame deeper, and the references of its initializer are checked.
+	 *
+	 * @param <T>    what lookup returns
+	 * @param lookup the lookup
+	 * @return what lookup returns
+	 */
+	public <T> T probing(Supplier<T> lookup) {
+		int outer = m_probe_depth;
+		m_probe_depth = m_const_frames.size();
+		try {
+			return lookup.get();
+		} finally {
+			m_probe_depth = outer;
+		}
+	}
+
+	/** True while a lookup of probing() runs, outside a constant it evaluates. */
+	public boolean inProbe() {
+		return m_probe_depth == m_const_frames.size();
+	}
+
 	/** True while the initializer of a static constant is evaluated. */
 	public boolean inConstEvaluation() {
 		return !m_const_frames.isEmpty();

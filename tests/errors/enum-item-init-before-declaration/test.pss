@@ -1,0 +1,17 @@
+// PSS 3.1 Section 18.2 c): "A constant or enum item may be referenced in the initialization
+// assignment expression of another constant only after its declaration." The initializer
+// of A references the item B of e_t, which is declared after A.
+package my {
+    const int A = (int) e_t::B;
+    enum e_t { X, B };
+}
+
+component pss_top {
+    action root_a {
+        int v = 0;
+        exec post_solve {
+            v = my::A;
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}
