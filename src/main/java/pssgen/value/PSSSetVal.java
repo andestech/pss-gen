@@ -128,7 +128,12 @@ public class PSSSetVal extends PSSVal implements PSSICollection {
     @Override
     public PSSBoolVal Equal(PSSVal rhs) {
         if (rhs instanceof PSSListVal) {
-            return PSSBoolVal.valueOf(isEmpty() && ((PSSListVal) rhs).isEmpty());
+            PSSListVal l = (PSSListVal) rhs;
+            // A value list literal on the right of a set is a set (8.5.3): equal
+            // elements count once and their order does not matter.
+            if (l.isLiteral())
+                return PSSBoolVal.valueOf(m_set.equals(new HashSet<PSSVal>(l.getValList())));
+            return PSSBoolVal.valueOf(isEmpty() && l.isEmpty());
         } else if (rhs instanceof PSSSetVal) {
             PSSSetVal s = (PSSSetVal) rhs;
             return PSSBoolVal.valueOf((m_set.size() == s.m_set.size()) && m_set.equals(s.m_set));

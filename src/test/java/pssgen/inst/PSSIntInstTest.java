@@ -244,7 +244,26 @@ class PSSIntInstTest {
 		assertFalse(PSSRefInst.typedTemporary(new PSSMapModel(array(i8, true), i8)));
 		assertFalse(PSSRefInst.typedTemporary(new PSSListModel(new PSSListModel(array(i8, true)))));
 		assertFalse(PSSRefInst.typedTemporary(i8));
-		assertFalse(PSSRefInst.typedTemporary(new PSSSetModel(i8)));
+		assertTrue(PSSRefInst.typedTemporary(new PSSSetModel(i8)));
+	}
+
+	@Test
+	void aSetTypeGetsATemporaryOfItsOwnOnlyWhereASetInstanceTakesALiteral() {
+		PSSModel i8 = new PSSIntModel(8, true);
+		PSSModel s = new PSSSetModel(i8);
+		assertTrue(PSSRefInst.typedTemporary(s));
+		assertTrue(PSSRefInst.typedTemporary(new PSSListModel(s)));
+		assertTrue(PSSRefInst.typedTemporary(new PSSListModel(new PSSListModel(s))));
+		assertTrue(PSSRefInst.typedTemporary(new PSSMapModel(i8, s)));
+		assertTrue(PSSRefInst.typedTemporary(new PSSListModel(new PSSMapModel(i8, s))));
+		assertFalse(PSSRefInst.typedTemporary(new PSSSetModel(s)));
+		assertFalse(PSSRefInst.typedTemporary(new PSSSetModel(new PSSListModel(i8))));
+		assertFalse(PSSRefInst.typedTemporary(new PSSSetModel(array(i8, false))));
+		assertFalse(PSSRefInst.typedTemporary(array(s, false)));
+		assertFalse(PSSRefInst.typedTemporary(new PSSMapModel(s, i8)));
+		assertFalse(PSSRefInst.typedTemporary(new PSSMapModel(i8, new PSSListModel(s))));
+		assertFalse(PSSRefInst.typedTemporary(new PSSMapModel(i8, new PSSMapModel(i8, s))));
+		assertFalse(PSSRefInst.typedTemporary(array(new PSSMapModel(i8, s), false)));
 	}
 
 	@Test
@@ -262,8 +281,9 @@ class PSSIntInstTest {
 		assertTrue(PSSRefInst.typedTemporary(new PSSMapModel(e, array(e, false))));
 		assertFalse(PSSRefInst.typedTemporary(array(e, true)));
 		assertFalse(PSSRefInst.typedTemporary(array(new PSSDataTypeModel(scope, "s_t"), false)));
-		assertFalse(PSSRefInst.typedTemporary(new PSSListModel(new PSSStringModel())));
-		assertFalse(PSSRefInst.typedTemporary(new PSSListModel(new PSSBoolModel())));
+		assertTrue(PSSRefInst.typedTemporary(new PSSListModel(new PSSStringModel())));
+		assertTrue(PSSRefInst.typedTemporary(new PSSListModel(new PSSBoolModel())));
+		assertTrue(PSSRefInst.typedTemporary(new PSSSetModel(new PSSStringModel())));
 	}
 
 	@Test

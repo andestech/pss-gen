@@ -1,0 +1,15 @@
+// PSS 3.1 4.8.2: "It is an error if the value list literal has more or fewer elements than
+// the array." The literal of 3 Booleans is given to a parameter of type array<bool, 2>
+// (8.4.3: the parameter type is the expected type of the argument).
+function bool f(const array<bool, 2> a) {
+    return a[0];
+}
+component pss_top {
+    action root_a {
+        bool b = false;
+        exec post_solve {
+            b = f({true, false, true});
+        }
+        exec body ASM = """b = {{b}}""";
+    }
+}

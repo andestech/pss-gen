@@ -1,0 +1,85 @@
+// A value list or map literal given to a parameter or returned as a value of a collection
+// type takes that type (PSS 3.1 Sections 4.8.2, 4.8.3, Table 23): its elements, keys and
+// values are converted to the element, key and value types, and a set holds equal
+// elements once (7.9.5), also where the set is an element of another collection, and a map
+// holds equal keys once; the empty literal {} is an empty map of the element type (4.8.1).
+// A value list literal on the right of == or != with such a set, a set variable or a set
+// that a function returns on the left is a set (8.5.3): equal elements count once and
+// their order does not matter.
+package p {
+    function int total(const set<int[8]> a) {
+        int s = 0;
+        foreach (e : a) {
+            s += e;
+        }
+        return s;
+    }
+    function int cnt(const set<int[8]> a) {
+        return a.size();
+    }
+    function int get(const map<string, int[8]> m) {
+        return m["a"];
+    }
+    function int cnt2(const list<set<int[8]>> a) {
+        return a[0].size();
+    }
+    function int names(const set<string> a) {
+        return a.size();
+    }
+    function int nested(const map<string, set<bit[4]>> m) {
+        int s = 0;
+        foreach (e : m["k"]) {
+            s += e;
+        }
+        return s * 100 + m["k"].size();
+    }
+    function int keys(const list<map<bit[4], int>> l) {
+        return l[1].size();
+    }
+    function bool same(const set<string> a) {
+        return a == {"y", "x"};
+    }
+    function bool first(const array<bool, 2> a) {
+        return a[0] && !a[1];
+    }
+    function set<int[8]> mk_set() {
+        return {200, 1, 200};
+    }
+    function map<string, int[8]> mk_map() {
+        return {"a": 200};
+    }
+}
+component pss_top {
+    action root_a {
+        int s;
+        int c;
+        int v;
+        int c2;
+        int n;
+        int k;
+        int m;
+        bool b;
+        int rs;
+        int rv;
+        bool eq;
+        bool ne;
+        bool sv;
+        exec post_solve {
+            set<int[8]> st = {1, 2};
+            s = p::total({200, 1, 200});
+            c = p::cnt({200, 1, 200});
+            v = p::get({"a": 200});
+            c2 = p::cnt2({{200, 1, 200}});
+            n = p::names({"x", "y", "x"});
+            k = p::nested({"k": {17, 1, 1}});
+            m = p::keys({{}, {1: 1, 17: 2}});
+            b = p::first({true, false});
+            rs = p::mk_set().size();
+            rv = p::mk_map()["a"];
+            eq = p::same({"x", "y", "x"});
+            ne = p::mk_set() != {1, -56, 1};
+            sv = st == {2, 1, 2};
+        }
+        exec body ASM = """s = {{s}} c = {{c}} v = {{v}} c2 = {{c2}} n = {{n}} k = {{k}} m = {{m}} b = {{b}} rs = {{rs}} rv = {{rv}} eq = {{eq}} ne = {{ne}} sv = {{sv}}""";
+    }
+}

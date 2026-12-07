@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import pssgen.model.PSSArrayModel;
+import pssgen.model.PSSBoolModel;
 import pssgen.model.PSSDataTypeModel;
 import pssgen.model.PSSEnumModel;
 import pssgen.model.PSSIntModel;
@@ -12,6 +13,8 @@ import pssgen.model.PSSListModel;
 import pssgen.model.PSSMapModel;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSRefModel;
+import pssgen.model.PSSSetModel;
+import pssgen.model.PSSStringModel;
 import pssgen.model.PSSTypeCategory;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSListVal;
@@ -147,19 +150,20 @@ public class PSSRefInst extends PSSInst {
                 incompatible(m, r);
             m_ref = r;
         } else {
-            // Create a new reference. A reference of a declared list, array or map type of
-            // integers or enumeration items in which no array type has a named size
-            // (typedTemporary), such as the parameter or the return value of a function,
-            // holds a temporary of that type, which converts the elements as an assignment
-            // does and stops on an array value of another size (PSS 3.1 Sections 4.8.2, 8.3
-            // and 8.4.3). A named size, as in array<int, N>, is not evaluated, so a type
-            // with one gets no temporary of its own. Then, and when the declared type does
-            // not accept the type the value carries, the temporary takes the type of the
-            // value and holds the value as given. The empty literal {} carries no type: it
-            // is an empty collection of the declared type (PSS 3.1 Section 4.8.1).
+            // Create a new reference. A reference of a declared collection type of scalars
+            // in which no array type has a named size (typedTemporary), such as the
+            // parameter or the return value of a function, holds a temporary of that type,
+            // which converts the elements as an assignment does, holds the elements of a
+            // set once, and stops on an array value of another size (PSS 3.1 Sections
+            // 4.8.2, 4.8.3, 7.9.5, 8.3 and 8.4.3). A named size, as in array<int, N>, is
+            // not evaluated, so a type with one gets no temporary of its own. Then, and
+            // when the value does not fit the declared type (see fits), the temporary takes
+            // the type of the value and holds the value as given. The empty literal {}
+            // carries no type: it is an empty collection of the declared type (PSS 3.1
+            // Section 4.8.1).
             PSSModel declared = getTypeModel().getPlainTypeModel();
             PSSModel given = val.getTypeModel();
-            boolean typed = typedTemporary(declared) && (given == null || declared.isCompatible(given));
+            boolean typed = typedTemporary(declared) && (given == null || fits(declared, val));
             if (given == null && declared instanceof PSSArrayModel)
                 emptyArrayError((PSSArrayModel) declared, val);
             if (typed && holdsArray(declared))
@@ -176,8 +180,8 @@ public class PSSRefInst extends PSSInst {
 
     /**
      * Returns {@code true} when a value given to a reference of type m is held in a
-     * temporary of type m: m is a list, array or map type of integers or enumeration items
-     * (see holdsIntegers), and no array type in it has a named size. A named size is not evaluated (see
+     * temporary of type m: m is a collection type of scalars (see holdsScalars), and no
+     * array type in it has a named size. A named size is not evaluated (see
      * PSSArrayModel.hasNamedSize): an instance of such a type cannot be made, nor a value
      * checked against its size, so the value is held as given instead.
      *
@@ -185,30 +189,96 @@ public class PSSRefInst extends PSSInst {
      * @return {@code true} when the temporary has type m
      */
     static boolean typedTemporary(PSSModel m) {
-        return m instanceof PSSIAggregate && holdsIntegers(m) && !hasNamedSize(m);
+        return m instanceof PSSIAggregate && holdsScalars(m, Place.FREE) && !hasNamedSize(m);
     }
 
     /**
-     * Returns {@code true} for a list, array or map type whose elements, keys and values
-     * are integers, enumeration items or collections of them, the types whose temporary
-     * converts the value. An element type of an enumeration is given by its name
-     * (PSSDataTypeModel); a type PSSGen does not support, a subclass of that class, is
-     * not resolved, so a value held as given does not report it. A set type does not
-     * accept the value list literal it is given.
+     * Where a set type is in a declared type: the whole type or an element of lists from
+     * it (FREE), the value type of a map in such a place (MAP_VALUE), or anywhere else
+     * (NESTED). A set instance takes a value list literal as a set in the first two
+     * places only, so a type with a set elsewhere holds the value as given.
      */
-    private static boolean holdsIntegers(PSSModel m) {
-        if (m instanceof PSSIntModel || m instanceof PSSEnumModel)
+    private enum Place { FREE, MAP_VALUE, NESTED }
+
+    /**
+     * Returns {@code true} for a list, array, set or map type whose elements, keys and
+     * values are integers, enumeration items, Booleans, strings or collections of them,
+     * the types whose temporary converts the value, with a set type only of such scalars
+     * and only in a FREE or MAP_VALUE place.
+     *
+     * @param m     a type
+     * @param place where m is in the declared type
+     */
+    private static boolean holdsScalars(PSSModel m, Place place) {
+        if (isScalar(m))
             return true;
-        if (m.getClass() == PSSDataTypeModel.class)
-            return ((PSSDataTypeModel) m).resolve() instanceof PSSEnumModel;
+        if (m instanceof PSSSetModel)
+            return place != Place.NESTED && isScalar(((PSSSetModel) m).getElementTypeModel());
         if (m instanceof PSSListModel)
-            return holdsIntegers(((PSSListModel) m).getElementTypeModel());
+            return holdsScalars(((PSSListModel) m).getElementTypeModel(),
+                    place == Place.FREE ? Place.FREE : Place.NESTED);
         if (m instanceof PSSArrayModel)
-            return holdsIntegers(((PSSArrayModel) m).getElementTypeModel());
+            return holdsScalars(((PSSArrayModel) m).getElementTypeModel(), Place.NESTED);
         if (m instanceof PSSMapModel)
-            return holdsIntegers(((PSSMapModel) m).getKeyType())
-                    && holdsIntegers(((PSSMapModel) m).getValueType());
+            return holdsScalars(((PSSMapModel) m).getKeyType(), Place.NESTED)
+                    && holdsScalars(((PSSMapModel) m).getValueType(),
+                            place == Place.FREE ? Place.MAP_VALUE : Place.NESTED);
         return false;
+    }
+
+    /**
+     * Returns {@code true} for an integer, enumeration, Boolean or string type. An
+     * enumeration type is given by its name (PSSDataTypeModel); a type PSSGen does not
+     * support, a subclass of that class, is not resolved, so a value held as given does
+     * not report it.
+     */
+    private static boolean isScalar(PSSModel m) {
+        if (m instanceof PSSIntModel || m instanceof PSSEnumModel || m instanceof PSSBoolModel
+                || m instanceof PSSStringModel)
+            return true;
+        return m.getClass() == PSSDataTypeModel.class && ((PSSDataTypeModel) m).resolve() instanceof PSSEnumModel;
+    }
+
+    /** The element type of a list, array or set type m; null for any other type. */
+    private static PSSModel elementType(PSSModel m) {
+        if (m instanceof PSSListModel)
+            return ((PSSListModel) m).getElementTypeModel();
+        if (m instanceof PSSArrayModel)
+            return ((PSSArrayModel) m).getElementTypeModel();
+        if (m instanceof PSSSetModel)
+            return ((PSSSetModel) m).getElementTypeModel();
+        return null;
+    }
+
+    /**
+     * Returns {@code true} when a temporary of type m takes val: a value list literal
+     * whose elements each fit the element type of a list, array or set type m, as a
+     * literal has the collection type of its context (PSS 3.1 Section 4.8.2); the empty
+     * literal {} for a map type m (Section 4.8.1); a map value whose keys and values each
+     * fit the key and value types of a map type m; any other value whose type m accepts.
+     */
+    private static boolean fits(PSSModel m, PSSVal val) {
+        if (val instanceof PSSListVal && ((PSSListVal) val).isLiteral()) {
+            if (m instanceof PSSMapModel && ((PSSListVal) val).getValList().isEmpty())
+                return true;
+            PSSModel elem = elementType(m);
+            if (elem == null)
+                return false;
+            for (PSSVal e : ((PSSListVal) val).getValList())
+                if (!fits(elem, e))
+                    return false;
+            return true;
+        }
+        if (val instanceof PSSMapVal && m instanceof PSSMapModel) {
+            PSSModel kt = ((PSSMapModel) m).getKeyType();
+            PSSModel vt = ((PSSMapModel) m).getValueType();
+            for (Map.Entry<PSSVal, PSSVal> e : ((PSSMapVal) val).entriesInOrder())
+                if (!fits(kt, e.getKey()) || !fits(vt, e.getValue()))
+                    return false;
+            return true;
+        }
+        PSSModel given = PSSRefVal.typeOf(val);
+        return given == null || m.isCompatible(given);
     }
 
     /** Returns {@code true} when m is, or has as an element, key or value type, an array type of a named size. */
