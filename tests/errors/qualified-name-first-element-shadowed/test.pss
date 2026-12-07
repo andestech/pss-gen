@@ -1,0 +1,19 @@
+// PSS 3.1 18.3: the first element of a qualified name resolves to the nearest package or
+// type of that name, and the rest of the name is accessed down from it. In pss_top the
+// nearest lib_c is the action pss_top::lib_c, which has no member a; the component lib_c
+// declared outside pss_top is not searched.
+component lib_c {
+    action a {
+        exec body ASM = """nop""";
+    }
+}
+component pss_top {
+    action lib_c {
+        exec body ASM = """nop""";
+    }
+    action root_a {
+        activity {
+            do lib_c::a;
+        }
+    }
+}

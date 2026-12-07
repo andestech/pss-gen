@@ -1,0 +1,28 @@
+// PSS 3.1 18.3: the first element of a qualified name resolves to the nearest package or
+// type of that name, under which static members are declared. A function or an action
+// handle of that name declares no such namespace, so lib_c::a in root_a still names
+// action a of the component lib_c declared outside pss_top.
+component lib_c {
+    action a {
+        exec body ASM = """ # lib_c::a""";
+    }
+}
+component holder_c {
+    lib_c c;
+}
+component pss_top {
+    holder_c h;
+    function int lib_c() {
+        return 1;
+    }
+    action sub_a {
+        exec body ASM = """ # sub_a""";
+    }
+    action root_a {
+        sub_a lib_c;
+        activity {
+            do lib_c::a;
+            lib_c;
+        }
+    }
+}

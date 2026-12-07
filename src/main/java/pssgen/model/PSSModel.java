@@ -291,14 +291,25 @@ public class PSSModel {
 	 * @return the declaration, or null
 	 */
 	private PSSModel findDeclarationUnder(String hierarchy_id, PSSLexicalScope lex) {
-		String id = hierarchy_id;
-		String child_id = "";
-
 		int scope = hierarchy_id.indexOf("::");
-		if (scope >= 0) {
-			id = hierarchy_id.substring(0, scope);
-			child_id = hierarchy_id.substring(scope + 2);
-		}
+		if (scope < 0)
+			return findFirstUnder(hierarchy_id, false, lex);
+		PSSModel first = findFirstUnder(hierarchy_id.substring(0, scope), true, lex);
+		return first == null ? null : first.findMember(hierarchy_id.substring(scope + 2));
+	}
+
+	/**
+	 * Finds the declaration of a name, or of the first element of a qualified name,
+	 * among the members of this model and the packages it imports into the lexical
+	 * scope lex.
+	 *
+	 * @param id        the name, without {@code ::}
+	 * @param namespace true for the first element of a qualified name, which only a
+	 *                  package, a package alias or a type declares (PSS 3.1 Section 18.3)
+	 * @param lex       the lexical scope the name is written in (see {@link #applies})
+	 * @return the declaration, or null
+	 */
+	private PSSModel findFirstUnder(String id, boolean namespace, PSSLexicalScope lex) {
 		// PSS 3.1 Section 18.3 c) 1), 2) i): the members of the scope come before a
 		// package alias of the same name, which a later source unit may add.
 		PSSModel alias = null;
@@ -317,21 +328,29 @@ public class PSSModel {
 						alias = child;
 					continue;
 				}
-				return child_id.length() == 0 ? child : child.findMember(child_id);
+				if (!namespace || isNamespace(child))
+					return child;
 			}
 		}
 		if (alias != null)
-			return child_id.length() == 0 ? alias : alias.findMember(child_id);
+			return alias;
 		// PSS 3.1 Section 18.3 b): the members of the scope come before the members of
 		// the packages it imports.
 		for (PSSImportStmtModel child : m_import_children) {
 			if (!applies(child, lex))
 				continue;
 			PSSModel node = child.findImported(id);
-			if (node != null)
-				return child_id.length() == 0 ? node : node.findMember(child_id);
+			if (node != null && (!namespace || isNamespace(node)))
+				return node;
 		}
 		return null;
+	}
+
+	/** True for a declaration that a qualified name can access down from: a package or a type. */
+	private static boolean isNamespace(PSSModel m) {
+		return m instanceof PSSPackageModel || m instanceof PSSComponentModel
+			|| m instanceof PSSActionModel || m instanceof PSSStructModel
+			|| m instanceof PSSEnumModel;
 	}
 
 	/**
@@ -355,8 +374,8 @@ public class PSSModel {
 	/**
 	 * The text of the error for a type name written in this model that names no
 	 * declaration. For a qualified name it tells the element that is missing: the first
-	 * element resolves as an unqualified name, and each further one is a member of the
-	 * namespace before it (PSS 3.1 Section 18.3).
+	 * element resolves to the nearest package, package alias or type of its name, and
+	 * each further one is a member of the namespace before it (PSS 3.1 Section 18.3).
 	 *
 	 * @param name the type name as written
 	 * @param lex  the lexical scope the name is written in; null for that of this model
@@ -367,7 +386,7 @@ public class PSSModel {
 		String[] elems = name.split("::", -1);
 		if (elems.length < 2 || elems[0].isEmpty())
 			return text;
-		PSSModel ns = lex != null ? findDeclaration(elems[0], lex) : findDeclaration(elems[0]);
+		PSSModel ns = findNamespace(elems[0], lex != null ? lex : lexical());
 		if (ns == null)
 			return text + ": '" + elems[0] + "' is not declared";
 		String path = elems[0];
@@ -440,21 +459,58 @@ public class PSSModel {
 	 * @return the declaration, or null
 	 */
 	public PSSModel findDeclaration(String hierarchy_id, PSSLexicalScope lex) {
-		PSSModel res = findDeclarationUnder(hierarchy_id, lex);
-
-		if (res != null)
-			return res;
-
-		if (m_parent == null) {
-			int scope = hierarchy_id.indexOf("::");
-			if (m_id.equals(scope < 0 ? hierarchy_id : hierarchy_id.substring(0, scope)))
-				if (scope < 0)
-					return this;
-				else
-					return findDeclarationUnder(hierarchy_id.substring(scope + 2), lex);
+		int scope = hierarchy_id.indexOf("::");
+		if (scope < 0) {
+			for (PSSModel m = this; m != null; m = m.m_parent) {
+				PSSModel res = m.findFirstUnder(hierarchy_id, false, lex);
+				if (res != null)
+					return res;
+				if (m.m_parent == null && m.m_id.equals(hierarchy_id))
+					return m;
+			}
 			return null;
-		} else
-			return m_parent.findDeclaration(hierarchy_id, lex);
+		}
+		// PSS 3.1 Section 18.3: the nearest declaration of the first element of a
+		// qualified name is the one the rest of the name accesses down from, so a
+		// declaration of the same name in an outer scope is not searched.
+		String id = hierarchy_id.substring(0, scope);
+		String rest = hierarchy_id.substring(scope + 2);
+		if (id.isEmpty()) {
+			// A leading :: names a member of the global namespace, which what an import
+			// makes visible is not.
+			PSSModel root = this;
+			while (root.m_parent != null)
+				root = root.m_parent;
+			return root.findDeclarationUnder(rest, null);
+		}
+		for (PSSModel m = this; m != null; m = m.m_parent) {
+			PSSModel first = m.findFirstUnder(id, true, lex);
+			if (first != null)
+				return first.findMember(rest);
+			if (m.m_parent == null && m.m_id.equals(id))
+				return m.findDeclarationUnder(rest, lex);
+		}
+		return null;
+	}
+
+	/**
+	 * Finds the declaration of the first element of a qualified name written in the
+	 * lexical scope lex, from this scope outward: the nearest package, package alias or
+	 * type of that name (PSS 3.1 Section 18.3).
+	 *
+	 * @param id  the first element
+	 * @param lex the lexical scope the name is written in (see {@link #applies})
+	 * @return the declaration, or null
+	 */
+	private PSSModel findNamespace(String id, PSSLexicalScope lex) {
+		for (PSSModel m = this; m != null; m = m.m_parent) {
+			PSSModel first = m.findFirstUnder(id, true, lex);
+			if (first != null)
+				return first;
+			if (m.m_parent == null && m.m_id.equals(id))
+				return m;
+		}
+		return null;
 	}
 
 	/**
