@@ -74,11 +74,20 @@ public class PSSDataTypeModel extends PSSModel {
 	public PSSInst declInst(String id, boolean rand, PSSRun run) {
 		PSSModel type_decl = resolve();
 		if (type_decl == null) {
-			PSSMessage.Error("DataType", "Cannot find type declaration '" + m_type +
-					"'");
+			PSSMessage.Error("PSS 3.1 Section 18.3", notDeclared());
 		}
 
 		return type_decl.declInst(id, rand, run);
+	}
+
+	/**
+	 * The text of the error for this type name when it names no declaration (see
+	 * {@link PSSModel#typeNotDeclared}).
+	 *
+	 * @return the text, without the location
+	 */
+	public String notDeclared() {
+		return m_location.typeNotDeclared(m_type, m_lexical);
 	}
 
 	@Override

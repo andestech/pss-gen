@@ -353,6 +353,35 @@ public class PSSModel {
 	}
 
 	/**
+	 * The text of the error for a type name written in this model that names no
+	 * declaration. For a qualified name it tells the element that is missing: the first
+	 * element resolves as an unqualified name, and each further one is a member of the
+	 * namespace before it (PSS 3.1 Section 18.3).
+	 *
+	 * @param name the type name as written
+	 * @param lex  the lexical scope the name is written in; null for that of this model
+	 * @return the text, without the location
+	 */
+	public String typeNotDeclared(String name, PSSLexicalScope lex) {
+		String text = "Cannot find type declaration '" + name + "'";
+		String[] elems = name.split("::", -1);
+		if (elems.length < 2 || elems[0].isEmpty())
+			return text;
+		PSSModel ns = lex != null ? findDeclaration(elems[0], lex) : findDeclaration(elems[0]);
+		if (ns == null)
+			return text + ": '" + elems[0] + "' is not declared";
+		String path = elems[0];
+		for (int i = 1; i < elems.length; i++) {
+			PSSModel next = ns.findMember(elems[i]);
+			if (next == null)
+				return text + ": '" + path + "' has no member '" + elems[i] + "'";
+			path += "::" + elems[i];
+			ns = next;
+		}
+		return text;
+	}
+
+	/**
 	 * Finds the function an unqualified call names, from this scope outward. PSS 3.1
 	 * Section 18.3 b), c): the members of each scope, then the packages it imports;
 	 * a member of another kind with the same name (e.g. an action) is passed over.

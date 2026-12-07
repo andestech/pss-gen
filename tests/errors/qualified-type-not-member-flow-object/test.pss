@@ -1,0 +1,21 @@
+// PSS 3.1 18.3: each element of a qualified name after the first is a member of the one
+// before it, so util::buf_t does not name the buffer buf_t declared outside package util.
+buffer buf_t {
+    rand int v;
+}
+package util {
+    struct S {
+        rand int x;
+    }
+}
+component pss_top {
+    action prod_a {
+        output util::buf_t b;
+        exec body ASM = """v={{b.v}}""";
+    }
+    action root_a {
+        activity {
+            do prod_a;
+        }
+    }
+}

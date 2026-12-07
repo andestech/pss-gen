@@ -29,6 +29,8 @@ public class PSSTraversalActivity extends PSSActivity {
 	private transient String m_array_traversal;
 	/** the action initializer list of the statement, or null when it has none */
 	private List<PSSActionInitializer> m_initializers;
+	/** "file:line:col: " of the action type name, or "" */
+	private transient String m_where = "";
 
 	/**
 	 * A traversal of the handle handle_id, or of the action type type_id when handle_id
@@ -81,10 +83,20 @@ public class PSSTraversalActivity extends PSSActivity {
 			evalAnonymousActivity(inst);
 		}
 	}
+	/**
+	 * Records where the action type name of this traversal is written, which the error
+	 * for a name that names no declaration starts with.
+	 *
+	 * @param where "file:line:col: " of the name, or ""
+	 */
+	public void setWhere(String where) {
+		m_where = where;
+	}
+
 	public void evalAnonymousActivity(PSSInst inst) {
 		PSSActionModel sub_action_decl = (PSSActionModel) findDeclaration(m_type_id);
 		if (sub_action_decl == null) {
-			PSSMessage.Error("TRAVERSAL", "Cannot find type declaration '" + m_type_id + "'");
+			PSSMessage.Error("PSS 3.1 Section 18.3", m_where + typeNotDeclared(m_type_id, null));
 		}
 
 		// Create Inst

@@ -62,7 +62,7 @@ public class PSSActionModel extends PSSModel {
 
 			PSSModel type_model = findDeclaration(node.getType());
 			if (type_model == null) {
-				PSSMessage.Error("ACTION", "Cannot find type declaration " + node.getType());
+				PSSMessage.Error("PSS 3.1 Section 18.3", node.getWhere() + typeNotDeclared(node.getType(), null));
 			}
 
 			// Declare Reference Inst

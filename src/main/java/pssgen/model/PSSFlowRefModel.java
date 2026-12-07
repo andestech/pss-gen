@@ -55,4 +55,9 @@ public class PSSFlowRefModel extends PSSModel {
 	public final String getType() {
 		return m_type;
 	}
+
+	/** @return "file:line:col: " of the declaration, or "" */
+	public final String getWhere() {
+		return m_where;
+	}
 }

@@ -56,7 +56,7 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
         if (m instanceof PSSDataTypeModel) {
             PSSModel named = ((PSSDataTypeModel) m).resolve();
             if (named == null)
-                PSSMessage.Error("DataType", "Cannot find type declaration '" + m.getText() + "'");
+                PSSMessage.Error("PSS 3.1 Section 18.3", ((PSSDataTypeModel) m).notDeclared());
             m = named;
         }
 

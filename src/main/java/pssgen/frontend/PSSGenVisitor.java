@@ -2071,6 +2071,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSTraversalActivity node = new PSSTraversalActivity(handle_id, type_id, !ctx.expression().isEmpty(),
 				array_traversal);
+		if (ctx.type_identifier() != null)
+			node.setWhere(PSSUnsupportedScan.located(ctx.type_identifier(), ""));
 		node.setInitializers(init);
 		if (init != null) {
 			PSSParser.Action_initializer_listContext list = ctx.action_initializer_list();
