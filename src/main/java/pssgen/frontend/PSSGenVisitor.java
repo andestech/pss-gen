@@ -318,6 +318,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	public Object visitModel(PSSParser.ModelContext ctx) {
 		ParseTree outer_scope = m_import_scope;
 		PSSLexicalScope outer_lexical = m_lexical;
+		checkImportsFirst(ctx.portable_stimulus_description());
 		m_import_scope = ctx;
 		m_lexical = new PSSLexicalScope(root, null);
 		try {
@@ -368,6 +369,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			root = node;
 		}
 
+		checkImportsFirst(ctx.package_body_item());
 		ParseTree outer_scope = m_import_scope;
 		PSSLexicalScope outer_lexical = m_lexical;
 		m_import_scope = ctx;
@@ -398,8 +400,53 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			declareAlias(new Alias(alias, m_import_scope, ctx));
 		PSSImportStmtModel node = new PSSImportStmtModel(type_id, q != null && q.package_import_wildcard() != null, alias);
 		declare(node);
+		m_imports.put(node, ctx);
 
 		return node;
+	}
+
+	/** The import statements of the model, with where they are written. */
+	private final Map<PSSImportStmtModel, PSSParser.Import_stmtContext> m_imports =
+		new LinkedHashMap<PSSImportStmtModel, PSSParser.Import_stmtContext>();
+
+	/**
+	 * Resolves the import statements, in the order they are written, and reports one that
+	 * names no package. It runs once every source unit is visited, since an import may
+	 * name a package that a later statement declares; an import takes effect from then on.
+	 */
+	public void checkImports() {
+		for (Map.Entry<PSSImportStmtModel, PSSParser.Import_stmtContext> e : m_imports.entrySet())
+			if (e.getKey().isExplicit())
+				PSSMessage.Error("UNSUPPORTED", PSSUnsupportedScan.located(e.getValue(), PSSMessage.unsupported(
+					"explicit import (PSS 3.1 Section 18.1.3)", PSSUnsupportedScan.sourceText(e.getValue()))));
+			else if (e.getKey().resolve() == null)
+				PSSMessage.Error("IMPORT", PSSUnsupportedScan.located(e.getValue(),
+					"cannot find package '" + e.getKey().getPackageId() + "'"));
+	}
+
+	/**
+	 * PSS 3.1 Section 18.1.3: in its lexical scope, an import statement is preceded by
+	 * import and compile if statements only. A ';' alone ends no statement, so it is none.
+	 */
+	private static void checkImportsFirst(List<? extends ParserRuleContext> items) {
+		ParserRuleContext other = null;
+		for (ParserRuleContext item : items) {
+			ParseTree stmt = item;
+			while (stmt instanceof PSSParser.Portable_stimulus_descriptionContext
+				|| stmt instanceof PSSParser.Package_body_itemContext
+				|| stmt instanceof PSSParser.Component_body_itemContext)
+				stmt = stmt.getChild(stmt.getChildCount() - 1);
+			if (stmt instanceof PSSParser.Import_stmtContext) {
+				if (other != null)
+					PSSMessage.Error("PSS 3.1 Section 18.1.3", PSSUnsupportedScan.located(
+						(ParserRuleContext) stmt, "an import statement shall precede the other statements of its scope: '"
+							+ PSSUnsupportedScan.sourceText((ParserRuleContext) stmt) + "' follows the statement at "
+							+ PSSUnsupportedScan.located(other, "").replaceAll(": $", "")));
+			} else if (other == null && !(stmt instanceof PSSParser.Stmt_terminatorContext)
+				&& !(stmt instanceof PSSParser.Package_body_compile_ifContext)
+				&& !(stmt instanceof PSSParser.Component_body_compile_ifContext))
+				other = item;
+		}
 	}
 
 	/**
@@ -444,6 +491,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		declare(node);
 		root = node;
 
+		checkImportsFirst(ctx.component_body_item());
 		ParseTree outer_scope = m_import_scope;
 		m_import_scope = ctx;
 		try {

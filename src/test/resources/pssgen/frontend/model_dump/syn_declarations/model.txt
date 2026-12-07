@@ -482,7 +482,7 @@
           m_parent: @121
           m_static_insts: ArrayList[0]
           m_type_id: "outer::inner"
-          m_wildcard: false
+          m_wildcard: true
         - #125 PSSDataTypeModel
           children: ArrayList[0]
           m_hierarchy_id: "pss_top::"

@@ -317,15 +317,11 @@ public class PSSModel {
 		PSSModel alias = null;
 		for (int i = 0; i < children.size(); i++) {
 			PSSModel child = children.get(i);
-
-			// Once an alias has matched, the search goes on for members only: an import
-			// after it is not resolved, as it would not be if the alias were returned
-			// at once.
-			if (child instanceof PSSImportStmtModel && alias == null)
-				((PSSImportStmtModel) child).findPackage();
-
 			if (child.m_id.equals(id)) {
 				if (child instanceof PSSImportStmtModel) {
+					// An alias names its package once it is resolved, after the model is built.
+					if (!((PSSImportStmtModel) child).resolved())
+						continue;
 					if (alias == null && applies((PSSImportStmtModel) child, lex))
 						alias = child;
 					continue;
@@ -504,7 +500,7 @@ public class PSSModel {
 	 * @param lex the lexical scope the name is written in (see {@link #applies})
 	 * @return the declaration, or null
 	 */
-	private PSSModel findNamespace(String id, PSSLexicalScope lex) {
+	PSSModel findNamespace(String id, PSSLexicalScope lex) {
 		for (PSSModel m = this; m != null; m = m.m_parent) {
 			PSSModel first = m.findFirstUnder(id, true, lex);
 			if (first != null)

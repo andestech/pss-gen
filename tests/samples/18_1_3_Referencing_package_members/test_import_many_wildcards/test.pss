@@ -1,0 +1,65 @@
+// PSS 3.1 Section 18.1.3: a component with many wildcard imports. Each import is resolved
+// once, from the imports before it, so they are read in time polynomial in their number.
+import q1::*;
+import q2::*;
+import q3::*;
+import q4::*;
+import q5::*;
+import q6::*;
+import q7::*;
+import q8::*;
+import q9::*;
+import q10::*;
+import q11::*;
+import q12::*;
+import q13::*;
+import q14::*;
+import q15::*;
+import q16::*;
+package q1 { const int K1 = 1; }
+package q2 { const int K2 = 2; }
+package q3 { const int K3 = 3; }
+package q4 { const int K4 = 4; }
+package q5 { const int K5 = 5; }
+package q6 { const int K6 = 6; }
+package q7 { const int K7 = 7; }
+package q8 { const int K8 = 8; }
+package q9 { const int K9 = 9; }
+package q10 { const int K10 = 10; }
+package q11 { const int K11 = 11; }
+package q12 { const int K12 = 12; }
+package q13 { const int K13 = 13; }
+package q14 { const int K14 = 14; }
+package q15 { const int K15 = 15; }
+package q16 { const int K16 = 16; }
+function int f() {
+    return K1 + K16;
+}
+component pss_top {
+    import q1::*;
+    import q2::*;
+    import q3::*;
+    import q4::*;
+    import q5::*;
+    import q6::*;
+    import q7::*;
+    import q8::*;
+    import q9::*;
+    import q10::*;
+    import q11::*;
+    import q12::*;
+    import q13::*;
+    import q14::*;
+    import q15::*;
+    import q16::*;
+    function int g() {
+        return K8 + K9;
+    }
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = f() + comp.g();
+        }
+        exec body ASM = """ # r={{r}}""";
+    }
+}

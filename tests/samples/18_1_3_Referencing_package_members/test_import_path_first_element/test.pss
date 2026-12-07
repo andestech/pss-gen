@@ -1,0 +1,27 @@
+// PSS 3.1 Sections 18.1.3 and 18.3: the first element of the package name of an import is
+// the nearest package, package alias or type of its name. A function a of package p
+// declares no namespace, so a::b in p names the global package a::b. The alias a that the
+// import in pss_top declares is not the a of its own package name a::b.
+package a {
+    package b {
+        const int K = 3;
+    }
+}
+package p {
+    import a::b::*;
+    function int a() {
+        return K;
+    }
+}
+component pss_top {
+    import a::b as a;
+    action root_a {
+        int f = 0;
+        int k = 0;
+        exec post_solve {
+            f = p::a();
+            k = a::K;
+        }
+        exec body ASM = """ # f={{f}} k={{k}}""";
+    }
+}

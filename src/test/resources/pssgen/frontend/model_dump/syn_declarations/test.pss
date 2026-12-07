@@ -31,7 +31,7 @@ component sub_c {
 }
 component pss_top {
     import pk::*;
-    import outer::inner;
+    import outer::inner::*;
     sub_c s1, s2;
     static const bit[4] k = 3;
     public bit[4] pub;

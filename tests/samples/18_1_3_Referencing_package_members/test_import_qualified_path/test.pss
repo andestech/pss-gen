@@ -1,0 +1,42 @@
+// PSS 3.1 Sections 18.1.3 and 18.3: an import names a nested package by its qualified name,
+// a::b, or from the global scope, ::a::b. The wildcard import of a::b makes K visible, and
+// the alias ab names the package a::b, as does ::a::b in the alias gb. In package p, the
+// first element a of a::b is the nearest package a, p::a, while ::a::b is the global one.
+import a::b::*;
+import a::b as ab;
+import ::a::b as gb;
+package a {
+    package b {
+        const int K = 3;
+        const int L = 4;
+    }
+    const int K = 9;
+}
+package p {
+    import ::a::b as g;
+    import a::b as n;
+    package a {
+        package b {
+            const int K = 5;
+        }
+    }
+    const int G = g::K;
+    const int N = n::K;
+}
+component pss_top {
+    action root_a {
+        int k = 0;
+        int l = 0;
+        int m = 0;
+        int g = 0;
+        int n = 0;
+        exec post_solve {
+            k = K;
+            l = ab::L;
+            m = gb::K + a::K;
+            g = p::G;
+            n = p::N;
+        }
+        exec body ASM = """ # k={{k}} l={{l}} m={{m}} g={{g}} n={{n}}""";
+    }
+}

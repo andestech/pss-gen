@@ -3,6 +3,8 @@
 // transitive: p3 imports p2, which imports p1, so p3 sees X2 but not X. 18.3 b) 4) ii): a
 // component sees the constants of a package it wildcard-imports. A component field of the same
 // name does not hide an imported constant from a package function (18.3 c)).
+import p3::*;
+
 package p1 {
     const int X = 10;
     const int Y = 30;
@@ -27,7 +29,6 @@ package p3 {
         return X2 + p1::X;
     }
 }
-import p3::*;
 
 component lib_c {
     import p1::*;

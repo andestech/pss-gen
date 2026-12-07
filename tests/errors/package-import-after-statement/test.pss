@@ -1,0 +1,23 @@
+// PSS 3.1 Section 18.1.3: an import statement appears first in its lexical scope. In the
+// package declaration statement of p, the constant L precedes the second import.
+package q {
+    const int K = 7;
+}
+package r {
+    const int M = 8;
+}
+package p {
+    import q::*;
+    const int L = K;
+    import r::*;
+    const int N = M;
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = p::N;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

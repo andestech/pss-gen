@@ -3,7 +3,6 @@ package pssgen.model;
 import java.util.*;
 
 import pssgen.inst.PSSInst;
-import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
 
 public class PSSImportStmtModel extends PSSModel {
@@ -46,24 +45,70 @@ public class PSSImportStmtModel extends PSSModel {
 	public PSSInst findImportedStatic(String id, PSSRun run) {
 		if (!m_wildcard)
 			return null;
-		PSSModel package_decl = getParent().findPackageDeclaration(m_type_id);
+		PSSModel package_decl = findPackage();
 		if (!(package_decl instanceof PSSPackageModel))
 			return null;
 		return package_decl.findOwnStaticInst(id, run);
 	}
 
+	/** True once the package of this import is fixed, in m_package (see #resolve). */
+	private transient boolean m_resolved;
+
+	private transient PSSModel m_package;
+
 	/**
-	 * Returns the imported package.
+	 * Returns the imported package. An import takes effect once the model is built and
+	 * the import is resolved (see PSSGenVisitor.checkImports): a package that a later
+	 * statement or source unit declares is not there before.
 	 *
-	 * @return the package; an error when there is none
+	 * @return the package, or null
 	 */
 	public PSSModel findPackage() {
-		PSSModel package_decl = getParent().findPackageDeclaration(m_type_id);
+		return m_package;
+	}
 
-		if (package_decl == null) {
-			PSSMessage.Error("IMPORT", "cannot not find package '" + m_type_id + "'");
-		}
-		return package_decl;
+	/** Tells whether the package of this import is fixed (see #resolve). */
+	boolean resolved() {
+		return m_resolved;
+	}
+
+	/**
+	 * Fixes the package of this import, once every source unit is read. Imports are
+	 * resolved in the order they are written, so the name of this import sees the imports
+	 * before it, not itself or those after it.
+	 *
+	 * @return the package, or null when the import names none
+	 */
+	public PSSModel resolve() {
+		// PSS 3.1 Sections 18.1.3 and 18.3: the first element of the package name is the
+		// nearest package, package alias or type of its name visible where the import is
+		// written; each element after it is a member of the one before; a leading ::
+		// starts at the global scope.
+		String[] elems = m_type_id.split("::", -1);
+		PSSModel decl;
+		if (elems[0].isEmpty()) {
+			decl = getParent();
+			while (decl.getParent() != null)
+				decl = decl.getParent();
+		} else
+			decl = getParent().findNamespace(elems[0], lexical());
+		for (int i = 1; i < elems.length && decl != null; i++)
+			decl = decl.findMember(elems[i]);
+		if (decl instanceof PSSImportStmtModel)
+			decl = ((PSSImportStmtModel) decl).findPackage();
+		m_package = decl instanceof PSSPackageModel ? decl : null;
+		m_resolved = true;
+		return m_package;
+	}
+
+	/** True for an explicit import {@code import p::x;}: no wildcard, no alias, a qualified name. */
+	public boolean isExplicit() {
+		return !m_wildcard && getId().isEmpty() && m_type_id.replaceFirst("^::", "").contains("::");
+	}
+
+	/** The name of the imported package. */
+	public String getPackageId() {
+		return m_type_id;
 	}
 
 	/**

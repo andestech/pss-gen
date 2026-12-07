@@ -1,0 +1,6 @@
+import q as qq;
+package q {
+    package inner {
+        const int K = 7;
+    }
+}

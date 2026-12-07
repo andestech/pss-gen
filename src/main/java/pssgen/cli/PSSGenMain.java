@@ -149,6 +149,7 @@ public class PSSGenMain {
 		for (ParseTree tree_cur : tree_list) {
 			eval.visit(tree_cur);
 		}
+		eval.checkImports();
 		eval.resolveWidths(run);
 		eval.checkAnnotations();
 		eval.checkLabelNames();

@@ -1,6 +1,7 @@
 // PSS 3.1 18.3: a qualified name with a leading :: starts at the global namespace, so
 // ::p::T names struct T of package p also where a wildcard import of another package
 // applies.
+import q::*;
 package p {
     struct T {
         rand bit[8] x;
@@ -12,7 +13,6 @@ package q {
         rand bit[8] y;
     }
 }
-import q::*;
 component pss_top {
     import q::*;
     action root_a {
