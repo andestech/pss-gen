@@ -66,6 +66,19 @@ public class PSSFunctionCallExpression extends PSSExpression {
 	}
 
 	/**
+	 * Records the type or package whose body the call is written in, which an unqualified
+	 * call is looked up from (PSS 3.1 Section 18.3).
+	 *
+	 * @param accessor the type or package
+	 */
+	public void setAccessor(PSSModel accessor) {
+		PSSMemberPathElemExpression leaf = m_path;
+		while (leaf.getChild() != null)
+			leaf = leaf.getChild();
+		leaf.setAccessor(accessor);
+	}
+
+	/**
 	 * Records the location of the call, for the messages about its parameters and its
 	 * returned value.
 	 *
@@ -89,24 +102,19 @@ public class PSSFunctionCallExpression extends PSSExpression {
 			m_path.setQualified();
 	}
 
-	/** The package model of the qualifier. */
+	/** The namespace model of the qualifier (see PSSModel.findQualifier). */
 	private PSSModel findPackage(PSSInst var) {
 		// In an in-line constraint or an action initializer the call is written in the
 		// traversing action, whose scopes the qualifier is resolved in (PSS 3.1 Section
 		// 13.1.4).
 		PSSModel scope = PSSScope.staticScope(var, m_path.getContext()).scopeModel();
-		String pkg = m_package;
-		// a leading '::' starts at the outermost namespace, where no import applies
-		PSSLexicalScope lex = m_path.lexicalAt(var);
-		if (scope != null && pkg.startsWith("::")) {
-			while (scope.getParent() != null)
-				scope = scope.getParent();
-			pkg = pkg.substring(2);
-			lex = null;
+		PSSModel m = scope == null ? null : scope.findQualifier(m_package, m_path.lexicalAt(var));
+		if (m == null) {
+			PSSMemberPathElemExpression leaf = m_path;
+			while (leaf.getChild() != null)
+				leaf = leaf.getChild();
+			PSSMessage.Error("PSS 3.1 Section 18.3", leaf.callSite() + "Function " + getText() + " is not defined.");
 		}
-		PSSModel m = scope == null ? null : scope.findDeclaration(pkg, lex);
-		if (m == null)
-			PSSMessage.Error("", "Function " + getText() + " is not defined.");
 		return m;
 	}
 
@@ -129,7 +137,7 @@ public class PSSFunctionCallExpression extends PSSExpression {
 
 	@Override
 	public String getText() {
-		return (m_package == null ? "" : m_package + "::") + m_path.getText();
+		return (m_package == null ? "" : m_package.endsWith("::") ? m_package : m_package + "::") + m_path.getText();
 	}
 
 	@Override

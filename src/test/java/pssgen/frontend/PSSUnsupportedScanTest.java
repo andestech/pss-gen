@@ -670,7 +670,7 @@ class PSSUnsupportedScanTest {
 				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:7:16: built-in attribute uid (PSS 3.1 Section 9) is not yet supported: 'h.uid'\n" },
 			{ "struct s_t { int w; }\ncomponent pss_top {\n    action root_a {\n        s_t s;\n        int k;\n"
 				+ "        exec post_solve { k = s.uid; }\n    }\n}\n",
-				"[T] PSS-ERROR: [PSSMemberPathElemExpression] f0.pss:6:26: s.uid is not defined.\n" },
+				"[T] PSS-ERROR: [PSSMemberPathElemExpression] f0.pss:6:30: s.uid is not defined.\n" },
 			{ "component pss_top {\n    action root_a {\n        bit[32] id;\n        exec post_solve { id = this.uid; }\n"
 				+ "    }\n}\n",
 				"[T] PSS-ERROR: [UNSUPPORTED] f0.pss:4:31: built-in attribute uid (PSS 3.1 Section 9) is not yet supported: 'this.uid'\n" },
@@ -682,7 +682,7 @@ class PSSUnsupportedScanTest {
 			{ "component pss_top {\n    action sub_a {\n        rand bit[8] uid;\n    }\n    action root_a {\n"
 				+ "        sub_a h;\n        bit[32] k;\n        activity {\n            h;\n        }\n"
 				+ "        exec post_solve { k = h.uid; }\n    }\n}\n",
-				"[T] PSS-ERROR: [PSSMemberPathElemExpression] f0.pss:11:26: h.uid is not defined.\n" },
+				"[T] PSS-ERROR: [PSSMemberPathElemExpression] f0.pss:11:30: h.uid is not defined.\n" },
 		};
 		for (String[] c : cases) {
 			assertEquals(c[1], run(c[0]), c[0]);

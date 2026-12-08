@@ -105,33 +105,6 @@ public class PSSFunctionPrototype {
     }
 
     /**
-     * Shadows a function of this prototype using a redeclared function of a
-     * specified prototype.
-     *
-     * @param p the prototype of the redeclared function
-     */
-    public void redeclare(PSSFunctionPrototype p) {
-        if (!getReturnType().equals(p.getReturnType())) {
-            PSSMessage.Error("PSS 3.1 Section 20.2",
-                    "The function declaration in the derived component must have the same return type as that in the base component.");
-        }
-        if (getParameters().size() != p.getParameters().size()) {
-            PSSMessage.Error("PSS 3.1 Section 20.2",
-                    "The function declaration in the derived component must have the same arguments as that in the base component.");
-        }
-        checkConst(p);
-        for (int i = 0; i < getParameters().size(); i++) {
-            PSSFunctionParameter param = getParameters().get(i);
-            PSSFunctionParameter param_re = p.getParameters().get(i);
-            if (!param.getDataType().equals(param_re.getDataType())) {
-                PSSMessage.Error("PSS 3.1 Section 20.2",
-                        "The function declaration in the derived component must have the same arguments as that in the base component.");
-            }
-        }
-        checkDefaults(p);
-    }
-
-    /**
      * Checks the const qualifiers of p, a redeclaration of this function: const is part
      * of the function signature and appears in every declaration of the function (PSS
      * 3.1 Section 20.2.3 c)). Parameters are compared by position.

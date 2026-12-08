@@ -76,7 +76,8 @@ class ActivityOrderTest {
 		String[] r = run("read_behind_inferred", 1);
 		assertEquals("1", r[0], r[1]);
 		String[] out = r[1].split("\n");
-		assertEquals("PSS-ERROR: [PSSMemberPathElemExpression] a.x is not defined.", out[out.length - 1], r[1]);
+		assertTrue(out[out.length - 1].matches("PSS-ERROR: \\[PSSMemberPathElemExpression\\] \\S*test\\.pss:32:16: a\\.x is not defined\\."),
+				r[1]);
 	}
 
 	@Test

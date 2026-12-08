@@ -49,7 +49,8 @@ public class PSSRefPathExpression extends PSSExpression {
 	public PSSRefPathExpression(String type_identifier_elems, PSSMemberPathElemExpression ref_path,
 			PSSExpression bit_slice_from, PSSExpression bit_slice_to) {
 		if (type_identifier_elems != null) {
-			if (type_identifier_elems.endsWith("::"))
+			// "::" alone stays: it qualifies a member of the global namespace
+			if (type_identifier_elems.length() > 2 && type_identifier_elems.endsWith("::"))
 				type_identifier_elems = type_identifier_elems.substring(0, type_identifier_elems.length() - 2);
 		}
 		m_type_identifier_elems = type_identifier_elems;
@@ -103,22 +104,16 @@ public class PSSRefPathExpression extends PSSExpression {
 	}
 
 	/**
-	 * The declaration the qualifier names, or null when it names none; a leading '::'
-	 * starts at the outermost namespace, where no import applies. In an in-line
-	 * constraint or an action initializer the qualifier is written in the traversing
-	 * action, whose scopes it is resolved in (PSS 3.1 Section 13.1.4).
+	 * The namespace the qualifier names, or null when it names none (see
+	 * PSSModel.findQualifier). In an in-line constraint or an action initializer the
+	 * qualifier is written in the traversing action, whose scopes it is resolved in (PSS
+	 * 3.1 Section 13.1.4).
 	 */
 	private PSSModel findQualifier(PSSInst var) {
 		PSSModel scope = PSSScope.staticScope(var, m_ref_path.getContext()).scopeModel();
 		if (scope == null)
 			return null;
-		String qualifier = m_type_identifier_elems;
-		if (qualifier.startsWith("::")) {
-			while (scope.getParent() != null)
-				scope = scope.getParent();
-			return scope.findDeclaration(qualifier.substring(2), null);
-		}
-		return scope.findDeclaration(qualifier, m_ref_path.lexicalAt(var));
+		return scope.findQualifier(m_type_identifier_elems, m_ref_path.lexicalAt(var));
 	}
 
 	/**
@@ -128,9 +123,15 @@ public class PSSRefPathExpression extends PSSExpression {
 	private PSSModel qualifier(PSSInst var) {
 		PSSModel m = findQualifier(var);
 		if (m == null)
-			PSSMessage.Error("PSSMemberPathElemExpression", m_type_identifier_elems + "::" + m_ref_path.getText()
+			PSSMessage.Error("PSSMemberPathElemExpression", where() + qualifierPrefix() + m_ref_path.getText()
 					+ " is not defined.");
 		return m;
+	}
+
+	/** The qualifier as written before the first name, with its trailing '::'; "" for none. */
+	private String qualifierPrefix() {
+		String q = m_type_identifier_elems;
+		return q == null || q.isEmpty() ? "" : q.endsWith("::") ? q : q + "::";
 	}
 
 	@Override
@@ -287,8 +288,7 @@ public class PSSRefPathExpression extends PSSExpression {
 	 * part-select as written, [msb:lsb] (m_bit_slice_to holds the msb).
 	 */
 	public String writtenText() {
-		return (m_type_identifier_elems == null || m_type_identifier_elems.equals("") ? ""
-				: (m_type_identifier_elems + "::")) + m_ref_path.writtenText(null)
+		return qualifierPrefix() + m_ref_path.writtenText(null)
 				+ (m_bit_slice_from == null || m_bit_slice_to == null ? ""
 						: "[" + writtenText(m_bit_slice_to) + ":" + writtenText(m_bit_slice_from) + "]");
 	}
@@ -307,8 +307,7 @@ public class PSSRefPathExpression extends PSSExpression {
 
 	@Override
 	public String getText() {
-		return (m_type_identifier_elems == null || m_type_identifier_elems.equals("") ? ""
-				: (m_type_identifier_elems + "::")) + m_ref_path.getText()
+		return qualifierPrefix() + m_ref_path.getText()
 				+ (m_bit_slice_from == null || m_bit_slice_to == null ? ""
 						: "[" + m_bit_slice_to.getText() + ":" + m_bit_slice_from.getText() + "]");
 	}

@@ -39,6 +39,7 @@ import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSPlatformQualifier;
 import pssgen.model.PSSRefModel;
+import pssgen.model.PSSStructModel;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
@@ -287,6 +288,14 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         return m_lexical != null || var == null ? m_lexical : var.lexicalScope();
     }
 
+    /**
+     * The struct or flow or resource object type whose body this element is written in,
+     * or null.
+     */
+    private PSSStructModel writtenInType() {
+        return m_accessor instanceof PSSStructModel ? (PSSStructModel) m_accessor : null;
+    }
+
     /** The recorded lexical scope; else fallback, that of the scope the lookup starts at. */
     private PSSLexicalScope lexicalOr(PSSLexicalScope fallback) {
         return m_lexical != null ? m_lexical : fallback;
@@ -328,6 +337,15 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      */
     public void setCallSite(String where) {
         m_call_where = where;
+    }
+
+    /**
+     * The location of the call that this element makes.
+     *
+     * @return the location, as "file:line:col: ", or empty when none was recorded
+     */
+    public String callSite() {
+        return m_call_where == null ? "" : m_call_where;
     }
 
     /**
@@ -940,13 +958,16 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     PSSMessage.Error("PSS 3.1 Section 18.3", in_default);
                 String field = PSSScope.componentFieldOfCaller(ctx, m_id);
                 if (field != null)
-                    PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; " + field
-                            + ", which a package function names by that path (PSS 3.1 Section 18.3 c))");
+                    PSSMessage.Error("PSSMemberPathElemExpression", pathLocated(m_id + " is not defined; " + field
+                            + ", which a package function names by that path (PSS 3.1 Section 18.3 c))"));
                 String comp = PSSScope.componentOfStruct(ctx, m_id);
                 if (comp != null)
-                    PSSMessage.Error("PSSMemberPathElemExpression", m_id + " is not defined; a struct type declared in"
-                            + " component '" + comp + "' shall not reference its non-static member '" + m_id
-                            + "' (PSS 3.1 Section 9.1.4.1 g))");
+                    PSSMessage.Error("PSSMemberPathElemExpression", pathLocated(m_id + " is not defined; a struct type"
+                            + " declared in component '" + comp + "' shall not reference its non-static member '" + m_id
+                            + "' (PSS 3.1 Section 9.1.4.1 g))"));
+                String held = PSSScope.fieldOfHolder(ctx, m_id, m_context);
+                if (held != null)
+                    PSSMessage.Error("PSS 3.1 Section 18.3", located(held));
                 String of_action = PSSScope.componentOfAction(ctx, m_id);
                 if (of_action != null)
                     PSSMessage.Error("PSS 3.1 Section 9.1.4.1 e)", located("'" + m_id + "' is a field of component '"
@@ -960,7 +981,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                     && parent.getTypeModel().declaresField(m_id))
                 rejectUntraversedHandleField(parent, m_parent);
             if (inst == null)
-                PSSMessage.Error("PSSMemberPathElemExpression", getUpperHierarchicalID() + " is not defined.");
+                PSSMessage.Error("PSSMemberPathElemExpression", pathLocated(getUpperHierarchicalID() + " is not defined."));
             if (inst instanceof PSSComponentRefInst && m_parent != null)
                 rejectUntraversed(parent);
         } else if (m_parent == null || parent instanceof PSSComponentInst || parent instanceof PSSComponentRefInst) {
@@ -976,8 +997,20 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             if (pkg == null) {
                 // Find in parent
                 ci = parent.getComponentInst();
-                PSSActionInst action = m_parent == null ? callingAction(parent) : null;
-                if (action != null && action.getTypeDecl().getParent() != null) {
+                PSSStructModel type = m_parent == null ? writtenInType() : null;
+                PSSActionInst action = m_parent == null && type == null ? callingAction(parent) : null;
+                if (type != null) {
+                    // PSS 3.1 Section 18.3 b), c): a call in a struct or flow or resource
+                    // object type names a function of that type's namespaces, wherever its
+                    // instance is; such a function runs without a component instance.
+                    m = type.findFunction(m_id, lexicalOr(type.lexical()));
+                    ci = null;
+                    if (m instanceof PSSFunctionModel && m.getParent() instanceof PSSComponentModel)
+                        PSSMessage.Error("PSS 3.1 Section 9.1.4.1 g)", pathLocated("The call '" + source()
+                                + "' in " + type.getStructKind() + " type '" + type.getId() + "' names the function '"
+                                + m_id + "' of component '" + m.getParent().getId() + "', a non-static member, which"
+                                + " a type declared in the component shall not reference"));
+                } else if (action != null && action.getTypeDecl().getParent() != null) {
                     // PSS 3.1 Section 18.3 b) 5) and 20.2.1.1 d): an unqualified call in an
                     // action names a function of the action's component, called on comp.
                     m = action.getTypeDecl().getParent().findFunction(m_id, lexicalOr(action.getTypeDecl().lexical()));
@@ -1610,6 +1643,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     private PSSModel declaredFunction(PSSModel pkg, PSSInst ctx) {
         if (pkg != null)
             return searched(pkg, Search.MEMBER, null);
+        PSSStructModel type = writtenInType();
+        if (type != null)
+            return searched(type, Search.FUNCTION, lexicalOr(type.lexical()));
         PSSActionInst action = callingAction(ctx);
         PSSModel action_type = action == null ? null : action.getTypeDecl();
         if (action_type != null && action_type.getParent() != null)

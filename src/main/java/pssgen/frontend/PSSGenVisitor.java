@@ -900,7 +900,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 						return null;
 					t = PSSExpected.methodType(t, n);
 				} else if (i == first && qualifier != null) {
-					PSSModel d = qualifier.isEmpty() ? global(holder) : holder.findDeclaration(qualifier, w.lex);
+					PSSModel d = holder.findQualifier(qualifier.isEmpty() ? "::" : qualifier, w.lex);
 					t = d == null ? null : PSSExpected.memberStaticType(d, n);
 				} else if (i == 0 && w.vars.containsKey(n)) {
 					t = w.vars.get(n).apply(holder);
@@ -952,13 +952,6 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		while (ids.hasNext())
 			vars.putIfAbsent(ids.next(), types.next());
 		return new Written(lexical(), vars);
-	}
-
-	/** The global package, the outermost scope of m. */
-	private static PSSModel global(PSSModel m) {
-		while (m.getParent() != null)
-			m = m.getParent();
-		return m;
 	}
 
 	/** Adds to found the nodes of class k in tree, in source order, those inside another such node included. */
@@ -1274,17 +1267,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSFunctionPrototype prototype = (PSSFunctionPrototype) visit(ctx.function_prototype());
 		PSSFunctionModel f = new PSSFunctionModel(pure, prototype);
 
-		// Check 20.2 (shadowed function declaration) and 20.2.4 (c)
+		// Check 20.2. A function of the same name in an enclosing scope is
+		// a member of another namespace (PSS 3.1 Section 18.3), not a redeclaration; only
+		// a derived component, which PSSGen does not support, redeclares one.
 		PSSModel m = root.findDeclaration(prototype.getID(), lexical());
-		if (m instanceof PSSFunctionModel) {
-			PSSFunctionModel fm = (PSSFunctionModel) m;
-
-			if (root == fm.getParent())
-				PSSMessage.Error("", "Redeclaring function " + prototype.getID());
-
-			fm.redeclare(f);
-			m_type_checks.add(() -> fm.getPrototype().redeclare(prototype));
-		}
+		if (m instanceof PSSFunctionModel && root == m.getParent())
+			PSSMessage.Error("", "Redeclaring function " + prototype.getID());
 
 		declare(f);
 		return f;
@@ -1310,41 +1298,29 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		}
 		PSSFunctionModel f = new PSSFunctionModel(qualifier, pure, prototype, stmts);
 
-		// Find existing declaration
-		PSSFunctionModel fm = null;
+		// The declaration of this function in the same namespace, if any. A function of
+		// the same name in an enclosing scope is a member of another namespace (PSS 3.1
+		// Section 18.3), not a redeclaration; only a derived component, which PSSGen does
+		// not support, redeclares one.
 		PSSModel m = root.findDeclaration(prototype.getID(), lexical());
-		if (m instanceof PSSFunctionModel) {
-			// Redeclaration of a function
-			fm = (PSSFunctionModel) m;
-		}
+		PSSFunctionModel fm = m instanceof PSSFunctionModel && root == m.getParent() ? (PSSFunctionModel) m : null;
 
 		if (fm == null) {
 			// This is the first definition
 			declare(f);
+		} else if (fm.getStatements() == null) {
+			// PSS 3.1 Section 20.2: a model holds one definition of a function.
+			PSSFunctionModel declared = fm;
+			m_type_checks.add(() -> {
+				declared.getPrototype().checkConst(prototype);
+				declared.getPrototype().checkDefaults(prototype);
+			});
+			fm.define(stmts);
+			// The body is written in this lexical scope, which may be another
+			// statement of the package than the prototype's (PSS 3.1 Section 20.2).
+			fm.setLexical(lexical());
 		} else {
-			if (root == fm.getParent()) {
-				// Both functions are in the same model
-				// PSS 3.1 Section 20.2: a model holds one definition of a function.
-				if (fm.getStatements() == null) {
-					PSSFunctionModel declared = fm;
-					m_type_checks.add(() -> {
-						declared.getPrototype().checkConst(prototype);
-						declared.getPrototype().checkDefaults(prototype);
-					});
-					fm.define(stmts);
-					// The body is written in this lexical scope, which may be another
-					// statement of the package than the prototype's (PSS 3.1 Section 20.2).
-					fm.setLexical(lexical());
-				} else {
-					PSSMessage.Error("PSS 3.1 Section 20.2", "Function " + prototype.getID() + " is already defined.");
-				}
-			} else {
-				// Shadowing function fm
-				fm.redeclare(f);
-				PSSFunctionModel shadowed = fm;
-				m_type_checks.add(() -> shadowed.getPrototype().redeclare(prototype));
-				declare(f);
-			}
+			PSSMessage.Error("PSS 3.1 Section 20.2", "Function " + prototype.getID() + " is already defined.");
 		}
 
 		return f;
@@ -3394,7 +3370,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			pkg.add(elem.getText());
 		// A leading '::' starts the qualifier at the outermost namespace (PSS 3.1 Section 18.3).
 		String root_prefix = ctx.getChild(0).getText().equals("::") ? "::" : "";
-		if (!pkg.isEmpty())
+		if (!pkg.isEmpty() || !root_prefix.isEmpty())
 			call.setPackage(root_prefix + String.join("::", pkg));
 		return call;
 	}
@@ -3421,6 +3397,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 		PSSFunctionCallExpression call = new PSSFunctionCallExpression(path, id, args, m_context);
 		call.setLexical(lexical());
+		call.setAccessor(root);
 		ParserRuleContext where = ctx.getParent() instanceof PSSParser.Function_callContext
 				? (ParserRuleContext) ctx.getParent() : ctx;
 		if (PSSMemberPathElemExpression.isCollectionMethod(id))

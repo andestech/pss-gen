@@ -30,7 +30,7 @@ class ConstParameterSignatureTest {
 
 	@Test
 	void aRedeclarationWithoutConstIsAnError() {
-		PSSException e = assertThrows(PSSException.class, () -> f(true).redeclare(f(false)));
+		PSSException e = assertThrows(PSSException.class, () -> f(true).checkConst(f(false)));
 		assertEquals("The redeclaration of function 'f' declares parameter 'l' without the const qualifier, which the"
 			+ " original declaration gives it; const is part of the function signature", e.getMessage());
 		e = assertThrows(PSSException.class, () -> f(true).checkConst(f(false)));
@@ -39,15 +39,15 @@ class ConstParameterSignatureTest {
 
 	@Test
 	void aRedeclarationThatAddsConstIsAnError() {
-		PSSException e = assertThrows(PSSException.class, () -> f(false).redeclare(f(true)));
+		PSSException e = assertThrows(PSSException.class, () -> f(false).checkConst(f(true)));
 		assertEquals("The redeclaration of function 'f' declares parameter 'l' const, and the original declaration"
 			+ " does not; const is part of the function signature", e.getMessage());
 	}
 
 	@Test
 	void aRedeclarationWithTheSameConstIsLegal() {
-		assertDoesNotThrow(() -> f(true).redeclare(f(true)));
-		assertDoesNotThrow(() -> f(false).redeclare(f(false)));
+		assertDoesNotThrow(() -> f(true).checkConst(f(true)));
+		assertDoesNotThrow(() -> f(false).checkConst(f(false)));
 	}
 
 	@Test

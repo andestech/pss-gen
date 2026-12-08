@@ -1322,6 +1322,7 @@
                   m_child: #368 PSSMemberPathElemExpression
                     m_accessor: @3
                     m_child: #369 PSSMemberPathElemExpression
+                      m_accessor: @3
                       m_context: Context.EXEC_BLOCK
                       m_function_parameter_list: #370 ArrayList[1]
                         - #371 PSSPrimaryExpression

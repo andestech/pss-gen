@@ -1,20 +1,23 @@
 // PSS 3.1 Sections 8.4.3 and 18.3 a): the constraints of a buffer type take the expected
 // type of a name from the fields of the buffer object they constrain, and from the
 // functions that the buffer type sees. q_c does not import package p, and data_b has a
-// field GREEN: on the right of '==' compared with an enum field, with a call of q_c's
-// pick, and with the iterator of a foreach over a call of p's colors, and as the value of
-// a default value constraint, GREEN and BLUE are the items of p::color_e. pss_top's pick
-// returns an int, and is not the pick that data_b calls.
+// field GREEN: on the right of '==' compared with an enum field, with a call of pick of
+// package qp, which q_c imports, and with the iterator of a foreach over a call of p's
+// colors, and as the value of a default value constraint, GREEN and BLUE are the items of
+// p::color_e. pss_top's pick returns an int, and is not the pick that data_b calls.
 package p {
     enum color_e { RED = 5, GREEN = 6, BLUE = 7 };
     pure function list<color_e> colors() {
         return {color_e::GREEN};
     }
 }
-component q_c {
+package qp {
     pure function p::color_e pick() {
         return p::color_e::GREEN;
     }
+}
+component q_c {
+    import qp::*;
     buffer data_b {
         rand int GREEN;
         rand p::color_e c;

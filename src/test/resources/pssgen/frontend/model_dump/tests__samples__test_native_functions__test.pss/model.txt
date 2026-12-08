@@ -913,6 +913,7 @@
               m_where: "<input>:50:4: "
               func: #245 PSSFunctionCallExpression
                 m_path: #246 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_function_parameter_list: ArrayList[0]
                   m_id: "incrx"
@@ -925,6 +926,7 @@
               m_where: "<input>:51:4: "
               func: #248 PSSFunctionCallExpression
                 m_path: #249 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_function_parameter_list: ArrayList[0]
                   m_id: "incrx"

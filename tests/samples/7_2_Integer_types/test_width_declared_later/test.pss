@@ -11,10 +11,10 @@ Portable Test and Stimulus Standard Version 3.1 <br>
 
 W is declared at the end of the file, after every width that reads it, so W is 8 wherever
 bit[W] is written (PSS 3.1 Sections 7.2.1 c), 8.2). The types that hold such a width are
-compared and evaluated with W known:
+evaluated with W known:
 
-- f is declared at the root and redeclared in pss_top with the same types (20.2), and
-  c1 = comp.f(300) is 300 cut to 8 bits, 44.
+- f is declared at the root, and pss_top declares a function f of the same types, a member
+  of another namespace (18.3); c1 = comp.f(300) is 300 cut to 8 bits, 44.
 - g is declared with the default 0x2C and defined with the default 44, the same value
   (20.2.4 c)), and c2 = g() is 44.
 - The key of the map literal is the cast (bit[W]) 300, 44, so c3 = m[44] is 2.

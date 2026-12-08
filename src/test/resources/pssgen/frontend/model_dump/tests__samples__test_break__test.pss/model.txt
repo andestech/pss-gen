@@ -308,6 +308,7 @@
                       m_path: #78 PSSMemberPathElemExpression
                         m_accessor: @3
                         m_child: #79 PSSMemberPathElemExpression
+                          m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_function_parameter_list: #80 ArrayList[1]
                             - #81 PSSRefPathExpression
@@ -495,6 +496,7 @@
                       m_path: #130 PSSMemberPathElemExpression
                         m_accessor: @3
                         m_child: #131 PSSMemberPathElemExpression
+                          m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_function_parameter_list: #132 ArrayList[1]
                             - #133 PSSRefPathExpression
@@ -624,6 +626,7 @@
                       m_path: #170 PSSMemberPathElemExpression
                         m_accessor: @3
                         m_child: #171 PSSMemberPathElemExpression
+                          m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_function_parameter_list: #172 ArrayList[1]
                             - #173 PSSRefPathExpression
@@ -753,6 +756,7 @@
                       m_path: #210 PSSMemberPathElemExpression
                         m_accessor: @3
                         m_child: #211 PSSMemberPathElemExpression
+                          m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_function_parameter_list: #212 ArrayList[1]
                             - #213 PSSRefPathExpression
@@ -862,6 +866,7 @@
                       m_path: #242 PSSMemberPathElemExpression
                         m_accessor: @3
                         m_child: #243 PSSMemberPathElemExpression
+                          m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_function_parameter_list: #244 ArrayList[1]
                             - #245 PSSRefPathExpression

@@ -1,0 +1,29 @@
+// PSS 3.1 Section 18.3 b), c): an unqualified call in a struct or flow object type names a
+// function of the namespaces of that type, wherever its instance is: s_t and b_t of
+// package p call p::f (a = 3, b = 3), the global g_t calls the global f (c = 9), though
+// the component of the action that holds the instance declares its own f.
+package p {
+    function bit[4] f() { return 3; }
+    struct s_t { rand bit[4] a; constraint a == f(); }
+    buffer b_t { rand bit[4] b; constraint b == f(); }
+}
+function bit[4] f() { return 9; }
+struct g_t { rand bit[4] c; constraint c == f(); }
+component pss_top {
+    function bit[4] f() { return 5; }
+    action prod_a {
+        output p::b_t o;
+    }
+    action cons_a {
+        input p::b_t i;
+        rand p::s_t s;
+        rand g_t g;
+        exec body ASM = """ # a={{s.a}} (3) b={{i.b}} (3) c={{g.c}} (9)""";
+    }
+    action root_a {
+        activity {
+            do prod_a;
+            do cons_a;
+        }
+    }
+}

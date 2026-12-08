@@ -60,9 +60,22 @@ public class PSSDataTypeModel extends PSSModel {
 		return type;
 	}
 
+	/**
+	 * The declaration this type names; an error when it names none (PSS 3.1 Section
+	 * 18.3).
+	 *
+	 * @return the declaration
+	 */
+	public PSSModel declared() {
+		PSSModel type = resolve();
+		if (type == null)
+			PSSMessage.Error("PSS 3.1 Section 18.3", notDeclared());
+		return type;
+	}
+
 	@Override
 	public boolean isCompatible(PSSModel m) {
-		return resolve().isCompatible(m);
+		return declared().isCompatible(m);
 	}
 
 	@Override
@@ -72,12 +85,7 @@ public class PSSDataTypeModel extends PSSModel {
 
 	@Override
 	public PSSInst declInst(String id, boolean rand, PSSRun run) {
-		PSSModel type_decl = resolve();
-		if (type_decl == null) {
-			PSSMessage.Error("PSS 3.1 Section 18.3", notDeclared());
-		}
-
-		return type_decl.declInst(id, rand, run);
+		return declared().declInst(id, rand, run);
 	}
 
 	/**

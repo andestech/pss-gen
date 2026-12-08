@@ -28,7 +28,7 @@ public class PSSStructModel extends PSSModel implements PSSIAggregate {
 	@Override
 	public boolean isCompatible(PSSModel model) {
 		if (model instanceof PSSDataTypeModel)
-			model = ((PSSDataTypeModel) model).resolve();
+			model = ((PSSDataTypeModel) model).declared();
 
 		return getHierarchyId() == model.getHierarchyId();
 	}

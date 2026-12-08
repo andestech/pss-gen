@@ -1,0 +1,13 @@
+// PSS 3.1 Section 18.3 b): a name in a struct type resolves in the type and in the static
+// members of the types and packages around it, not in the action that holds the struct.
+struct s_t {
+    rand bit[4] a;
+    constraint a == k;
+}
+component pss_top {
+    action root_a {
+        bit[4] k = 7;
+        rand s_t v;
+        exec body ASM = """a={{v.a}}""";
+    }
+}

@@ -1,0 +1,13 @@
+// PSS 3.1 Section 18.3 b), c): a call in a struct type is looked up from the type, its
+// package and the global scope; the component of the action that holds the struct is none
+// of them.
+package p {
+    struct s_t { rand bit[4] a; constraint a == f(); }
+}
+component pss_top {
+    function bit[4] f() { return 5; }
+    action root_a {
+        rand p::s_t v;
+        exec body ASM = """a={{v.a}}""";
+    }
+}

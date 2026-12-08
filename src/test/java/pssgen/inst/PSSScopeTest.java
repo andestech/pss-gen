@@ -23,7 +23,8 @@ class PSSScopeTest {
 		for (Context c : Context.values()) {
 			if (c == Context.LOCAL_REDECLARATION || PSSScope.seesTraversingAction(c) || c == Context.ACTION_INIT_TARGET)
 				continue;
-			EnumSet<Step> expected = EnumSet.complementOf(EnumSet.of(Step.STOP_AT_LOCAL_SCOPE, Step.THIS_TRAVERSING_ACTION));
+			EnumSet<Step> expected = EnumSet.complementOf(EnumSet.of(Step.STOP_AT_LOCAL_SCOPE, Step.THIS_TRAVERSING_ACTION,
+				Step.HOLDING_INSTANCE));
 			if (!reach.contains(c))
 				expected.remove(Step.TRAVERSING_ACTION);
 			assertEquals(expected, PSSScope.policy(c), c.name());
@@ -69,7 +70,8 @@ class PSSScopeTest {
 	/** PSS 3.1 Section 13.1.4: only an in-line constraint reaches the containing action with this. */
 	@Test
 	void onlyAnInlineConstraintTakesThisToTheTraversingAction() {
-		assertEquals(EnumSet.complementOf(EnumSet.of(Step.STOP_AT_LOCAL_SCOPE)), PSSScope.policy(Context.INLINE_CONSTRAINT));
+		assertEquals(EnumSet.complementOf(EnumSet.of(Step.STOP_AT_LOCAL_SCOPE, Step.HOLDING_INSTANCE)),
+			PSSScope.policy(Context.INLINE_CONSTRAINT));
 	}
 
 	/**
@@ -98,7 +100,8 @@ class PSSScopeTest {
 
 	@Test
 	void redeclarationCheckStopsAtTheLocalScope() {
-		assertEquals(EnumSet.complementOf(EnumSet.of(Step.STATIC_ITEMS, Step.KEYWORD_PSS_TOP, Step.THIS_TRAVERSING_ACTION)),
+		assertEquals(EnumSet.complementOf(EnumSet.of(Step.STATIC_ITEMS, Step.KEYWORD_PSS_TOP, Step.THIS_TRAVERSING_ACTION,
+			Step.HOLDING_INSTANCE)),
 			PSSScope.policy(Context.LOCAL_REDECLARATION));
 	}
 

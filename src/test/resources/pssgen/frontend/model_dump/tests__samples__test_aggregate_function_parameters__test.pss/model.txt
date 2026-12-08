@@ -117,6 +117,7 @@
                   m_path: #27 PSSMemberPathElemExpression
                     m_accessor: @3
                     m_child: #28 PSSMemberPathElemExpression
+                      m_accessor: @3
                       m_context: Context.FUNCTION_BODY
                       m_function_parameter_list: #29 ArrayList[1]
                         - #30 PSSRefPathExpression
@@ -203,6 +204,7 @@
                 m_path: #48 PSSMemberPathElemExpression
                   m_accessor: @3
                   m_child: #49 PSSMemberPathElemExpression
+                    m_accessor: @3
                     m_context: Context.FUNCTION_BODY
                     m_function_parameter_list: ArrayList[0]
                     m_id: "clear"
@@ -254,6 +256,7 @@
                   m_path: #63 PSSMemberPathElemExpression
                     m_accessor: @3
                     m_child: #64 PSSMemberPathElemExpression
+                      m_accessor: @3
                       m_context: Context.FUNCTION_BODY
                       m_function_parameter_list: #65 ArrayList[1]
                         - #66 PSSRefPathExpression
@@ -619,6 +622,7 @@
                                 m_path: #166 PSSMemberPathElemExpression
                                   m_accessor: @3
                                   m_child: #167 PSSMemberPathElemExpression
+                                    m_accessor: @3
                                     m_context: Context.FUNCTION_BODY
                                     m_function_parameter_list: #168 ArrayList[1]
                                       - #169 PSSRefPathExpression
@@ -684,6 +688,7 @@
                                 m_path: #186 PSSMemberPathElemExpression
                                   m_accessor: @3
                                   m_child: #187 PSSMemberPathElemExpression
+                                    m_accessor: @3
                                     m_context: Context.FUNCTION_BODY
                                     m_function_parameter_list: #188 ArrayList[1]
                                       - #189 PSSRefPathExpression
@@ -749,6 +754,7 @@
                               m_path: #206 PSSMemberPathElemExpression
                                 m_accessor: @3
                                 m_child: #207 PSSMemberPathElemExpression
+                                  m_accessor: @3
                                   m_context: Context.FUNCTION_BODY
                                   m_function_parameter_list: #208 ArrayList[1]
                                     - #209 PSSRefPathExpression
@@ -814,6 +820,7 @@
                             m_path: #226 PSSMemberPathElemExpression
                               m_accessor: @3
                               m_child: #227 PSSMemberPathElemExpression
+                                m_accessor: @3
                                 m_context: Context.FUNCTION_BODY
                                 m_function_parameter_list: #228 ArrayList[1]
                                   - #229 PSSRefPathExpression
@@ -1135,6 +1142,7 @@
                             m_path: #312 PSSMemberPathElemExpression
                               m_accessor: @3
                               m_child: #313 PSSMemberPathElemExpression
+                                m_accessor: @3
                                 m_context: Context.FUNCTION_BODY
                                 m_function_parameter_list: #314 ArrayList[1]
                                   - #315 PSSRefPathExpression
@@ -1234,6 +1242,7 @@
                             m_path: #343 PSSMemberPathElemExpression
                               m_accessor: @3
                               m_child: #344 PSSMemberPathElemExpression
+                                m_accessor: @3
                                 m_context: Context.FUNCTION_BODY
                                 m_function_parameter_list: #345 ArrayList[1]
                                   - #346 PSSRefPathExpression
@@ -1740,6 +1749,7 @@
               m_where: "<input>:80:4: "
               func: #489 PSSFunctionCallExpression
                 m_path: #490 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_function_parameter_list: #491 ArrayList[2]
                     - #492 PSSRefPathExpression
@@ -1764,6 +1774,7 @@
               m_where: "<input>:81:4: "
               func: #497 PSSFunctionCallExpression
                 m_path: #498 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_function_parameter_list: #499 ArrayList[2]
                     - #500 PSSRefPathExpression
@@ -1815,6 +1826,7 @@
               m_where: "<input>:83:4: "
               func: #513 PSSFunctionCallExpression
                 m_path: #514 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_function_parameter_list: #515 ArrayList[1]
                     - #516 PSSRefPathExpression

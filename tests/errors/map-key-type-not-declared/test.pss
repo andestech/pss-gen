@@ -1,0 +1,13 @@
+// PSS 3.1 Section 18.3: the key type of a map names a declaration; one that names none is
+// reported where the map takes a key.
+component pss_top {
+    action root_a {
+        map<cu::nosuch_e, int> m;
+        exec post_solve {
+            m.insert(1, 2);
+        }
+        exec body ASM = """x""";
+    }
+}
+component cu {
+}

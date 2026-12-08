@@ -54,10 +54,7 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
     private static PSSModel resolve(PSSModel m) {
         // A struct or an enum may be a PSSDataTypeModel
         if (m instanceof PSSDataTypeModel) {
-            PSSModel named = ((PSSDataTypeModel) m).resolve();
-            if (named == null)
-                PSSMessage.Error("PSS 3.1 Section 18.3", ((PSSDataTypeModel) m).notDeclared());
-            m = named;
+            m = ((PSSDataTypeModel) m).declared();
         }
 
         if (m instanceof PSSIAggregate)

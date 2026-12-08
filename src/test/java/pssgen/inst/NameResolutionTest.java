@@ -158,10 +158,13 @@ class NameResolutionTest {
 		assertFailsAt("traversing_array_size", 10, 12, hiddenField("n", "root_a", "sub_a"));
 	}
 
-	/** A struct field of a traversed action does not see the traversing action either. */
+	/**
+	 * A struct field of a traversed action does not see the traversing action either: a
+	 * name in a struct type resolves in the type (PSS 3.1 Section 18.3 b)).
+	 */
 	@Test
 	void structInTraversedActionDoesNotSeeTraversingActionField() throws Exception {
-		assertFails("traversing_struct", hiddenField("root_val", "root_a", "sub_a"));
+		assertFailsAt("traversing_struct", 5, 26, "PSS-ERROR: [PSSMemberPathElemExpression] root_val is not defined.");
 	}
 
 	/** A repeat index of the traversing action's activity is no field; the message says what it is. */
@@ -180,7 +183,7 @@ class NameResolutionTest {
 	/** A function body sees no action field, whoever calls it. */
 	@Test
 	void functionBodyDoesNotSeeTheCallersTraversingAction() throws Exception {
-		assertFailsAt("traversing_function_body", 4, 8, "PSS-ERROR: [PSSMemberPathElemExpression] root_val is not defined.");
+		assertFailsAt("traversing_function_body", 4, 15, "PSS-ERROR: [PSSMemberPathElemExpression] root_val is not defined.");
 	}
 
 	/** PSS 3.1 18.3 b) 5): a static const of the component, not the traversing action's field of that name. */
@@ -233,7 +236,7 @@ class NameResolutionTest {
 	/** An inferred action is no traversal of root_a's activity, so it sees no field of root_a either. */
 	@Test
 	void inferredActionDoesNotSeeRootActionField() throws Exception {
-		assertFails("flow_inferred_action", "PSS-ERROR: [PSSMemberPathElemExpression] root_val is not defined.");
+		assertFailsAt("flow_inferred_action", 9, 32, "PSS-ERROR: [PSSMemberPathElemExpression] root_val is not defined.");
 	}
 
 	/** The migration of #49 with flow objects: an in-line constraint passes the value to the producer. */
@@ -319,7 +322,7 @@ class NameResolutionTest {
 	/** PSS 3.1 18.1.3: "If the same name is declared in two wildcard-imported packages, neither is imported." */
 	@Test
 	void enumItemOfTwoWildcardImportedPackagesIsNotFound() throws Exception {
-		assertFails("package_statics_import_ambiguous", "PSS-ERROR: [PSSMemberPathElemExpression] IDLE is not defined.");
+		assertFailsAt("package_statics_import_ambiguous", 14, 24, "PSS-ERROR: [PSSMemberPathElemExpression] IDLE is not defined.");
 	}
 
 	/** PSS 3.1 18.3 a): an item of the expected type is found before any import is searched. */
@@ -331,7 +334,7 @@ class NameResolutionTest {
 	/** PSS 3.1 18.1.3: "import statements are not transitive." */
 	@Test
 	void enumItemOfAPackageImportedByAnImportedPackageIsNotFound() throws Exception {
-		assertFails("package_statics_not_transitive", "PSS-ERROR: [PSSMemberPathElemExpression] B is not defined.");
+		assertFailsAt("package_statics_not_transitive", 13, 24, "PSS-ERROR: [PSSMemberPathElemExpression] B is not defined.");
 	}
 
 	// --- components
@@ -344,7 +347,7 @@ class NameResolutionTest {
 	/** The lookup jumps from a nested component past the enclosing components. */
 	@Test
 	void nestedComponentInitializerDoesNotSeeTheEnclosingComponent() throws Exception {
-		assertFailsAt("component_nested_outer", 3, 11, "PSS-ERROR: [PSSMemberPathElemExpression] tv is not defined.");
+		assertFailsAt("component_nested_outer", 3, 15, "PSS-ERROR: [PSSMemberPathElemExpression] tv is not defined.");
 	}
 
 	// --- function bodies, activities, iterators
@@ -363,7 +366,7 @@ class NameResolutionTest {
 	/** A field of the calling action's component is named by its path from pss_top. */
 	@Test
 	void packageFunctionDoesNotSeeTheCallingComponentsField() throws Exception {
-		assertFailsAt("package_function_component_field", 4, 4, "PSS-ERROR: [PSSMemberPathElemExpression] k is not defined; the"
+		assertFailsAt("package_function_component_field", 4, 11, "PSS-ERROR: [PSSMemberPathElemExpression] k is not defined; the"
 			+ " component field is 'pss_top.sub.k', which a package function names by that path (PSS 3.1 Section 18.3 c))");
 	}
 
@@ -375,7 +378,7 @@ class NameResolutionTest {
 	/** PSS 3.1 13.4.8: a handle's fields are read only after the activity traverses it. */
 	@Test
 	void activityDoesNotReadAHandleBeforeItsTraversal() throws Exception {
-		assertFails("handle_not_yet_traversed", "PSS-ERROR: [PSSMemberPathElemExpression] c.y is not defined.");
+		assertFailsAt("handle_not_yet_traversed", 6, 16, "PSS-ERROR: [PSSMemberPathElemExpression] c.y is not defined.");
 	}
 
 	@Test

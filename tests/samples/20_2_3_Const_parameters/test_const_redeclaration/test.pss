@@ -1,8 +1,6 @@
 // PSS 3.1 20.2.3 c): const is part of the function signature, and a redeclaration gives
-// it again: a global declaration with a definition in pss_top, and a declaration with a
+// it again: a declaration with a definition in pss_top, and a declaration with a
 // definition in one package.
-function int f(const list<int> l, int k);
-
 package p {
     function int h(const list<int> l);
     function int h(const list<int> l) {
@@ -11,6 +9,7 @@ package p {
 }
 
 component pss_top {
+    function int f(const list<int> l, int k);
     function int f(const list<int> l, int k) {
         return l[0] + k;
     }

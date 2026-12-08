@@ -2057,6 +2057,7 @@
                   m_where: "<input>:68:12: "
                   func: #594 PSSFunctionCallExpression
                     m_path: #595 PSSMemberPathElemExpression
+                      m_accessor: @52
                       m_context: Context.EXEC_BLOCK
                       m_function_parameter_list: #596 ArrayList[2]
                         - #597 PSSPrimaryExpression
@@ -2091,6 +2092,7 @@
                     m_path: #605 PSSMemberPathElemExpression
                       m_accessor: @52
                       m_child: #606 PSSMemberPathElemExpression
+                        m_accessor: @52
                         m_context: Context.EXEC_BLOCK
                         m_function_parameter_list: #607 ArrayList[1]
                           - #608 PSSRefPathExpression

@@ -68,14 +68,20 @@ public final class PSSScope {
 
 	/** One part of the walk. */
 	public enum Step {
-		/** a first token {@code this}: the nearest action */
+		/**
+		 * a first token {@code this}: the nearest action, or in a struct or flow or
+		 * resource object type the instance of that type (PSS 3.1 Section 18.3 b))
+		 */
 		KEYWORD_THIS,
 		/**
 		 * with {@link #KEYWORD_THIS}: the action that traverses the nearest action, else
 		 * that action
 		 */
 		THIS_TRAVERSING_ACTION,
-		/** a first token {@code comp}: the {@code comp} child of the nearest action */
+		/**
+		 * a first token {@code comp}: the {@code comp} child of the nearest action; an
+		 * error in a struct or flow or resource object type (PSS 3.1 Section 9.1.4.1 g))
+		 */
 		KEYWORD_COMP,
 		/**
 		 * a first token {@code pss_top} that names no field or local: the nearest instance
@@ -84,7 +90,8 @@ public final class PSSScope {
 		KEYWORD_PSS_TOP,
 		/**
 		 * the children of each instance from the start up to the nearest action, and of
-		 * that action
+		 * that action; the walk ends at an instance of a struct or flow or resource object
+		 * type, after its children, unless {@link #HOLDING_INSTANCE} applies
 		 */
 		ENCLOSING_SCOPES,
 		/** end the walk after the first instance that opens a scope ({@link PSSIScope}) */
@@ -100,6 +107,13 @@ public final class PSSScope {
 		 * components in between
 		 */
 		ENCLOSING_COMPONENT,
+		/**
+		 * from a struct or flow or resource object, go on to the instance that holds it;
+		 * no context has it, as a name in such a type resolves in the type (PSS 3.1
+		 * Section 18.3 b)), and only the explanation of a name the holder declares
+		 * walks it (see {@link PSSScope#fieldOfHolder})
+		 */
+		HOLDING_INSTANCE,
 		/** the tokens after the first, each a child of the instance before it */
 		REST_OF_PATH,
 		/**
@@ -112,7 +126,8 @@ public final class PSSScope {
 	private static final Map<Context, Set<Step>> POLICY = new EnumMap<Context, Set<Step>>(Context.class);
 
 	static {
-		Set<Step> all = EnumSet.complementOf(EnumSet.of(Step.STOP_AT_LOCAL_SCOPE, Step.THIS_TRAVERSING_ACTION));
+		Set<Step> all = EnumSet.complementOf(EnumSet.of(Step.STOP_AT_LOCAL_SCOPE, Step.THIS_TRAVERSING_ACTION,
+				Step.HOLDING_INSTANCE));
 		for (Context c : Context.values())
 			POLICY.put(c, Collections.unmodifiableSet(EnumSet.copyOf(all)));
 		// PSS 3.1 Section 13.1.4: in an in-line constraint, this is the action that
@@ -136,7 +151,8 @@ public final class PSSScope {
 		// PSS 3.1 Section 20.7.1: a block is a nested scope, so a local may hide a field
 		// of an enclosing type or an enum item; only the block's own names are checked.
 		POLICY.put(Context.LOCAL_REDECLARATION,
-			Collections.unmodifiableSet(EnumSet.complementOf(EnumSet.of(Step.STATIC_ITEMS, Step.KEYWORD_PSS_TOP, Step.THIS_TRAVERSING_ACTION))));
+			Collections.unmodifiableSet(EnumSet.complementOf(EnumSet.of(Step.STATIC_ITEMS, Step.KEYWORD_PSS_TOP,
+				Step.THIS_TRAVERSING_ACTION, Step.HOLDING_INSTANCE))));
 	}
 
 	private PSSScope() {
@@ -200,6 +216,14 @@ public final class PSSScope {
 			if (!in_const || nearestAction(start) != null)
 				inst = thisAction(start, steps.contains(Step.THIS_TRAVERSING_ACTION));
 		} else if (steps.contains(Step.KEYWORD_COMP) && "comp".equals(tokens[0])) {
+			// PSS 3.1 Sections 9.1.4.1 g), 18.3 b): a struct or flow or resource object type
+			// has no comp field, and its instance has no action whose comp it could read.
+			PSSInst obj = objectScope(start);
+			if (obj != null && in_const)
+				return null;
+			if (obj != null)
+				PSSMessage.Error("PSS 3.1 Section 9.1.4.1 g)", "The reference \"comp\" should be used in an action; '"
+						+ typeName(obj) + "' is a " + ((PSSStructModel) obj.getTypeModel()).getStructKind() + " type");
 			PSSInst action = nearestAction(start);
 			if (action == null && in_const)
 				return null;
@@ -267,11 +291,16 @@ public final class PSSScope {
 	}
 
 	/**
-	 * The action {@code this} names. PSS 3.1 Section 13.1.4: in an in-line constraint,
+	 * The action, or the instance of a struct or flow or resource object type whose
+	 * definition holds start, that {@code this} names. PSS 3.1 Section 13.1.4: in an in-line constraint,
 	 * fields of the containing action that the traversed sub-action shadows are reached
 	 * with {@code this}, so there it is the action that traverses the nearest one.
 	 */
 	private static PSSInst thisAction(PSSInst start, boolean traversing) {
+		// In a struct or flow or resource object type, this is the instance of that type.
+		PSSInst obj = objectScope(start);
+		if (obj != null)
+			return obj;
 		PSSInst action_inner = nearestAction(start);
 		PSSInst action_outer = action_inner == null || !traversing ? null : nearestAction(action_inner.getParent());
 		if (action_outer != null)
@@ -303,6 +332,12 @@ public final class PSSScope {
 			inst = base.findInstanceUnder(id);
 
 			if (steps.contains(Step.STOP_AT_LOCAL_SCOPE) && base instanceof PSSIScope)
+				break;
+
+			// PSS 3.1 Section 18.3 b): a name in a struct or flow or resource object type
+			// resolves in that type; the types and packages around it give their static
+			// members only (Step.STATIC_ITEMS), not the fields of the instance holding it.
+			if (base.getTypeModel() instanceof PSSStructModel && !steps.contains(Step.HOLDING_INSTANCE))
 				break;
 
 			// An expression in the definition of a component instance that is declared
@@ -383,6 +418,52 @@ public final class PSSScope {
 				+ typeName(user) + "' (PSS 3.1 Section 13.1.4)";
 		return msg + "pass the value to '" + typeName(user) + "' with an in-line constraint on its traversal"
 			+ " (PSS 3.1 Section 13.1.4)";
+	}
+
+	/**
+	 * The instance of a struct or flow or resource object type whose definition holds
+	 * the code evaluated at start: the nearest instance at or above start whose type is
+	 * such a type, reached through block scopes only.
+	 *
+	 * @param start the instance where a name is used
+	 * @return the instance, or null when an action, a component or a function comes first
+	 */
+	public static PSSInst objectScope(PSSInst start) {
+		for (PSSInst i = start; i != null; i = i.getParent()) {
+			if (i.getTypeModel() instanceof PSSStructModel)
+				return i;
+			if (i instanceof PSSActionInst || i instanceof PSSComponentInst || i instanceof PSSFunctionInst)
+				return null;
+		}
+		return null;
+	}
+
+	/**
+	 * Explains a bare name used in a struct or flow or resource object type that the
+	 * type does not declare, but that the action, struct or component holding its
+	 * instance does. PSS 3.1 Section 18.3 b): a name in the definition of a type
+	 * resolves in that type and in the static members of the types and packages around
+	 * it; the instance that holds an object is none of them.
+	 *
+	 * @param start the instance where the name is used
+	 * @param id    the name, a single token
+	 * @param c     the context of the use
+	 * @return the explanation, or null when start is in no such type or nothing that
+	 *         holds it declares id
+	 */
+	public static String fieldOfHolder(PSSInst start, String id, Context c) {
+		PSSInst obj = objectScope(start);
+		if (obj == null || obj.getParent() == null || c == Context.ACTION_INIT_TARGET)
+			return null;
+		Set<Step> holding = EnumSet.copyOf(policy(c));
+		holding.add(Step.HOLDING_INSTANCE);
+		PSSInst found = enclosingScopes(obj.getParent(), id, holding, 0);
+		if (found == null || found.getParent() == null)
+			return null;
+		return "'" + id + "' is a field of '" + typeName(found.getParent()) + "', which holds '" + obj.getId()
+			+ "', and is not visible in the " + ((PSSStructModel) obj.getTypeModel()).getStructKind() + " type '"
+			+ typeName(obj) + "'; a name in a type resolves in the type, and in the static members of the types"
+			+ " and packages around it";
 	}
 
 	/**

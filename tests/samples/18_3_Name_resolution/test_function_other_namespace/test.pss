@@ -1,0 +1,22 @@
+// PSS 3.1 Sections 18.3 and 20.2: a function of a component with the name of a global or
+// package function is a member of another namespace, not a redeclaration of it, so its
+// return type, parameters and purity may differ: an unqualified call in the component
+// names its own function (a), '::f' the global one (b) and 'p::f' the package one (c).
+pure function int f(int x) { return x + 1; }
+package p {
+    function bit[8] f(int x, int y) { return x + y; }
+}
+component pss_top {
+    function bit[4] f() { return 7; }
+    action root_a {
+        int a = 0;
+        int b = 0;
+        int c = 0;
+        exec post_solve {
+            a = f();
+            b = ::f(9);
+            c = p::f(2, 3);
+        }
+        exec body ASM = """ # a={{a}} (7) b={{b}} (10) c={{c}} (5)""";
+    }
+}

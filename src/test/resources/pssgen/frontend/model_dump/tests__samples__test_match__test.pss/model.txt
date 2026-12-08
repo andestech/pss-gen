@@ -719,6 +719,7 @@
                         m_path: #222 PSSMemberPathElemExpression
                           m_accessor: @3
                           m_child: #223 PSSMemberPathElemExpression
+                            m_accessor: @3
                             m_context: Context.EXEC_BLOCK
                             m_function_parameter_list: #224 ArrayList[1]
                               - #225 PSSPrimaryExpression
@@ -807,6 +808,7 @@
                           m_path: #257 PSSMemberPathElemExpression
                             m_accessor: @3
                             m_child: #258 PSSMemberPathElemExpression
+                              m_accessor: @3
                               m_context: Context.EXEC_BLOCK
                               m_function_parameter_list: #259 ArrayList[1]
                                 - #260 PSSPrimaryExpression
@@ -828,6 +830,7 @@
                           m_path: #264 PSSMemberPathElemExpression
                             m_accessor: @3
                             m_child: #265 PSSMemberPathElemExpression
+                              m_accessor: @3
                               m_context: Context.EXEC_BLOCK
                               m_function_parameter_list: #266 ArrayList[1]
                                 - #267 PSSPrimaryExpression
@@ -877,6 +880,7 @@
                         m_path: #277 PSSMemberPathElemExpression
                           m_accessor: @3
                           m_child: #278 PSSMemberPathElemExpression
+                            m_accessor: @3
                             m_context: Context.EXEC_BLOCK
                             m_function_parameter_list: #279 ArrayList[1]
                               - #280 PSSPrimaryExpression
@@ -929,6 +933,7 @@
                           m_path: #297 PSSMemberPathElemExpression
                             m_accessor: @3
                             m_child: #298 PSSMemberPathElemExpression
+                              m_accessor: @3
                               m_context: Context.EXEC_BLOCK
                               m_function_parameter_list: #299 ArrayList[1]
                                 - #300 PSSPrimaryExpression

@@ -367,7 +367,8 @@ class FlowDefaultsCompareTest {
 		assertTrue(r.out.contains("the default constraints of 'send.msg' and 'disp.msg' cannot be compared on 'v': "
 			+ "'default msg.v == g' ("), r.out);
 		assertTrue(r.out.contains("of 'send.msg' gives no value to compare (its value cannot be evaluated as a constant"
-			+ " expression before the solve (g is not defined.)): 'bindsend.msgdisp.msg;'"), r.out);
+			+ " expression before the solve ("), r.out);
+		assertTrue(r.out.contains("test.pss:26:41: g is not defined.)): 'bindsend.msgdisp.msg;'"), r.out);
 	}
 
 	@Test

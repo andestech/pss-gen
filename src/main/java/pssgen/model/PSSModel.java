@@ -386,18 +386,29 @@ public class PSSModel {
 			return alias;
 		// PSS 3.1 Section 18.3 b): the members of the scope come before the members of
 		// the packages it imports.
+		PSSModel imported = null;
 		for (PSSImportStmtModel child : m_import_children) {
 			if (!applies(child, lex))
 				continue;
 			PSSModel node = child.findImported(id);
-			if (node != null && (!namespace || isNamespace(node)))
-				return node;
-			// An explicit import of id hides the wildcard imports of id (PSS 3.1 Section
-			// 18.1.3), also when the member it names is of another kind.
-			if (child.isExplicit() && child.names(id))
+			boolean fits = node != null && (!namespace || isNamespace(node));
+			if (child.isExplicit()) {
+				if (fits)
+					return node;
+				// An explicit import of id hides the wildcard imports of id (PSS 3.1
+				// Section 18.1.3), also when the member it names is of another kind.
+				if (child.names(id))
+					return null;
+				continue;
+			}
+			// PSS 3.1 Section 18.1.3: a name declared in two wildcard-imported packages
+			// is imported from neither; one package imported twice is one declaration.
+			if (fits && imported != null && node != imported)
 				return null;
+			if (fits)
+				imported = node;
 		}
-		return null;
+		return imported;
 	}
 
 	/** True for a declaration that a qualified name can access down from: a package or a type. */
@@ -479,17 +490,32 @@ public class PSSModel {
 			if (child instanceof PSSFunctionModel && child.m_id.equals(id))
 				return (PSSFunctionModel) child;
 		}
+		PSSFunctionModel imported = null;
 		for (PSSImportStmtModel child : m_import_children) {
 			if (!applies(child, lex))
 				continue;
 			PSSModel node = child.findImported(id);
-			if (node instanceof PSSFunctionModel)
-				return (PSSFunctionModel) node;
-			// An explicit import of id hides the wildcard imports of id (PSS 3.1 Section
-			// 18.1.3); a member of another kind is passed over, as a local one is.
-			if (child.isExplicit() && child.names(id))
+			if (child.isExplicit()) {
+				if (node instanceof PSSFunctionModel)
+					return (PSSFunctionModel) node;
+				// An explicit import of id hides the wildcard imports of id (PSS 3.1
+				// Section 18.1.3); a member of another kind is passed over, as a local one is.
+				if (child.names(id))
+					break;
+				continue;
+			}
+			if (!(node instanceof PSSFunctionModel))
+				continue;
+			// PSS 3.1 Section 18.1.3: a function declared in two wildcard-imported packages
+			// is imported from neither, and the search goes on outward (18.3 c)).
+			if (imported != null && node != imported) {
+				imported = null;
 				break;
+			}
+			imported = (PSSFunctionModel) node;
 		}
+		if (imported != null)
+			return imported;
 		return m_parent == null ? null : m_parent.findFunction(id, lex);
 	}
 
@@ -549,6 +575,39 @@ public class PSSModel {
 				return m.findDeclarationUnder(rest, lex);
 		}
 		return null;
+	}
+
+	/**
+	 * Finds the namespace that the qualifier of a qualified name in an expression, such
+	 * as p in p::K or p::f(), names when written in the lexical scope lex of this model
+	 * (PSS 3.1 Sections 18.1.3, 18.3): {@code ::} alone the global package; {@code ::a::b}
+	 * a member a of the global package, which no import makes visible, then b of a;
+	 * {@code a::b} the nearest package, package alias or type a from this scope outward,
+	 * then b of a. A function, field or constant named a declares no namespace and does
+	 * not hide one.
+	 *
+	 * @param q   the qualifier, without the trailing {@code ::}
+	 * @param lex the lexical scope the name is written in (see {@link #applies})
+	 * @return the namespace, or null
+	 */
+	public PSSModel findQualifier(String q, PSSLexicalScope lex) {
+		PSSModel first;
+		String rest;
+		if (q.startsWith("::")) {
+			PSSModel global = this;
+			while (global.m_parent != null)
+				global = global.m_parent;
+			if (q.length() == 2)
+				return global;
+			int s = q.indexOf("::", 2);
+			first = global.findFirstUnder(s < 0 ? q.substring(2) : q.substring(2, s), true, null);
+			rest = s < 0 ? null : q.substring(s + 2);
+		} else {
+			int s = q.indexOf("::");
+			first = findNamespace(s < 0 ? q : q.substring(0, s), lex);
+			rest = s < 0 ? null : q.substring(s + 2);
+		}
+		return first == null || rest == null ? first : first.findMember(rest);
 	}
 
 	/**

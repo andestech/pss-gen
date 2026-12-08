@@ -1,0 +1,10 @@
+// PSS 3.1 Section 9.1.4.1 g): a struct type declared in a component does not reference
+// the non-static members of the component, its functions included.
+component pss_top {
+    function bit[4] g() { return 1; }
+    struct s_t { rand bit[4] a; constraint a == g(); }
+    action root_a {
+        rand s_t v;
+        exec body ASM = """a={{v.a}}""";
+    }
+}

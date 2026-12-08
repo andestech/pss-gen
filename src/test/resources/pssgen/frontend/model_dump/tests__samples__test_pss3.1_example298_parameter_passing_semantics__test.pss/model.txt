@@ -566,6 +566,7 @@
               m_where: "<input>:50:4: "
               func: #139 PSSFunctionCallExpression
                 m_path: #140 PSSMemberPathElemExpression
+                  m_accessor: @70
                   m_context: Context.EXEC_BLOCK
                   m_function_parameter_list: #141 ArrayList[2]
                     - #142 PSSRefPathExpression
@@ -590,6 +591,7 @@
               m_where: "<input>:52:4: "
               func: #147 PSSFunctionCallExpression
                 m_path: #148 PSSMemberPathElemExpression
+                  m_accessor: @70
                   m_context: Context.EXEC_BLOCK
                   m_function_parameter_list: #149 ArrayList[2]
                     - #150 PSSRefPathExpression
