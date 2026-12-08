@@ -23,8 +23,9 @@ public class PSSModel {
 
 	/** the first static instance of each id in m_static_insts; built on demand */
 	private transient Map<String, PSSInst> m_static_index;
-	/** the enum and import-statement children, in declaration order */
+	/** the enum children, in declaration order */
 	private final transient List<PSSModel> m_enum_children = new ArrayList<PSSModel>();
+	/** the import-statement children: the explicit imports, then the others, each in declaration order */
 	private final transient List<PSSImportStmtModel> m_import_children = new ArrayList<PSSImportStmtModel>();
 
 	/** the attributes this type declares private or protected (PSS 3.1 Section 17.4); null while all are public */
@@ -59,8 +60,16 @@ public class PSSModel {
 		children.add(node);
 		if (node instanceof PSSEnumModel)
 			m_enum_children.add(node);
-		else if (node instanceof PSSImportStmtModel)
-			m_import_children.add((PSSImportStmtModel) node);
+		else if (node instanceof PSSImportStmtModel) {
+			// PSS 3.1 Sections 18.1.3, 18.3 b) 4), c) 2): an explicit import takes
+			// precedence over a wildcard import, so the explicit imports are searched first.
+			PSSImportStmtModel imp = (PSSImportStmtModel) node;
+			int at = m_import_children.size();
+			if (imp.isExplicit())
+				while (at > 0 && !m_import_children.get(at - 1).isExplicit())
+					at--;
+			m_import_children.add(at, imp);
+		}
 		node.m_parent = this;
 		if (m_hierarchy_id.equals("")) {
 			node.m_hierarchy_id = node.m_id;
@@ -78,7 +87,7 @@ public class PSSModel {
 
 	/**
 	 * Returns the static instance (static constant or enum item) named id in this
-	 * model, its enums and the packages it wildcard-imports.
+	 * model, its enums and the packages it imports.
 	 *
 	 * @param id  the name
 	 * @param run the run the lookup belongs to, which a static constant is evaluated
@@ -91,7 +100,7 @@ public class PSSModel {
 
 	/**
 	 * Returns the static instance named id in this model, its enums and the packages it
-	 * wildcard-imports into the lexical scope lex.
+	 * imports into the lexical scope lex.
 	 *
 	 * @param id  the name
 	 * @param run the run the lookup belongs to (see {@link #findStaticInst(String, PSSRun)})
@@ -99,17 +108,30 @@ public class PSSModel {
 	 * @return the instance, or null
 	 */
 	public PSSInst findStaticInst(String id, PSSRun run, PSSLexicalScope lex) {
-		PSSInst own = findOwnStaticInst(id, run);
+		PSSInst own = findOwnConst(id, run);
 		if (own != null)
 			return own;
-		// the static constants and enum items of the packages this model imports, after
-		// its own (PSS 3.1 Sections 18.3 b) 4) and c) 2); 18.1.3: a local declaration
-		// takes precedence over a wildcard import; a name declared in two
-		// wildcard-imported packages is imported from neither). The candidates are found
-		// unevaluated, as only the one imported is referenced (PSS 3.1 Section 18.2 c)).
+		// PSS 3.1 Sections 18.1.3, 18.3 b) 4) i), c) 2) ii): an explicit import of id names
+		// the member it imports, whatever its kind, so no wildcard import is searched for
+		// id; a member of another kind is passed over, as a local one is. An enum item is
+		// a member of its enum type, not of this model (7.5.1 g)), so it does not hide the
+		// name that an explicit import makes visible.
+		for (PSSImportStmtModel c : m_import_children)
+			if (c.isExplicit() && c.names(id) && applies(c, lex))
+				return c.findImportedStatic(id, run);
+		for (PSSModel c : m_enum_children) {
+			PSSInst inst = c.findStaticInst(id, run);
+			if (inst != null)
+				return inst;
+		}
+		// the static constants and enum items of the packages this model wildcard-imports,
+		// after its own (18.3 b) 4) ii), c) 2) iii); 18.1.3: a local declaration takes
+		// precedence over a wildcard import; a name declared in two wildcard-imported
+		// packages is imported from neither). The candidates are found unevaluated, as
+		// only the one imported is referenced (18.2 c)).
 		PSSInst imported = null;
 		for (PSSImportStmtModel c : m_import_children) {
-			if (!applies(c, lex))
+			if (c.isExplicit() || !applies(c, lex))
 				continue;
 			PSSInst inst = PSSStaticConstInst.unevaluated(() -> c.findImportedStatic(id, run));
 			if (inst != null && imported != null && inst != imported)
@@ -129,6 +151,26 @@ public class PSSModel {
 	 * @return the instance, or null
 	 */
 	PSSInst findOwnStaticInst(String id, PSSRun run) {
+		PSSInst own = findOwnConst(id, run);
+		if (own != null)
+			return own;
+		for (PSSModel c : m_enum_children) {
+			PSSInst inst = c.findStaticInst(id, run);
+			if (inst != null)
+				return inst;
+		}
+		return null;
+	}
+
+	/**
+	 * Returns the static instance named id that this model declares itself: a static
+	 * constant, or for an enum type one of its items; not an item of an enum it declares.
+	 *
+	 * @param id  the name
+	 * @param run the run the lookup belongs to (see {@link #findStaticInst})
+	 * @return the instance, or null
+	 */
+	PSSInst findOwnConst(String id, PSSRun run) {
 		// the index keeps the first of each id, as a scan of m_static_insts in order would find
 		if (m_static_index == null) {
 			m_static_index = new HashMap<String, PSSInst>();
@@ -136,14 +178,7 @@ public class PSSModel {
 				m_static_index.putIfAbsent(inst.getId(), inst);
 		}
 		PSSInst own = m_static_index.get(id);
-		if (own != null)
-			return own.resolveStatic(run);
-		for (PSSModel c : m_enum_children) {
-			PSSInst inst = c.findStaticInst(id, run);
-			if (inst != null)
-				return inst;
-		}
-		return null;
+		return own == null ? null : own.resolveStatic(run);
 	}
 
 	/**
@@ -157,6 +192,23 @@ public class PSSModel {
 	 */
 	public PSSInst findMemberStatic(String id, PSSRun run) {
 		return findOwnStaticInst(id, run);
+	}
+
+	/**
+	 * Tells whether this namespace declares a member named id: a declaration, a static
+	 * constant or a field, not one that it imports. An enum item is a member of its enum
+	 * type, not of the namespace that declares the type (PSS 3.1 Section 7.5.1 g)).
+	 *
+	 * @param id the name, unqualified
+	 * @return true if it does
+	 */
+	boolean declares(String id) {
+		if (findMember(id) != null || declaresField(id))
+			return true;
+		for (PSSInst inst : m_static_insts)
+			if (inst.getId().equals(id))
+				return true;
+		return false;
 	}
 
 	public void addComponentDataDecl(PSSComponentDataDeclModel data_decl) {
@@ -340,6 +392,10 @@ public class PSSModel {
 			PSSModel node = child.findImported(id);
 			if (node != null && (!namespace || isNamespace(node)))
 				return node;
+			// An explicit import of id hides the wildcard imports of id (PSS 3.1 Section
+			// 18.1.3), also when the member it names is of another kind.
+			if (child.isExplicit() && child.names(id))
+				return null;
 		}
 		return null;
 	}
@@ -429,6 +485,10 @@ public class PSSModel {
 			PSSModel node = child.findImported(id);
 			if (node instanceof PSSFunctionModel)
 				return (PSSFunctionModel) node;
+			// An explicit import of id hides the wildcard imports of id (PSS 3.1 Section
+			// 18.1.3); a member of another kind is passed over, as a local one is.
+			if (child.isExplicit() && child.names(id))
+				break;
 		}
 		return m_parent == null ? null : m_parent.findFunction(id, lex);
 	}

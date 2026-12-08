@@ -1,0 +1,24 @@
+// PSS 3.1 Sections 7.5.1 g), i) and 18.1.3: an enum item is a member of its enum type, not of
+// the package that declares the type, so package p may explicitly import the constant RED
+// of a while it declares an enum type with an item RED. A bare RED names the constant of a
+// (5), and RED where the expected type is color names the item (1).
+package a {
+    const int RED = 5;
+}
+package p {
+    import a::RED;
+    enum color { BLUE, RED };
+    const int K = RED;
+    const color C = RED;
+}
+component pss_top {
+    action root_a {
+        int k = 0;
+        p::color c = p::color::BLUE;
+        exec post_solve {
+            k = p::K;
+            c = p::C;
+        }
+        exec body ASM = """ # k={{k}} c={{c}}""";
+    }
+}

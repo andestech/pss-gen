@@ -1,0 +1,19 @@
+// PSS 3.1 Section 18.1.3: an explicit import of s takes precedence over a wildcard import of s
+// from a different package. s names the constant of a, so the struct s of b is not imported
+// and the field type names no type.
+package a {
+    const int s = 1;
+}
+package b {
+    struct s {
+        rand bit[4] v;
+    }
+}
+component pss_top {
+    import b::*;
+    import a::s;
+    action root_a {
+        rand s x;
+        exec body ASM = """v={{x.v}}""";
+    }
+}

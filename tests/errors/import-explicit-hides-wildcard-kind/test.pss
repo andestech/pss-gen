@@ -1,0 +1,22 @@
+// PSS 3.1 Section 18.1.3: an explicit import of K takes precedence over a wildcard import of K
+// from a different package. K names the struct of a, also where a value is expected, so the
+// constant K of b is not imported.
+package a {
+    struct K {
+        rand bit[4] v;
+    }
+}
+package b {
+    const int K = 5;
+}
+component pss_top {
+    import b::*;
+    import a::K;
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = K;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

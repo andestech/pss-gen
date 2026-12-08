@@ -1,0 +1,13 @@
+// PSS 3.1 Section 18.1.3: it is illegal to explicitly import the same name from two different
+// packages into a namespace, also in the global scope of two files, though each import is in
+// effect in its own file only. other.pss imports K from a, this file from b.
+import b::K;
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = K;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

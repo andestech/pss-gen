@@ -1,0 +1,12 @@
+// PSS 3.1 Sections 7.5.1 g) and 18.1.3: an enum item is a member of its enum type, not of the
+// package that declares the type, so it is not explicitly imported from the package.
+package lib {
+    enum color { RED, GREEN };
+}
+component pss_top {
+    import lib::GREEN;
+    action root_a {
+        int r = 0;
+        exec body ASM = """r={{r}}""";
+    }
+}

@@ -1,0 +1,23 @@
+// PSS 3.1 Sections 18.1.3 and 18.3: 'import p::x;' explicitly imports the nested package x of
+// p. In the component, the first element of x::K is that package, not the package x of the
+// global scope.
+package x {
+    const int K = 1;
+}
+package p {
+    package x {
+        const int K = 2;
+    }
+}
+component pss_top {
+    import p::x;
+    action root_a {
+        int r = 0;
+        int g = 0;
+        exec post_solve {
+            r = x::K;
+            g = ::x::K;
+        }
+        exec body ASM = """ # r={{r}} g={{g}}""";
+    }
+}

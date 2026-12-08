@@ -1,0 +1,26 @@
+// PSS 3.1 Section 18.1.3: it is illegal to explicitly import the same name from two different
+// packages into a namespace, also in two declaration statements of the package, though each
+// import is in effect in its own statement only.
+package a {
+    const int K = 1;
+}
+package b {
+    const int K = 2;
+}
+package p {
+    import a::K;
+    const int L = K;
+}
+package p {
+    import b::K;
+    const int M = K;
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = p::L + p::M;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

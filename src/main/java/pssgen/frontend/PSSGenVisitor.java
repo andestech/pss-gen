@@ -411,17 +411,41 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 
 	/**
 	 * Resolves the import statements, in the order they are written, and reports one that
-	 * names no package. It runs once every source unit is visited, since an import may
-	 * name a package that a later statement declares; an import takes effect from then on.
+	 * names no package, and an explicit import of a name that its package does not
+	 * declare, that its namespace declares, or that another explicit import of the
+	 * namespace imports from a different package. It runs once every source unit is
+	 * visited, since an import may name a package that a later statement declares; an
+	 * import takes effect from then on.
 	 */
 	public void checkImports() {
-		for (Map.Entry<PSSImportStmtModel, PSSParser.Import_stmtContext> e : m_imports.entrySet())
-			if (e.getKey().isExplicit())
-				PSSMessage.Error("UNSUPPORTED", PSSUnsupportedScan.located(e.getValue(), PSSMessage.unsupported(
-					"explicit import (PSS 3.1 Section 18.1.3)", PSSUnsupportedScan.sourceText(e.getValue()))));
-			else if (e.getKey().resolve() == null)
-				PSSMessage.Error("IMPORT", PSSUnsupportedScan.located(e.getValue(),
-					"cannot find package '" + e.getKey().getPackageId() + "'"));
+		List<PSSImportStmtModel> explicit = new ArrayList<PSSImportStmtModel>();
+		for (Map.Entry<PSSImportStmtModel, PSSParser.Import_stmtContext> e : m_imports.entrySet()) {
+			PSSImportStmtModel imp = e.getKey();
+			PSSParser.Import_stmtContext ctx = e.getValue();
+			if (imp.resolve() == null)
+				PSSMessage.Error("IMPORT", PSSUnsupportedScan.located(ctx,
+					"cannot find package '" + imp.getPackageId() + "'"));
+			if (!imp.isExplicit())
+				continue;
+			if (!imp.findsMember())
+				PSSMessage.Error("IMPORT", PSSUnsupportedScan.located(ctx,
+					"package '" + imp.getPackageId() + "' declares no '" + imp.getMemberId() + "'"));
+			// PSS 3.1 Section 18.1.3: an explicit import shall not import a name that the
+			// importing namespace declares, nor import a name from two different packages.
+			if (imp.scopeDeclaresMember())
+				PSSMessage.Error("PSS 3.1 Section 18.1.3", PSSUnsupportedScan.located(ctx,
+					"an explicit import shall not import a name that its namespace declares: '"
+						+ PSSUnsupportedScan.sourceText(ctx) + "'"));
+			for (PSSImportStmtModel other : explicit)
+				if (other.getParent() == imp.getParent() && other.getMemberId().equals(imp.getMemberId())
+					&& other.findPackage() != imp.findPackage())
+					PSSMessage.Error("PSS 3.1 Section 18.1.3", PSSUnsupportedScan.located(ctx,
+						"an explicit import shall not import a name that another one imports from a different package: '"
+							+ PSSUnsupportedScan.sourceText(ctx) + "' follows '"
+							+ PSSUnsupportedScan.sourceText(m_imports.get(other)) + "' at "
+							+ PSSUnsupportedScan.located(m_imports.get(other), "").replaceAll(": $", "")));
+			explicit.add(imp);
+		}
 	}
 
 	/**

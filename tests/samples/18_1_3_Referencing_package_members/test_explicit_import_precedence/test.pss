@@ -1,0 +1,67 @@
+// PSS 3.1 Sections 18.1.3 and 18.3: an explicit import takes precedence over a wildcard import
+// of the same name from a different package, also one written before it, and settles a name
+// that two wildcard-imported packages declare. An import of a component comes before the
+// enclosing packages, and a declaration of a scope nested in the component before the import.
+const int G = 100;
+package a {
+    const int K = 1;
+    const int G = 2;
+    function int f() {
+        return 10;
+    }
+    struct s {
+        rand bit[4] v;
+        constraint v == 3;
+    }
+}
+package b {
+    const int K = 5;
+    const int H = 6;
+    function int f() {
+        return 20;
+    }
+    struct s {
+        rand bit[4] v;
+        constraint v == 4;
+    }
+}
+package c {
+    const int K = 9;
+}
+component pss_top {
+    import b::*;
+    import c::*;
+    import a::K;
+    import a::f;
+    import a::s;
+    import a::G;
+    import b::H;
+    action root_a {
+        activity {
+            do imp_a;
+            do sub_a;
+        }
+    }
+    action imp_a {
+        int k = 0;
+        int r = 0;
+        int g = 0;
+        int h = 0;
+        rand s x;
+        exec post_solve {
+            k = K;
+            r = f();
+            g = G;
+            h = H;
+        }
+        exec body ASM = """ # k={{k}} r={{r}} v={{x.v}} g={{g}} h={{h}}""";
+    }
+    action sub_a {
+        int H = 7;
+        int h = 0;
+        exec post_solve {
+            h = H;
+        }
+        exec body ASM = """ # sub h={{h}}""";
+    }
+}

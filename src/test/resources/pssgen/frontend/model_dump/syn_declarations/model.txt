@@ -473,6 +473,7 @@
           m_id: ""
           m_parent: @121
           m_static_insts: ArrayList[0]
+          m_member: ""
           m_type_id: "pk"
           m_wildcard: true
         - #124 PSSImportStmtModel
@@ -481,6 +482,7 @@
           m_id: ""
           m_parent: @121
           m_static_insts: ArrayList[0]
+          m_member: ""
           m_type_id: "outer::inner"
           m_wildcard: true
         - #125 PSSDataTypeModel
