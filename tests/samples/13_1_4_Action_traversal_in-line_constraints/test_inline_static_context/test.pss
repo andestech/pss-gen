@@ -1,0 +1,35 @@
+// PSS 3.1 Sections 13.1.4 and 11.3.1.1 d): in an in-line constraint and on the right side
+// of an action initializer, a field of the traversed sub-action comes first, and a static
+// constant declared in its type is one (7.1.1). Any other name is resolved in the context
+// of the containing action: K is the constant of pss_top, not that of sub_c, and N the
+// constant of the global scope, not that of package p.
+const int N = 11;
+package p {
+    const int N = 12;
+    component sub_c {
+        static const int K = 3;
+        action sub_a {
+            static const int S = 5;
+            rand int k;
+            rand int n;
+            rand int s;
+            int i;
+            int j;
+            exec body ASM = """ # k={{k}} n={{n}} s={{s}} i={{i}} j={{j}}""";
+        }
+    }
+}
+component pss_top {
+    static const int K = 7;
+    p::sub_c sub;
+    action root_a {
+        static const int S = 9;
+        activity {
+            do p::sub_c::sub_a {.i = K, .j = N} with {
+                k == K;
+                n == N;
+                s == S;
+            };
+        }
+    }
+}

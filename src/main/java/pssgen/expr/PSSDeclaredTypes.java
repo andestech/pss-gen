@@ -8,11 +8,14 @@ import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSBoolInst;
 import pssgen.inst.PSSComponentInst;
 import pssgen.inst.PSSComponentRefInst;
+import pssgen.inst.PSSEnumInst;
+import pssgen.inst.PSSEnumItemInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSListInst;
 import pssgen.inst.PSSMapInst;
+import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSSetInst;
 import pssgen.inst.PSSStaticConstInst;
@@ -108,6 +111,42 @@ final class PSSDeclaredTypes {
 				|| inst instanceof PSSMapInst || inst instanceof PSSSetInst)
 			return inst.holdsValuesAsGiven() && holdsInteger(inst.getTypeModel()) ? null
 					: inst.getTypeModel();
+		return null;
+	}
+
+	/**
+	 * The type the instance that the first name of a path names gives another operand as
+	 * its expected type (PSS 3.1 Section 8.4.3): the enum type of a foreach iterator or
+	 * index that stands for an enum value (PSSNamespaceInst.setEnumVariable); else the enum
+	 * type of an enum field or of an enum item; else of(inst); else, for a list, array, map
+	 * or set, its type, and for any other reference, the type it is declared to refer to.
+	 * of() leaves out these last types where the values held need not be of their integer
+	 * types; an expected type only gives a bare name an enum type to be found in (Section
+	 * 18.3 a)) and converts no value, so they are declared types here. The closed list of
+	 * of() is not widened, so the type of an expression under Table 21 does not change.
+	 *
+	 * @param inst the instance, or null
+	 * @return the type, or null
+	 */
+	static PSSModel expected(PSSInst inst) {
+		PSSModel variable = inst != null && inst.getParent() instanceof PSSNamespaceInst
+				? ((PSSNamespaceInst) inst.getParent()).enumVariable(inst.getId()) : null;
+		if (variable != null)
+			return variable;
+		if (inst instanceof PSSEnumInst)
+			return ((PSSEnumInst) inst).enumType();
+		if (inst instanceof PSSEnumItemInst)
+			return ((PSSEnumItemInst) inst).enumType();
+		PSSModel t = of(inst);
+		if (t != null)
+			return t;
+		if (inst instanceof PSSListInst || inst instanceof PSSArrayInst
+				|| inst instanceof PSSMapInst || inst instanceof PSSSetInst)
+			return inst.getTypeModel();
+		if (inst instanceof PSSRefInst && !(inst instanceof PSSComponentRefInst)) {
+			PSSRefModel ref = ((PSSRefInst) inst).getTypeModel();
+			return ref == null ? null : ref.getPlainTypeModel();
+		}
 		return null;
 	}
 
@@ -251,6 +290,32 @@ final class PSSDeclaredTypes {
 	}
 
 	/**
+	 * The return type of the built-in method name of a value of type owner that returns a
+	 * collection, by the signatures of PSS 3.1 Section 7.9: to_list() of an array or set,
+	 * a list of its elements; to_set() of an array or list, a set of its elements; keys()
+	 * and values() of a map, a set of its keys and a list of its values. Null for any other
+	 * method or type. It gives an expected type only (PSSExpected): builtin keeps the
+	 * methods whose result Table 21 types.
+	 */
+	static PSSModel collection(PSSModel owner, String name) {
+		PSSModel elem = owner instanceof PSSArrayModel ? ((PSSArrayModel) owner).getElementTypeModel()
+				: owner instanceof PSSListModel ? ((PSSListModel) owner).getElementTypeModel()
+				: owner instanceof PSSSetModel ? ((PSSSetModel) owner).getElementTypeModel() : null;
+		switch (name) {
+			case "to_list":
+				return elem != null && !(owner instanceof PSSListModel) ? new PSSListModel(elem) : null;
+			case "to_set":
+				return elem != null && !(owner instanceof PSSSetModel) ? new PSSSetModel(elem) : null;
+			case "keys":
+				return owner instanceof PSSMapModel ? new PSSSetModel(((PSSMapModel) owner).getKeyType()) : null;
+			case "values":
+				return owner instanceof PSSMapModel ? new PSSListModel(((PSSMapModel) owner).getValueType()) : null;
+			default:
+				return null;
+		}
+	}
+
+	/**
 	 * The type of parameter i of the built-in method name of a value of type owner, called
 	 * with n arguments, by the signatures of PSS 3.1 Sections 7.9.3 to 7.9.5: of a list,
 	 * insert(int index, data_type element), delete(int index), push_front(data_type
@@ -358,6 +423,21 @@ final class PSSDeclaredTypes {
 		boolean collection = t instanceof PSSListModel || t instanceof PSSArrayModel
 				|| t instanceof PSSMapModel || t instanceof PSSSetModel;
 		return collection && holdsInteger(t) ? null : r.getDataType();
+	}
+
+	/**
+	 * The type a call of the function m gives another operand as its expected type: its
+	 * declared return type, also a collection type that holds an integer, which returnType
+	 * leaves out (see expected).
+	 *
+	 * @param m a function, or null
+	 * @return the type, or null when m is no function or returns nothing
+	 */
+	static PSSModel expectedReturnType(PSSModel m) {
+		if (!(m instanceof PSSFunctionModel))
+			return null;
+		PSSFunctionReturnType r = ((PSSFunctionModel) m).getPrototype().getReturnType();
+		return r == null || r.isVoid() ? null : r.getDataType();
 	}
 
 	/**

@@ -1,0 +1,19 @@
+// PSS 3.1 Sections 13.1.4 and 13.1.11: this.c names the field c of s_s, not the iterator c
+// of the foreach constraint around it, so the default constraint is conditioned on a
+// non-constant expression.
+component pss_top {
+    struct s_s {
+        rand bit[4] c;
+        rand bit[4] x;
+        list<int> l = {1, 2};
+        constraint foreach (c : l) {
+            if (this.c == 1) {
+                default x == 1;
+            }
+        }
+    }
+    action root_a {
+        rand s_s s;
+        exec body ASM = """ # x={{s.x}}""";
+    }
+}

@@ -2,6 +2,7 @@ package pssgen.proc;
 
 import java.util.ArrayList;
 
+import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSScope;
@@ -51,6 +52,9 @@ public class PSSDataDeclProcStmt extends PSSProcStmt {
 
 	public void addInst(PSSDataInstProcStmt stmt) {
 		m_list.add(stmt);
+		// PSS 3.1 Section 8.4.3: the initializer is the source of an assignment to the
+		// declared type.
+		PSSExpected.attach(stmt.m_init_exp, scope -> stmt.m_dim == null ? m_type : new PSSArrayModel(m_type, stmt.m_dim));
 	}
 
     @Override

@@ -4,6 +4,7 @@ import java.util.regex.Pattern;
 
 import pssgen.expr.PSSAggregateExpression;
 import pssgen.expr.PSSExprType;
+import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSRefPathExpression;
 import pssgen.expr.PSSTyped;
@@ -30,8 +31,12 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 		m_ref = ref;
 		m_op = op;
 		m_expression = expression;
-		if (op.equals("="))
+		if (op.equals("=")) {
 			ref.addsKey();
+			// PSS 3.1 Section 8.4.3: the left-hand side determines the expected type of
+			// the right-hand side.
+			PSSExpected.attach(expression, scope -> PSSExpected.typeOf(ref, scope));
+		}
 	}
 
 	@Override
@@ -61,8 +66,7 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 				: PSSTyped.compoundType(m_op, left_type, m_expression, inst);
 		PSSVal rightVal;
 		if (m_op.equals("="))
-			rightVal = PSSTyped.assignPath(PSSExpression.expecting(m_expression, m_ref, inst), inst,
-					m_ref);
+			rightVal = PSSTyped.assignPath(m_expression, inst, m_ref);
 		else if (compound_type.isInt())
 			rightVal = PSSTyped.compoundOperand(m_op, m_expression, inst, compound_type, left_type);
 		else

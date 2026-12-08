@@ -1,0 +1,43 @@
+// PSS 3.1 Sections 13.1.4 and 11.3.1.1 d): the qualifier of a name in an in-line
+// constraint or on the right side of an action initializer is resolved in the context of
+// the containing action. t is the struct of the global scope and q the package of the
+// global scope, not those of package p, which declares the traversed action. An enum item
+// compared with a field of its enum type is still found through that type (18.3 a)).
+struct t {
+    static const int K = 1;
+}
+package q {
+    function int f() {
+        return 3;
+    }
+}
+package p {
+    struct t {
+        static const int K = 2;
+    }
+    package q {
+        function int f() {
+            return 4;
+        }
+    }
+    enum color_e { RED = 5, GREEN = 6 };
+    component sub_c {
+        action sub_a {
+            rand int k;
+            rand color_e c;
+            int i;
+            exec body ASM = """ # k={{k}} c={{c}} i={{i}}""";
+        }
+    }
+}
+component pss_top {
+    p::sub_c sub;
+    action root_a {
+        activity {
+            do p::sub_c::sub_a {.i = q::f()} with {
+                k == t::K;
+                c == GREEN;
+            };
+        }
+    }
+}

@@ -1,0 +1,17 @@
+// PSS 3.1 Sections 8.4.3 and 13.1.11: the condition of '?:' has no expected type, though
+// the conditional has one, so IDLE there is the field of s_s, not the item of p::mode_e,
+// and the default value reads a field: it is no constant expression.
+package p {
+    enum mode_e { IDLE = 3, BUSY = 4 };
+}
+struct s_s {
+    rand p::mode_e mode;
+    bool IDLE;
+    constraint default mode == (IDLE ? p::mode_e::BUSY : p::mode_e::IDLE);
+}
+component pss_top {
+    action root_a {
+        rand s_s s;
+        exec body ASM = """ # mode={{s.mode}}""";
+    }
+}

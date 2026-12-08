@@ -3,15 +3,10 @@ package pssgen.expr;
 import java.util.ArrayList;
 
 import pssgen.inst.PSSComponentRefInst;
-import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSInst;
-import pssgen.model.PSSDataTypeModel;
-import pssgen.model.PSSEnumModel;
 import pssgen.model.PSSModel;
 import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSMessage;
-import pssgen.util.PSSRun;
-import pssgen.value.PSSIntVal;
 import pssgen.value.PSSStringVal;
 import pssgen.value.PSSVal;
 
@@ -128,6 +123,18 @@ public class PSSExpression {
 	}
 
 	/**
+	 * The expected type this expression gives another operand (PSS 3.1 Section 8.4.3, see
+	 * PSSExpected.typeOf): its declared type (declaredType), where a path also has the
+	 * enum type of an enum field or item it names. Nothing is evaluated.
+	 *
+	 * @param scope the instance the expression is evaluated in
+	 * @return the type, or null when it has none
+	 */
+	PSSModel expectedType(PSSInst scope) {
+		return declaredType(scope);
+	}
+
+	/**
 	 * Returns all instances from left to right (if exist) expression.
 	 *
 	 * @param var
@@ -218,67 +225,6 @@ public class PSSExpression {
 	 */
 	public String where() {
 		return "";
-	}
-
-	/**
-	 * PSS 3.1 Section 18.3 a): in an expression whose expected type is an enum type, a
-	 * name is first searched among the items of that type. Returns the item's value as
-	 * an expression when e is a bare name and expected is an enum field with an item of
-	 * that name; else e.
-	 *
-	 * @param e        an expression
-	 * @param expected the field whose type is the expected type of e, or null
-	 * @param run      the run e is evaluated in, or null
-	 * @return the expression to evaluate for e
-	 */
-	public static PSSExpression expecting(PSSExpression e, PSSInst expected, PSSRun run) {
-		String name = e.bareName();
-		if (name != null && expected instanceof PSSEnumInst) {
-			PSSVal item = ((PSSEnumInst) expected).itemValue(name, run);
-			if (item != null)
-				return new PSSPrimaryExpression(item);
-		}
-		return e;
-	}
-
-	/**
-	 * As {@link #expecting(PSSExpression, PSSInst, PSSRun)}, in the run of expected.
-	 */
-	public static PSSExpression expecting(PSSExpression e, PSSInst expected) {
-		return expecting(e, expected, expected == null ? null : expected.runOrNull());
-	}
-
-	/**
-	 * As {@link #expecting(PSSExpression, PSSInst)}, where the expected type is type.
-	 *
-	 * @param e    an expression
-	 * @param type the expected type of e, or null
-	 * @param run  the run e is evaluated in, or null
-	 * @return the expression to evaluate for e
-	 */
-	public static PSSExpression expecting(PSSExpression e, PSSModel type, PSSRun run) {
-		String name = e.bareName();
-		if (name == null)
-			return e;
-		if (type instanceof PSSDataTypeModel)
-			type = ((PSSDataTypeModel) type).resolve();
-		if (type instanceof PSSEnumModel && ((PSSEnumModel) type).hasEnumItem(name)) {
-			((PSSEnumModel) type).checkReferenced(name, run);
-			return new PSSPrimaryExpression(new PSSIntVal(((PSSEnumModel) type).getEnumItemValue(name)));
-		}
-		return e;
-	}
-
-	/**
-	 * As {@link #expecting(PSSExpression, PSSInst)}, where the expected type is the type
-	 * of the field that other reads.
-	 */
-	public static PSSExpression expecting(PSSExpression e, PSSExpression other, PSSInst var) {
-		if (e.bareName() == null)
-			return e;
-		PSSRun run = var.runOrNull();
-		PSSInst expected = run == null ? other.plainInst(var) : run.probing(() -> other.plainInst(var));
-		return expecting(e, expected, run);
 	}
 
 	/**

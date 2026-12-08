@@ -1,0 +1,58 @@
+// PSS 3.1 Sections 8.4.3 and 18.3 a): the values of a match choice take the type of the
+// match expression as their expected type, in an activity match and in a procedural one,
+// whether the expression is a field, an element or a function call. q_c does not import
+// package p and declares an item BLUE of its own: in each choice BLUE and GREEN are the
+// items of p::color_e.
+package p {
+    enum color_e { RED = 5, GREEN = 6, BLUE = 7 };
+    function color_e blue() {
+        return color_e::BLUE;
+    }
+    component sub_c {
+        action sub_a {
+            rand color_e c;
+            exec body ASM = """ # c={{c}}""";
+        }
+    }
+}
+component q_c {
+    enum mode_e { BLUE = 0, OFF = 1 };
+    p::sub_c sub;
+    action match_a {
+        rand p::color_e c;
+        constraint c == p::color_e::BLUE;
+        activity {
+            match (c) {
+                [GREEN]: do p::sub_c::sub_a with { c == p::color_e::GREEN; }
+                [BLUE]: do p::sub_c::sub_a with { c == p::color_e::BLUE; }
+                default: do p::sub_c::sub_a with { c == p::color_e::RED; }
+            }
+        }
+    }
+    action pick_a {
+        rand p::color_e cs[2];
+        int picked = 0;
+        constraint cs[1] == p::color_e::GREEN;
+        exec post_solve {
+            match (cs[1]) {
+                [BLUE]: picked = 1;
+                [GREEN]: picked = 2;
+                default: picked = 3;
+            }
+            match (p::blue()) {
+                [BLUE]: picked = picked + 10;
+                default: picked = picked + 20;
+            }
+        }
+        exec body ASM = """ # picked={{picked}}""";
+    }
+}
+component pss_top {
+    q_c q;
+    action root_a {
+        activity {
+            do q_c::match_a;
+            do q_c::pick_a;
+        }
+    }
+}

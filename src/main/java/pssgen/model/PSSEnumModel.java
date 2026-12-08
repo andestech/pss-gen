@@ -73,6 +73,35 @@ public class PSSEnumModel extends PSSModel {
 	}
 
 	/**
+	 * Returns the item named item as the static constant of this type that a name whose
+	 * expected type is this type references (PSS 3.1 Section 18.3 a)).
+	 *
+	 * @param item an item name
+	 * @param run  the run the reference is evaluated in, or null
+	 * @return the item, or null when this type has none of that name
+	 */
+	public PSSInst itemInst(String item, PSSRun run) {
+		if (!hasEnumItem(item))
+			return null;
+		declEnumItem(null);
+		return findOwnConst(item, run);
+	}
+
+	/** the names of the items of every enum type, which a name must be to name an item */
+	private static final Set<String> s_item_names = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	/**
+	 * Tells whether some enum type has an item of this name: a quick test before a name is
+	 * looked up among the items of its expected type.
+	 *
+	 * @param name a name
+	 * @return false when no enum type has an item of this name
+	 */
+	public static boolean isItemName(String name) {
+		return s_item_names.contains(name);
+	}
+
+	/**
 	 * PSS 3.1 Section 18.2 c): an enum item is referenced in the initializer of a constant
 	 * only after its declaration. A declaration order holds only within a file (see
 	 * PSSRun.sameSource), so an item of another file is never reported.
@@ -94,6 +123,7 @@ public class PSSEnumModel extends PSSModel {
 	}
 
 	public void addEnumItem(String id) {
+		s_item_names.add(id);
 		if (m_pending != null) {
 			addEnumItem(id, (Supplier<PSSVal>) null);
 			return;
@@ -103,6 +133,7 @@ public class PSSEnumModel extends PSSModel {
 	}
 
 	public void addEnumItem(String id, PSSVal val) {
+		s_item_names.add(id);
 		if (m_pending != null) {
 			addEnumItem(id, () -> val);
 			return;
@@ -128,6 +159,7 @@ public class PSSEnumModel extends PSSModel {
 	 * @param value the evaluation of its value, or null for an item without one
 	 */
 	public void addEnumItem(String id, Supplier<PSSVal> value) {
+		s_item_names.add(id);
 		if (m_pending == null)
 			m_pending = new LinkedHashMap<String, Supplier<PSSVal>>();
 		m_pending.put(id, value);

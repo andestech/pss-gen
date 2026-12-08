@@ -1,0 +1,8 @@
+ # c=GREEN d=BLUE v=1 i=RED
+ # c=BLUE d=RED v=5 i=RED
+ # c=BLUE d=RED v=2 i=RED
+ # c=RED d=BLUE v=4 i=RED
+ # c=RED d=BLUE v=3 i=RED
+ # c=RED d=RED v=1 i=RED
+ # c=GREEN d=BLUE v=14 i=BLUE
+ # e=GREEN

@@ -1,6 +1,10 @@
 package pssgen.inst;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import pssgen.activity.PSSTraversalList;
+import pssgen.model.PSSEnumModel;
 import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 
@@ -76,6 +80,34 @@ public class PSSNamespaceInst extends PSSInst implements PSSIScope {
 	/** The collection given to {@link #setIterated}, or null. */
 	public PSSInst iterated() {
 		return m_iterated;
+	}
+
+	/**
+	 * the enum types that the iterator and the index of a foreach in this scope give
+	 * another operand as their expected type, by name; null for none
+	 */
+	private transient Map<String, PSSEnumModel> m_enum_variables;
+
+	/**
+	 * Records that the iterator or index id of a foreach in this scope stands for a value
+	 * of the enum type t, the element, value or key type of the collection (PSS 3.1
+	 * Sections 8.4.3 and 20.7.8): it holds the value as given, so its own type does not
+	 * tell.
+	 *
+	 * @param id the name of the iterator or index
+	 * @param t  the enum type, or null for none
+	 */
+	public void setEnumVariable(String id, PSSEnumModel t) {
+		if (t == null)
+			return;
+		if (m_enum_variables == null)
+			m_enum_variables = new HashMap<String, PSSEnumModel>(2);
+		m_enum_variables.put(id, t);
+	}
+
+	/** The enum type given to {@link #setEnumVariable} for id, or null. */
+	public PSSEnumModel enumVariable(String id) {
+		return m_enum_variables == null ? null : m_enum_variables.get(id);
 	}
 
 	@Override

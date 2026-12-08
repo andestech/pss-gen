@@ -1,0 +1,24 @@
+// PSS 3.1 Sections 8.4.3, 13.1.11 and 18.3: the iterator c of the foreach constraint hides
+// the static constant c of pss_top, and iterates a list of int, so it gives GREEN no
+// expected type: GREEN is the field of s_s, and the default constraint is conditioned on a
+// non-constant expression.
+package p {
+    enum color_e { RED = 5, GREEN = 6 };
+}
+component pss_top {
+    static const p::color_e c = p::color_e::RED;
+    struct s_s {
+        rand bit[4] GREEN;
+        rand bit[4] x;
+        list<int> l = {1, 2};
+        constraint foreach (c : l) {
+            if (c == GREEN) {
+                default x == 1;
+            }
+        }
+    }
+    action root_a {
+        rand s_s s;
+        exec body ASM = """ # x={{s.x}}""";
+    }
+}

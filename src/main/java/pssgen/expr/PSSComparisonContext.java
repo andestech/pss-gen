@@ -50,12 +50,18 @@ public final class PSSComparisonContext {
 	 * The operands of a relational or equality operator (Table 22: both at the larger type
 	 * of the two), each as {@link #operand} builds it.
 	 *
-	 * @param left  the left operand as written
-	 * @param right the right operand as written
+	 * The left operand of '==' and '!=' determines the expected type of the right one
+	 * (Section 8.4.3, see PSSExpected).
+	 *
+	 * @param left     the left operand as written
+	 * @param right    the right operand as written
+	 * @param equality true for '==' and '!='
 	 * @return the left and the right operand of the node to build
 	 */
-	public static PSSExpression[] compared(PSSExpression left, PSSExpression right) {
+	public static PSSExpression[] compared(PSSExpression left, PSSExpression right, boolean equality) {
 		PSSComparisonContext c = new PSSComparisonContext(List.of(left, right), null);
+		if (equality)
+			PSSExpected.attach(right, scope -> PSSExpected.typeOf(left, scope));
 		return new PSSExpression[] { c.operand(left), c.operand(right) };
 	}
 
@@ -64,7 +70,9 @@ public final class PSSComparisonContext {
 	 * list or a value list literal the type is the common type of the left side and of
 	 * every item and bound (Table 22); over any other right side, a collection, it is the
 	 * larger type of the left side and the element type of the collection, and only the
-	 * left side is an operand at that type.
+	 * left side is an operand at that type. The left side determines the expected type of
+	 * each item and bound of an open range list or a value list literal (Section 8.4.3, see
+	 * PSSExpected).
 	 *
 	 * @param left  the left side as written
 	 * @param right the right side as written
@@ -73,6 +81,12 @@ public final class PSSComparisonContext {
 	public static PSSExpression[] in(PSSExpression left, PSSExpression right) {
 		List<PSSExpression> operands = new ArrayList<PSSExpression>();
 		operands.add(left);
+		PSSExpected.Type expected = scope -> PSSExpected.typeOf(left, scope);
+		if (right.getClass() == PSSOpenRangeListExpression.class)
+			PSSExpected.attach(right, expected);
+		else if (right.getClass() == PSSAggregateExpression.class)
+			for (PSSExpression item : ((PSSAggregateExpression) right).getList())
+				PSSExpected.attach(item, expected);
 		if (right.getClass() == PSSOpenRangeListExpression.class) {
 			List<PSSOpenRangeValueExpression> items = ((PSSOpenRangeListExpression) right).getList();
 			for (PSSOpenRangeValueExpression item : items) {

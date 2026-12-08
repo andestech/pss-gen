@@ -123,7 +123,7 @@ public class PSSStaticConstInst extends PSSInst {
 				run.constExpression(true);
 			try {
 				init_val = init == null ? null
-					: PSSTyped.assign(PSSExpression.expecting(init, value, run), context, declaredType());
+					: PSSTyped.assign(init, context, declaredType());
 			} finally {
 				if (init != null && run != null)
 					run.constExpression(false);

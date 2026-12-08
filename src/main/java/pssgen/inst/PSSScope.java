@@ -232,25 +232,29 @@ public final class PSSScope {
 	}
 
 	/**
-	 * The action whose scopes a name written in an in-line constraint or on the right
-	 * side of an action initializer is also looked up in: the action that traverses the
-	 * one at start, as that is where the name is written (PSS 3.1 Section 13.1.4).
+	 * The instance whose type models a name used at start is looked up in when it names
+	 * no field: in an in-line constraint or on the right side of an action initializer,
+	 * the action that traverses the one at start, as the name is written there and only
+	 * the fields of the traversed action take precedence over it (PSS 3.1 Sections
+	 * 13.1.4, 11.3.1.1 d)); elsewhere start.
 	 *
 	 * @param start the instance where the name is used
 	 * @param c     the context of the use
-	 * @return the traversing action; null in another context or without one
+	 * @return the traversing action, or start in another context or without one
 	 */
-	public static PSSInst traversingAction(PSSInst start, Context c) {
+	public static PSSInst staticScope(PSSInst start, Context c) {
 		if (!seesTraversingAction(c))
-			return null;
+			return start;
 		PSSInst traversed = nearestAction(start);
-		return traversed == null ? null : nearestAction(traversed.getParent());
+		PSSInst traversing = traversed == null ? null : nearestAction(traversed.getParent());
+		return traversing == null ? start : traversing;
 	}
 
 	/**
-	 * Finds the static constant or enum item a name used at start names: from the scope
-	 * of start outward, then from that of the traversing action (see
-	 * {@link #traversingAction}).
+	 * Finds the static constant or enum item a name used at start names, from the scope
+	 * of {@link #staticScope} outward. A static constant of the traversed action is one
+	 * of its fields (PSS 3.1 Section 7.1.1), which {@link Step#ENCLOSING_SCOPES} finds
+	 * first.
 	 *
 	 * @param start the instance where the name is used
 	 * @param path  the name
@@ -259,9 +263,7 @@ public final class PSSScope {
 	 * @return the constant or item, or null
 	 */
 	public static PSSInst findStatic(PSSInst start, String path, Context c, PSSLexicalScope lex) {
-		PSSInst inst = start.findStaticInst(path, lex);
-		PSSInst traversing = inst == null ? traversingAction(start, c) : null;
-		return traversing == null ? inst : traversing.findStaticInst(path, lex);
+		return staticScope(start, c).findStaticInst(path, lex);
 	}
 
 	/**
@@ -460,8 +462,9 @@ public final class PSSScope {
 	 * @param start the instance where the name is used
 	 * @param id    the name, a single token
 	 * @return the name of the component type of the comp of the action whose scope start
-	 *         is in, when that component instance has a data field id; null otherwise,
-	 *         also when start is in a function or a struct
+	 *         is in, when that component instance has a data field id that is no static
+	 *         constant, which comp does not reach (9.1.4.1 f)); null otherwise, also when
+	 *         start is in a function or a struct
 	 */
 	public static String componentOfAction(PSSInst start, String id) {
 		PSSInst action = start;
@@ -481,7 +484,7 @@ public final class PSSScope {
 			return null;
 		PSSInst field = c.findChild(id);
 		if (field == null || field instanceof PSSActionInst || field instanceof PSSFunctionInst
-				|| field instanceof PSSComponentInst)
+				|| field instanceof PSSComponentInst || field.constOf() != null)
 			return null;
 		return c.getTypeModel().getId();
 	}

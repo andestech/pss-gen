@@ -2,6 +2,7 @@ package pssgen.activity;
 
 import java.util.Map;
 
+import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
@@ -49,6 +50,10 @@ public class PSSForeachActivity extends PSSActivity {
                 : PSSTyped.indexType(m_expression, inst);
         PSSModel val_type = m_iterator_identifier == null ? null
                 : PSSTyped.iteratorType(m_expression, inst);
+        // PSS 3.1 Section 8.4.3: an iterator or index that holds an enum value as given
+        // gives its enum type to another operand.
+        PSSModel coll_type = m_iterator_identifier == null && m_index_identifier == null ? null
+                : PSSExpected.collectionType(m_expression, inst);
 
         if (!(e instanceof PSSICollection))
             PSSMessage.Error("", m_expression.getText() + " is not a collection type");
@@ -62,6 +67,10 @@ public class PSSForeachActivity extends PSSActivity {
 
             /* Create a new namespace to shadow the key and value variables */
             PSSNamespaceInst foreach_inst = new PSSNamespaceInst("");
+            if (m_iterator_identifier != null)
+                foreach_inst.setEnumVariable(m_iterator_identifier, PSSExpected.iteratorEnum(coll_type));
+            if (m_index_identifier != null)
+                foreach_inst.setEnumVariable(m_index_identifier, PSSExpected.indexEnum(coll_type));
             inst.addInst(foreach_inst);
 
             if (m_index_identifier != null) {

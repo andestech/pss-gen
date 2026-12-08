@@ -322,6 +322,12 @@ class NameResolutionTest {
 		assertFails("package_statics_import_ambiguous", "PSS-ERROR: [PSSMemberPathElemExpression] IDLE is not defined.");
 	}
 
+	/** PSS 3.1 18.3 a): an item of the expected type is found before any import is searched. */
+	@Test
+	void enumItemOfTwoWildcardImportedPackagesThroughTheExpectedType() throws Exception {
+		assertGenerates("package_statics_import_ambiguous_expected", "v=IDLE");
+	}
+
 	/** PSS 3.1 18.1.3: "import statements are not transitive." */
 	@Test
 	void enumItemOfAPackageImportedByAnImportedPackageIsNotFound() throws Exception {

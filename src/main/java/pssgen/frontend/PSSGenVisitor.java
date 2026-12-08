@@ -2,6 +2,7 @@ package pssgen.frontend;
 
 import java.math.BigInteger;
 import java.util.*;
+import java.util.function.Function;
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.*;
 
@@ -30,6 +31,7 @@ import pssgen.expr.PSSConditionalExpression;
 import pssgen.expr.PSSDivExpression;
 import pssgen.expr.PSSDomainBoundExpression;
 import pssgen.expr.PSSEqualExpression;
+import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSFunctionCallExpression;
 import pssgen.expr.PSSGreaterEqualExpression;
@@ -286,6 +288,15 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	private final List<Runnable> m_bound_checks = new ArrayList<Runnable>();
 	/** The iterator and index names of the foreach constraints around the constraint being read. */
 	private final Deque<String> m_foreach_ids = new ArrayDeque<String>();
+	/**
+	 * The declared type of each name of m_foreach_ids, in the same order: of an iterator,
+	 * the element type of the collection, the value type of a map; of an index, the key
+	 * type of a map (PSSExpected.iteratorType, indexType); as a function of the type that
+	 * holds the constraint, giving null for none. As at the solve
+	 * (PSSForeachConstraint.enter), a name of an enum type gives it to another operand,
+	 * and a path from a name of another type is walked through it.
+	 */
+	private final Deque<Function<PSSModel, PSSModel>> m_foreach_types = new ArrayDeque<Function<PSSModel, PSSModel>>();
 	/** The default and default disable constraints of the member constraints, by their source. */
 	private final Map<PSSConstraint, PSSParser.Constraint_body_itemContext> m_default_items =
 		new IdentityHashMap<PSSConstraint, PSSParser.Constraint_body_itemContext>();
@@ -659,7 +670,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 * that the type holding the constraint declares as a field that is not a static
 	 * constant, or as a flow or resource object reference, reads that field, so expr is
 	 * no constant expression: checkDomainBounds stops on it. Only member constraints are checked; a name in an in-line constraint
-	 * resolves in the traversed action first.
+	 * resolves in the traversed action first. A bare name whose expected type is an enum
+	 * type with an item of that name names the item (Sections 8.4.3 and 18.3 a)), as
+	 * PSSExpected.attach gives it when the constraint is built: see expectedNames.
 	 *
 	 * @param expr the value of item, or the condition of an if constraint around item
 	 * @param item a default or default disable constraint of a member constraint
@@ -667,6 +680,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	private void checkDefaultConstant(ParserRuleContext expr, PSSParser.Constraint_body_itemContext item) {
 		PSSModel type = root;
 		boolean value = expr.getParent() == item;
+		Map<PSSParser.Ref_pathContext, Function<PSSModel, PSSModel>> expected =
+			new IdentityHashMap<PSSParser.Ref_pathContext, Function<PSSModel, PSSModel>>();
+		List<PSSParser.Member_path_elemContext> attribute = value ? item.hierarchical_id().member_path_elem() : null;
+		Written w = written();
+		expectedNames(expr, attribute == null ? null : h -> pathType(h, attribute, w), w, expected);
 		List<PSSParser.Ref_pathContext> paths = new ArrayList<PSSParser.Ref_pathContext>();
 		collect(expr, PSSParser.Ref_pathContext.class, paths);
 		for (PSSParser.Ref_pathContext path : paths) {
@@ -674,14 +692,20 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			if (head == null)
 				continue;
 			String name = head.path_identifier().getText();
-			// A foreach iterator or index hides a field of the same name.
-			if (m_foreach_ids.contains(name))
+			// A foreach iterator or index hides a field of the same name, which this.name still names.
+			if (m_foreach_ids.contains(name) && !path.getText().startsWith("this."))
 				continue;
+			Function<PSSModel, PSSModel> enumType = path.getText().equals(name) ? expected.get(path) : null;
 			m_bound_checks.add(() -> {
 				Set<String> fields = m_plain_field_ids.get(type);
 				Set<String> refs = m_object_ref_ids.get(type);
 				if ((fields == null || !fields.contains(name)) && (refs == null || !refs.contains(name)))
 					return;
+				if (enumType != null) {
+					PSSEnumModel e = PSSExpected.enumOf(enumType.apply(type));
+					if (e != null && e.hasEnumItem(name))
+						return;
+				}
 				String read = "'" + PSSUnsupportedScan.sourceText(expr) + "', which reads the field '" + name
 					+ "' of '" + type.getId() + "'";
 				PSSMessage.Error("PSS 3.1 Section 13.1.11", PSSUnsupportedScan.located(item, value
@@ -691,6 +715,250 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 					+ PSSUnsupportedScan.sourceText(item) + "'");
 			});
 		}
+	}
+
+	/**
+	 * Records in out the expected type of each path in tree that PSSExpected.attach gives
+	 * one when the expression is built (PSS 3.1 Section 8.4.3): tree has the expected type
+	 * e, which a parenthesized expression and the second and third operands of '?:' keep,
+	 * and which a value list or map literal passes on as the element, key and value types;
+	 * the right operand of '==' and '!=', and each item of 'in', take the declared type of
+	 * the left operand (declaredType). Every other operand, also a subscript and an
+	 * argument of a call, gets none. A type is a function of the type that holds the
+	 * constraint, applied once every declaration of the model is known.
+	 */
+	private static void expectedNames(ParseTree tree, Function<PSSModel, PSSModel> e, Written w,
+			Map<PSSParser.Ref_pathContext, Function<PSSModel, PSSModel>> out) {
+		if (tree instanceof PSSParser.ExpressionContext) {
+			PSSParser.ExpressionContext x = (PSSParser.ExpressionContext) tree;
+			List<PSSParser.ExpressionContext> ops = x.expression();
+			if (x.primary() != null && x.unary_operator() == null) {
+				expectedNames(x.primary(), e, w, out);
+				return;
+			}
+			if (ops.size() == 3) {
+				expectedNames(ops.get(0), null, w, out);
+				expectedNames(ops.get(1), e, w, out);
+				expectedNames(ops.get(2), e, w, out);
+				return;
+			}
+			if (x.binary_operator_precedence8() != null) {
+				expectedNames(ops.get(0), null, w, out);
+				expectedNames(ops.get(1), declaredType(ops.get(0), w), w, out);
+				return;
+			}
+			if (x.getChildCount() > 1 && x.getChild(1).getText().equals("in")) {
+				Function<PSSModel, PSSModel> left = declaredType(ops.get(0), w);
+				expectedNames(ops.get(0), null, w, out);
+				if (x.open_range_list() != null) {
+					for (PSSParser.Open_range_valueContext v : x.open_range_list().open_range_value())
+						for (PSSParser.ExpressionContext bound : v.expression())
+							expectedNames(bound, left, w, out);
+					return;
+				}
+				PSSParser.Value_list_literalContext list = valueList(ops.get(1));
+				if (list == null) {
+					expectedNames(ops.get(1), null, w, out);
+				} else {
+					for (PSSParser.ExpressionContext item : list.expression())
+						expectedNames(item, left, w, out);
+				}
+				return;
+			}
+		} else if (tree instanceof PSSParser.Constant_expressionContext || tree instanceof PSSParser.PrimaryContext
+				|| tree instanceof PSSParser.Aggregate_literalContext) {
+			for (int i = 0; i < tree.getChildCount(); i++)
+				expectedNames(tree.getChild(i), e, w, out);
+			return;
+		} else if (tree instanceof PSSParser.Paren_exprContext) {
+			expectedNames(((PSSParser.Paren_exprContext) tree).expression(), e, w, out);
+			return;
+		} else if (tree instanceof PSSParser.Value_list_literalContext) {
+			Function<PSSModel, PSSModel> element = e == null ? null : h -> PSSExpected.elementType(e.apply(h));
+			for (PSSParser.ExpressionContext item : ((PSSParser.Value_list_literalContext) tree).expression())
+				expectedNames(item, element, w, out);
+			return;
+		} else if (tree instanceof PSSParser.Map_literalContext) {
+			Function<PSSModel, PSSModel> key = e == null ? null : h -> {
+				PSSMapModel m = PSSExpected.mapOf(e.apply(h));
+				return m == null ? null : m.getKeyType();
+			};
+			Function<PSSModel, PSSModel> val = e == null ? null : h -> {
+				PSSMapModel m = PSSExpected.mapOf(e.apply(h));
+				return m == null ? null : m.getValueType();
+			};
+			for (PSSParser.Map_literal_itemContext item : ((PSSParser.Map_literalContext) tree).map_literal_item()) {
+				expectedNames(item.expression(0), key, w, out);
+				expectedNames(item.expression(1), val, w, out);
+			}
+			return;
+		} else if (tree instanceof PSSParser.Ref_pathContext && e != null) {
+			out.put((PSSParser.Ref_pathContext) tree, e);
+		}
+		for (int i = 0; i < tree.getChildCount(); i++)
+			expectedNames(tree.getChild(i), null, w, out);
+	}
+
+	/** The value list literal that x is, also in parentheses; else null. */
+	private static PSSParser.Value_list_literalContext valueList(PSSParser.ExpressionContext x) {
+		while (x.primary() != null && x.unary_operator() == null && x.primary().paren_expr() != null)
+			x = x.primary().paren_expr().expression();
+		if (x.primary() == null || x.unary_operator() != null || x.primary().aggregate_literal() == null)
+			return null;
+		return x.primary().aggregate_literal().value_list_literal();
+	}
+
+	/**
+	 * The declared type that the operand x gives another operand as its expected type
+	 * (PSSExpected.typeOf), where the declarations alone give it: a path of fields and
+	 * subscripts whose first name may also be a static constant or enum item, qualified or
+	 * not by a type or package without parameters, or a foreach iterator or index, with no
+	 * super, part-select or call other than a collection method (see pathType), also in
+	 * parentheses; and a '?:' of such paths, whose type is that of its second
+	 * operand, else its third. Null for any other operand.
+	 */
+	private static Function<PSSModel, PSSModel> declaredType(PSSParser.ExpressionContext x, Written w) {
+		return declaredType(x, w, 0);
+	}
+
+	/**
+	 * As declaredType(x, w), with the last drop subscripts of a path left out: the
+	 * collection of a foreach constraint whose index its expression holds.
+	 */
+	private static Function<PSSModel, PSSModel> declaredType(PSSParser.ExpressionContext x, Written w, int drop) {
+		if (x.unary_operator() != null)
+			return null;
+		if (x.expression().size() == 3) {
+			Function<PSSModel, PSSModel> then = declaredType(x.expression(1), w, drop);
+			Function<PSSModel, PSSModel> other = declaredType(x.expression(2), w, drop);
+			return h -> {
+				PSSModel t = then == null ? null : then.apply(h);
+				return t != null || other == null ? t : other.apply(h);
+			};
+		}
+		if (x.primary() == null)
+			return null;
+		if (x.primary().paren_expr() != null)
+			return declaredType(x.primary().paren_expr().expression(), w, drop);
+		PSSParser.Ref_pathContext path = x.primary().ref_path();
+		if (path == null || path.bit_slice() != null)
+			return null;
+		PSSParser.Static_ref_pathContext s = path.static_ref_path();
+		String qualifier = null;
+		if (s != null && s.getChildCount() > 1) {
+			for (PSSParser.Type_identifier_elemContext q : s.type_identifier_elem())
+				if (!q.template_param_value_list().isEmpty())
+					return null;
+			String text = s.getText();
+			qualifier = text.substring(0, text.length() - s.member_path_elem().getText().length() - 2);
+		} else if (firstName(path) == null) {
+			return null;
+		}
+		List<PSSParser.Member_path_elemContext> elems = new ArrayList<PSSParser.Member_path_elemContext>();
+		if (s != null)
+			elems.add(s.member_path_elem());
+		if (path.hierarchical_id() != null)
+			elems.addAll(path.hierarchical_id().member_path_elem());
+		String q = qualifier;
+		return h -> pathType(h, q, elems, w, drop);
+	}
+
+	/**
+	 * The declared type of the field or element that elems lead to: the first name, after
+	 * a leading this, is a field of holder or of the type that encloses it, nearest first;
+	 * else, without this, a static constant or enum item found from holder outward with
+	 * the imports in effect in w (PSSExpected.staticType). With a qualifier, as in
+	 * p::K.x, the first name is a static constant or enum item that the type or package
+	 * the qualifier names from holder declares. A first name that is a foreach iterator or
+	 * index around the constraint has the type w gives it. Each subscript takes the element
+	 * type, or the value type of a map, and to_list(), to_set(), keys() and values() of a
+	 * collection the collection type they return (PSSExpected.methodType). Null where an
+	 * element is any other call or a slice, or a name is not found.
+	 */
+	private static PSSModel pathType(PSSModel holder, List<PSSParser.Member_path_elemContext> elems,
+			Written w) {
+		return pathType(holder, null, elems, w, 0);
+	}
+
+	/**
+	 * As pathType(holder, elems, w), for a path that qualifier, unless null, qualifies,
+	 * with the last drop subscripts of its last element left out.
+	 */
+	private static PSSModel pathType(PSSModel holder, String qualifier, List<PSSParser.Member_path_elemContext> elems,
+			Written w, int drop) {
+		int first = qualifier == null && elems.size() > 1 && elems.get(0).path_identifier().getText().equals("this")
+			? 1 : 0;
+		PSSModel t = null;
+		try {
+			for (int i = first; i < elems.size(); i++) {
+				PSSParser.Member_path_elemContext e = elems.get(i);
+				if (e.slice_bounds() != null)
+					return null;
+				String n = e.path_identifier().getText();
+				if (e.function_parameter_list() != null) {
+					if (i == first || !e.function_parameter_list().expression().isEmpty())
+						return null;
+					t = PSSExpected.methodType(t, n);
+				} else if (i == first && qualifier != null) {
+					PSSModel d = qualifier.isEmpty() ? global(holder) : holder.findDeclaration(qualifier, w.lex);
+					t = d == null ? null : PSSExpected.memberStaticType(d, n);
+				} else if (i == 0 && w.vars.containsKey(n)) {
+					t = w.vars.get(n).apply(holder);
+				} else if (i == first) {
+					for (PSSModel s = holder; s != null && t == null; s = first == 1 ? null : s.getParent())
+						t = s.fieldType(n);
+					if (t == null && first == 0)
+						t = PSSExpected.staticType(holder, n, w.lex);
+				} else {
+					if (t instanceof PSSDataTypeModel)
+						t = ((PSSDataTypeModel) t).resolve();
+					t = t == null ? null : t.fieldType(n);
+				}
+				int subscripts = e.expression().size() - (i == elems.size() - 1 ? drop : 0);
+				for (int k = 0; k < subscripts && t != null; k++) {
+					PSSMapModel m = PSSExpected.mapOf(t);
+					t = m != null ? m.getValueType() : PSSExpected.elementType(t);
+				}
+				if (t == null)
+					return null;
+			}
+		} catch (PSSException x) {
+			return null;
+		}
+		return t;
+	}
+
+	/**
+	 * Where the names of a constraint are written, for the static checks of
+	 * checkDefaultConstant: the lexical scope, whose imports apply to them, and the
+	 * expected types of the foreach iterators and indexes around the constraint, which
+	 * hide any other declaration of their names.
+	 */
+	private static final class Written {
+		final PSSLexicalScope lex;
+		final Map<String, Function<PSSModel, PSSModel>> vars;
+
+		Written(PSSLexicalScope lex, Map<String, Function<PSSModel, PSSModel>> vars) {
+			this.lex = lex;
+			this.vars = vars;
+		}
+	}
+
+	/** Where the constraint being read is written (see Written). */
+	private Written written() {
+		Map<String, Function<PSSModel, PSSModel>> vars = new HashMap<String, Function<PSSModel, PSSModel>>();
+		Iterator<String> ids = m_foreach_ids.iterator();
+		Iterator<Function<PSSModel, PSSModel>> types = m_foreach_types.iterator();
+		while (ids.hasNext())
+			vars.putIfAbsent(ids.next(), types.next());
+		return new Written(lexical(), vars);
+	}
+
+	/** The global package, the outermost scope of m. */
+	private static PSSModel global(PSSModel m) {
+		while (m.getParent() != null)
+			m = m.getParent();
+		return m;
 	}
 
 	/** Adds to found the nodes of class k in tree, in source order, those inside another such node included. */
@@ -2276,7 +2544,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			// Syntax: 'default' hierarchical_id '==' constant_expression ';'
 			PSSExpression const_exp = (PSSExpression) visit(ctx.constant_expression());
 			PSSExpression id = (PSSExpression) visit(ctx.hierarchical_id());
-			PSSExpression[] compared = PSSComparisonContext.compared(id, const_exp);
+			PSSExpression[] compared = PSSComparisonContext.compared(id, const_exp, true);
 			PSSEqualExpression equal_exp = new PSSEqualExpression(compared[0], compared[1]);
 			PSSExpressionConstraint item = new PSSExpressionConstraint(equal_exp);
 			item.setWhere(PSSUnsupportedScan.located(ctx, ""));
@@ -2350,16 +2618,25 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			index_id = separate_index(exp);
 
 		int depth = m_foreach_ids.size();
-		if (iterator_id != null)
+		// The index that the expression holds as its last subscript is no subscript of the collection.
+		Function<PSSModel, PSSModel> coll = declaredType(ctx.expression(), written(),
+			index_id != null && ctx.index_identifier() == null ? 1 : 0);
+		if (iterator_id != null) {
 			m_foreach_ids.push(iterator_id);
-		if (index_id != null)
+			m_foreach_types.push(h -> coll == null ? null : PSSExpected.iteratorType(coll.apply(h)));
+		}
+		if (index_id != null) {
 			m_foreach_ids.push(index_id);
+			m_foreach_types.push(h -> coll == null ? null : PSSExpected.indexType(coll.apply(h)));
+		}
 		ConstraintSet body;
 		try {
 			body = constraintSet(ctx.constraint_set());
 		} finally {
-			while (m_foreach_ids.size() > depth)
+			while (m_foreach_ids.size() > depth) {
 				m_foreach_ids.pop();
+				m_foreach_types.pop();
+			}
 		}
 
 		ConstraintSet set = new ConstraintSet();
@@ -2501,7 +2778,8 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			String op = binop.getText();
 
 			if (COMPARISONS.contains(op)) {
-				PSSExpression[] compared = PSSComparisonContext.compared(left, right);
+				PSSExpression[] compared = PSSComparisonContext.compared(left, right,
+						op.equals("==") || op.equals("!="));
 				left = compared[0];
 				right = compared[1];
 			}

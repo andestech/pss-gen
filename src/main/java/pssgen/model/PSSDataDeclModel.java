@@ -2,6 +2,7 @@ package pssgen.model;
 
 import java.util.*;
 
+import pssgen.expr.PSSExpected;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSStaticConstInst;
 
@@ -30,6 +31,9 @@ public class PSSDataDeclModel extends PSSModel {
 
 	public void addDataInst(PSSDataInstModel data_inst) {
 		m_inst_list.add(data_inst);
+		// PSS 3.1 Section 8.4.3: the initializer is the source of an assignment to the
+		// declared type.
+		PSSExpected.attach(data_inst.getInitExp(), scope -> fieldType(data_inst.getId()));
 	}
 
 	/** the names of the fields this declaration declares, in order */

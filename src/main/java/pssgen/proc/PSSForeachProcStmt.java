@@ -2,6 +2,7 @@ package pssgen.proc;
 
 import java.util.Map;
 
+import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSForeachWrite;
@@ -63,6 +64,20 @@ public class PSSForeachProcStmt extends PSSProcStmt {
         }
     }
 
+    /**
+     * Records in foreach_inst the enum types that the iterator and the index give another
+     * operand as their expected type (PSS 3.1 Section 8.4.3): they hold the elements and
+     * keys as given.
+     */
+    private void enumVariables(PSSNamespaceInst foreach_inst, PSSInst inst) {
+        PSSModel coll_type = m_iterator_identifier == null && m_index_identifier == null ? null
+                : PSSExpected.collectionType(m_expression, inst);
+        if (m_iterator_identifier != null)
+            foreach_inst.setEnumVariable(m_iterator_identifier, PSSExpected.iteratorEnum(coll_type));
+        if (m_index_identifier != null)
+            foreach_inst.setEnumVariable(m_index_identifier, PSSExpected.indexEnum(coll_type));
+    }
+
     private void evalElements(PSSInst inst, PSSVal e) {
         PSSModel key_type = m_index_identifier == null ? null
                 : PSSTyped.indexType(m_expression, inst);
@@ -78,6 +93,7 @@ public class PSSForeachProcStmt extends PSSProcStmt {
         PSSInst val_inst = null;
         /* Create a new namespace to shadow the key and value variables */
         PSSNamespaceInst foreach_inst = new PSSNamespaceInst("");
+        enumVariables(foreach_inst, inst);
         inst.addInst(foreach_inst);
         try {
         while (it.hasNext()) {

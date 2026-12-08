@@ -3,6 +3,7 @@ package pssgen.expr;
 import java.util.ArrayList;
 
 import pssgen.inst.PSSInst;
+import pssgen.model.PSSModel;
 import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSBoolVal;
@@ -34,6 +35,16 @@ public class PSSConditionalExpression extends PSSExpression {
 		m_then = then_expr;
 		m_else = else_expr;
 		m_where = where == null ? "" : where;
+	}
+
+	/**
+	 * The type of the second operand, else of the third (PSS 3.1 Section 8.4.3): the arm
+	 * that names a field gives its type to the other operand of a comparison.
+	 */
+	@Override
+	PSSModel expectedType(PSSInst scope) {
+		PSSModel t = m_then.expectedType(scope);
+		return t != null ? t : m_else.expectedType(scope);
 	}
 
 	@Override

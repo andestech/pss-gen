@@ -3,8 +3,8 @@ package pssgen.proc;
 import java.util.*;
 
 import pssgen.expr.PSSExprType;
+import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSExpression;
-import pssgen.expr.PSSOpenRangeListExpression;
 import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.util.PSSMessage;
@@ -25,6 +25,10 @@ public class PSSMatchProcStmt extends PSSProcStmt {
         m_ranges = ranges;
         m_stmts = stmts;
         d_stmt = stmt;
+        // PSS 3.1 Section 8.4.3: the match expression determines the expected type of
+        // the choices.
+        for (PSSExpression r : ranges)
+            PSSExpected.attach(r, scope -> PSSExpected.typeOf(cond, scope));
     }
 
     @Override
@@ -106,10 +110,7 @@ public class PSSMatchProcStmt extends PSSProcStmt {
         return ((PSSListVal) choice(range, inst)).InRange(cond).toBool();
     }
 
-    /** PSS 3.1 Section 18.3 a): the expected type of a choice is that of the match expression. */
     private PSSVal choice(PSSExpression range, PSSInst inst) {
-        if (range instanceof PSSOpenRangeListExpression)
-            return ((PSSOpenRangeListExpression) range).eval(inst, m_cond.plainInst(inst));
         return range.eval(inst);
     }
 }

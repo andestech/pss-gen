@@ -91,7 +91,10 @@ public class PSSFunctionCallExpression extends PSSExpression {
 
 	/** The package model of the qualifier. */
 	private PSSModel findPackage(PSSInst var) {
-		PSSModel scope = var.scopeModel();
+		// In an in-line constraint or an action initializer the call is written in the
+		// traversing action, whose scopes the qualifier is resolved in (PSS 3.1 Section
+		// 13.1.4).
+		PSSModel scope = PSSScope.staticScope(var, m_path.getContext()).scopeModel();
 		String pkg = m_package;
 		// a leading '::' starts at the outermost namespace, where no import applies
 		PSSLexicalScope lex = m_path.lexicalAt(var);
@@ -102,12 +105,6 @@ public class PSSFunctionCallExpression extends PSSExpression {
 			lex = null;
 		}
 		PSSModel m = scope == null ? null : scope.findDeclaration(pkg, lex);
-		// In an in-line constraint or an action initializer the call is written in the
-		// traversing action, whose scopes are searched after those of var (PSS 3.1
-		// Section 13.1.4).
-		PSSInst traversing = m == null && lex != null ? PSSScope.traversingAction(var, m_path.getContext()) : null;
-		if (traversing != null && traversing.scopeModel() != null)
-			m = traversing.scopeModel().findDeclaration(pkg, lex);
 		if (m == null)
 			PSSMessage.Error("", "Function " + getText() + " is not defined.");
 		return m;
@@ -161,10 +158,21 @@ public class PSSFunctionCallExpression extends PSSExpression {
 	 */
 	@Override
 	PSSModel declaredType(PSSInst scope) {
+		return declaredType(scope, false);
+	}
+
+	/** The expected type the call gives another operand (PSS 3.1 Section 8.4.3). */
+	@Override
+	PSSModel expectedType(PSSInst scope) {
+		return declaredType(scope, true);
+	}
+
+	/** As declaredType(scope); with expected, as expectedType(scope). */
+	private PSSModel declaredType(PSSInst scope, boolean expected) {
 		if (scope == null)
 			return null;
 		if (m_package == null)
-			return m_path.declaredType(null, scope);
+			return m_path.declaredType(null, scope, expected);
 		if (scope.scopeModel() == null)
 			return null;
 		PSSModel pkg;
@@ -173,6 +181,6 @@ public class PSSFunctionCallExpression extends PSSExpression {
 		} catch (pssgen.util.PSSException e) {
 			return null;
 		}
-		return pkg == null ? null : m_path.declaredType(pkg, scope);
+		return pkg == null ? null : m_path.declaredType(pkg, scope, expected);
 	}
 }

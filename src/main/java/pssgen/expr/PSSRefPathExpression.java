@@ -12,7 +12,6 @@ import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSScope;
-import pssgen.model.PSSLexicalScope;
 import pssgen.model.PSSModel;
 import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSException;
@@ -107,10 +106,10 @@ public class PSSRefPathExpression extends PSSExpression {
 	 * The declaration the qualifier names, or null when it names none; a leading '::'
 	 * starts at the outermost namespace, where no import applies. In an in-line
 	 * constraint or an action initializer the qualifier is written in the traversing
-	 * action, whose scopes are searched after those of var (PSS 3.1 Section 13.1.4).
+	 * action, whose scopes it is resolved in (PSS 3.1 Section 13.1.4).
 	 */
 	private PSSModel findQualifier(PSSInst var) {
-		PSSModel scope = var.scopeModel();
+		PSSModel scope = PSSScope.staticScope(var, m_ref_path.getContext()).scopeModel();
 		if (scope == null)
 			return null;
 		String qualifier = m_type_identifier_elems;
@@ -119,12 +118,7 @@ public class PSSRefPathExpression extends PSSExpression {
 				scope = scope.getParent();
 			return scope.findDeclaration(qualifier.substring(2), null);
 		}
-		PSSLexicalScope lex = m_ref_path.lexicalAt(var);
-		PSSModel m = scope.findDeclaration(qualifier, lex);
-		PSSInst traversing = m == null ? PSSScope.traversingAction(var, m_ref_path.getContext()) : null;
-		if (traversing != null && traversing.scopeModel() != null)
-			m = traversing.scopeModel().findDeclaration(qualifier, lex);
-		return m;
+		return scope.findDeclaration(qualifier, m_ref_path.lexicalAt(var));
 	}
 
 	/**
@@ -445,7 +439,13 @@ public class PSSRefPathExpression extends PSSExpression {
 	/** The declared type of the path; null for a part-select. */
 	@Override
 	PSSModel declaredType(PSSInst scope) {
-		return m_bit_slice_from == null ? pathType(scope) : null;
+		return m_bit_slice_from == null ? pathType(scope, false) : null;
+	}
+
+	/** The expected type the path gives another operand; null for a part-select. */
+	@Override
+	PSSModel expectedType(PSSInst scope) {
+		return m_bit_slice_from == null ? pathType(scope, true) : null;
 	}
 
 	/**
@@ -453,6 +453,14 @@ public class PSSRefPathExpression extends PSSExpression {
 	 * eval finds it; a qualifier that names nothing qualifies nothing, as in eval.
 	 */
 	private PSSModel pathType(PSSInst scope) {
+		return pathType(scope, false);
+	}
+
+	/**
+	 * As pathType(scope); with expected, the type an enum field or item the path names
+	 * gives another operand (see PSSMemberPathElemExpression.declaredType).
+	 */
+	private PSSModel pathType(PSSInst scope, boolean expected) {
 		if (scope == null)
 			return null;
 		PSSModel pkg = null;
@@ -465,7 +473,7 @@ public class PSSRefPathExpression extends PSSExpression {
 				return null;
 			}
 		}
-		return m_ref_path.declaredType(pkg, scope);
+		return m_ref_path.declaredType(pkg, scope, expected);
 	}
 
 	/**

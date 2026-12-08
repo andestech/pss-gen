@@ -39,6 +39,17 @@ public class PSSMapExpression extends PSSExpression {
 		map.put(key, val);
 	}
 
+	/**
+	 * Gives each key the expected type key and each value the expected type value (PSS 3.1
+	 * Section 8.4.3, see PSSExpected.attach).
+	 */
+	void expect(PSSExpected.Type key, PSSExpected.Type value) {
+		for (Map.Entry<PSSExpression, PSSExpression> e : map.entrySet()) {
+			PSSExpected.attach(e.getKey(), key);
+			PSSExpected.attach(e.getValue(), value);
+		}
+	}
+
 	@Override
 	public PSSMapVal eval(PSSInst var) {
 		PSSMapVal res = new PSSMapVal(null);

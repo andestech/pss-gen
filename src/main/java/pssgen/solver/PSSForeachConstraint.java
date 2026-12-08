@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSExpression;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSInst;
@@ -174,6 +175,16 @@ public class PSSForeachConstraint extends PSSConstraint {
 
         PSSNamespaceInst foreach_inst = new PSSNamespaceInst("");
         foreach_inst.setIterated(coll);
+        // PSS 3.1 Section 8.4.3: an index, or an iterator that is no alias of an element,
+        // holds an enum value as given and gives its enum type to another operand.
+        if (m_index_identifier != null || (m_iterator_identifier != null && elements == null)) {
+            PSSModel coll_type = coll != null && !(coll instanceof PSSRefInst) ? coll.getTypeModel()
+                    : PSSExpected.collectionType(m_expression, var);
+            if (m_index_identifier != null)
+                foreach_inst.setEnumVariable(m_index_identifier, PSSExpected.indexEnum(coll_type));
+            if (m_iterator_identifier != null && elements == null)
+                foreach_inst.setEnumVariable(m_iterator_identifier, PSSExpected.iteratorEnum(coll_type));
+        }
         var.addInst(foreach_inst);
 
         if (m_index_identifier != null) {

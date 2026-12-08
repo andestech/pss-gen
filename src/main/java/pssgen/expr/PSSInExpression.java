@@ -73,7 +73,7 @@ public class PSSInExpression extends PSSExpression {
 		if (PSSEqualExpression.otherComp(leftInst, var))
 			return map;
 		if (leftInst != null) {
-			List<PSSVal> rightList = right(var, leftInst).getValList();
+			List<PSSVal> rightList = right(var).getValList();
 			checkCompElements(var, rightList);
 			PSSDomain left_domain = PSSSelectedBits.narrow(m_left, leftInst, bits, var, d -> d.reduceDomainIn(rightList));
 			if (left_domain != null)
@@ -86,7 +86,7 @@ public class PSSInExpression extends PSSExpression {
 	public PSSVal eval(PSSInst var) {
 		checkLeft(var);
 		PSSVal leftVal = m_left.eval(var);
-		PSSVal rightVal = right(var, m_right instanceof PSSOpenRangeListExpression ? m_left.plainInst(var) : null);
+		PSSVal rightVal = right(var);
 		if (rightVal instanceof PSSListVal)
 			checkCompElements(var, rightVal.getValList());
 		return rightVal.InRange(leftVal);
@@ -122,14 +122,11 @@ public class PSSInExpression extends PSSExpression {
 	private static final String IN_RULE = "an element of the right-hand side of 'in' has a type compatible with the"
 		+ " left-hand side, for a component reference an instance or a reference of its type (PSS 3.1 Section 8.5.3)";
 
-	/**
-	 * PSS 3.1 Section 18.3 a): the expected type of the values in [...] is that of the left side.
-	 * PSS 3.1 Section 8.5.9: a right-hand side without [...] is a collection.
-	 */
-	private PSSVal right(PSSInst var, PSSInst left) {
-		if (m_right instanceof PSSOpenRangeListExpression)
-			return ((PSSOpenRangeListExpression) m_right).eval(var, left);
+	/** PSS 3.1 Section 8.5.9: a right-hand side without [...] is a collection. */
+	private PSSVal right(PSSInst var) {
 		PSSVal val = m_right.eval(var);
+		if (m_right instanceof PSSOpenRangeListExpression)
+			return val;
 		if (!(val instanceof PSSICollection))
 			PSSMessage.Error("PSS 3.1 Section 8.5.9",
 				"The right-hand side of 'in' shall be [open_range_list] or a collection: '"
@@ -212,7 +209,7 @@ public class PSSInExpression extends PSSExpression {
 			return eval(scope);
 		checkLeft(scope);
 		PSSVal leftVal = m_left.evalAt(scope, c);
-		List<PSSVal> values = right(scope, null).getValList();
+		List<PSSVal> values = right(scope).getValList();
 		PSSListVal list = new PSSListVal(null);
 		if (values != null) {
 			for (PSSVal v : values)

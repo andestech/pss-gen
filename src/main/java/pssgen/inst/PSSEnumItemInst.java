@@ -27,6 +27,11 @@ public class PSSEnumItemInst extends PSSIntInst {
 		holdValuesAsGiven();
 	}
 
+	/** The enumeration type that declares the item. */
+	public PSSEnumModel enumType() {
+		return m_enum;
+	}
+
 	@Override
 	public PSSInst resolveStatic(PSSRun run) {
 		// A lookup that only types an expression, or only probes a name, references no item.

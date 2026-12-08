@@ -1,0 +1,17 @@
+// PSS 3.1 18.3 a): IDLE is declared in two wildcard-imported packages, so neither is
+// imported (18.1.3), but compared with v it is first searched among the items of b_e.
+package p {
+    enum a_e { IDLE = 1, RUN = 2 };
+}
+package q {
+    enum b_e { START = 3, IDLE = 4 };
+}
+component pss_top {
+    import p::*;
+    import q::*;
+    action root_a {
+        rand b_e v;
+        constraint v == IDLE;
+        exec body ASM = """v={{v}}""";
+    }
+}

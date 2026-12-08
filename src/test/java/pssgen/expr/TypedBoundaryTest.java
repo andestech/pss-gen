@@ -287,7 +287,10 @@ class TypedBoundaryTest {
 	 * ConstraintSideTest shows the values of the constraint arm of bound, actual and
 	 * subscript. The constraint arm of arguments has no such pin: a constraint rejects
 	 * each built-in method that takes an argument right after its arguments are
-	 * evaluated, so the two arms give the same output.
+	 * evaluated, so the two arms give the same output. A method that only finds the
+	 * declared types that give names their expected type (methodParameterTypes, PSS 3.1
+	 * Section 8.4.3) is reached from both arms by design, as a name resolves to the same
+	 * item in either; it evaluates nothing, and its calls are not followed either.
 	 */
 	@Test
 	void pathsChooseByTheContext() throws Exception {
@@ -295,6 +298,8 @@ class TypedBoundaryTest {
 		choosers.put("pssgen.expr.PSSRefPathExpression", Set.of("bound"));
 		choosers.put("pssgen.expr.PSSMemberPathElemExpression",
 			Set.of("arguments", "actual", "subscript"));
+		Map<String, Set<String>> lookups = Map.of("pssgen.expr.PSSMemberPathElemExpression",
+			Set.of("methodParameterTypes"));
 		Set<String> entries = Set.of("getInsts", "plainInst", "fieldInst", "compOperand", "valueOf",
 			"assign");
 		Map<String, Map<String, List<String>>> code =
@@ -312,8 +317,13 @@ class TypedBoundaryTest {
 				if (m.equals("eval") || m.startsWith("lambda$eval$") || entries.contains(m))
 					start.add(m);
 			}
-			Set<String> reach = reached(e.getKey(), methods, start, e.getValue());
-			reach.removeAll(e.getValue());
+			Set<String> lookup = lookups.getOrDefault(e.getKey(), Set.of());
+			for (String name : lookup)
+				assertNotNull(methods.get(name), e.getKey() + "." + name);
+			Set<String> stop = new LinkedHashSet<String>(e.getValue());
+			stop.addAll(lookup);
+			Set<String> reach = reached(e.getKey(), methods, start, stop);
+			reach.removeAll(stop);
 			Set<String> others = new LinkedHashSet<String>();
 			for (String m : reach) {
 				if (!typedIn(e.getKey(), methods, Set.of(m)).isEmpty())

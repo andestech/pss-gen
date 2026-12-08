@@ -1,0 +1,30 @@
+// PSS 3.1 Sections 8.4.3, 13.1.4 and 18.3 a): in-line constraints written in pss_top,
+// which does not import package p, find the items of p::color_e through the expected type
+// of each operand: the right side of '==' whose left side is a conditional of enum fields,
+// each element in a foreach constraint, a default value constraint, each item of a value
+// list compared with an array, and each item of a value list that initializes an array.
+package p {
+    enum color_e { RED = 5, GREEN = 6, BLUE = 7 };
+    component sub_c {
+        action sub_a {
+            rand color_e c;
+            rand color_e d;
+            rand color_e cs[2];
+            rand bool b;
+            color_e is[2];
+            exec body ASM = """ # c={{c}} d={{d}} cs0={{cs[0]}} cs1={{cs[1]}} is0={{is[0]}} is1={{is[1]}}""";
+        }
+    }
+}
+component pss_top {
+    p::sub_c sub;
+    action root_a {
+        activity {
+            do p::sub_c::sub_a with { (b ? c : d) == GREEN; c == d; };
+            do p::sub_c::sub_a with { foreach (x : cs) x == GREEN; };
+            do p::sub_c::sub_a with { default c == GREEN; };
+            do p::sub_c::sub_a with { cs == {GREEN, BLUE}; };
+            do p::sub_c::sub_a {.is = {BLUE, RED}};
+        }
+    }
+}

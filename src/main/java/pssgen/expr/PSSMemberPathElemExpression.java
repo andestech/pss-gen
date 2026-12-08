@@ -31,6 +31,7 @@ import pssgen.model.PSSAccess;
 import pssgen.model.PSSActionModel;
 import pssgen.model.PSSComponentModel;
 import pssgen.model.PSSDataTypeModel;
+import pssgen.model.PSSEnumModel;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSFunctionModel;
 import pssgen.model.PSSFunctionParameter;
@@ -108,6 +109,20 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     private transient PSSLexicalScope m_lexical;
 
     /**
+     * The expected type of this element, a bare name, where its context gives it one (PSS
+     * 3.1 Section 8.4.3, see PSSExpected.attach); null elsewhere. It is not part of the
+     * model.
+     */
+    private transient PSSExpected.Type m_expected;
+
+    /**
+     * For a call, the type of each parameter while its arguments are evaluated, the
+     * expected type of the argument (PSS 3.1 Section 8.4.3, see argType); null outside.
+     * It is not part of the model.
+     */
+    private transient PSSModel[] m_arg_types;
+
+    /**
      * The location of the call that this element makes, as the prefix "file:line:col: " of
      * the messages about its parameters and its returned value; null when none was
      * recorded. It is not part of the model.
@@ -149,6 +164,12 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         m_function_parameter_list = args;
         m_index = idx;
         m_context = context;
+        if (args != null) {
+            for (int j = 0; j < args.size(); j++) {
+                int k = j;
+                PSSExpected.attach(args.get(j), s -> argType(k));
+            }
+        }
     }
 
     /**
@@ -217,6 +238,43 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      */
     public void setLexical(PSSLexicalScope lex) {
         m_lexical = lex;
+    }
+
+    /**
+     * Gives this element, a bare name, the expected type t (see PSSExpected.attach).
+     *
+     * @param t the expected type
+     */
+    void expect(PSSExpected.Type t) {
+        m_expected = t;
+    }
+
+    /**
+     * PSS 3.1 Section 18.3 a): the item named m_id of the enum type that is the expected
+     * type of this element, a bare name, in ctx; searched before any scope, so the item
+     * wins over a field, a constant or an item of another type of that name. Null when
+     * the element has no enum expected type with such an item, and while
+     * PSSExpected.typeOf types an operand.
+     *
+     * @param pkg the package that qualifies the path, or null
+     * @param ctx the instance where the path is used
+     * @return the item, or null
+     */
+    private PSSInst expectedItem(PSSModel pkg, PSSInst ctx) {
+        if (m_expected == null || pkg != null || m_qualified || m_pkg_qualified || PSSExpected.s_typing
+                || bareName() == null || !PSSEnumModel.isItemName(m_id))
+            return null;
+        PSSEnumModel t = PSSExpected.enumOf(m_expected.at(ctx));
+        return t == null ? null : t.itemInst(m_id, ctx.runOrNull());
+    }
+
+    /**
+     * The expected type of argument j of this call: the type of its parameter while the
+     * call evaluates its arguments; null elsewhere.
+     */
+    private PSSModel argType(int j) {
+        PSSModel[] types = m_arg_types;
+        return types == null || j >= types.length ? null : types[j];
     }
 
     /**
@@ -489,8 +547,15 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 
     private PSSInst evalMethod(PSSInst ctx, PSSInst var, String name, List<PSSExpression> args)
             throws NoSuchMethodException {
-        /* Evaluate arguments */
-        List<PSSVal> vals = arguments(ctx, name, args);
+        /* Evaluate arguments, each with the type of its parameter as its expected type */
+        PSSModel[] outer_types = m_arg_types;
+        m_arg_types = methodParameterTypes(ctx, var, name, args.size());
+        List<PSSVal> vals;
+        try {
+            vals = arguments(ctx, name, args);
+        } finally {
+            m_arg_types = outer_types;
+        }
         // PSS 3.1 Section 8.5.3: no method of a collection takes a reference
         for (PSSVal v : vals)
             if (PSSRefVal.isNull(v))
@@ -529,6 +594,26 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         PSSInst res = var.evalMethod(name, vals);
 
         return res;
+    }
+
+    /**
+     * The parameter types of the built-in method name called with n arguments on var, by
+     * the type of the collection var refers to, else by the declared type of the receiver
+     * (see PSSDeclaredTypes.parameter); null for an unknown type.
+     */
+    private PSSModel[] methodParameterTypes(PSSInst ctx, PSSInst var, String name, int n) {
+        PSSInst receiver = var;
+        while (receiver instanceof PSSRefInst)
+            receiver = ((PSSRefInst) receiver).referenceOrNull();
+        PSSModel owner = receiver == null ? null : PSSTyped.resolved(receiver.getTypeModel());
+        if (owner == null)
+            owner = receiverType(ctx);
+        if (owner == null || n == 0)
+            return null;
+        PSSModel[] types = new PSSModel[n];
+        for (int j = 0; j < n; j++)
+            types[j] = PSSDeclaredTypes.parameter(owner, name, j, n);
+        return types;
     }
 
     private PSSExecKind getContextExecKind(PSSInst inst) {
@@ -801,7 +886,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 if (m_parent != null && parent instanceof PSSFlowRefInst && !((PSSFlowRefInst) parent).isBound()
                         && parent.getParent() != ctx && parent.getTypeModel().declaresField(m_id))
                     rejectUntraversedHandleField(parent.getParent(), m_parent.m_parent);
-                inst = m_parent == null ? ctx.findInstance(m_id, m_context, m_lexical) : parent.findInstanceUnder(m_id);
+                inst = m_parent == null ? expectedItem(null, ctx) : null;
+                if (inst == null)
+                    inst = m_parent == null ? ctx.findInstance(m_id, m_context, m_lexical) : parent.findInstanceUnder(m_id);
                 // PSS 3.1 Section 9.1.4.1 f): the field of a component instance that stands for
                 // a static constant (PSSDataDeclModel) is not reached through comp.
                 if (inst != null && inst.constOf() != null && parent instanceof PSSComponentRefInst
@@ -946,36 +1033,43 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 // Invoke the function
                 List<PSSVal> actuals = new ArrayList<PSSVal>();
                 List<PSSFunctionParameter> params = fm.getPrototype().getParameters();
-                for (int j = 0; j < m_function_parameter_list.size(); j++) {
-                    // PSS 3.1 Section 18.3 a): the expected type of an argument is the type
-                    // of its parameter.
-                    PSSExpression arg = m_function_parameter_list.get(j);
-                    if (j < params.size() && params.get(j).isPlainDataType())
-                        arg = expecting(arg, params.get(j).getDataType(), run);
-                    PSSInst arg_inst = arg.getInst(ctx);
-                    if (j < params.size())
-                        rejectConstantArgument(arg, arg_inst, params.get(j), ctx);
-                    // PSS 3.1 Section 20.3.2
-                    // Parameters of aggregate data types are passed as a handle to the instance in
-                    // the caller. Updates to these parameters in the callee will modify the
-                    // instances in the caller. An instance that holds values as given, such
-                    // as the value returned for an array type with a named size, carries the
-                    // type of the value it was given and no declared type to compare.
-                    if (arg_inst instanceof PSSIAggregate) {
-                        if (j < params.size() && params.get(j).isPlainDataType()
-                                && !arg_inst.holdsValuesAsGiven() && !PSSRefModel
-                                .holdsSameIntegers(params.get(j).getDataType(), arg_inst.getTypeModel()))
-                            PSSMessage.Error("PSS 3.1 Section 20.3.2", (m_call_where == null ? "" : m_call_where)
-                                    + "the argument '" + arg.getText() + "' of type '"
-                                    + PSSRefModel.written(arg_inst.getTypeModel()) + "' is passed as a handle to"
-                                    + " the parameter '" + params.get(j).getID() + "' of type '"
-                                    + PSSRefModel.written(params.get(j).getDataType()) + "' of function '" + m_id
-                                    + "', and a collection is not cast: declare the argument with the type of"
-                                    + " the parameter");
-                        actuals.add(new PSSRefVal(new PSSRefModel(arg_inst.getTypeModel()), arg_inst));
-                    } else {
-                        actuals.add(actual(arg, j < params.size() ? params.get(j) : null, ctx));
+                // PSS 3.1 Section 8.4.3: the expected type of an argument is the type of
+                // its parameter.
+                PSSModel[] outer_types = m_arg_types;
+                PSSModel[] arg_types = new PSSModel[m_function_parameter_list.size()];
+                for (int j = 0; j < arg_types.length && j < params.size(); j++)
+                    arg_types[j] = params.get(j).isPlainDataType() ? params.get(j).getDataType() : null;
+                m_arg_types = arg_types;
+                try {
+                    for (int j = 0; j < m_function_parameter_list.size(); j++) {
+                        PSSExpression arg = m_function_parameter_list.get(j);
+                        PSSInst arg_inst = arg.getInst(ctx);
+                        if (j < params.size())
+                            rejectConstantArgument(arg, arg_inst, params.get(j), ctx);
+                        // PSS 3.1 Section 20.3.2
+                        // Parameters of aggregate data types are passed as a handle to the instance in
+                        // the caller. Updates to these parameters in the callee will modify the
+                        // instances in the caller. An instance that holds values as given, such
+                        // as the value returned for an array type with a named size, carries the
+                        // type of the value it was given and no declared type to compare.
+                        if (arg_inst instanceof PSSIAggregate) {
+                            if (j < params.size() && params.get(j).isPlainDataType()
+                                    && !arg_inst.holdsValuesAsGiven() && !PSSRefModel
+                                    .holdsSameIntegers(params.get(j).getDataType(), arg_inst.getTypeModel()))
+                                PSSMessage.Error("PSS 3.1 Section 20.3.2", (m_call_where == null ? "" : m_call_where)
+                                        + "the argument '" + arg.getText() + "' of type '"
+                                        + PSSRefModel.written(arg_inst.getTypeModel()) + "' is passed as a handle to"
+                                        + " the parameter '" + params.get(j).getID() + "' of type '"
+                                        + PSSRefModel.written(params.get(j).getDataType()) + "' of function '" + m_id
+                                        + "', and a collection is not cast: declare the argument with the type of"
+                                        + " the parameter");
+                            actuals.add(new PSSRefVal(new PSSRefModel(arg_inst.getTypeModel()), arg_inst));
+                        } else {
+                            actuals.add(actual(arg, j < params.size() ? params.get(j) : null, ctx));
+                        }
                     }
+                } finally {
+                    m_arg_types = outer_types;
                 }
                 // PSS 3.1 Section 18.3 c): a bare name in a function of a package resolves in
                 // the package, so its invocation is no child of the calling component, whose
@@ -1170,8 +1264,10 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      */
     public PSSInst firstInstance(PSSInst ctx) {
         PSSMemberPathElemExpression r = root();
-        return r.m_function_parameter_list != null || r.m_qualified || r.m_pkg_qualified ? null
-                : ctx.findInstance(r.m_id, r.m_context, r.m_lexical);
+        if (r.m_function_parameter_list != null || r.m_qualified || r.m_pkg_qualified)
+            return null;
+        PSSInst item = r.expectedItem(null, ctx);
+        return item != null ? item : ctx.findInstance(r.m_id, r.m_context, r.m_lexical);
     }
 
 	@Override
@@ -1418,6 +1514,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         return declaredType(null, scope);
     }
 
+    @Override
+    PSSModel expectedType(PSSInst scope) {
+        return declaredType(null, scope, true);
+    }
+
     /**
      * The declared type of the value of the path from this element, the first one, found
      * through the declarations. The first name is looked up where the path is written, as
@@ -1439,18 +1540,50 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      *         the lookup raises an error
      */
     PSSModel declaredType(PSSModel pkg, PSSInst ctx) {
-        if (m_parent != null || ctx == null || ctx instanceof PSSRefInst || ctx instanceof PSSFlowRefInst)
+        return declaredType(pkg, ctx, false);
+    }
+
+    /**
+     * As declaredType(pkg, ctx); with expected, the expected type the path gives another
+     * operand (PSS 3.1 Section 8.4.3), where the first name also has the enum type of an
+     * enum field or item it names (PSSDeclaredTypes.expected), a call, also of a function
+     * of a component, the declared return type of its function
+     * (PSSDeclaredTypes.expectedReturnType), and a built-in method of a
+     * collection that returns a collection its type (PSSDeclaredTypes.collection). The
+     * constraints of a flow or resource object type are evaluated with the reference to
+     * the object as ctx: a first name is then looked up in the instance the reference
+     * refers to, as findInstance looks it up there, and a function that a call as the
+     * first element names is found from the reference, as getInstOne finds it.
+     */
+    PSSModel declaredType(PSSModel pkg, PSSInst ctx, boolean expected) {
+        boolean ref = ctx instanceof PSSRefInst || ctx instanceof PSSFlowRefInst;
+        if (m_parent != null || ctx == null || ref && !expected)
             return null;
-        return PSSDeclaredTypes.lookup(() -> declaredPath(pkg, ctx, null));
+        PSSInst at = !ref || m_function_parameter_list != null ? ctx
+                : ctx instanceof PSSFlowRefInst ? ((PSSFlowRefInst) ctx).getVar()
+                : ((PSSRefInst) ctx).referenceOrNull();
+        if (at == null)
+            return null;
+        return PSSDeclaredTypes.lookup(() -> declaredPath(pkg, at, null, expected));
     }
 
     /** The walk of declaredType, from this element down to last, or to the end for null. */
     private PSSModel declaredPath(PSSModel pkg, PSSInst ctx, PSSMemberPathElemExpression last) {
+        return declaredPath(pkg, ctx, last, false);
+    }
+
+    /** As declaredPath(pkg, ctx, last); with expected, as declaredType(pkg, ctx, true). */
+    private PSSModel declaredPath(PSSModel pkg, PSSInst ctx, PSSMemberPathElemExpression last, boolean expected) {
         PSSModel t;
-        if (m_function_parameter_list == null)
-            t = PSSDeclaredTypes.of(pkg == null ? ctx.findInstance(m_id, m_context, m_lexical) : pkg.findMemberStatic(m_id, ctx.runOrNull()));
-        else
-            t = PSSDeclaredTypes.returnType(declaredFunction(pkg, ctx));
+        if (m_function_parameter_list == null) {
+            PSSInst first = pkg == null ? expectedItem(null, ctx) : null;
+            if (first == null)
+                first = pkg == null ? ctx.findInstance(m_id, m_context, m_lexical) : pkg.findMemberStatic(m_id, ctx.runOrNull());
+            t = expected ? PSSDeclaredTypes.expected(first) : PSSDeclaredTypes.of(first);
+        } else {
+            PSSModel f = declaredFunction(pkg, ctx);
+            t = expected ? PSSDeclaredTypes.expectedReturnType(f) : PSSDeclaredTypes.returnType(f);
+        }
         for (PSSMemberPathElemExpression e = this; ; e = e.m_child) {
             t = PSSDeclaredTypes.declared(t);
             if (t == null || e.m_slice != null)
@@ -1459,7 +1592,12 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 t = PSSDeclaredTypes.declared(PSSDeclaredTypes.indexed(t));
             if (t == null || e.m_child == null || e == last)
                 return t;
-            t = e.m_child.memberType(t);
+            PSSModel owner = t;
+            t = e.m_child.memberType(owner);
+            if (t == null && expected && e.m_child.m_function_parameter_list != null)
+                t = owner instanceof PSSComponentModel
+                        ? PSSDeclaredTypes.expectedReturnType(owner.findDeclaration(e.m_child.m_id))
+                        : PSSDeclaredTypes.collection(owner, e.m_child.m_id);
         }
     }
 

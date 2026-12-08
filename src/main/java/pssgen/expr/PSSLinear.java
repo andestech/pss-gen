@@ -268,22 +268,20 @@ public final class PSSLinear {
 
 	/**
 	 * The bounds of each item of an open range list in linear form, as of(e, scope,
-	 * isVariable) gives them, an expected type of expected (PSS 3.1 Section 18.3 a));
-	 * a value item has one bound. Null when a bound has no linear form.
+	 * isVariable) gives them; a value item has one bound. Null when a bound has no linear
+	 * form.
 	 *
 	 * @param list       the open range list
 	 * @param scope      the instance the list is evaluated in
 	 * @param isVariable the fields the solver draws
-	 * @param expected   the left side of 'in'
 	 * @return for each item, its low and high bound, or its value
 	 */
 	public static List<PSSLinear[]> rangeBounds(PSSOpenRangeListExpression list, PSSInst scope,
-			Predicate<PSSInst> isVariable, PSSExpression expected) {
+			Predicate<PSSInst> isVariable) {
 		List<PSSLinear[]> out = new ArrayList<PSSLinear[]>();
 		for (PSSOpenRangeValueExpression item : list.getList()) {
-			PSSLinear lo = of(PSSExpression.expecting(item.m_begin, expected, scope), scope, isVariable);
-			PSSLinear hi = item.m_end == null ? null
-					: of(PSSExpression.expecting(item.m_end, expected, scope), scope, isVariable);
+			PSSLinear lo = of(item.m_begin, scope, isVariable);
+			PSSLinear hi = item.m_end == null ? null : of(item.m_end, scope, isVariable);
 			if (lo == null || (item.m_end != null && hi == null))
 				return null;
 			out.add(item.m_end == null ? new PSSLinear[] { lo } : new PSSLinear[] { lo, hi });

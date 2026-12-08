@@ -3,6 +3,7 @@ package pssgen.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSExpression;
 import pssgen.util.PSSMessage;
 
@@ -70,6 +71,9 @@ public class PSSFunctionParameter {
         m_type = type;
         m_type_category = type_category;
         m_struct = struct;
+        // PSS 3.1 Section 8.4.3: the default value is the source of an assignment to the
+        // parameter.
+        PSSExpected.attach(def, scope -> m_data_type);
     }
 
     /**

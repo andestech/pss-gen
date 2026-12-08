@@ -51,6 +51,11 @@ public class PSSEnumInst extends PSSIntInst {
 			m_val = new PSSIntVal(items.get(m_val.toBigInteger().mod(BigInteger.valueOf(items.size())).intValue()));
 	}
 
+	/** The enum type of this field. */
+	public PSSEnumModel enumType() {
+		return m_enum_model;
+	}
+
 	/**
 	 * Returns the value of an item of this field's enum type.
 	 *

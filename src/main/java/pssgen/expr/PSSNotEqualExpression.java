@@ -35,8 +35,8 @@ public class PSSNotEqualExpression extends PSSExpression {
 		PSSVal leftVal;
 		PSSVal rightVal;
 		try {
-			leftVal = expecting(m_left, m_right, var).eval(var);
-			rightVal = expecting(m_right, m_left, var).eval(var);
+			leftVal = m_left.eval(var);
+			rightVal = m_right.eval(var);
 		} catch (PSSException e) {
 			throw PSSEqualExpression.flowRefCompared(e, m_left, m_right, getText());
 		}
@@ -65,7 +65,7 @@ public class PSSNotEqualExpression extends PSSExpression {
 		if (leftInst != null) {
 			PSSVal rightVal;
 			try {
-				rightVal = expecting(m_right, leftInst, var.runOrNull()).eval(var);
+				rightVal = m_right.eval(var);
 			} catch (PSSException e) {
 				throw PSSEqualExpression.flowRefCompared(e, m_left, m_right, getText());
 			}

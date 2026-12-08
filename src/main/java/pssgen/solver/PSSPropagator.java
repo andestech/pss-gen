@@ -376,7 +376,7 @@ public final class PSSPropagator {
 			return inList(r, left, scope, isVariable);
 		}
 		if (right == null)
-			right = PSSLinear.of(PSSExpression.expecting(r.right, r.left, scope), scope, isVariable);
+			right = PSSLinear.of(r.right, scope, isVariable);
 		if (left == null || right == null)
 			return null;
 		PSSLinear diff = PSSLinear.difference(left, right);
@@ -422,8 +422,7 @@ public final class PSSPropagator {
 	 * a comparison is one that reads no variable.
 	 */
 	private static Item ranges(PSSLinear left, PSSRelation r, PSSInst scope, Predicate<PSSInst> isVariable) {
-		List<PSSLinear[]> bounds = PSSLinear.rangeBounds((PSSOpenRangeListExpression) r.right, scope, isVariable,
-				r.left);
+		List<PSSLinear[]> bounds = PSSLinear.rangeBounds((PSSOpenRangeListExpression) r.right, scope, isVariable);
 		if (bounds == null)
 			return null;
 		List<List<Item>> any = new ArrayList<List<Item>>();

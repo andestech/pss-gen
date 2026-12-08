@@ -1,0 +1,131 @@
+// PSS 3.1 Sections 8.4.3, 18.3 a) and 20.7.8: the iterator of a foreach over a collection
+// of an enum type, and the index of one over a map with an enum key type, give that enum
+// type to the other operand of '==' and '!='. q_c does not import package p, and its
+// actions have a field GREEN: compared with an iterator or index, GREEN is the item of
+// p::color_e, in a procedural foreach, also over the result of keys(), to_list() and
+// to_set(), over the result of a call, also of a function of comp, and over an iterator
+// that is a map, also where the map holds an int, in an activity foreach and in a foreach
+// constraint over a collection without rand.
+package p {
+    enum color_e { RED = 5, GREEN = 6, BLUE = 7 };
+    component sub_c {
+        action sub_a {
+            rand color_e cs[2];
+            exec body ASM = """ # cs0={{cs[0]}} cs1={{cs[1]}}""";
+        }
+    }
+}
+component q_c {
+    p::sub_c sub;
+    pure function map<int, p::color_e> fm() {
+        return {1: p::color_e::GREEN};
+    }
+    pure function map<p::color_e, int> gm() {
+        return {p::color_e::GREEN: 1};
+    }
+    action proc_a {
+        int GREEN = 1;
+        list<p::color_e> l = {p::color_e::RED, p::color_e::GREEN};
+        map<p::color_e, int> m = {p::color_e::GREEN: 2, p::color_e::BLUE: 3};
+        map<p::color_e, int> mk = {p::color_e::GREEN: 2};
+        set<p::color_e> s = {p::color_e::GREEN};
+        rand bit[4] n;
+        rand bit[4] k2;
+        int hits = 0;
+        int keys = 0;
+        int methods = 0;
+        int calls = 0;
+        list<map<p::color_e, int>> lm = {{p::color_e::GREEN: 1}};
+        constraint n in [8..9];
+        constraint foreach (x : s) {
+            if (x == GREEN) {
+                n == 9;
+            } else {
+                n == 8;
+            }
+        }
+        constraint k2 in [6..7];
+        constraint foreach (mk[k]) {
+            if (k == GREEN) {
+                k2 == 7;
+            } else {
+                k2 == 6;
+            }
+        }
+        exec post_solve {
+            foreach (x : l) {
+                if (x == GREEN) {
+                    hits = hits + 1;
+                }
+            }
+            foreach (m[k]) {
+                if (k != GREEN) {
+                    keys = keys + 10;
+                }
+            }
+            foreach (k : mk.keys()) {
+                if (k == GREEN) {
+                    methods = methods + 1;
+                }
+            }
+            foreach (x : s.to_list()) {
+                if (x == GREEN) {
+                    methods = methods + 10;
+                }
+            }
+            foreach (x : l.to_set()) {
+                if (x == GREEN) {
+                    methods = methods + 100;
+                }
+            }
+            foreach (v : fm()) {
+                if (v == GREEN) {
+                    calls = calls + 1;
+                }
+            }
+            foreach (v : comp.fm()) {
+                if (v == GREEN) {
+                    calls = calls + 1000;
+                }
+            }
+            foreach (k : gm().keys()) {
+                if (k == GREEN) {
+                    calls = calls + 10;
+                }
+            }
+            foreach (row : lm) {
+                foreach (row[k]) {
+                    if (k == GREEN) {
+                        calls = calls + 100;
+                    }
+                }
+            }
+        }
+        exec body ASM = """ # hits={{hits}} keys={{keys}} methods={{methods}} calls={{calls}} n={{n}} k2={{k2}} GREEN={{GREEN}}""";
+    }
+    action fe_a {
+        int GREEN = 1;
+        list<p::color_e> l = {p::color_e::RED, p::color_e::GREEN};
+        activity {
+            foreach (y : l) {
+                do p::sub_c::sub_a with {
+                    cs[0] == y;
+                    if (y == GREEN) {
+                        cs[1] == p::color_e::BLUE;
+                    } else {
+                        cs[1] == p::color_e::GREEN;
+                    }
+                };
+            }
+            do proc_a;
+        }
+    }
+}
+component pss_top {
+    q_c q;
+    action root_a {
+        activity {
+            do q_c::fe_a;
+        }
+    }
+}

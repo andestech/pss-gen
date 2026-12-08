@@ -1,0 +1,38 @@
+// PSS 3.1 Sections 13.1.4 and 18.3 a): a name compared with a field of an enum type is
+// first searched among the items of that type. The in-line constraints are written in
+// root_a, which does not see the enum type of package p, so its items are found only
+// through the type of the field they are compared with, on the right of '==' and '!=', in
+// an 'in' list, an 'if' condition and an operand of '||'. The member constraint of e_a
+// finds GREEN in the same way, as e_a does not import p either.
+package p {
+    enum color_e { RED = 5, GREEN = 6, BLUE = 7 };
+    component sub_c {
+        action sub_a {
+            rand color_e c;
+            rand color_e d;
+            rand bit[4] v;
+            color_e i;
+            exec body ASM = """ # c={{c}} d={{d}} v={{v}} i={{i}}""";
+        }
+    }
+}
+component pss_top {
+    p::sub_c sub;
+    action e_a {
+        rand p::color_e e;
+        constraint e == GREEN;
+        exec body ASM = """ # e={{e}}""";
+    }
+    action root_a {
+        activity {
+            do p::sub_c::sub_a with { c == GREEN; };
+            do p::sub_c::sub_a with { c != GREEN; c != RED; };
+            do p::sub_c::sub_a with { c in [RED, BLUE]; c != RED; };
+            do p::sub_c::sub_a with { if (c == RED) { v == 4; } else { v == 5; } c == RED; };
+            do p::sub_c::sub_a with { c == BLUE || c == RED; c != BLUE; };
+            do p::sub_c::sub_a with { d == RED; c == d; };
+            do p::sub_c::sub_a {.i = BLUE} with { c == GREEN; };
+            do e_a;
+        }
+    }
+}
