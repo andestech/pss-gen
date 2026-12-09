@@ -1,0 +1,28 @@
+// Two member constraints on h.comp that no instance meets together leave no candidate
+// at the traversal of h, whatever x is: the third constraint, which reads x, holds for
+// every candidate, so the run stops with OVERCONSTRAINT.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+    }
+    action root_a {
+        sub_c::sub_a h;
+        rand bit[2] x;
+        constraint x == 0;
+        constraint h.comp == comp.s1;
+        constraint h.comp == comp.s2;
+        constraint h.comp.tag >= x;
+        activity {
+            h;
+        }
+    }
+}

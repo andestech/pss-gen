@@ -870,10 +870,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      * is solved on that read (Section 13.4.8), as for its other fields. An in-line
      * constraint is evaluated at its traversal, where a sub-action it names "shall
      * have already been traversed in the activity" (Section 13.1.4, Example 142). A
-     * member constraint of the traversing action on the handle's comp (Section 13.4.5,
-     * Example 241) needs the choice made in the traversing action's solve, which
-     * PSSGen does not do; any other read comes before the traversal, where Section
-     * 11.3.1.1 a) leaves the handle uninitialized.
+     * member constraint of the traversing action on the comp of one handle alone is
+     * applied at the traversal of that handle (PSSHandleComp, Sections 13.4.5, 13.4.8);
+     * one that this element still reaches, on the comps of two handles or on the comp
+     * and a field of one, is reported as unsupported. Any other read comes before the
+     * traversal, where Section 11.3.1.1 a) leaves the handle uninitialized.
      */
     private void rejectUntraversed(PSSInst parent) {
         if (!(parent instanceof PSSActionInst) || parent.isTraversed())

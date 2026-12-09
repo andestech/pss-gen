@@ -34,6 +34,27 @@ public abstract class PSSConstraint extends PSSModel {
 	private transient String m_where = "";
 
 	/**
+	 * The first names of the reference paths of a member constraint, 'this' left out,
+	 * each with whether every such path reads its comp next, as 'h' of 'h.comp == ...'
+	 * (see PSSHandleComp); empty for other constraints.
+	 */
+	private transient Map<String, Boolean> m_heads = Collections.emptyMap();
+
+	/**
+	 * Sets the first names of the reference paths of this member constraint.
+	 *
+	 * @param heads each first name, with whether every path from it reads its comp next
+	 */
+	public void setHeads(Map<String, Boolean> heads) {
+		m_heads = heads;
+	}
+
+	/** @return the first names of the reference paths of this member constraint (see setHeads) */
+	public Map<String, Boolean> heads() {
+		return m_heads == null ? Collections.emptyMap() : m_heads;
+	}
+
+	/**
 	 * Sets the location of this constraint, which a message that names it gives.
 	 *
 	 * @param where "file:line:col: " of the constraint, or "" for one parsed from no file

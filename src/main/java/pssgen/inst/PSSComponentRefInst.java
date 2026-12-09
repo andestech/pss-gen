@@ -16,6 +16,7 @@ import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
 import pssgen.solver.PSSDomain;
 import pssgen.solver.PSSExpressionConstraint;
+import pssgen.solver.PSSHandleComp;
 import pssgen.solver.PSSRefDomain;
 import pssgen.solver.PSSSolver;
 import pssgen.util.PSSException;
@@ -60,6 +61,9 @@ public class PSSComponentRefInst extends PSSRefInst {
 
     /** the candidates that a constraint on comp alone excludes (see keepFeasible()) */
     private List<PSSComponentInst> m_excluded;
+
+    /** the first failure of a solve under a candidate that is UNSUPPORTED (see abandon()); null without one */
+    private PSSException m_unsupported;
 
     /** the constraints on comp alone, in the order of the solve; null until keepFeasible() */
     private List<Filter> m_filters;
@@ -275,6 +279,7 @@ public class PSSComponentRefInst extends PSSRefInst {
         m_read = false;
         m_filters = null;
         m_excluded = new ArrayList<PSSComponentInst>();
+        m_unsupported = null;
         m_start = s.start;
         m_candidates = s.candidates;
         m_fallback = s.fallback;
@@ -484,6 +489,38 @@ public class PSSComponentRefInst extends PSSRefInst {
         return false;
     }
 
+    /**
+     * Stops with the [UNSUPPORTED] error of PSSHandleComp.heldRandomError when the filters
+     * leave none of tried and one of tried fails only filters that read a random field of
+     * the holder of the handle (PSSHandleComp.heldRandom): the holder drew that field
+     * before the traversal, where Section 13.4.9 would have it drawn for a candidate to
+     * satisfy them. A candidate that fails another filter leaves the OVERCONSTRAINT
+     * error of overconstrained().
+     *
+     * @param tried the candidates the filters were tested on
+     */
+    private void rejectHeldRandom(List<PSSComponentInst> tried) {
+        for (PSSComponentInst cand : tried) {
+            setReference(cand);
+            Filter held = null;
+            PSSInst field = null;
+            boolean other_fails = false;
+            for (Filter f : m_filters) {
+                if (((PSSExpressionConstraint) f.constraint).getExpression().eval(f.item).toBool())
+                    continue;
+                PSSInst v = PSSHandleComp.heldRandom(f.constraint, f.item, action());
+                if (v == null)
+                    other_fails = true;
+                else if (held == null) {
+                    held = f;
+                    field = v;
+                }
+            }
+            if (held != null && !other_fails)
+                throw PSSHandleComp.heldRandomError(held.constraint, field, action());
+        }
+    }
+
     /** True when every constraint that decides on comp alone holds with c as the context. */
     private boolean satisfiesFilters(PSSComponentInst c) {
         setReference(c);
@@ -497,12 +534,14 @@ public class PSSComponentRefInst extends PSSRefInst {
 
     /**
      * Gives up the candidates that fail passes; the first one left becomes the context.
-     * When none is left, the run ends in the OVERCONSTRAINT error of overconstrained().
+     * When none is left, the run ends in the OVERCONSTRAINT error of overconstrained(),
+     * or in the [UNSUPPORTED] error of rejectHeldRandom().
      *
      * @param passes the test of a candidate
      */
     void exclude(Predicate<PSSComponentInst> passes) {
         PSSInst context = m_left.get(0);
+        List<PSSComponentInst> tried = m_left;
         List<PSSComponentInst> left = new ArrayList<PSSComponentInst>();
         for (PSSComponentInst c : m_left) {
             if (passes.test(c))
@@ -511,6 +550,8 @@ public class PSSComponentRefInst extends PSSRefInst {
                 m_excluded.add(c);
         }
         m_left = left;
+        if (m_left.isEmpty() && m_filters != null)
+            rejectHeldRandom(tried);
         if (m_left.isEmpty())
             overconstrained();
         setReference(m_left.get(0));
@@ -522,8 +563,9 @@ public class PSSComponentRefInst extends PSSRefInst {
      * Section 13.4.5: the solve with the context has failed, so the context is given up
      * and the next candidate of the order becomes the context; the caller solves again
      * from the state before the solve. With one candidate or none there is nothing to
-     * give up. When every candidate is given up, the run ends with the failure of the
-     * last one tried when it is UNSUPPORTED (see PSSSolver.noValues), and otherwise in
+     * give up. When every candidate is given up, the run ends with the first failure of
+     * a candidate tried that is UNSUPPORTED (see PSSSolver.noValues), as that candidate
+     * might have held with the construct supported, and otherwise in
      * one error that names comp, the candidates and that failure: an OVERCONSTRAINT
      * error when it was an empty domain, else a randomize fail.
      *
@@ -535,9 +577,11 @@ public class PSSComponentRefInst extends PSSRefInst {
             return false;
         PSSComponentInst failed = m_left.remove(0);
         m_domain = null;
+        if (m_unsupported == null && "UNSUPPORTED".equals(reason.getID()))
+            m_unsupported = reason;
         if (m_left.isEmpty()) {
-            if ("UNSUPPORTED".equals(reason.getID()))
-                throw reason;
+            if (m_unsupported != null)
+                throw m_unsupported;
             String text = candidatesText() + "; ";
             if (!m_excluded.isEmpty()) {
                 List<PSSComponentInst> excluded = new ArrayList<PSSComponentInst>(m_candidates);

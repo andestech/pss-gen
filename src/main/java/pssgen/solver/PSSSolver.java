@@ -95,6 +95,10 @@ public class PSSSolver {
 	private PSSConstraint m_unmet_whole = null;
 	private PSSInst m_unmet_item = null;
 	private PSSInst m_rejection_held = null;
+	// The member constraint of the action that holds the handle the solved action is a
+	// traversal of, when m_rejection_held is a random field of that action that it reads
+	// (see PSSHandleComp.heldRandom); null otherwise.
+	private PSSConstraint m_rejection_member = null;
 
 	public PSSSolver(PSSInst inst) {
 		m_inst_list = new LinkedHashMap<PSSInst, PSSConstraintList>();
@@ -810,6 +814,11 @@ public class PSSSolver {
 			m_rejection_where = m_unmet.where();
 			m_rejection = m_unmet.getText();
 			m_rejection_held = heldField(m_unmet_whole, m_unmet_item);
+			if (m_rejection_held == null && m_inst instanceof PSSActionInst) {
+				m_rejection_held = PSSHandleComp.heldRandom(m_unmet_whole, m_unmet_item, (PSSActionInst) m_inst);
+				if (m_rejection_held != null)
+					m_rejection_member = m_unmet_whole;
+			}
 		}
 	}
 
@@ -875,7 +884,9 @@ public class PSSSolver {
 	 * the action and, when known, the constraint that the last draw checked in the
 	 * attempt reported does not satisfy, with its location. When that constraint is one
 	 * of the with block of the traversal and reads a random field of a containing action
-	 * (see heldField), the solve is reported as [UNSUPPORTED] instead. Any other failure
+	 * (see heldField), or one of the holder of the handle that action is a traversal of
+	 * on the comp of that handle that reads a random field of the holder (see
+	 * PSSHandleComp.heldRandom), the solve is reported as [UNSUPPORTED] instead. Any other failure
 	 * is returned as it is.
 	 *
 	 * @param failure the failure of the solve
@@ -885,6 +896,8 @@ public class PSSSolver {
 	public PSSException noValues(PSSException failure, PSSInst action) {
 		if (failure.getID() != null || !RANDOMIZE_FAIL.equals(failure.getMessage()))
 			return failure;
+		if (m_rejection_member != null && action instanceof PSSActionInst)
+			return PSSHandleComp.heldRandomError(m_rejection_member, m_rejection_held, (PSSActionInst) action);
 		if (m_rejection_held != null)
 			return (PSSException) PSSException.error("UNSUPPORTED", (m_rejection_where == null ? "" : m_rejection_where)
 				+ PSSMessage.unsupported("in-line constraint of the traversal of '" + action.getMessageId()
@@ -936,6 +949,7 @@ public class PSSSolver {
 		m_rejection = null;
 		m_rejection_where = null;
 		m_rejection_held = null;
+		m_rejection_member = null;
 		m_unmet_default = null;
 		m_unmet = null;
 		m_unmet_whole = null;
@@ -1002,6 +1016,7 @@ public class PSSSolver {
 			final String rejection = m_rejection;
 			final String rejection_where = m_rejection_where;
 			final PSSInst rejection_held = m_rejection_held;
+			final PSSConstraint rejection_member = m_rejection_member;
 			restoreSavedDomains();
 			m_inst.run().log().Info("retry solver: " + e.getMessage() + "; solving again with -solver propagate");
 			LinkedHashMap<PSSInst, PSSIntDomain> base = new LinkedHashMap<PSSInst, PSSIntDomain>();
@@ -1015,6 +1030,7 @@ public class PSSSolver {
 				m_rejection = rejection;
 				m_rejection_where = rejection_where;
 				m_rejection_held = rejection_held;
+				m_rejection_member = rejection_member;
 				throw raisedNow(e);
 			}
 			try {
@@ -1025,6 +1041,7 @@ public class PSSSolver {
 				m_rejection = rejection;
 				m_rejection_where = rejection_where;
 				m_rejection_held = rejection_held;
+				m_rejection_member = rejection_member;
 				if (!isEmptyDomain(e))
 					throw raisedNow(e);
 				restoreSavedDomains();
@@ -1441,6 +1458,7 @@ public class PSSSolver {
 		m_rejection = null;
 		m_rejection_where = null;
 		m_rejection_held = null;
+		m_rejection_member = null;
 		m_unmet_default = null;
 		m_unmet = null;
 		m_unmet_whole = null;

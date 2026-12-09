@@ -1,6 +1,6 @@
-// PSS 3.1 11.3.1.1 f), 13.4.5: the context of h is chosen when h is traversed, after the
-// solve of root_a; PSSGen does not carry a constraint of root_a on h.comp (the form of
-// Example 241) into that choice and reports it as unsupported.
+// PSS 3.1 13.4.8: a member constraint on the comps of two handles, h and g, binds once
+// both are traversed. PSSGen carries a member constraint on the comp of one handle to
+// the traversal of that handle only, and reports this one as unsupported.
 component sub_c {
     int tag = 0;
     action sub_a {
@@ -11,10 +11,11 @@ component sub_c {
 component pss_top {
     sub_c s1, s2;
     action root_a {
-        sub_c::sub_a h;
-        constraint { h.comp == this.comp.s2; }
+        sub_c::sub_a h, g;
+        constraint { h.comp != this.comp.s2; h.comp != g.comp; }
         activity {
             h;
+            g;
         }
     }
 }

@@ -16,6 +16,7 @@ import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
 import pssgen.solver.PSSFlowConsumers;
 import pssgen.solver.PSSFlowDefaults;
+import pssgen.solver.PSSHandleComp;
 import pssgen.solver.PSSSolver;
 import pssgen.util.PSSException;
 import pssgen.util.PSSLog;
@@ -185,8 +186,9 @@ public class PSSActionModel extends PSSModel {
 		PSSSolver solver = new PSSSolver(inst);
 
 		// constraint declaration; an equality between flow object references binds them
-		// instead (PSSFlowEquality)
-		solver.add(inst, PSSFlowEquality.withoutApplied((PSSActionInst) inst, m_constraint, true));
+		// instead (PSSFlowEquality), and a constraint on the comp of a sub-action handle
+		// binds at the traversal of the handle (PSSHandleComp)
+		solver.add(inst, memberConstraints((PSSActionInst) inst));
 		solver.addDefaultConstraint(inst, m_default_constraint);
 		// inline constraint
 		solver.add(inst, PSSFlowEquality.withoutApplied((PSSActionInst) inst, inst.getConstraintList(), false));
@@ -194,8 +196,16 @@ public class PSSActionModel extends PSSModel {
 		// PSS 3.1 Section 13.4.3: the constraints of the actions solved before on the flow
 		// objects that this solve randomizes hold on the values it gives them
 		PSSFlowConsumers.of(inst.run()).addTo(solver, (PSSActionInst) inst);
+		// PSS 3.1 Section 13.4.8: the member constraints of the holder on the comp of the
+		// handle that inst is a traversal of
+		PSSHandleComp.addTo(solver, (PSSActionInst) inst);
 
 		return solver;
+	}
+
+	/** The member constraints of the type of inst that its own solve takes. */
+	private PSSConstraintList memberConstraints(PSSActionInst inst) {
+		return PSSHandleComp.withoutDeferred(inst, PSSFlowEquality.withoutApplied(inst, m_constraint, true));
 	}
 
 
@@ -290,7 +300,7 @@ public class PSSActionModel extends PSSModel {
 		// PSS 3.1 Section 13.4.3: the constraints of inst on its flow objects, those the
 		// solver was given, are kept for the later solves of these objects, and those on its
 		// inputs are checked on the values of their objects when the scenario is complete
-		PSSFlowConsumers.of(inst.run()).solved(inst, PSSFlowEquality.withoutApplied(inst, m_constraint, true),
+		PSSFlowConsumers.of(inst.run()).solved(inst, memberConstraints(inst),
 			PSSFlowEquality.withoutApplied(inst, inst.getConstraintList(), false));
 
 		// post_solve

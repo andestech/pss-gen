@@ -1,0 +1,24 @@
+// As comp-handle-member-holder-rand, with one instance of sub_c: 13.4.9 has the solve of
+// root_a draw x as 1, the tag of s1. PSSGen draws x before, here 0, and the solve of h
+// under its only candidate fails on the member constraint.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1;
+    exec init_down {
+        s1.tag = 1;
+    }
+    action root_a {
+        sub_c::sub_a h;
+        rand bit[2] x;
+        constraint h.comp.tag == x;
+        activity {
+            h;
+        }
+    }
+}

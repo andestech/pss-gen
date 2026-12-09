@@ -1,0 +1,20 @@
+// A member constraint that reads the comp and a field of the same handle binds once the
+// handle is traversed (PSS 3.1 13.4.8). PSSGen carries a constraint that reads only the
+// comp of a handle to its traversal, and reports this one as unsupported.
+component sub_c {
+    action sub_a {
+        rand bit[4] v;
+        exec body ASM = """v={{v}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    action root_a {
+        sub_c::sub_a h;
+        constraint h.comp == comp.s1 || h.v == 1;
+        activity {
+            h;
+        }
+    }
+}

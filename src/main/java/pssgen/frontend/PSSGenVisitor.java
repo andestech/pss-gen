@@ -2472,10 +2472,17 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSScope.Context outer = m_context;
 		m_context = PSSScope.Context.MEMBER_CONSTRAINT;
 		try {
-			if (ctx.identifier() != null) {
-				set = constraintBlock(ctx.constraint_block());
-			} else {
-				set = constraintSet(ctx.constraint_set());
+			List<PSSParser.Constraint_body_itemContext> items = ctx.identifier() != null
+				? ctx.constraint_block().constraint_body_item()
+				: ctx.constraint_set().constraint_block() != null ? ctx.constraint_set().constraint_block().constraint_body_item()
+				: List.of(ctx.constraint_set().constraint_body_item());
+			set = new ConstraintSet();
+			for (PSSParser.Constraint_body_itemContext item : items) {
+				ConstraintSet item_set = (ConstraintSet) visit(item);
+				Map<String, Boolean> heads = pathHeads(item);
+				for (PSSConstraint c : item_set.constraints)
+					c.setHeads(heads);
+				set.addAll(item_set);
 			}
 		} finally {
 			m_context = outer;
@@ -2497,6 +2504,39 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			root.addDefaultConstraint(item);
 		}
 		return set;
+	}
+
+	/**
+	 * The first names of the reference paths in item, a member constraint item, each with
+	 * whether every path that starts with it reads its comp next: a leading 'this' is
+	 * left out, and a path that starts with a type name, '::' or 'super' has no first
+	 * name. PSSHandleComp takes a constraint whose only such name of a sub-action handle
+	 * reads its comp to the traversal of the handle.
+	 */
+	private static Map<String, Boolean> pathHeads(ParserRuleContext item) {
+		Map<String, Boolean> heads = new LinkedHashMap<>();
+		for (ParseTree node : Trees.findAllRuleNodes(item, PSSParser.RULE_ref_path)) {
+			PSSParser.Ref_pathContext path = (PSSParser.Ref_pathContext) node;
+			List<PSSParser.Member_path_elemContext> elems = new ArrayList<>();
+			if (path.static_ref_path() != null) {
+				PSSParser.Static_ref_pathContext head = path.static_ref_path();
+				if (!head.type_identifier_elem().isEmpty() || head.getChild(0).getText().equals("::"))
+					continue;
+				elems.add(head.member_path_elem());
+			} else if (path.getChild(0).getText().equals("super")) {
+				continue;
+			}
+			if (path.hierarchical_id() != null)
+				elems.addAll(path.hierarchical_id().member_path_elem());
+			if (!elems.isEmpty() && elems.get(0).path_identifier().getText().equals("this"))
+				elems.remove(0);
+			if (elems.isEmpty())
+				continue;
+			String name = elems.get(0).getText();
+			boolean comp = elems.size() > 1 && elems.get(1).getText().equals("comp");
+			heads.merge(name, comp, Boolean::logicalAnd);
+		}
+		return heads.isEmpty() ? Collections.emptyMap() : heads;
 	}
 
 	/** The constraints of a constraint set, in the order they are written. */

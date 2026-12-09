@@ -1,0 +1,30 @@
+// PSS 3.1 13.4.8: a member constraint on h.comp may read the fields of root_a, which
+// its solve has drawn when h is traversed: the if-constraint picks s1 from sel, and
+// 'h.comp.tag == x' picks the instance whose tag is x, 2.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+    }
+    action root_a {
+        sub_c::sub_a h, g;
+        rand bit sel;
+        rand bit[2] x;
+        constraint sel == 1;
+        constraint x == 2;
+        constraint if (sel == 1) { h.comp == comp.s1; } else { h.comp == comp.s2; }
+        constraint g.comp.tag == x;
+        activity {
+            h;
+            g;
+        }
+    }
+}
