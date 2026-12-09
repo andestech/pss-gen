@@ -120,6 +120,23 @@ public final class PSSPathReads {
     }
 
     /**
+     * Runs run and calls reads with each instance that an evaluation of a reference path
+     * sees on the way, as evalObserved does for one expression.
+     *
+     * @param run   the evaluation, as the check of a constraint
+     * @param reads called with each instance read
+     */
+    public static void observe(Runnable run, Consumer<PSSInst> reads) {
+        Consumer<PSSInst> outer = s_reads;
+        s_reads = reads;
+        try {
+            run.run();
+        } finally {
+            s_reads = outer;
+        }
+    }
+
+    /**
      * True when every node of x is of a kind on the list: a literal, null included, a unary, binary,
      * relational, logical or 'in' operator, a cast, an open range list, a reference
      * path, and a function call path. A domain bound (PSSDomainBoundExpression) is closed

@@ -1,0 +1,30 @@
+// No solution: val_a * val_b is at most 9. The constraints on a and f hold for a = 13
+// and f = 1, also when a draw also draws again the fields linked to val_a and val_b and
+// the reads of the constraints are listed, which resolve the bit-select a[0]; the solve
+// runs out of draws and names the product, not f.
+component pss_top {
+    action root_a {
+        rand bit [4] a;
+        rand bit [4] f;
+        rand bit [2] val_a;
+        rand bit [2] val_b;
+        constraint {
+            if (a > 8) {
+                f == 1;
+            } else {
+                f == 0;
+            }
+            if (a > 0) {
+                f == 1;
+            }
+            a[0] == 1;
+            a == 13;
+            val_a * val_b > 9;
+        }
+        exec body ASM =
+"""
+a = {{a}}
+f = {{f}}
+""";
+    }
+}

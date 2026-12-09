@@ -1,0 +1,33 @@
+// Issue 70 with a second group of fields that no constraint links to the first:
+// val_e * val_e == 9 leaves val_e = 3, and val_f == val_e + 1 leaves val_f = 4. A kept
+// val_f other than 4 leaves val_e no solution, as a kept val_c does val_b; each group
+// is drawn again with the fields linked to it, and both are solved.
+component pss_top {
+    action root_a {
+        activity {
+            do example with { val_a in [1]; };
+        }
+    }
+    action example {
+        rand bit [2] val_a;
+        rand bit [2] val_b;
+        rand bit [2] val_c;
+        rand bit [4] val_e;
+        rand bit [4] val_f;
+        constraint {
+            val_a < val_b * val_b;
+            val_b < val_c;
+            val_a * val_b > 1;
+            val_e * val_e == 9;
+            val_f == val_e + 1;
+        }
+        exec body ASM =
+"""
+val_a = {{val_a}}
+val_b = {{val_b}}
+val_c = {{val_c}}
+val_e = {{val_e}}
+val_f = {{val_f}}
+""";
+    }
+}

@@ -1101,6 +1101,20 @@ public class PSSSolver {
 	/** at most this many draws of solveUniform(), and at most the retry limit */
 	static final int UNIFORM_DRAWS = 500;
 
+	/**
+	 * The number of draws in a row of -solver propagate that draw again only the
+	 * variables of the constraints that do not hold, after which one draw also draws again
+	 * the variables linked to them (see linkedVariables).
+	 */
+	static final int REDRAW_WIDEN = 64;
+
+	/**
+	 * As REDRAW_WIDEN, for draws in a row that each draw again the same variables: the
+	 * values kept likely leave them no solution, while draws that solve some of the
+	 * constraints change the variables drawn again.
+	 */
+	static final int REDRAW_WIDEN_SAME = 16;
+
 	/** Sends every solve of solveUniform() to the fallback; for tests only. */
 	static boolean s_uniform_off = false;
 
@@ -1454,6 +1468,9 @@ public class PSSSolver {
 		boolean in_range = false;
 
 		int retry = 0;
+		int partial = 0;	// the draws in a row of some variables only
+		int same = 0;	// of those, the draws in a row of the variables of the last one
+		Set<PSSInst> last = null;	// the variables the last of them drew again
 		Set<PSSInst> redraw = null;	// null: everything
 		m_rejection = null;
 		m_rejection_where = null;
@@ -1486,6 +1503,21 @@ public class PSSSolver {
 			int failed_draws = m_failed_draws;
 			redraw = violatedVariables();
 			PSSException past_end_here = m_failed_draws != failed_draws ? m_failed_draw : null;
+			// The values kept may leave the variables drawn again no solution, so after
+			// REDRAW_WIDEN such draws in a row, or REDRAW_WIDEN_SAME of the same variables,
+			// a draw also draws the variables linked to them again.
+			if (redraw == null || redraw.isEmpty()) {
+				partial = 0;
+				last = null;
+			} else {
+				same = redraw.equals(last) ? same + 1 : 1;
+				last = redraw;
+				if (++partial >= REDRAW_WIDEN || same >= REDRAW_WIDEN_SAME) {
+					redraw = linkedVariables(redraw, base);
+					partial = 0;
+					last = null;
+				}
+			}
 			if (redraw == null || !redraw.isEmpty()) {
 				try {
 					deduceOtherDomains(prop, base, others);
@@ -1504,6 +1536,8 @@ public class PSSSolver {
 					}
 					empty = e;
 					redraw = null;
+					partial = 0;
+					last = null;
 				}
 			}
 			if (past_end_here == null)
@@ -1665,6 +1699,102 @@ public class PSSSolver {
 			}
 		}
 		return res;
+	}
+
+	/**
+	 * seeds and the variables linked to them: those that a constraint of the solve, or a
+	 * default that applies, reads together with a variable of the result, for the values
+	 * drawn, until no constraint adds one. A variable whose base domain has one value
+	 * links nothing, as no draw changes it, and neither does a field of a flow object
+	 * read unchanged. Drawn again together, the variables linked keep no value of the last
+	 * draw that leaves them no solution, and the variables that no constraint links to
+	 * them keep theirs. null, for a draw of every variable, when the instances that a
+	 * constraint reads cannot be listed.
+	 *
+	 * @param seeds the variables of the constraints that do not hold
+	 * @param base  the domains of the variables of PSSPropagator
+	 * @return the variables to draw again, or null
+	 */
+	private Set<PSSInst> linkedVariables(Set<PSSInst> seeds, Map<PSSInst, PSSIntDomain> base) {
+		List<Set<PSSInst>> reads = new ArrayList<Set<PSSInst>>();
+		PSSLog log = m_inst.run().log();
+		boolean muted = log.muteWarnings(true);
+		try {
+			for (Map.Entry<PSSInst, PSSConstraintList> e : withDefaults().entrySet()) {
+				PSSConstraintList c_list = e.getValue();
+				for (int i = 0; i < c_list.size(); i++) {
+					Set<PSSInst> read = constraintReads(c_list.get(i), e.getKey(), base);
+					if (read == null)
+						return null;
+					reads.add(read);
+				}
+			}
+		} finally {
+			log.muteWarnings(muted);
+		}
+		Set<PSSInst> res = new LinkedHashSet<PSSInst>(seeds);
+		for (boolean grew = true; grew; ) {
+			grew = false;
+			for (Set<PSSInst> read : reads) {
+				if (!res.containsAll(read) && !Collections.disjoint(res, read))
+					grew |= res.addAll(read);
+			}
+		}
+		return res;
+	}
+
+	/**
+	 * The variables that c, evaluated in item, reads that a draw may change (see
+	 * linkedVariables), or null when they cannot be listed: those of the operands of an
+	 * expression or a 'unique', also of the operands that an evaluation skips, and those
+	 * that the check of any other constraint reads for the values drawn.
+	 */
+	private Set<PSSInst> constraintReads(PSSConstraint c, PSSInst item, Map<PSSInst, PSSIntDomain> base) {
+		List<PSSInst> insts = new ArrayList<PSSInst>();
+		try {
+			if (c instanceof PSSExpressionConstraint) {
+				insts.addAll(((PSSExpressionConstraint) c).getExpression().getInsts(item));
+			} else if (c instanceof PSSUniqueConstraint) {
+				List<PSSInst> operands = ((PSSUniqueConstraint) c).operands(item, this::isDrawnScalar);
+				if (operands == null)
+					return null;
+				insts.addAll(operands);
+			} else {
+				List<PSSInst> seen = new ArrayList<PSSInst>();
+				PSSPathReads.observe(() -> c.probe(item), seen::add);
+				// a path reports each instance it reads through: an aggregate that a path
+				// continues into is not read as a whole
+				for (PSSInst inst : seen) {
+					if (scalars(inst).contains(inst) || seen.stream().noneMatch(s -> s != inst && within(s, inst)))
+						insts.add(inst);
+				}
+			}
+		} catch (RuntimeException e) {
+			return null;
+		}
+		Set<PSSInst> res = new LinkedHashSet<PSSInst>();
+		for (PSSInst inst : insts) {
+			if (inst == null)
+				continue;
+			// resolving a bit-select leaves its bit on the field for the next read
+			if (inst instanceof PSSIntInst)
+				((PSSIntInst) inst).takeBitSelect();
+			for (PSSInst v : scalars(inst)) {
+				PSSIntDomain d = base.get(v);
+				if (isDrawn(v) && !inFixed(v) && (d == null || d.count().compareTo(BigInteger.ONE) > 0))
+					res.add(v);
+			}
+		}
+		return res;
+	}
+
+	/** True when inst is outer or an instance that outer holds, at any depth. */
+	private static boolean within(PSSInst inst, PSSInst outer) {
+		for (PSSInst p = inst; p != null; p = p.getParent()) {
+			if (p == outer)
+				return true;
+		}
+		return false;
 	}
 
 	/**

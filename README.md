@@ -174,7 +174,9 @@ operand has is a value of no other, so 16 elements of `bit[4]` under `unique` ta
 of the 16 values once. It then draws these fields one by one from what the earlier values
 leave, the operands of a `unique` each from the values left with the same probability,
 and when a constraint does not hold it draws only the fields of the violated constraints
-again. Fields it does not narrow (strings, enums, fields in `if` or `foreach`
+again; after 64 such draws in a row, or 16 of the same fields, it also draws again the
+fields that the constraints link to them, so that the values kept cannot leave them no
+solution. Fields it does not narrow (strings, enums, fields in `if` or `foreach`
 constraints) get their domains as with `-solver retry`; a draw that leaves one of them
 an empty domain is a failed draw, and when the draws run out the field of the last such
 draw is reported as over-constrained. It solves constraints such as
@@ -735,10 +737,6 @@ whose solutions are a tiny part of the value space can use up `-set_random_limit
   in `[OVERCONSTRAINT]` at the default limit for every solver. The same chain outside
   `if` and `foreach` is narrowed first and works. Raise the limit, e.g.
   `-set_random_limit 200000`, or write the constraint outside the `if`.
-- With `-solver propagate`, a product of two fields (`a * b > 1`) can end in
-  `randomize fail`: after a failed check only the fields of the violated constraints are
-  drawn again, and the kept value of another field can leave no solution.
-  `-solver retry` solves it.
 - A model that no values satisfy and that only draws can show this ends in an error after
   up to three attempts (see Constraint solvers) of `-set_random_limit` draws each, so the
   time to the error is up to about three times that of a single attempt.

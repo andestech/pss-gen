@@ -1,0 +1,31 @@
+// Issue 70, longer chain: val_b * val_b < 5 and val_a * val_b > 1 leave val_b = 2, then
+// val_b < val_c < val_d < 5 leaves val_c = 3, val_d = 4, the only solution. A kept val_d
+// of 2 or 3 leaves val_b and val_c no solution, so the draw again of the linked fields
+// takes val_d too, which shares no constraint with val_b.
+component pss_top {
+    action root_a {
+        activity {
+            do example with { val_a in [1]; };
+        }
+    }
+    action example {
+        rand bit [3] val_a;
+        rand bit [3] val_b;
+        rand bit [3] val_c;
+        rand bit [3] val_d;
+        constraint {
+            val_b * val_b < 5;
+            val_a * val_b > 1;
+            val_b < val_c;
+            val_c < val_d;
+            val_d < 5;
+        }
+        exec body ASM =
+"""
+val_a = {{val_a}}
+val_b = {{val_b}}
+val_c = {{val_c}}
+val_d = {{val_d}}
+""";
+    }
+}

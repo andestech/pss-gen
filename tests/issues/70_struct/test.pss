@@ -1,0 +1,40 @@
+// Issue 70 with the link of val_b and val_c in an if constraint whose condition reads
+// the field p of the struct s: the if reads s.p, not the whole of s, so a draw of the
+// fields linked to val_b draws again val_c, and s.e and s.f keep their values. The only
+// solution is val_a = 1, val_b = 2, val_c = 3, s.e = 3, s.f = 4.
+component pss_top {
+    struct S {
+        rand bit [4] p;
+        rand bit [4] e;
+        rand bit [4] f;
+    }
+    action root_a {
+        activity {
+            do example with { val_a in [1]; };
+        }
+    }
+    action example {
+        rand bit [2] val_a;
+        rand bit [2] val_b;
+        rand bit [2] val_c;
+        rand S s;
+        constraint {
+            val_a < val_b * val_b;
+            val_a * val_b > 1;
+            s.p == 0;
+            if (s.p == 0) {
+                val_b < val_c;
+            }
+            s.e * s.e == 9;
+            s.f == s.e + 1;
+        }
+        exec body ASM =
+"""
+val_a = {{val_a}}
+val_b = {{val_b}}
+val_c = {{val_c}}
+s.e = {{s.e}}
+s.f = {{s.f}}
+""";
+    }
+}
