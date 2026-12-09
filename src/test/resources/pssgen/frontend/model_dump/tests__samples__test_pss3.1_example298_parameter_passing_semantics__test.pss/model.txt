@@ -98,6 +98,7 @@
               m_accessor: @1
               m_context: Context.FUNCTION_BODY
               m_id: "a"
+              m_indexes: ArrayList[0]
             m_type_identifier_elems: ""
           m_op: "="
           m_ref: #27 PSSRefPathExpression
@@ -107,9 +108,11 @@
                 m_accessor: @1
                 m_context: Context.FUNCTION_BODY
                 m_id: "x"
+                m_indexes: ArrayList[0]
                 m_parent: @28
               m_context: Context.FUNCTION_BODY
               m_id: "p"
+              m_indexes: ArrayList[0]
             m_type_identifier_elems: ""
         - #30 PSSAssignProcStmt
           children: ArrayList[0]
@@ -133,6 +136,7 @@
               m_accessor: @1
               m_context: Context.FUNCTION_BODY
               m_id: "a"
+              m_indexes: ArrayList[0]
             m_type_identifier_elems: ""
     - #36 PSSFunctionModel
       children: ArrayList[0]
@@ -187,9 +191,11 @@
                 m_accessor: @1
                 m_context: Context.FUNCTION_BODY
                 m_id: "x"
+                m_indexes: ArrayList[0]
                 m_parent: @46
               m_context: Context.FUNCTION_BODY
               m_id: "p_src"
+              m_indexes: ArrayList[0]
             m_type_identifier_elems: ""
           m_op: "="
           m_ref: #48 PSSRefPathExpression
@@ -199,9 +205,11 @@
                 m_accessor: @1
                 m_context: Context.FUNCTION_BODY
                 m_id: "x"
+                m_indexes: ArrayList[0]
                 m_parent: @49
               m_context: Context.FUNCTION_BODY
               m_id: "p_dst"
+              m_indexes: ArrayList[0]
             m_type_identifier_elems: ""
     - #51 PSSFunctionModel
       children: ArrayList[0]
@@ -269,9 +277,11 @@
                 m_accessor: @1
                 m_context: Context.FUNCTION_BODY
                 m_id: "x"
+                m_indexes: ArrayList[0]
                 m_parent: @65
               m_context: Context.FUNCTION_BODY
               m_id: "s"
+              m_indexes: ArrayList[0]
             m_type_identifier_elems: ""
         - #67 PSSReturnProcStmt
           children: ArrayList[0]
@@ -284,6 +294,7 @@
               m_accessor: @1
               m_context: Context.FUNCTION_BODY
               m_id: "s"
+              m_indexes: ArrayList[0]
             m_type_identifier_elems: ""
     - #70 PSSComponentModel
       children: #71 ArrayList[4]
@@ -389,6 +400,7 @@
                           m_accessor: @88
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "x"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #97 PSSComparisonContext
                           m_operands: #98 List12[2]
@@ -406,15 +418,19 @@
                                       m_accessor: @88
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "x"
+                                      m_indexes: ArrayList[0]
                                       m_parent: @103
                                     m_context: Context.INLINE_CONSTRAINT
                                     m_id: "p"
+                                    m_indexes: ArrayList[0]
                                     m_parent: @102
                                   m_context: Context.INLINE_CONSTRAINT
                                   m_id: "comp"
+                                  m_indexes: ArrayList[0]
                                   m_parent: @101
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "this"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #105 PSSComparedPathExpression
                         m_ref_path: @101
@@ -527,6 +543,7 @@
                   m_accessor: @70
                   m_context: Context.EXEC_BLOCK
                   m_id: "a"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
             - #131 PSSAssignProcStmt
               children: ArrayList[0]
@@ -553,9 +570,11 @@
                     m_accessor: @70
                     m_context: Context.EXEC_BLOCK
                     m_id: "x"
+                    m_indexes: ArrayList[0]
                     m_parent: @136
                   m_context: Context.EXEC_BLOCK
                   m_id: "p"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
             - #138 PSSVoidFunctionCallProcStmt
               children: ArrayList[0]
@@ -574,14 +593,17 @@
                         m_accessor: @70
                         m_context: Context.EXEC_BLOCK
                         m_id: "p"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                     - #144 PSSRefPathExpression
                       m_ref_path: #145 PSSMemberPathElemExpression
                         m_accessor: @70
                         m_context: Context.EXEC_BLOCK
                         m_id: "a"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                   m_id: "set_val0"
+                  m_indexes: ArrayList[0]
             - #146 PSSVoidFunctionCallProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
@@ -599,6 +621,7 @@
                         m_accessor: @70
                         m_context: Context.EXEC_BLOCK
                         m_id: "p"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                     - #152 PSSRefPathExpression
                       m_ref_path: #153 PSSMemberPathElemExpression
@@ -606,8 +629,10 @@
                         m_context: Context.EXEC_BLOCK
                         m_function_parameter_list: ArrayList[0]
                         m_id: "zero_attributes"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                   m_id: "set_val1"
+                  m_indexes: ArrayList[0]
   m_hierarchy_id: ""
   m_id: ""
   m_static_insts: ArrayList[0]

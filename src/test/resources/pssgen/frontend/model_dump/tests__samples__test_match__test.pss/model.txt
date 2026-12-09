@@ -128,6 +128,7 @@
                                 m_accessor: @22
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "out"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                               m_context: #36 PSSComparisonContext
                                 m_operands: #37 List12[2]
@@ -139,6 +140,7 @@
                                       m_accessor: @22
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "v"
+                                      m_indexes: ArrayList[0]
                                     m_type_identifier_elems: ""
                             m_right: #41 PSSComparedPathExpression
                               m_ref_path: @40
@@ -155,9 +157,11 @@
                     m_accessor: @22
                     m_context: Context.ACTIVITY
                     m_id: "out"
+                    m_indexes: ArrayList[0]
                     m_parent: @44
                   m_context: Context.ACTIVITY
                   m_id: "pss_top"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
               m_iterator_identifier: "v"
             - #46 PSSForeachActivity
@@ -184,6 +188,7 @@
                         m_accessor: @22
                         m_context: Context.ACTIVITY
                         m_id: "t"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                     m_default: #52 PSSTraversalActivity
                       children: ArrayList[0]
@@ -205,6 +210,7 @@
                                   m_accessor: @22
                                   m_context: Context.INLINE_CONSTRAINT
                                   m_id: "out"
+                                  m_indexes: ArrayList[0]
                                 m_type_identifier_elems: ""
                                 m_context: #59 PSSComparisonContext
                                   m_operands: #60 List12[2]
@@ -306,6 +312,7 @@
                                     m_accessor: @22
                                     m_context: Context.INLINE_CONSTRAINT
                                     m_id: "out"
+                                    m_indexes: ArrayList[0]
                                   m_type_identifier_elems: ""
                                   m_context: #99 PSSComparisonContext
                                     m_operands: #100 List12[2]
@@ -342,6 +349,7 @@
                                     m_accessor: @22
                                     m_context: Context.INLINE_CONSTRAINT
                                     m_id: "out"
+                                    m_indexes: ArrayList[0]
                                   m_type_identifier_elems: ""
                                   m_context: #112 PSSComparisonContext
                                     m_operands: #113 List12[2]
@@ -365,9 +373,11 @@
                     m_accessor: @22
                     m_context: Context.ACTIVITY
                     m_id: "test"
+                    m_indexes: ArrayList[0]
                     m_parent: @119
                   m_context: Context.ACTIVITY
                   m_id: "pss_top"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
               m_iterator_identifier: "t"
             - #121 PSSForeachActivity
@@ -394,6 +404,7 @@
                         m_accessor: @22
                         m_context: Context.ACTIVITY
                         m_id: "t"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                     m_default: #127 PSSTraversalActivity
                       children: ArrayList[0]
@@ -415,6 +426,7 @@
                                   m_accessor: @22
                                   m_context: Context.INLINE_CONSTRAINT
                                   m_id: "out"
+                                  m_indexes: ArrayList[0]
                                 m_type_identifier_elems: ""
                                 m_context: #134 PSSComparisonContext
                                   m_operands: #135 List12[2]
@@ -476,6 +488,7 @@
                                     m_accessor: @22
                                     m_context: Context.INLINE_CONSTRAINT
                                     m_id: "out"
+                                    m_indexes: ArrayList[0]
                                   m_type_identifier_elems: ""
                                   m_context: #158 PSSComparisonContext
                                     m_operands: #159 List12[2]
@@ -499,9 +512,11 @@
                     m_accessor: @22
                     m_context: Context.ACTIVITY
                     m_id: "test"
+                    m_indexes: ArrayList[0]
                     m_parent: @165
                   m_context: Context.ACTIVITY
                   m_id: "pss_top"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
               m_iterator_identifier: "t"
           m_attrfield: #167 ArrayList[1]
@@ -693,6 +708,7 @@
                   m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "test"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
               m_iterator_identifier: "t"
               m_proc_stmt: #217 PSSSequenceProcStmt
@@ -728,14 +744,17 @@
                                   m_bound: true
                                   m_str: "doh"
                             m_id: "push_back"
+                            m_indexes: ArrayList[0]
                             m_parent: @222
                           m_context: Context.EXEC_BLOCK
                           m_id: "out"
+                          m_indexes: ArrayList[0]
                     m_cond: #227 PSSRefPathExpression
                       m_ref_path: #228 PSSMemberPathElemExpression
                         m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "t"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                     m_ranges: #229 ArrayList[2]
                       - #230 PSSOpenRangeListExpression
@@ -817,9 +836,11 @@
                                     m_bound: true
                                     m_str: "even"
                               m_id: "push_back"
+                              m_indexes: ArrayList[0]
                               m_parent: @257
                             m_context: Context.EXEC_BLOCK
                             m_id: "out"
+                            m_indexes: ArrayList[0]
                       - #262 PSSVoidFunctionCallProcStmt
                         children: ArrayList[0]
                         m_hierarchy_id: ""
@@ -839,9 +860,11 @@
                                     m_bound: true
                                     m_str: "odd"
                               m_id: "push_back"
+                              m_indexes: ArrayList[0]
                               m_parent: @264
                             m_context: Context.EXEC_BLOCK
                             m_id: "out"
+                            m_indexes: ArrayList[0]
             - #269 PSSForeachProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
@@ -854,6 +877,7 @@
                   m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "test"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
               m_iterator_identifier: "t"
               m_proc_stmt: #272 PSSSequenceProcStmt
@@ -889,14 +913,17 @@
                                   m_bound: true
                                   m_str: "large"
                             m_id: "push_back"
+                            m_indexes: ArrayList[0]
                             m_parent: @277
                           m_context: Context.EXEC_BLOCK
                           m_id: "out"
+                          m_indexes: ArrayList[0]
                     m_cond: #282 PSSRefPathExpression
                       m_ref_path: #283 PSSMemberPathElemExpression
                         m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "t"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                     m_ranges: #284 ArrayList[1]
                       - #285 PSSOpenRangeListExpression
@@ -942,9 +969,11 @@
                                     m_bound: true
                                     m_str: "small"
                               m_id: "push_back"
+                              m_indexes: ArrayList[0]
                               m_parent: @297
                             m_context: Context.EXEC_BLOCK
                             m_id: "out"
+                            m_indexes: ArrayList[0]
   m_hierarchy_id: ""
   m_id: ""
   m_static_insts: ArrayList[0]

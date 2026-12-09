@@ -182,6 +182,7 @@
                           m_accessor: @11
                           m_context: Context.DECLARATION
                           m_id: "IN_NEG"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                       m_where: "<input>:23:7: "
                 m_type: @14
@@ -213,6 +214,7 @@
                           m_accessor: @11
                           m_context: Context.DECLARATION
                           m_id: "SAME_NAME"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                       m_where: "<input>:24:7: "
                 m_type: @15
@@ -244,6 +246,7 @@
                           m_accessor: @11
                           m_context: Context.DECLARATION
                           m_id: "OUT_4"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                       m_where: "<input>:25:8: "
                 m_type: @16
@@ -275,6 +278,7 @@
                           m_accessor: @11
                           m_context: Context.DECLARATION
                           m_id: "SAME_NAME"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: "out_e"
                       m_where: "<input>:26:8: "
                 m_type: @17
@@ -386,6 +390,7 @@
                       m_accessor: @57
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "inVal"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #78 PSSComparisonContext
                       m_operands: #79 ArrayList[3]
@@ -472,6 +477,7 @@
                           m_accessor: @94
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "outVal"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #106 PSSComparisonContext
                           m_operands: #107 List12[2]
@@ -483,6 +489,7 @@
                                 m_accessor: @94
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "OUT_3"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #111 PSSComparedPathExpression
                         m_ref_path: @110
@@ -500,6 +507,7 @@
                           m_accessor: @94
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "inVal"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #116 PSSComparisonContext
                           m_operands: #117 List12[2]
@@ -511,6 +519,7 @@
                                 m_accessor: @94
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "IN_4"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #121 PSSComparedPathExpression
                         m_ref_path: @120
@@ -541,6 +550,7 @@
                           m_accessor: @94
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "outVal"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #130 PSSComparisonContext
                           m_operands: #131 ArrayList[2]
@@ -552,6 +562,7 @@
                                 m_accessor: @94
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "OUT_4"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #135 PSSOpenRangeListExpression
                         m_list: #136 ArrayList[1]
@@ -572,6 +583,7 @@
                           m_accessor: @94
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "inVal"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #143 PSSComparisonContext
                           m_operands: #144 List12[2]
@@ -583,6 +595,7 @@
                                 m_accessor: @94
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "IN_3"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #148 PSSComparedPathExpression
                         m_ref_path: @147

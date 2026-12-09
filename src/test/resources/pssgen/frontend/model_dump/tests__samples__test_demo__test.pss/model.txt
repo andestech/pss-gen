@@ -143,6 +143,7 @@
                           m_accessor: @22
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "imm"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #41 PSSComparisonContext
                           m_operands: #42 List12[2]
@@ -176,6 +177,7 @@
                     m_accessor: @22
                     m_context: Context.ACTIVITY
                     m_id: "icount"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
                   m_context: #52 PSSComparisonContext
                     m_operands: #53 List12[2]
@@ -220,6 +222,7 @@
                                 m_accessor: @22
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "imm"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                               m_context: #67 PSSComparisonContext
                                 m_operands: #68 List12[2]
@@ -261,6 +264,7 @@
                                 m_accessor: @22
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "imm"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                               m_context: #81 PSSComparisonContext
                                 m_operands: #82 List12[2]
@@ -309,6 +313,7 @@
                                 m_accessor: @22
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "imm"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                               m_context: #97 PSSComparisonContext
                                 m_operands: #98 List12[2]
@@ -573,6 +578,7 @@
                               m_accessor: @22
                               m_context: Context.ACTIVITY
                               m_id: "xlen"
+                              m_indexes: ArrayList[0]
                             m_type_identifier_elems: ""
                             m_context: #166 PSSComparisonContext
                               m_operands: #167 List12[2]
@@ -722,6 +728,7 @@
                       m_accessor: @22
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "icount"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #203 PSSComparisonContext
                       m_operands: #204 ArrayList[4]
@@ -800,6 +807,7 @@
                       m_accessor: @22
                       m_context: Context.EXEC_BLOCK
                       m_id: "xlen"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
           m_flowref: ArrayList[0]
           m_target_code: #230 PSSTargetCodeList
@@ -898,6 +906,7 @@
                       m_accessor: @237
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rs1"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #254 PSSComparisonContext
                       m_operands: #255 ArrayList[3]
@@ -942,6 +951,7 @@
                       m_accessor: @237
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rs2"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #270 PSSComparisonContext
                       m_operands: #271 ArrayList[3]
@@ -986,6 +996,7 @@
                       m_accessor: @237
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rd"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #286 PSSComparisonContext
                       m_operands: #287 ArrayList[3]
@@ -1101,6 +1112,7 @@
                       m_accessor: @302
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rs1"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #319 PSSComparisonContext
                       m_operands: #320 ArrayList[3]
@@ -1145,6 +1157,7 @@
                       m_accessor: @302
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rs2"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #335 PSSComparisonContext
                       m_operands: #336 ArrayList[3]
@@ -1189,6 +1202,7 @@
                       m_accessor: @302
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rd"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #351 PSSComparisonContext
                       m_operands: #352 ArrayList[3]
@@ -1323,6 +1337,7 @@
                       m_accessor: @367
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "rd"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #388 PSSComparisonContext
                       m_operands: #389 ArrayList[3]

@@ -93,7 +93,6 @@ public final class PSSUnsupportedScan {
 	public static final String FLOAT_TYPE = "floating-point type (PSS 3.1 Section 7.3)";
 	static final String FLOAT_CAST = "cast to a floating-point type (PSS 3.1 Section 7.12.1)";
 	static final String REFERENCE_CAST = "cast to a reference type (PSS 3.1 Section 7.12.1)";
-	static final String MULTIPLE_INDEXES = "more than one index on a path element (PSS 3.1 Section 8.6.2)";
 	static final String COMPONENT_ARRAY = "multidimensional component instance array (PSS 3.1 Section 9.1.4)";
 	static final String INSTANCE_REF = "instance-qualified component reference field (PSS 3.1 Section 9.1.5.3)";
 	static final String OVERRIDE_ACTION = "override action declaration (PSS 3.1 Section 9.2.2)";
@@ -321,11 +320,6 @@ public final class PSSUnsupportedScan {
 		}
 		if (ctx instanceof PSSParser.Resource_ref_field_declarationContext)
 			return RESOURCE_CLAIM;
-		if (ctx instanceof PSSParser.Member_path_elemContext) {
-			PSSParser.Member_path_elemContext elem = (PSSParser.Member_path_elemContext) ctx;
-			int indexes = elem.expression().size() - (foreachIndex(elem) != null ? 1 : 0);
-			return indexes > 1 ? MULTIPLE_INDEXES : null;
-		}
 		if (ctx instanceof PSSParser.Cast_expressionContext)
 			return ((PSSParser.Cast_expressionContext) ctx).casting_type().reference_type() != null ? REFERENCE_CAST : null;
 		if (ctx instanceof PSSParser.Type_categoryContext) {
@@ -528,8 +522,9 @@ public final class PSSUnsupportedScan {
 	 * null. In 'foreach (e : ll[1][i])' the index loop of member_path_elem takes '[i]'
 	 * as a second index, which PSS 3.1 B.19 also allows. It is read as the index
 	 * identifier when it is a plain identifier that ends the collection of a foreach
-	 * without one, as the foreach rule would read it after a single index. A single
-	 * bracket group is left to the visitor, which separates it from the collection.
+	 * without one, as the foreach rule would read it after a single index; the visitor
+	 * keeps the other bracket groups as subscripts. A single bracket group is left to
+	 * the visitor, which separates it from the collection.
 	 */
 	static PSSParser.ExpressionContext foreachIndex(PSSParser.Member_path_elemContext elem) {
 		List<PSSParser.ExpressionContext> indexes = elem.expression();

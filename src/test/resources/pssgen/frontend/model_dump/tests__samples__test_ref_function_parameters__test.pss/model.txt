@@ -80,6 +80,7 @@
                   m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "x"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
     - #22 PSSComponentModel
       children: #23 ArrayList[1]
@@ -159,6 +160,7 @@
                   m_accessor: @22
                   m_context: Context.EXEC_BLOCK
                   m_id: "x"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
     - #41 PSSComponentModel
       children: #42 ArrayList[13]
@@ -375,9 +377,11 @@
                       m_accessor: @41
                       m_context: Context.FUNCTION_BODY
                       m_id: "x"
+                      m_indexes: ArrayList[0]
                       m_parent: @89
                     m_context: Context.FUNCTION_BODY
                     m_id: "c1"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
                 m_right: #91 PSSRefPathExpression
                   m_ref_path: #92 PSSMemberPathElemExpression
@@ -386,9 +390,11 @@
                       m_accessor: @41
                       m_context: Context.FUNCTION_BODY
                       m_id: "x"
+                      m_indexes: ArrayList[0]
                       m_parent: @92
                     m_context: Context.FUNCTION_BODY
                     m_id: "c2"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
         - #94 PSSFunctionModel
           children: ArrayList[0]
@@ -434,14 +440,17 @@
                         m_accessor: @41
                         m_context: Context.FUNCTION_BODY
                         m_id: "c"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                     - #107 PSSRefPathExpression
                       m_ref_path: #108 PSSMemberPathElemExpression
                         m_accessor: @41
                         m_context: Context.FUNCTION_BODY
                         m_id: "c"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                   m_id: "add"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
         - #109 PSSFunctionModel
           children: ArrayList[0]
@@ -486,9 +495,11 @@
                       m_accessor: @41
                       m_context: Context.FUNCTION_BODY
                       m_id: "x"
+                      m_indexes: ArrayList[0]
                       m_parent: @120
                     m_context: Context.FUNCTION_BODY
                     m_id: "a"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
                 m_right: #122 PSSPrimaryExpression
                   m_val: #123 PSSIntVal
@@ -534,9 +545,11 @@
                       m_accessor: @41
                       m_context: Context.FUNCTION_BODY
                       m_id: "x"
+                      m_indexes: ArrayList[0]
                       m_parent: @134
                     m_context: Context.FUNCTION_BODY
                     m_id: "s"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
                 m_right: #136 PSSPrimaryExpression
                   m_val: #137 PSSIntVal
@@ -556,9 +569,11 @@
                     m_accessor: @41
                     m_context: Context.FUNCTION_BODY
                     m_id: "x"
+                    m_indexes: ArrayList[0]
                     m_parent: @140
                   m_context: Context.FUNCTION_BODY
                   m_id: "s"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
         - #142 PSSActionModel
           children: #143 ArrayList[1]
@@ -654,6 +669,7 @@
                           m_accessor: @156
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "x"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #167 PSSComparisonContext
                           m_operands: #168 List12[2]
@@ -672,11 +688,14 @@
                                         m_accessor: @156
                                         m_context: Context.INLINE_CONSTRAINT
                                         m_id: "aa"
+                                        m_indexes: ArrayList[0]
                                         m_parent: @174
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "comp"
+                                      m_indexes: ArrayList[0]
                                     m_type_identifier_elems: ""
                                 m_id: "double"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #176 PSSComparedPathExpression
                         m_ref_path: @171
@@ -706,6 +725,7 @@
                           m_accessor: @156
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "x"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #185 PSSComparisonContext
                           m_operands: #186 List12[2]
@@ -724,11 +744,14 @@
                                         m_accessor: @156
                                         m_context: Context.INLINE_CONSTRAINT
                                         m_id: "bb"
+                                        m_indexes: ArrayList[0]
                                         m_parent: @192
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "comp"
+                                      m_indexes: ArrayList[0]
                                     m_type_identifier_elems: ""
                                 m_id: "double"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #194 PSSComparedPathExpression
                         m_ref_path: @189
@@ -758,6 +781,7 @@
                           m_accessor: @156
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "x"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #203 PSSComparisonContext
                           m_operands: #204 List12[2]
@@ -774,8 +798,10 @@
                                       m_accessor: @156
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "pss_top"
+                                      m_indexes: ArrayList[0]
                                     m_type_identifier_elems: ""
                                 m_id: "double"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #211 PSSComparedPathExpression
                         m_ref_path: @207
@@ -805,6 +831,7 @@
                           m_accessor: @156
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "x"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #220 PSSComparisonContext
                           m_operands: #221 List12[2]
@@ -823,11 +850,14 @@
                                         m_accessor: @156
                                         m_context: Context.INLINE_CONSTRAINT
                                         m_id: "comp"
+                                        m_indexes: ArrayList[0]
                                         m_parent: @227
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "this"
+                                      m_indexes: ArrayList[0]
                                     m_type_identifier_elems: ""
                                 m_id: "double"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #229 PSSComparedPathExpression
                         m_ref_path: @224
@@ -857,6 +887,7 @@
                           m_accessor: @156
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "x"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #238 PSSComparisonContext
                           m_operands: #239 List12[2]
@@ -873,8 +904,10 @@
                                       m_accessor: @156
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "this"
+                                      m_indexes: ArrayList[0]
                                     m_type_identifier_elems: ""
                                 m_id: "incr"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #246 PSSComparedPathExpression
                         m_ref_path: @242
@@ -904,6 +937,7 @@
                           m_accessor: @156
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "x"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #255 PSSComparisonContext
                           m_operands: #256 List12[2]
@@ -921,15 +955,19 @@
                                       m_accessor: @156
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "x"
+                                      m_indexes: ArrayList[0]
                                       m_parent: @261
                                     m_context: Context.INLINE_CONSTRAINT
                                     m_id: "s"
+                                    m_indexes: ArrayList[0]
                                     m_parent: @260
                                   m_context: Context.INLINE_CONSTRAINT
                                   m_id: "comp"
+                                  m_indexes: ArrayList[0]
                                   m_parent: @259
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "this"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #263 PSSComparedPathExpression
                         m_ref_path: @259
@@ -959,6 +997,7 @@
                           m_accessor: @156
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "x"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #272 PSSComparisonContext
                           m_operands: #273 List12[2]
@@ -976,15 +1015,19 @@
                                       m_accessor: @156
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "x"
+                                      m_indexes: ArrayList[0]
                                       m_parent: @278
                                     m_context: Context.INLINE_CONSTRAINT
                                     m_id: "t"
+                                    m_indexes: ArrayList[0]
                                     m_parent: @277
                                   m_context: Context.INLINE_CONSTRAINT
                                   m_id: "comp"
+                                  m_indexes: ArrayList[0]
                                   m_parent: @276
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "this"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #280 PSSComparedPathExpression
                         m_ref_path: @276
@@ -1210,6 +1253,7 @@
                   m_accessor: @41
                   m_context: Context.EXEC_BLOCK
                   m_id: "x"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
             - #330 PSSAssignProcStmt
               children: ArrayList[0]
@@ -1236,9 +1280,11 @@
                     m_accessor: @41
                     m_context: Context.EXEC_BLOCK
                     m_id: "x"
+                    m_indexes: ArrayList[0]
                     m_parent: @335
                   m_context: Context.EXEC_BLOCK
                   m_id: "s"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
             - #337 PSSAssignProcStmt
               children: ArrayList[0]
@@ -1265,9 +1311,11 @@
                     m_accessor: @41
                     m_context: Context.EXEC_BLOCK
                     m_id: "x"
+                    m_indexes: ArrayList[0]
                     m_parent: @342
                   m_context: Context.EXEC_BLOCK
                   m_id: "t"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
             - #344 PSSAssignProcStmt
               children: ArrayList[0]
@@ -1294,9 +1342,11 @@
                     m_accessor: @41
                     m_context: Context.EXEC_BLOCK
                     m_id: "y"
+                    m_indexes: ArrayList[0]
                     m_parent: @349
                   m_context: Context.EXEC_BLOCK
                   m_id: "t"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
             - #351 PSSVoidFunctionCallProcStmt
               children: ArrayList[0]
@@ -1315,8 +1365,10 @@
                         m_accessor: @41
                         m_context: Context.EXEC_BLOCK
                         m_id: "s"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                   m_id: "decr"
+                  m_indexes: ArrayList[0]
             - #357 PSSVoidFunctionCallProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
@@ -1334,8 +1386,10 @@
                         m_accessor: @41
                         m_context: Context.EXEC_BLOCK
                         m_id: "t"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                   m_id: "decr"
+                  m_indexes: ArrayList[0]
   m_hierarchy_id: ""
   m_id: ""
   m_static_insts: ArrayList[0]

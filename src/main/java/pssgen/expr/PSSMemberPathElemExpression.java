@@ -67,8 +67,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     /** the optional list of function parameters */
     List<PSSExpression> m_function_parameter_list;
 
-    /** the optional index */
-    private PSSExpression m_index;
+    /**
+     * the subscripts of this element, in the order they apply, each to the element the
+     * ones before it select (PSS 3.1 Section 8.6.2); empty when it has none
+     */
+    private ArrayList<PSSExpression> m_indexes = new ArrayList<>();
 
     /** where the path is written, which decides how its first element is resolved */
     private final PSSScope.Context m_context;
@@ -161,9 +164,22 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      */
     public PSSMemberPathElemExpression(String id, List<PSSExpression> args, PSSExpression idx,
             PSSScope.Context context) {
+        this(id, args, context, idx == null ? List.of() : List.of(idx));
+    }
+
+    /**
+     * Constructs this expression.
+     *
+     * @param id      the identifier of this expression
+     * @param args    the optional list of function parameters of this expression
+     * @param context where the path is written
+     * @param indexes the subscripts of this expression, none for an empty list
+     */
+    public PSSMemberPathElemExpression(String id, List<PSSExpression> args, PSSScope.Context context,
+            List<PSSExpression> indexes) {
         m_id = id;
         m_function_parameter_list = args;
-        m_index = idx;
+        m_indexes.addAll(indexes);
         m_context = context;
         if (args != null) {
             for (int j = 0; j < args.size(); j++) {
@@ -797,7 +813,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         } else if (inst instanceof PSSActionInst) {
             if (action != null && inst.getParent() == action)
                 kind = "the action handle";
-        } else if (inst instanceof PSSArrayInst && m_index != null && action != null && inst.getParent() == action) {
+        } else if (inst instanceof PSSArrayInst && !m_indexes.isEmpty() && action != null && inst.getParent() == action) {
             // an element of an array of action handles is an action handle
             PSSModel elem = ((PSSArrayInst) inst).getElementTypeModel();
             if (elem instanceof PSSDataTypeModel)
@@ -1159,83 +1175,16 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             }
         }
 
-        if (m_index != null && inst != null) {
-            PSSVal key = subscript(ctx);
-            PSSInst map = inst instanceof PSSRefInst ? ((PSSRefInst) inst).referenceOrNull() : inst;
-            PSSPathReads.creating(map);
-            // A store that adds a key to a const parameter is reported as a write to the
-            // parameter, also when the argument is a static constant.
-            if (map instanceof PSSMapInst && map.constOf() != null && !((PSSMapInst) map).holds(key)
-                    && !(m_adds_key && PSSConstWrite.inConstParameterBody(ctx)
-                            && PSSConstWrite.constParameter(root().firstInstance(ctx)) != null))
-                PSSConstWrite.missingKey(map, textUpToHere(), ctx);
-            // PSS 3.1 Section 7.9.4: only the index on the left-hand side of an assignment
-            // adds a key; any other use of a key the map does not hold is illegal. In a
-            // constraint the key may follow from the values the solver has drawn, so
-            // there the draw fails, as for an element past the end of a rand list below.
-            if (map instanceof PSSMapInst && !m_adds_key && ((PSSMapInst) map).lacks(key)) {
-                String msg = pathLocated("A key that a map does not hold references no element: '" + textUpToHere()
-                        + "' with the key "
-                        + (key instanceof PSSStringVal ? "\"" + key.getText() + "\"" : key.getText()));
-                if (inConstraint())
-                    throw PSSException.failedDraw("PSS 3.1 Section 7.9.4", msg, System.currentTimeMillis());
-                PSSMessage.Error("PSS 3.1 Section 7.9.4", msg);
-            }
-            // PSS 3.1 Section 13.4.2: a rand list keeps its size while it is randomized,
-            // so a constraint on an element past its end can never hold. Whether the
-            // index is past the end may follow from the values the solver has drawn, so
-            // the draw fails and the solver draws again; when no draw puts the element
-            // in range, the solver reports this error (PSSSolver.drawPropagated).
-            if (map instanceof PSSListInst && ((PSSListInst) map).isRandomized() && inConstraint()
-                    && key instanceof PSSIntVal) {
-                int n = ((PSSListInst) map).elements().size();
-                int k = key.toInt();
-                if (k < 0 || k >= n) {
-                    String msg = pathLocated("Rand list '"
-                            + (m_parent == null ? "" : root().writtenText(m_parent) + ".") + m_id + "' has " + n
-                            + " elements when it is randomized, so the constrained element does not exist: '"
-                            + textUpToHere() + "'");
-                    throw PSSException.failedDraw("PSS 3.1 Section 13.4.2", msg, System.currentTimeMillis());
-                }
-            }
-            // PSS 3.1 Section 8.6.1: a bit-select names a bit of the field. In a constraint
-            // the index may follow from the values the solver has drawn, so there the draw
-            // fails, as for the map key above.
-            if (map instanceof PSSIntInst && !(map instanceof PSSEnumInst)) {
-                // The index is a bit position: one whose value is no integer, such as a
-                // Boolean or a string, is an error, which no draw changes.
-                if (!(key instanceof PSSIntVal))
-                    PSSMessage.Error("PSS 3.1 Section 8.6.1", pathLocated("The index '" + writtenText(m_index)
-                            + "' of the bit-select '" + textUpToHere() + "' is not an integer"));
-                int width = ((PSSIntInst) map).getWidth();
-                BigInteger bit = key.toBigInteger();
-                if (bit.signum() < 0 || bit.compareTo(BigInteger.valueOf(width)) >= 0) {
-                    String msg = pathLocated("A bit-select accesses an out-of-bounds bit index: '" + textUpToHere()
-                            + "' with the index " + bit + "; the field has the bits 0 to " + (width - 1));
-                    if (inConstraint())
-                        throw PSSException.failedDraw("PSS 3.1 Section 8.6.1", msg, System.currentTimeMillis());
-                    PSSMessage.Error("PSS 3.1 Section 8.6.1", msg);
-                }
-            }
-            // PSS 3.1 Section 8.6.2: the index of an array or a list is between 0 and its
-            // size - 1. In a constraint an index that reads a random field may follow from
-            // the values the solver has drawn, so the draw fails, as for the map key above;
-            // another index past the end is past it in every draw.
-            if ((map instanceof PSSArrayInst || map instanceof PSSListInst) && key instanceof PSSIntVal) {
-                int n = map instanceof PSSArrayInst ? ((PSSArrayInst) map).elements().size()
-                        : ((PSSListInst) map).elements().size();
-                BigInteger k = key.toBigInteger();
-                if (k.signum() < 0 || k.compareTo(BigInteger.valueOf(n)) >= 0) {
-                    String msg = pathLocated("An index selects no element: '" + textUpToHere() + "' with the index "
-                            + k + "; " + (map instanceof PSSArrayInst ? "the array '" : "the list '")
-                            + (m_parent == null ? "" : root().writtenText(m_parent) + ".") + m_id + "' has " + n
-                            + (n == 1 ? " element" : " elements"));
-                    if (inConstraint() && readsRandom(ctx))
-                        throw PSSException.failedDraw("PSS 3.1 Section 8.6.2", msg, System.currentTimeMillis());
-                    PSSMessage.Error("PSS 3.1 Section 8.6.2", msg);
-                }
-            }
-            inst = inst.indexOf(key);
+        boolean bitSelected = false;
+        for (int k = 0; k < m_indexes.size() && inst != null; k++) {
+            // PSS 3.1 Section 8.6.1: a bit-select names one bit of an integer, which no
+            // further subscript selects from.
+            if (bitSelected)
+                PSSMessage.Error("PSS 3.1 Section 8.6.1", pathLocated("A bit-select names one bit, which has no"
+                        + " element or bit to select: '" + textUpToHere(k + 1) + "'"));
+            PSSInst coll = inst instanceof PSSRefInst ? ((PSSRefInst) inst).referenceOrNull() : inst;
+            bitSelected = coll instanceof PSSIntInst && !(coll instanceof PSSEnumInst);
+            inst = applyIndex(ctx, inst, k);
         }
 
         // For a PSSComponentInst, its value is a reference to itself.
@@ -1257,16 +1206,118 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     }
 
     /**
-     * Whether the index of this element may read a random field: its evaluation sees a
-     * random scalar field (PSSPathReads.evalObserved), or it has a node that
+     * The element or bit that subscript k of this element selects from inst, what the
+     * subscripts before it select (PSS 3.1 Sections 8.6.1, 8.6.2 and 7.9.4). Only the last
+     * subscript of the left-hand side of an assignment adds a key to a map.
+     */
+    private PSSInst applyIndex(PSSInst ctx, PSSInst inst, int k) {
+        boolean addsKey = m_adds_key && k == m_indexes.size() - 1;
+        PSSVal key = subscript(ctx, k);
+        PSSInst map = inst instanceof PSSRefInst ? ((PSSRefInst) inst).referenceOrNull() : inst;
+        PSSPathReads.creating(map);
+        // A store that adds a key to a const parameter is reported as a write to the
+        // parameter, also when the argument is a static constant.
+        if (map instanceof PSSMapInst && map.constOf() != null && !((PSSMapInst) map).holds(key)
+                && !(addsKey && PSSConstWrite.inConstParameterBody(ctx)
+                        && PSSConstWrite.constParameter(root().firstInstance(ctx)) != null))
+            PSSConstWrite.missingKey(map, textUpToHere(k + 1), ctx);
+        // PSS 3.1 Section 7.9.4: only the index on the left-hand side of an assignment
+        // adds a key; any other use of a key the map does not hold is illegal. In a
+        // constraint the key may follow from the values the solver has drawn, so
+        // there the draw fails, as for an element past the end of a rand list below.
+        if (map instanceof PSSMapInst && !addsKey && ((PSSMapInst) map).lacks(key)) {
+            String msg = pathLocated("A key that a map does not hold references no element: '" + textUpToHere(k + 1)
+                    + "' with the key "
+                    + (key instanceof PSSStringVal ? "\"" + key.getText() + "\"" : key.getText()));
+            if (inConstraint())
+                throw PSSException.failedDraw("PSS 3.1 Section 7.9.4", msg, System.currentTimeMillis());
+            PSSMessage.Error("PSS 3.1 Section 7.9.4", msg);
+        }
+        // PSS 3.1 Section 13.4.2: a rand list keeps its size while it is randomized,
+        // so a constraint on an element past its end can never hold. Whether the
+        // index is past the end may follow from the values the solver has drawn, so
+        // the draw fails and the solver draws again; when no draw puts the element
+        // in range, the solver reports this error (PSSSolver.drawPropagated).
+        if (map instanceof PSSListInst && ((PSSListInst) map).isRandomized() && inConstraint()
+                && key instanceof PSSIntVal) {
+            int n = ((PSSListInst) map).elements().size();
+            int at = key.toInt();
+            if (at < 0 || at >= n) {
+                String msg = pathLocated("Rand list '"
+                        + collectionText(k) + "' has " + n
+                        + " elements when it is randomized, so the constrained element does not exist: '"
+                        + textUpToHere(k + 1) + "'");
+                throw PSSException.failedDraw("PSS 3.1 Section 13.4.2", msg, System.currentTimeMillis());
+            }
+        }
+        // PSS 3.1 Section 8.6.1: a bit-select names a bit of the field. In a constraint
+        // the index may follow from the values the solver has drawn, so there the draw
+        // fails, as for the map key above.
+        if (map instanceof PSSIntInst && !(map instanceof PSSEnumInst)) {
+            // The index is a bit position: one whose value is no integer, such as a
+            // Boolean or a string, is an error, which no draw changes.
+            if (!(key instanceof PSSIntVal))
+                PSSMessage.Error("PSS 3.1 Section 8.6.1", pathLocated("The index '" + writtenText(m_indexes.get(k))
+                        + "' of the bit-select '" + textUpToHere(k + 1) + "' is not an integer"));
+            int width = ((PSSIntInst) map).getWidth();
+            BigInteger bit = key.toBigInteger();
+            if (bit.signum() < 0 || bit.compareTo(BigInteger.valueOf(width)) >= 0) {
+                String msg = pathLocated("A bit-select accesses an out-of-bounds bit index: '" + textUpToHere(k + 1)
+                        + "' with the index " + bit + "; the field has the bits 0 to " + (width - 1));
+                if (inConstraint())
+                    throw PSSException.failedDraw("PSS 3.1 Section 8.6.1", msg, System.currentTimeMillis());
+                PSSMessage.Error("PSS 3.1 Section 8.6.1", msg);
+            }
+        }
+        // PSS 3.1 Section 8.6.2: the index of an array or a list is between 0 and its
+        // size - 1. In a constraint an index that reads a random field may follow from
+        // the values the solver has drawn, so the draw fails, as for the map key above;
+        // another index past the end is past it in every draw.
+        if ((map instanceof PSSArrayInst || map instanceof PSSListInst) && key instanceof PSSIntVal) {
+            int n = map instanceof PSSArrayInst ? ((PSSArrayInst) map).elements().size()
+                    : ((PSSListInst) map).elements().size();
+            BigInteger at = key.toBigInteger();
+            if (at.signum() < 0 || at.compareTo(BigInteger.valueOf(n)) >= 0) {
+                String msg = pathLocated("An index selects no element: '" + textUpToHere(k + 1) + "' with the index "
+                        + at + "; " + (map instanceof PSSArrayInst ? "the array '" : "the list '")
+                        + collectionText(k) + "' has " + n
+                        + (n == 1 ? " element" : " elements"));
+                if (inConstraint() && readsRandom(ctx, k))
+                    throw PSSException.failedDraw("PSS 3.1 Section 8.6.2", msg, System.currentTimeMillis());
+                PSSMessage.Error("PSS 3.1 Section 8.6.2", msg);
+            }
+        }
+        return inst.indexOf(key);
+    }
+
+    /**
+     * The collection that subscript k of this element selects from, as written: the path
+     * up to this element's name for the first subscript, e.g. "a.l", and up to the
+     * subscript before k for a later one, e.g. "a.ll[1]".
+     */
+    private String collectionText(int k) {
+        if (k > 0)
+            return textUpToHere(k);
+        return (m_parent == null ? "" : root().writtenText(m_parent) + ".") + m_id;
+    }
+
+    /**
+     * Whether subscript k of this element, or a subscript before it, which selects the
+     * collection that subscript k selects from, may read a random field: its evaluation
+     * sees a random scalar field (PSSPathReads.evalObserved), or it has a node that
      * PSSPathReads.closed does not know, whose reads are not all seen.
      */
-    private boolean readsRandom(PSSInst ctx) {
-        if (!PSSPathReads.closed(m_index))
-            return true;
-        boolean[] random = { false };
-        PSSPathReads.evalObserved(m_index, ctx, i -> random[0] |= i instanceof PSSIScalarInst && i.isRandomable());
-        return random[0];
+    private boolean readsRandom(PSSInst ctx, int k) {
+        for (int j = 0; j <= k; j++) {
+            PSSExpression index = m_indexes.get(j);
+            if (!PSSPathReads.closed(index))
+                return true;
+            boolean[] random = { false };
+            PSSPathReads.evalObserved(index, ctx, i -> random[0] |= i instanceof PSSIScalarInst && i.isRandomable());
+            if (random[0])
+                return true;
+        }
+        return false;
     }
 
     /** The first element of the path this element is in. */
@@ -1283,10 +1334,23 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     }
 
     /**
+     * The path as written from its first element down to this one with the first n
+     * subscripts of this one, e.g. "a.ll[1]" for n = 1 of "a.ll[1][2]".
+     */
+    private String textUpToHere(int n) {
+        return root().writtenText(this, n);
+    }
+
+    /**
      * The path as written from this element down to last, or to its end when last is
      * null, with string literals in quotes.
      */
     String writtenText(PSSMemberPathElemExpression last) {
+        return writtenText(last, Integer.MAX_VALUE);
+    }
+
+    /** writtenText(last), with only the first n subscripts of last. */
+    private String writtenText(PSSMemberPathElemExpression last, int n) {
         StringBuilder sb = new StringBuilder();
         for (PSSMemberPathElemExpression e = this; e != null; e = e.m_child) {
             if (sb.length() > 0)
@@ -1295,8 +1359,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             if (e.m_function_parameter_list != null)
                 sb.append("(").append(e.m_function_parameter_list.stream().map(PSSExpression::writtenText)
                         .collect(Collectors.joining(", "))).append(")");
-            if (e.m_index != null)
-                sb.append("[").append(writtenText(e.m_index)).append("]");
+            int shown = e == last ? Math.min(n, e.m_indexes.size()) : e.m_indexes.size();
+            for (int k = 0; k < shown; k++)
+                sb.append("[").append(writtenText(e.m_indexes.get(k))).append("]");
             if (e == last)
                 break;
         }
@@ -1421,9 +1486,9 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         return eval(null, var);
     }
 
-    /** The index of this element, or null. */
-    PSSExpression index() {
-        return m_index;
+    /** The subscripts of this element, in the order they apply; empty when it has none. */
+    List<PSSExpression> indexes() {
+        return m_indexes;
     }
 
     /** True when this element is a slice '[a..b]'. */
@@ -1433,7 +1498,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 
     @Override
     public String bareName() {
-        return m_parent == null && m_child == null && m_index == null && m_function_parameter_list == null ? m_id : null;
+        return m_parent == null && m_child == null && m_indexes.isEmpty() && m_function_parameter_list == null ? m_id : null;
     }
 
     /** True when no element of the path from this one down calls a method or function. */
@@ -1481,7 +1546,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     /** True when no element of the path from this one down has an index or a call. */
     boolean isPlainPath() {
         for (PSSMemberPathElemExpression e = this; e != null; e = e.m_child) {
-            if (e.m_index != null || e.m_function_parameter_list != null)
+            if (!e.m_indexes.isEmpty() || e.m_function_parameter_list != null)
                 return false;
         }
         return true;
@@ -1498,8 +1563,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         for (PSSMemberPathElemExpression e = this; e != null; e = e.m_child) {
             if (e.m_function_parameter_list != null)
                 return false;
-            if (e.m_index != null) {
-                PSSLinear index = PSSLinear.of(e.m_index, scope, isVariable);
+            for (PSSExpression i : e.m_indexes) {
+                PSSLinear index = PSSLinear.of(i, scope, isVariable);
                 if (index == null || !index.terms().isEmpty())
                     return false;
             }
@@ -1520,9 +1585,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             sb.append(String.join(", ", strs));
             sb.append(")");
         }
-        if (m_index != null) {
-            sb.append("[" + m_index.getText() + "]");
-        }
+        for (PSSExpression i : m_indexes)
+            sb.append("[" + i.getText() + "]");
         if (m_child != null)
             sb.append("." + m_child.getText());
 
@@ -1534,12 +1598,19 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         return getText();
     }
 
-	public final PSSExpression getIndex() {
-		return m_index;
+	/** The number of subscripts of this element. */
+	public final int indexCount() {
+		return m_indexes.size();
 	}
 
-	public final void setIndex(PSSExpression m_index) {
-		this.m_index = m_index;
+	/** The last subscript of this element, or null when it has none. */
+	public final PSSExpression lastIndex() {
+		return m_indexes.isEmpty() ? null : m_indexes.get(m_indexes.size() - 1);
+	}
+
+	/** Removes the last subscript of this element, which a foreach takes as its index identifier. */
+	public final void dropLastIndex() {
+		m_indexes.remove(m_indexes.size() - 1);
 	}
 
     /**
@@ -1636,7 +1707,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             t = PSSDeclaredTypes.declared(t);
             if (t == null || e.m_slice != null)
                 return null;
-            if (e.m_index != null)
+            for (int k = 0; k < e.m_indexes.size() && t != null; k++)
                 t = PSSDeclaredTypes.declared(PSSDeclaredTypes.indexed(t));
             if (t == null || e.m_child == null || e == last)
                 return t;
@@ -1824,13 +1895,14 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     }
 
     /**
-     * The subscript of this element: outside a constraint, a self-determined expression
+     * Subscript k of this element: outside a constraint, a self-determined expression
      * (PSS 3.1 Section 8.7.1; a subscript is no assignment-like context of Table 23).
      */
-    private PSSVal subscript(PSSInst ctx) {
+    private PSSVal subscript(PSSInst ctx, int k) {
+        PSSExpression index = m_indexes.get(k);
         if (inConstraint())
-            return m_index.eval(ctx);
-        return PSSTyped.value(m_index, ctx);
+            return index.eval(ctx);
+        return PSSTyped.value(index, ctx);
     }
 
     /**

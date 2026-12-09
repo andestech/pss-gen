@@ -1,0 +1,11 @@
+// A bit-select names one bit of an integer (PSS 3.1 Section 8.6.1); x[1] is no collection
+// and no integer variable, so x[1][0] selects nothing.
+component pss_top {
+    action root_a {
+        bit[8] x = 0xFF;
+        int v = 0;
+        exec post_solve {
+            v = x[1][0];
+        }
+    }
+}

@@ -163,9 +163,11 @@
                             m_accessor: @31
                             m_context: Context.INLINE_CONSTRAINT
                             m_id: "s"
+                            m_indexes: ArrayList[0]
                             m_parent: @45
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "msg"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #47 PSSComparisonContext
                           m_operands: #48 List12[2]
@@ -220,9 +222,11 @@
                             m_accessor: @31
                             m_context: Context.INLINE_CONSTRAINT
                             m_id: "s"
+                            m_indexes: ArrayList[0]
                             m_parent: @63
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "msg"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #65 PSSComparisonContext
                           m_operands: #66 List12[2]

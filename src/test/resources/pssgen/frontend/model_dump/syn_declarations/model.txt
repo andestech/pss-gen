@@ -88,6 +88,7 @@
                       m_accessor: @11
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "f"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #26 PSSComparisonContext
                       m_operands: #27 List12[2]
@@ -718,6 +719,7 @@
                       m_accessor: @141
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "v"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #176 PSSComparisonContext
                       m_operands: #177 List12[2]
@@ -729,6 +731,7 @@
                             m_accessor: @141
                             m_context: Context.MEMBER_CONSTRAINT
                             m_id: "C"
+                            m_indexes: ArrayList[0]
                           m_type_identifier_elems: ""
                   m_right: #181 PSSComparedPathExpression
                     m_ref_path: @180

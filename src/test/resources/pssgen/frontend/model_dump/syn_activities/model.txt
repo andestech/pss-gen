@@ -124,6 +124,7 @@
                           m_accessor: @17
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "v"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #34 PSSComparisonContext
                           m_operands: #35 List12[2]
@@ -177,6 +178,7 @@
                           m_accessor: @17
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "v"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #51 PSSComparisonContext
                           m_operands: #52 List12[2]
@@ -249,6 +251,7 @@
                               m_accessor: @17
                               m_context: Context.INLINE_CONSTRAINT
                               m_id: "v"
+                              m_indexes: ArrayList[0]
                             m_type_identifier_elems: ""
                             m_context: #73 PSSComparisonContext
                               m_operands: #74 List12[2]
@@ -328,6 +331,7 @@
                               m_accessor: @17
                               m_context: Context.INLINE_CONSTRAINT
                               m_id: "v"
+                              m_indexes: ArrayList[0]
                             m_type_identifier_elems: ""
                             m_context: #97 PSSComparisonContext
                               m_operands: #98 List12[2]
@@ -397,6 +401,7 @@
                   m_accessor: @17
                   m_context: Context.ACTIVITY
                   m_id: "n"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
               m_index_id: "i"
               m_stmt: #116 PSSTraversalActivity
@@ -419,6 +424,7 @@
                             m_accessor: @17
                             m_context: Context.INLINE_CONSTRAINT
                             m_id: "v"
+                            m_indexes: ArrayList[0]
                           m_type_identifier_elems: ""
                           m_context: #123 PSSComparisonContext
                             m_operands: #124 List12[2]
@@ -430,6 +436,7 @@
                                   m_accessor: @17
                                   m_context: Context.INLINE_CONSTRAINT
                                   m_id: "i"
+                                  m_indexes: ArrayList[0]
                                 m_type_identifier_elems: ""
                         m_right: #128 PSSComparedPathExpression
                           m_ref_path: @127
@@ -451,6 +458,7 @@
                     m_accessor: @17
                     m_context: Context.ACTIVITY
                     m_id: "n"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
                   m_context: #134 PSSComparisonContext
                     m_operands: #135 List12[2]
@@ -520,6 +528,7 @@
                                 m_accessor: @17
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "v"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                               m_context: #155 PSSComparisonContext
                                 m_operands: #156 List12[2]
@@ -532,12 +541,14 @@
                                         m_accessor: @17
                                         m_context: Context.INLINE_CONSTRAINT
                                         m_id: "e"
+                                        m_indexes: ArrayList[0]
                                       m_type_identifier_elems: ""
                                     m_right: #161 PSSRefPathExpression
                                       m_ref_path: #162 PSSMemberPathElemExpression
                                         m_accessor: @17
                                         m_context: Context.INLINE_CONSTRAINT
                                         m_id: "k"
+                                        m_indexes: ArrayList[0]
                                       m_type_identifier_elems: ""
                             m_right: @158
                     m_default_constraint: #163 PSSConstraintList
@@ -549,6 +560,7 @@
                   m_accessor: @17
                   m_context: Context.ACTIVITY
                   m_id: "arr"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
               m_index_identifier: "k"
               m_iterator_identifier: "e"
@@ -589,6 +601,7 @@
                         m_accessor: @17
                         m_context: Context.ACTIVITY
                         m_id: "n"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                       m_context: #176 PSSComparisonContext
                         m_operands: #177 List12[2]
@@ -626,6 +639,7 @@
                                 m_accessor: @17
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "v"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                               m_context: #189 PSSComparisonContext
                                 m_operands: #190 List12[2]
@@ -705,6 +719,7 @@
                     m_accessor: @17
                     m_context: Context.ACTIVITY
                     m_id: "n"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
                   m_context: #212 PSSComparisonContext
                     m_operands: #213 List12[2]
@@ -749,6 +764,7 @@
                                 m_accessor: @17
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "v"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                               m_context: #227 PSSComparisonContext
                                 m_operands: #228 List12[2]
@@ -794,6 +810,7 @@
                     m_accessor: @17
                     m_context: Context.ACTIVITY
                     m_id: "n"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
                   m_context: #241 PSSComparisonContext
                     m_operands: #242 List12[2]
@@ -841,6 +858,7 @@
                   m_accessor: @17
                   m_context: Context.ACTIVITY
                   m_id: "n"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
               m_default: #255 PSSSequenceActivity
                 children: ArrayList[0]
@@ -931,6 +949,7 @@
                               m_accessor: @17
                               m_context: Context.INLINE_CONSTRAINT
                               m_id: "v"
+                              m_indexes: ArrayList[0]
                             m_type_identifier_elems: ""
                             m_context: #287 PSSComparisonContext
                               m_operands: #288 List12[2]

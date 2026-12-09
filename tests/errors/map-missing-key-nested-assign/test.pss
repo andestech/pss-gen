@@ -1,0 +1,10 @@
+// Only the last subscript of an assignment target adds a key to a map: mm[1] is read, and
+// mm holds no key 1 (PSS 3.1 Section 7.9.4).
+component pss_top {
+    action root_a {
+        map<int, map<int, int>> mm;
+        exec post_solve {
+            mm[1][2] = 3;
+        }
+    }
+}

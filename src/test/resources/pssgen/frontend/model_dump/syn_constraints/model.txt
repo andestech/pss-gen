@@ -92,6 +92,7 @@
                       m_accessor: @5
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "w"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #26 PSSComparisonContext
                       m_operands: #27 List12[2]
@@ -122,6 +123,7 @@
                     m_accessor: @5
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "v"
+                    m_indexes: ArrayList[0]
                   m_right: #37 PSSPrimaryExpression
                     m_val: #38 PSSIntVal
                       m_type: #39 PSSIntModel
@@ -221,6 +223,7 @@
                           m_accessor: @41
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "v"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #62 PSSComparisonContext
                           m_operands: #63 List12[2]
@@ -251,6 +254,7 @@
                         m_accessor: @41
                         m_context: Context.INLINE_CONSTRAINT
                         m_id: "w"
+                        m_indexes: ArrayList[0]
                       m_right: #73 PSSPrimaryExpression
                         m_val: #74 PSSIntVal
                           m_type: #75 PSSIntModel
@@ -397,6 +401,7 @@
                       m_accessor: @41
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "x"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #109 PSSComparisonContext
                       m_operands: #110 List12[2]
@@ -425,6 +430,7 @@
                     m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "flag"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
                 m_false: #118 ArrayList[1]
                   - #119 PSSExpressionConstraint
@@ -439,6 +445,7 @@
                           m_accessor: @41
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "y"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #123 PSSComparisonContext
                           m_operands: #124 List12[2]
@@ -469,6 +476,7 @@
                           m_accessor: @41
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "y"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #134 PSSComparisonContext
                           m_operands: #135 List12[2]
@@ -481,6 +489,7 @@
                                   m_accessor: @41
                                   m_context: Context.MEMBER_CONSTRAINT
                                   m_id: "x"
+                                  m_indexes: ArrayList[0]
                                 m_type_identifier_elems: ""
                               m_right: #140 PSSPrimaryExpression
                                 m_val: #141 PSSIntVal
@@ -511,6 +520,7 @@
                           m_accessor: @41
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "e"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #149 PSSComparisonContext
                           m_operands: #150 List12[2]
@@ -522,6 +532,7 @@
                                 m_accessor: @41
                                 m_context: Context.MEMBER_CONSTRAINT
                                 m_id: "i"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                       m_right: #154 PSSComparedPathExpression
                         m_ref_path: @153
@@ -532,6 +543,7 @@
                     m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "arr"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
                 m_index_identifier: "i"
                 m_iterator_identifier: "e"
@@ -546,10 +558,12 @@
                     m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "x"
+                    m_indexes: ArrayList[0]
                   - #160 PSSMemberPathElemExpression
                     m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "y"
+                    m_indexes: ArrayList[0]
               - #161 PSSExpressionConstraint
                 children: ArrayList[0]
                 m_hierarchy_id: ""
@@ -563,6 +577,7 @@
                       m_accessor: @41
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "x"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #165 PSSComparisonContext
                       m_operands: #166 ArrayList[4]
@@ -618,6 +633,7 @@
                       m_accessor: @41
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "y"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #185 PSSComparisonContext
                       m_operands: #186 List12[2]
@@ -647,6 +663,7 @@
                       m_accessor: @41
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "x"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #195 PSSComparisonContext
                       m_operands: #196 List12[2]
@@ -676,6 +693,7 @@
                       m_accessor: @41
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "y"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #205 PSSComparisonContext
                       m_operands: #206 List12[2]
@@ -706,6 +724,7 @@
                     m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "x"
+                    m_indexes: ArrayList[0]
                   m_right: #216 PSSPrimaryExpression
                     m_val: #217 PSSIntVal
                       m_type: #218 PSSIntModel
@@ -731,6 +750,7 @@
                     m_accessor: @41
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "e"
+                    m_indexes: ArrayList[0]
                   m_right: #224 PSSPrimaryExpression
                     m_val: #225 PSSIntVal
                       m_type: #226 PSSIntModel

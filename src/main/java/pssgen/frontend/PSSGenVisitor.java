@@ -2161,7 +2161,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	/**
 	 * The index identifier that the last path element of collection took as its last
 	 * bracket group (PSSUnsupportedScan.foreachIndex), or null. The visitor of that
-	 * element keeps only the first bracket group as its index.
+	 * element keeps the other bracket groups as its subscripts.
 	 */
 	private static String foreachIndex(PSSParser.ExpressionContext collection) {
 		for (ParseTree t : Trees.findAllRuleNodes(collection, PSSParser.RULE_member_path_elem)) {
@@ -2187,14 +2187,14 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			me = me.getChild();
 
 		String index = null;
-		if (me.getIndex() != null && me.getIndex() instanceof PSSRefPathExpression) {
-			PSSRefPathExpression index_exp = (PSSRefPathExpression) me.getIndex();
+		if (me.indexCount() == 1 && me.lastIndex() instanceof PSSRefPathExpression) {
+			PSSRefPathExpression index_exp = (PSSRefPathExpression) me.lastIndex();
 			if ((index_exp.getTypeIdentifierElems() == null || index_exp.getTypeIdentifierElems().equals(""))
 					&& index_exp.getBitSliceFrom() == null
 					&& index_exp.getBitSliceTo() == null
 					&& index_exp.getRefPath().getChild() == null) {
 				index = index_exp.getText();
-				me.setIndex(null);
+				me.dropLastIndex();
 			}
 		}
 
@@ -2946,7 +2946,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		PSSUnsupportedScan.rejectLrm(ctx);
 		String id = ctx.path_identifier().getText();
 		List<PSSExpression> args = null;
-		PSSExpression index = null;
+		List<PSSExpression> indexes = new ArrayList<PSSExpression>();
 		// The indexes of the left side of an action initializer are expressions of the
 		// initializer, which resolve as its right side does (PSS 3.1 Section 11.3.1.1 d)).
 		PSSScope.Context outer = m_context;
@@ -2959,14 +2959,18 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 					args.add((PSSExpression) visit(ctx.function_parameter_list().expression(i)));
 				}
 			}
-			if (!ctx.expression().isEmpty()) {
-				index = (PSSExpression) visit(ctx.expression(0));
+			// Every bracket group is a subscript (PSS 3.1 Section 8.6.2), but the last one
+			// of a foreach collection that is its index identifier.
+			PSSParser.ExpressionContext foreach_index = PSSUnsupportedScan.foreachIndex(ctx);
+			for (PSSParser.ExpressionContext e : ctx.expression()) {
+				if (e != foreach_index)
+					indexes.add((PSSExpression) visit(e));
 			}
 		} finally {
 			m_context = outer;
 		}
 
-		PSSMemberPathElemExpression elem = new PSSMemberPathElemExpression(id, args, index, m_context);
+		PSSMemberPathElemExpression elem = new PSSMemberPathElemExpression(id, args, m_context, indexes);
 		elem.setAccessor(root);
 		elem.setLexical(lexical());
 		// Whether a slice, a method call or the built-in attribute uid is implemented

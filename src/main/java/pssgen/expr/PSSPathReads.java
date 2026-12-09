@@ -301,8 +301,12 @@ public final class PSSPathReads {
         while (e.m_parent != null)
             e = e.m_parent;
         for (; e != null; e = e.m_child) {
-            if (e.sliced() || (e.index() != null && !walk(e.index(), out, bits, false)))
+            if (e.sliced())
                 return false;
+            for (PSSExpression index : e.indexes()) {
+                if (!walk(index, out, bits, false))
+                    return false;
+            }
             List<PSSExpression> args = e.m_function_parameter_list;
             if (args != null && out != null)
                 return false;

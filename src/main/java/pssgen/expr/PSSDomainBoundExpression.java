@@ -149,7 +149,7 @@ public final class PSSDomainBoundExpression extends PSSExpression {
 			e = e.m_parent;
 		List<PSSExpression> parts = new ArrayList<PSSExpression>();
 		for (; e != null; e = e.m_child) {
-			parts.add(e.index());
+			parts.addAll(e.indexes());
 			if (e.m_function_parameter_list != null)
 				parts.addAll(e.m_function_parameter_list);
 		}

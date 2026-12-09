@@ -1,0 +1,11 @@
+// The second subscript selects from the list ll[1], which has 2 elements, so the index 2
+// selects no element (PSS 3.1 Section 8.6.2).
+component pss_top {
+    action root_a {
+        list<list<int>> ll = {{1, 2}, {3, 4}};
+        int v = 0;
+        exec post_solve {
+            v = ll[1][2];
+        }
+    }
+}

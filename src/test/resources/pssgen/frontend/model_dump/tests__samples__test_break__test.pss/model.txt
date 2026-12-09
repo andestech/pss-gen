@@ -129,6 +129,7 @@
                                 m_accessor: @23
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "out"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                               m_context: #35 PSSComparisonContext
                                 m_operands: #36 List12[2]
@@ -140,6 +141,7 @@
                                       m_accessor: @23
                                       m_context: Context.INLINE_CONSTRAINT
                                       m_id: "v"
+                                      m_indexes: ArrayList[0]
                                     m_type_identifier_elems: ""
                             m_right: #40 PSSComparedPathExpression
                               m_ref_path: @39
@@ -156,9 +158,11 @@
                     m_accessor: @23
                     m_context: Context.ACTIVITY
                     m_id: "l"
+                    m_indexes: ArrayList[0]
                     m_parent: @43
                   m_context: Context.ACTIVITY
                   m_id: "pss_top"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
               m_iterator_identifier: "v"
           m_attrfield: ArrayList[0]
@@ -316,11 +320,14 @@
                                 m_accessor: @3
                                 m_context: Context.EXEC_BLOCK
                                 m_id: "i"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                           m_id: "push_back"
+                          m_indexes: ArrayList[0]
                           m_parent: @78
                         m_context: Context.EXEC_BLOCK
                         m_id: "suffix"
+                        m_indexes: ArrayList[0]
                   - #83 PSSAssignProcStmt
                     children: ArrayList[0]
                     m_hierarchy_id: ""
@@ -333,6 +340,7 @@
                           m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                       m_right: #87 PSSPrimaryExpression
                         m_val: #88 PSSIntVal
@@ -350,6 +358,7 @@
                         m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "i"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
         - #92 PSSExecBlock
           children: ArrayList[0]
@@ -428,6 +437,7 @@
                           m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                       m_right: #111 PSSPrimaryExpression
                         m_val: #112 PSSIntVal
@@ -445,6 +455,7 @@
                         m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "i"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                   - #116 PSSIfElseProcStmt
                     children: ArrayList[0]
@@ -459,6 +470,7 @@
                             m_accessor: @3
                             m_context: Context.EXEC_BLOCK
                             m_id: "i"
+                            m_indexes: ArrayList[0]
                           m_type_identifier_elems: ""
                         m_right: #121 PSSPrimaryExpression
                           m_val: #122 PSSIntVal
@@ -504,11 +516,14 @@
                                 m_accessor: @3
                                 m_context: Context.EXEC_BLOCK
                                 m_id: "i"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                           m_id: "push_back"
+                          m_indexes: ArrayList[0]
                           m_parent: @130
                         m_context: Context.EXEC_BLOCK
                         m_id: "l"
+                        m_indexes: ArrayList[0]
             - #135 PSSWhileProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
@@ -522,6 +537,7 @@
                     m_accessor: @3
                     m_context: Context.EXEC_BLOCK
                     m_id: "i"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
                   m_context: #139 PSSComparisonContext
                     m_operands: #140 List12[2]
@@ -558,6 +574,7 @@
                           m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                       m_right: #151 PSSPrimaryExpression
                         m_val: #152 PSSIntVal
@@ -575,6 +592,7 @@
                         m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "i"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                   - #156 PSSIfElseProcStmt
                     children: ArrayList[0]
@@ -589,6 +607,7 @@
                             m_accessor: @3
                             m_context: Context.EXEC_BLOCK
                             m_id: "i"
+                            m_indexes: ArrayList[0]
                           m_type_identifier_elems: ""
                         m_right: #161 PSSPrimaryExpression
                           m_val: #162 PSSIntVal
@@ -634,11 +653,14 @@
                                 m_accessor: @3
                                 m_context: Context.EXEC_BLOCK
                                 m_id: "i"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                           m_id: "push_back"
+                          m_indexes: ArrayList[0]
                           m_parent: @170
                         m_context: Context.EXEC_BLOCK
                         m_id: "l"
+                        m_indexes: ArrayList[0]
             - #175 PSSRepeatWhileProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
@@ -652,6 +674,7 @@
                     m_accessor: @3
                     m_context: Context.EXEC_BLOCK
                     m_id: "i"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
                   m_context: #179 PSSComparisonContext
                     m_operands: #180 List12[2]
@@ -688,6 +711,7 @@
                           m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                       m_right: #191 PSSPrimaryExpression
                         m_val: #192 PSSIntVal
@@ -705,6 +729,7 @@
                         m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "i"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                   - #196 PSSIfElseProcStmt
                     children: ArrayList[0]
@@ -719,6 +744,7 @@
                             m_accessor: @3
                             m_context: Context.EXEC_BLOCK
                             m_id: "i"
+                            m_indexes: ArrayList[0]
                           m_type_identifier_elems: ""
                         m_right: #201 PSSPrimaryExpression
                           m_val: #202 PSSIntVal
@@ -764,11 +790,14 @@
                                 m_accessor: @3
                                 m_context: Context.EXEC_BLOCK
                                 m_id: "i"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                           m_id: "push_back"
+                          m_indexes: ArrayList[0]
                           m_parent: @210
                         m_context: Context.EXEC_BLOCK
                         m_id: "l"
+                        m_indexes: ArrayList[0]
             - #215 PSSForeachProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
@@ -781,6 +810,7 @@
                   m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "suffix"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
               m_iterator_identifier: "s"
               m_proc_stmt: #218 PSSSequenceProcStmt
@@ -803,6 +833,7 @@
                           m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                       m_right: #224 PSSPrimaryExpression
                         m_val: #225 PSSIntVal
@@ -820,6 +851,7 @@
                         m_accessor: @3
                         m_context: Context.EXEC_BLOCK
                         m_id: "i"
+                        m_indexes: ArrayList[0]
                       m_type_identifier_elems: ""
                   - #229 PSSIfElseProcStmt
                     children: ArrayList[0]
@@ -833,6 +865,7 @@
                           m_accessor: @3
                           m_context: Context.EXEC_BLOCK
                           m_id: "i"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #233 PSSComparisonContext
                           m_operands: #234 List12[2]
@@ -874,11 +907,14 @@
                                 m_accessor: @3
                                 m_context: Context.EXEC_BLOCK
                                 m_id: "s"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
                           m_id: "push_back"
+                          m_indexes: ArrayList[0]
                           m_parent: @242
                         m_context: Context.EXEC_BLOCK
                         m_id: "l"
+                        m_indexes: ArrayList[0]
   m_hierarchy_id: ""
   m_id: ""
   m_static_insts: ArrayList[0]

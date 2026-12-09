@@ -206,9 +206,11 @@
                         m_accessor: @38
                         m_context: Context.EXEC_BLOCK
                         m_id: "label_global"
+                        m_indexes: ArrayList[0]
                         m_parent: @46
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #48 PSSRefPathExpression
@@ -220,12 +222,15 @@
                           m_accessor: @38
                           m_context: Context.EXEC_BLOCK
                           m_id: "label"
+                          m_indexes: ArrayList[0]
                           m_parent: @50
                         m_context: Context.EXEC_BLOCK
                         m_id: "region1"
+                        m_indexes: ArrayList[0]
                         m_parent: @49
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                 - #52 PSSAssignProcStmt
                   children: ArrayList[0]
@@ -241,9 +246,11 @@
                         m_accessor: @38
                         m_context: Context.EXEC_BLOCK
                         m_id: "align_global"
+                        m_indexes: ArrayList[0]
                         m_parent: @54
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #56 PSSRefPathExpression
@@ -255,12 +262,15 @@
                           m_accessor: @38
                           m_context: Context.EXEC_BLOCK
                           m_id: "align"
+                          m_indexes: ArrayList[0]
                           m_parent: @58
                         m_context: Context.EXEC_BLOCK
                         m_id: "region1"
+                        m_indexes: ArrayList[0]
                         m_parent: @57
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                 - #60 PSSAssignProcStmt
                   children: ArrayList[0]
@@ -276,9 +286,11 @@
                         m_accessor: @38
                         m_context: Context.EXEC_BLOCK
                         m_id: "size_global"
+                        m_indexes: ArrayList[0]
                         m_parent: @62
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #64 PSSRefPathExpression
@@ -290,12 +302,15 @@
                           m_accessor: @38
                           m_context: Context.EXEC_BLOCK
                           m_id: "size"
+                          m_indexes: ArrayList[0]
                           m_parent: @66
                         m_context: Context.EXEC_BLOCK
                         m_id: "region1"
+                        m_indexes: ArrayList[0]
                         m_parent: @65
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
           m_flowref: ArrayList[0]
           m_target_code: #68 PSSTargetCodeList
@@ -475,6 +490,7 @@
                   m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "label_global"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
             - #104 PSSAssignProcStmt
               children: ArrayList[0]
@@ -499,6 +515,7 @@
                   m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "align_global"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
             - #110 PSSAssignProcStmt
               children: ArrayList[0]
@@ -523,6 +540,7 @@
                   m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "size_global"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
   m_hierarchy_id: ""
   m_id: ""

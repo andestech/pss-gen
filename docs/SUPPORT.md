@@ -590,11 +590,11 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 8.6.2
   - Test: tests/samples/test_function_chaining
 
-- **More than one index on a path element, `ll[0][1]`**: 🔴 unsupported
-  - LRM: 8.6.2
-  - Message: `[UNSUPPORTED] more than one index on a path element (PSS 3.1 Section 8.6.2) is not yet supported: '...'`
-  - Test: tests/errors/lrm30-multi-index
-  - Notes: The message starts with the file, line and column of the element. This includes an element of a collection of collections and of a multidimensional array. In `foreach (e : ll[1][i])` the last bracket group, a plain identifier, is the index identifier of the `foreach`, so the collection `ll[1]` has one index (tests/samples/test_foreach_indexed_collection).
+- **More than one index on a path element, `ll[1][1]`, `aa[0][2]`, `ml["b"][0]`, `mk()[1][0]`**: 🟢 supported
+  - LRM: 8.6.2, 7.9, B.19
+  - Message: `[PSS 3.1 Section 8.6.2] <file>:<line>:<col>: An index selects no element: '...' with the index <n>; the list '...' has <n> elements`; `[PSS 3.1 Section 7.9.4] <file>:<line>:<col>: A key that a map does not hold references no element: '...' with the key ...`; `[PSS 3.1 Section 8.6.1] <file>:<line>:<col>: A bit-select names one bit, which has no element or bit to select: '...'`
+  - Test: tests/samples/8_6_Primary_expressions/test_indexing_nested, test_indexing_nested_random, tests/errors/nested-index-past-end, map-missing-key-nested-assign, bit-select-of-bit-select
+  - Notes: Each subscript selects an element of the collection that the subscripts before it select, in a read, an assignment target, a compound assignment, a constraint and a `{{...}}` reference, on a collection of collections and on the result of a call. Only the last subscript of an assignment target adds a key to a map (7.9.4): `mm[1][2] = 3` on a map with no key 1 is the 7.9.4 message for `mm[1]`. A message on a later subscript names the collection by its path up to the subscript before it, `the list 'll[1]'`. In a constraint, an index past the end of the collection that a random subscript before it selects fails the draw, and the solver draws again: `ll[i][1] == 2` holds with the `i` whose list has an element 1 (test_indexing_nested_random). A subscript after an element of an integer collection is a bit-select of that element, `lb[1][4]` (8.6.1, 8.6.2: an indexed element is an operand of other operators); a subscript after a bit-select is the 8.6.1 message. A square multidimensional declaration `T a[N][M]` stays unsupported (see the entry on multidimensional arrays). In `foreach (e : ll[1][i])` the last bracket group, a plain identifier, is the index identifier of the `foreach`, so the collection is `ll[1]` (tests/samples/test_foreach_indexed_collection, test_indexing_nested).
 
 - **Sub-string `s[a..b]`, `s[a..]`, `s[..b]`**: 🔴 unsupported
   - LRM: 7.6.2, 8.6.3
@@ -1538,7 +1538,6 @@ decides that the input cannot be generated:
 | Enum base type | `[UNSUPPORTED] enum base type (PSS 3.1 Section 7.5.1)` |
 | Multidimensional array | `[UNSUPPORTED] multidimensional array (PSS 3.1 Section 7.9.2)` |
 | Cast to a reference type | `[UNSUPPORTED] cast to a reference type (PSS 3.1 Section 7.12.1)` |
-| More than one index on a path element | `[UNSUPPORTED] more than one index on a path element (PSS 3.1 Section 8.6.2)` |
 | Multidimensional component instance array | `[UNSUPPORTED] multidimensional component instance array (PSS 3.1 Section 9.1.4)` |
 | `instance` component reference field | `[UNSUPPORTED] instance-qualified component reference field (PSS 3.1 Section 9.1.5.3)` |
 | `override action` | `[UNSUPPORTED] override action declaration (PSS 3.1 Section 9.2.2)` |

@@ -237,12 +237,6 @@ class PSSUnsupportedScanTest {
 				"f0.pss:3:20", "yield statement (PSS 3.1 Section 20.7.13)", "yield;" },
 			{ "package p {\n    enum e : int { A }\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
 				"f0.pss:2:4", "enum base type (PSS 3.1 Section 7.5.1)", "enume:int{A}" },
-			{ "component pss_top {\n    action root_a {\n        exec post_solve {\n            list<list<int>> ll = {{1}};\n"
-				+ "            ll[0][0] = 2;\n        }\n    }\n}\n",
-				"f0.pss:5:12", "more than one index on a path element (PSS 3.1 Section 8.6.2)", "ll[0][0]" },
-			{ "component pss_top {\n    action root_a {\n        exec post_solve {\n            list<list<list<int>>> l3 = {{{1}}};\n"
-				+ "            foreach (e : l3[0][0][i]) { }\n        }\n    }\n}\n",
-				"f0.pss:5:25", "more than one index on a path element (PSS 3.1 Section 8.6.2)", "l3[0][0][i]" },
 			{ "buffer b_t { }\ncomponent c_t {\n    action a { input b_t i; }\n}\ncomponent pss_top {\n    c_t cs[2];\n"
 				+ "    bind p cs[0].a.i[1, 2];\n    action root_a { }\n}\n",
 				"f0.pss:7:11", "range in a bind path (PSS 3.1 Section 12.3.1)", "cs[0].a.i[1,2]" },

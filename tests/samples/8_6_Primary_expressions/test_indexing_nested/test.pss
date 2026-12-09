@@ -1,0 +1,86 @@
+/*!
+@weakgroup      8_6_Primary_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/12/09
+@brief          Test path elements with more than one subscript.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.6.2 : Selecting an element from a collection (indexing) <br>
+
+An indexed collection may be an operand of other operators and the target of assignments
+(8.6.2), so a subscript may select an element of the element that the subscripts before it
+select, in a collection of collections (7.9):
+
+- ll[1][1] of the list of lists {{1, 2}, {3, 4}} is 4 (v).
+- On the array of arrays aa = {{1, 2, 3}, {4, 5, 6}}: aa[1][2] is 6 (va); aa[0][1] = 9 and
+  aa[0][2] += aa[1][0] change the elements in place, so wa is 9 and the mustache
+  {{aa[0][2]}} prints 3 + 4 = 7.
+- ml["b"][0] = 7 writes an element of a list in a map, so ml["b"][0] + ml["a"][1] is 9 (vm).
+- After mm[1] = {}, mm[1][2] = 5 and mm[1][3] = 6 add the inner keys: only the last
+  subscript of an assignment target adds a key (7.9.4.1), so wm is 11.
+- comp.mk()[1][0] on the list of lists that mk returns is 3 (vc).
+- lb[1][4] on a list of bit[8] is the bit 4 of the element 0xF0, 1, and lb[0][4] of 0x0F, 0
+  (8.6.1, bit-selects).
+- In foreach (e : lll[0][1][i]) the last bracket group is the index identifier and
+  lll[0][1] is the collection {2, 3}: vf is 2*10+0 + 3*10+1 = 51.
+- The rand array of arrays ra is constrained through two subscripts: ra[1][0] is 7 and
+  ra[0][1] is 8.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+    function list<list<int>> mk() {
+        return {{1, 2}, {3, 4}};
+    }
+
+    action root_a {
+        list<list<int>> ll = {{1, 2}, {3, 4}};
+        array<array<int, 3>, 2> aa = {{1, 2, 3}, {4, 5, 6}};
+        map<string, list<int>> ml = {"a" : {1, 2}, "b" : {3, 4}};
+        map<int, map<int, int>> mm;
+        list<bit[8]> lb = {0x0F, 0xF0};
+        list<list<list<int>>> lll = {{{1}, {2, 3}}};
+        rand array<array<bit[4], 2>, 2> ra;
+        int v, va, wa, vm, wm, vc, b1, b0, vf;
+
+        constraint ra[1][0] == 7;
+        constraint ra[0][1] == ra[1][0] + 1;
+
+        exec post_solve {
+            v = ll[1][1];
+            va = aa[1][2];
+            aa[0][1] = 9;
+            aa[0][2] += aa[1][0];
+            wa = aa[0][1];
+            ml["b"][0] = 7;
+            vm = ml["b"][0] + ml["a"][1];
+            mm[1] = {};
+            mm[1][2] = 5;
+            mm[1][3] = 6;
+            wm = mm[1][2] + mm[1][3];
+            vc = comp.mk()[1][0];
+            b1 = lb[1][4];
+            b0 = lb[0][4];
+            vf = 0;
+            foreach (e : lll[0][1][i]) {
+                vf = vf + e * 10 + i;
+            }
+        }
+
+        exec body ASM = """
+v = {{v}} va = {{va}} wa = {{wa}} t = {{aa[0][2]}}
+vm = {{vm}} wm = {{wm}} vc = {{vc}} b1 = {{b1}} b0 = {{b0}}
+vf = {{vf}}
+r10 = {{ra[1][0]}} r01 = {{ra[0][1]}}
+""";
+    }
+}
+
+/**@}*/

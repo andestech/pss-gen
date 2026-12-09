@@ -254,6 +254,7 @@
                   m_left: #56 PSSMemberPathElemExpression
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "a"
+                    m_indexes: ArrayList[0]
                   m_right: #57 PSSOpenRangeListExpression
                     m_list: #58 ArrayList[4]
                       - #59 PSSOpenRangeValueExpression
@@ -344,6 +345,7 @@
                   m_left: #88 PSSMemberPathElemExpression
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "b"
+                    m_indexes: ArrayList[0]
                   m_right: #89 PSSOpenRangeListExpression
                     m_list: #90 ArrayList[4]
                       - #91 PSSOpenRangeValueExpression
@@ -434,15 +436,17 @@
                       m_left: #121 PSSMemberPathElemExpression
                         m_context: Context.MEMBER_CONSTRAINT
                         m_id: "c"
-                        m_index: #122 PSSMemberPathElemExpression
-                          m_context: Context.MEMBER_CONSTRAINT
-                          m_id: "$index"
-                      m_right: #123 PSSOpenRangeListExpression
-                        m_list: #124 ArrayList[1]
-                          - #125 PSSOpenRangeValueExpression
-                            m_begin: #126 PSSPrimaryExpression
-                              m_val: #127 PSSIntVal
-                                m_type: #128 PSSIntModel
+                        m_indexes: #122 ArrayList[1]
+                          - #123 PSSMemberPathElemExpression
+                            m_context: Context.MEMBER_CONSTRAINT
+                            m_id: "$index"
+                            m_indexes: ArrayList[0]
+                      m_right: #124 PSSOpenRangeListExpression
+                        m_list: #125 ArrayList[1]
+                          - #126 PSSOpenRangeValueExpression
+                            m_begin: #127 PSSPrimaryExpression
+                              m_val: #128 PSSIntVal
+                                m_type: #129 PSSIntModel
                                   children: ArrayList[0]
                                   m_hierarchy_id: "int[65]"
                                   m_id: "int[65]"
@@ -450,9 +454,9 @@
                                   m_sign: true
                                   m_width: 65
                                 m_val: 0
-                            m_end: #129 PSSPrimaryExpression
-                              m_val: #130 PSSIntVal
-                                m_type: #131 PSSIntModel
+                            m_end: #130 PSSPrimaryExpression
+                              m_val: #131 PSSIntVal
+                                m_type: #132 PSSIntModel
                                   children: ArrayList[0]
                                   m_hierarchy_id: "int[65]"
                                   m_id: "int[65]"
@@ -460,30 +464,32 @@
                                   m_sign: true
                                   m_width: 65
                                 m_val: 7
-                m_expression: #132 PSSMemberPathElemExpression
+                m_expression: #133 PSSMemberPathElemExpression
                   m_context: Context.MEMBER_CONSTRAINT
                   m_id: "c"
+                  m_indexes: ArrayList[0]
                 m_index_identifier: "$index"
-              - #133 PSSExpressionConstraint
+              - #134 PSSExpressionConstraint
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_parent: @5
                 m_static_insts: ArrayList[0]
-                m_expression: #134 PSSInExpression
-                  m_left: #135 PSSMemberPathElemExpression
+                m_expression: #135 PSSInExpression
+                  m_left: #136 PSSMemberPathElemExpression
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "e"
-                  m_right: #136 PSSOpenRangeListExpression
-                    m_list: #137 ArrayList[2]
-                      - #138 PSSOpenRangeValueExpression
-                        m_begin: #139 PSSPrimaryExpression
-                          m_val: #140 PSSIntVal
+                    m_indexes: ArrayList[0]
+                  m_right: #137 PSSOpenRangeListExpression
+                    m_list: #138 ArrayList[2]
+                      - #139 PSSOpenRangeValueExpression
+                        m_begin: #140 PSSPrimaryExpression
+                          m_val: #141 PSSIntVal
                             m_type: @72
                             m_val: 0
-                        m_end: #141 PSSPrimaryExpression
-                          m_val: #142 PSSIntVal
-                            m_type: #143 PSSIntModel
+                        m_end: #142 PSSPrimaryExpression
+                          m_val: #143 PSSIntVal
+                            m_type: #144 PSSIntModel
                               children: ArrayList[0]
                               m_hierarchy_id: "int[65]"
                               m_id: "int[65]"
@@ -491,10 +497,10 @@
                               m_sign: true
                               m_width: 65
                             m_val: 9
-                      - #144 PSSOpenRangeValueExpression
-                        m_begin: #145 PSSPrimaryExpression
-                          m_val: #146 PSSIntVal
-                            m_type: #147 PSSIntModel
+                      - #145 PSSOpenRangeValueExpression
+                        m_begin: #146 PSSPrimaryExpression
+                          m_val: #147 PSSIntVal
+                            m_type: #148 PSSIntModel
                               children: ArrayList[0]
                               m_hierarchy_id: "int[65]"
                               m_id: "int[65]"
@@ -502,35 +508,37 @@
                               m_sign: true
                               m_width: 65
                             m_val: 20
-                        m_end: #148 PSSPrimaryExpression
-                          m_val: #149 PSSIntVal
+                        m_end: #149 PSSPrimaryExpression
+                          m_val: #150 PSSIntVal
                             m_type: @72
                             m_val: 255
-              - #150 PSSForeachConstraint
+              - #151 PSSForeachConstraint
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_parent: @5
                 m_static_insts: ArrayList[0]
-                m_constraints: #151 ArrayList[1]
-                  - #152 PSSExpressionConstraint
+                m_constraints: #152 ArrayList[1]
+                  - #153 PSSExpressionConstraint
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
                     m_static_insts: ArrayList[0]
-                    m_expression: #153 PSSInExpression
-                      m_left: #154 PSSMemberPathElemExpression
+                    m_expression: #154 PSSInExpression
+                      m_left: #155 PSSMemberPathElemExpression
                         m_context: Context.MEMBER_CONSTRAINT
                         m_id: "l"
-                        m_index: #155 PSSMemberPathElemExpression
-                          m_context: Context.MEMBER_CONSTRAINT
-                          m_id: "$index"
-                      m_right: #156 PSSOpenRangeListExpression
-                        m_list: #157 ArrayList[1]
-                          - #158 PSSOpenRangeValueExpression
-                            m_begin: #159 PSSPrimaryExpression
-                              m_val: #160 PSSIntVal
-                                m_type: #161 PSSIntModel
+                        m_indexes: #156 ArrayList[1]
+                          - #157 PSSMemberPathElemExpression
+                            m_context: Context.MEMBER_CONSTRAINT
+                            m_id: "$index"
+                            m_indexes: ArrayList[0]
+                      m_right: #158 PSSOpenRangeListExpression
+                        m_list: #159 ArrayList[1]
+                          - #160 PSSOpenRangeValueExpression
+                            m_begin: #161 PSSPrimaryExpression
+                              m_val: #162 PSSIntVal
+                                m_type: #163 PSSIntModel
                                   children: ArrayList[0]
                                   m_hierarchy_id: "int[65]"
                                   m_id: "int[65]"
@@ -538,9 +546,9 @@
                                   m_sign: true
                                   m_width: 65
                                 m_val: 1
-                            m_end: #162 PSSPrimaryExpression
-                              m_val: #163 PSSIntVal
-                                m_type: #164 PSSIntModel
+                            m_end: #164 PSSPrimaryExpression
+                              m_val: #165 PSSIntVal
+                                m_type: #166 PSSIntModel
                                   children: ArrayList[0]
                                   m_hierarchy_id: "int[65]"
                                   m_id: "int[65]"
@@ -548,17 +556,18 @@
                                   m_sign: true
                                   m_width: 65
                                 m_val: 2
-                m_expression: #165 PSSMemberPathElemExpression
+                m_expression: #167 PSSMemberPathElemExpression
                   m_context: Context.MEMBER_CONSTRAINT
                   m_id: "l"
+                  m_indexes: ArrayList[0]
                 m_index_identifier: "$index"
-          m_default_constraint: #166 PSSConstraintList
+          m_default_constraint: #168 PSSConstraintList
             m_list: ArrayList[0]
           m_exec_list: ArrayList[0]
           m_flowref: ArrayList[0]
-          m_target_code: #167 PSSTargetCodeList
-            m_list: #168 ArrayList[1]
-              - #169 PSSTargetCode
+          m_target_code: #169 PSSTargetCodeList
+            m_list: #170 ArrayList[1]
+              - #171 PSSTargetCode
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
@@ -572,7 +581,7 @@
       m_id: "pss_top"
       m_parent: @1
       m_static_insts: ArrayList[0]
-      m_data_list: #170 PSSComponentDataDeclListModel
+      m_data_list: #172 PSSComponentDataDeclListModel
         children: ArrayList[0]
         m_hierarchy_id: ""
         m_id: ""

@@ -113,6 +113,7 @@
                       m_accessor: @8
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "color_val"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #29 PSSComparisonContext
                       m_operands: #30 List12[2]
@@ -124,6 +125,7 @@
                             m_accessor: @8
                             m_context: Context.MEMBER_CONSTRAINT
                             m_id: "RED"
+                            m_indexes: ArrayList[0]
                           m_type_identifier_elems: ""
                   m_right: #34 PSSComparedPathExpression
                     m_ref_path: @33
@@ -143,6 +145,7 @@
                           m_accessor: @8
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "res_val"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #40 PSSComparisonContext
                           m_operands: #41 List12[2]
@@ -172,6 +175,7 @@
                       m_accessor: @8
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "color_val"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #50 PSSComparisonContext
                       m_operands: #51 List12[2]
@@ -183,6 +187,7 @@
                             m_accessor: @8
                             m_context: Context.MEMBER_CONSTRAINT
                             m_id: "GREEN"
+                            m_indexes: ArrayList[0]
                           m_type_identifier_elems: ""
                   m_right: #55 PSSComparedPathExpression
                     m_ref_path: @54
@@ -202,6 +207,7 @@
                           m_accessor: @8
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "res_val"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #61 PSSComparisonContext
                           m_operands: #62 List12[2]
@@ -231,6 +237,7 @@
                       m_accessor: @8
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "color_val"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #71 PSSComparisonContext
                       m_operands: #72 List12[2]
@@ -242,6 +249,7 @@
                             m_accessor: @8
                             m_context: Context.MEMBER_CONSTRAINT
                             m_id: "BLUE"
+                            m_indexes: ArrayList[0]
                           m_type_identifier_elems: ""
                   m_right: #76 PSSComparedPathExpression
                     m_ref_path: @75
@@ -261,6 +269,7 @@
                           m_accessor: @8
                           m_context: Context.MEMBER_CONSTRAINT
                           m_id: "res_val"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
                         m_context: #82 PSSComparisonContext
                           m_operands: #83 List12[2]
@@ -291,11 +300,13 @@
                     m_accessor: @8
                     m_context: Context.MEMBER_CONSTRAINT
                     m_id: "color_val"
+                    m_indexes: ArrayList[0]
                   m_right: #93 PSSComparedPathExpression
                     m_ref_path: #94 PSSMemberPathElemExpression
                       m_accessor: @8
                       m_context: Context.MEMBER_CONSTRAINT
                       m_id: "GREEN"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                     m_context: #95 PSSComparisonContext
                       m_operands: #96 List12[2]
