@@ -72,6 +72,7 @@ import pssgen.model.PSSComponentModel;
 import pssgen.model.PSSDataDeclModel;
 import pssgen.model.PSSDataInstModel;
 import pssgen.model.PSSDataTypeModel;
+import pssgen.model.PSSEntityRefModel;
 import pssgen.model.PSSEnumModel;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSFloatTypeModel;
@@ -270,6 +271,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	 * source order; checkObjectFields runs them once every declaration is known.
 	 */
 	private final List<Runnable> m_object_field_checks = new ArrayList<Runnable>();
+	/**
+	 * The checks of the entity types that reference types name, in source order;
+	 * checkReferenceTypes runs them once every declaration is known.
+	 */
+	private final List<Runnable> m_reference_checks = new ArrayList<Runnable>();
 	/**
 	 * The names of the fields of each type that are not static constants, those of its
 	 * flow and resource object references, and the checks of the domain bounds and of the
@@ -1090,6 +1096,70 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			check.run();
 	}
 
+	/**
+	 * Checks where the reference type ctx, of the entity type entity, is used (PSS 3.1
+	 * Section 7.10.1 a)): no static constant and no field of a struct, flow or resource
+	 * object type has one, and a field has a component reference type. The entity type
+	 * may be declared after the reference (PSS 3.1 Section 18.2), so checkReferenceTypes
+	 * resolves it; a reference to an action or to a flow or resource object, which a
+	 * variable, parameter or return value may have, is not supported.
+	 */
+	private void referenceType(PSSParser.Data_typeContext ctx, PSSDataTypeModel entity) {
+		ParserRuleContext decl = ctx.getParent() instanceof PSSParser.Data_declarationContext
+				? ctx.getParent().getParent() : null;
+		boolean field = decl instanceof PSSParser.Attr_fieldContext
+				|| decl instanceof PSSParser.Component_data_declarationContext
+				|| decl instanceof PSSParser.Const_field_declarationContext
+				|| decl instanceof PSSParser.Activity_data_fieldContext;
+		if (decl instanceof PSSParser.Const_field_declarationContext
+				|| decl instanceof PSSParser.Attr_fieldContext && ((PSSParser.Attr_fieldContext) decl).rand_or_static_const() != null
+				|| decl instanceof PSSParser.Component_data_declarationContext
+						&& ((PSSParser.Component_data_declarationContext) decl).component_data_decl_qualifier() != null
+						&& ((PSSParser.Component_data_declarationContext) decl).component_data_decl_qualifier().getText().startsWith("static"))
+			PSSMessage.Error("PSS 3.1 Section 7.10.1", PSSUnsupportedScan.located(decl,
+					"A static constant shall not have a reference type: '" + PSSUnsupportedScan.sourceText(decl) + "'"));
+		if (field && root instanceof PSSStructModel)
+			PSSMessage.Error("PSS 3.1 Section 7.10.1", PSSUnsupportedScan.located(decl, "A field of a "
+					+ ((PSSStructModel) root).getStructKind() + " type shall not have a reference type; '"
+					+ root.getId() + "' declares one: '" + PSSUnsupportedScan.sourceText(decl) + "'"));
+		ParserRuleContext where = field ? decl : ctx;
+		m_reference_checks.add(() -> {
+			PSSModel type = entity.resolve();
+			if (type == null)
+				PSSMessage.Error("PSS 3.1 Section 18.3", PSSUnsupportedScan.located(ctx.reference_type(),
+						entity.notDeclared()));
+			if (type instanceof PSSComponentModel)
+				return;
+			boolean object = type instanceof PSSStructModel && ((PSSStructModel) type).getStructKind().isObject();
+			if (!(type instanceof PSSActionModel) && !object)
+				PSSMessage.Error("PSS 3.1 Section 7.10", PSSUnsupportedScan.located(ctx.reference_type(), "'"
+						+ entity.getText() + "' is no action, component, flow or resource object type, and a"
+						+ " reference type refers to one of those: '" + PSSUnsupportedScan.sourceText(where) + "'"));
+			if (field)
+				PSSMessage.Error("PSS 3.1 Section 7.10.1", PSSUnsupportedScan.located(where, "A field has a component"
+						+ " reference type only, and '" + entity.getText() + "' is no component type: '"
+						+ PSSUnsupportedScan.sourceText(where) + "'"));
+			PSSMessage.Error("UNSUPPORTED", PSSUnsupportedScan.located(ctx, PSSMessage.unsupported(
+					PSSUnsupportedScan.ENTITY_REFERENCE, PSSUnsupportedScan.sourceText(ctx))));
+		});
+	}
+
+	/** The type identifier that t, an entity type identifier, is made of. */
+	private static PSSParser.Type_identifierContext typeIdentifier(ParserRuleContext t) {
+		while (!(t instanceof PSSParser.Type_identifierContext))
+			t = (ParserRuleContext) t.getChild(0);
+		return (PSSParser.Type_identifierContext) t;
+	}
+
+	/**
+	 * Runs the checks of the entity types of the reference types, once every declaration
+	 * of the model is known, and stops at the first that fails.
+	 */
+	public void checkReferenceTypes() {
+		for (Runnable check : m_reference_checks)
+			check.run();
+	}
+
 	@Override
 	public Object visitEnum_declaration(PSSParser.Enum_declarationContext ctx) {
 		PSSUnsupportedScan.rejectLrm(ctx);
@@ -1560,8 +1630,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else if (ctx.collection_type() != null) {
 			return visit(ctx.collection_type());
 		} else if (ctx.reference_type() != null) {
-			unsupported(ctx);
-			return null;
+			PSSDataTypeModel entity = new PSSDataTypeModel(root,
+					ctx.reference_type().entity_type_identifier().getText(), lexical());
+			annotationAsDataType(typeIdentifier(ctx.reference_type().entity_type_identifier()));
+			referenceType(ctx, entity);
+			return new TypeSpec(new PSSEntityRefModel(entity));
 		} else {
 			rejectTemplateInstances(ctx.type_identifier().type_identifier_elem());
 			annotationAsDataType(ctx.type_identifier());
@@ -2932,8 +3005,7 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		} else if (ctx.cast_expression() != null) {
 			return visit(ctx.cast_expression());
 		} else if (ctx.null_ref() != null) {
-			checkNullPlace(ctx);
-			return new PSSNullExpression(PSSUnsupportedScan.located(ctx, ""));
+			return new PSSNullExpression(PSSUnsupportedScan.located(ctx, ""), checkNullPlace(ctx));
 		} else {
 			unsupported(ctx);
 			return null;
@@ -2967,14 +3039,18 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	}
 
 	/**
-	 * PSS 3.1 Sections 7.10.1 and 8.5.3: null is the value of a reference that refers to
-	 * no entity, and an expression reads it only where a reference is compared or passed:
-	 * as an operand of '==' or '!=', or as the argument of a function or method call,
-	 * whose parameter the call checks. Parentheses around null are looked through. Stops
-	 * on null in any other place, such as an arithmetic or logical operand, a condition,
-	 * a cast or the right side of an assignment.
+	 * PSS 3.1 Sections 7.10.1, 8.3 and 8.5.3: null is the value of a reference that refers
+	 * to no entity, and an expression reads it only where a reference is compared, passed
+	 * or assigned: as an operand of '==' or '!=', as the argument of a function or method
+	 * call, whose parameter the call checks, or as the whole source of an assignment by
+	 * '=', of an initializer or of a return value, whose target is checked when null is
+	 * assigned to it. Parentheses around null are looked through. Stops on null in any
+	 * other place, such as an arithmetic or logical operand, a condition or a cast.
+	 *
+	 * @return the source text of the assignment, initializer or return statement whose
+	 *         source null is, or null for an operand or an argument
 	 */
-	private static void checkNullPlace(PSSParser.PrimaryContext ctx) {
+	private static String checkNullPlace(PSSParser.PrimaryContext ctx) {
 		ParserRuleContext p = ctx.getParent();
 		while (true) {
 			if (p instanceof PSSParser.ExpressionContext && p.getChildCount() == 1
@@ -2985,13 +3061,31 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			if (p instanceof PSSParser.ExpressionContext
 					&& ((PSSParser.ExpressionContext) p).binary_operator_precedence8() != null
 					|| p instanceof PSSParser.Function_parameter_listContext)
-				return;
+				return null;
 			break;
 		}
+		// The whole source of an assignment, an initializer or a return value: the type of
+		// the target, a reference type or not, is known when it is assigned (PSS 3.1
+		// Section 8.3), see PSSNullExpression.checkAssigned.
+		if (p instanceof PSSParser.Procedural_assignment_stmtContext
+				&& ((PSSParser.Procedural_assignment_stmtContext) p).assign_op().getText().equals("=")
+				|| p instanceof PSSParser.Action_initializerContext
+				|| p instanceof PSSParser.Procedural_return_stmtContext)
+			return PSSUnsupportedScan.sourceText(p);
+		// The initializer of a declaration: its type is written there.
+		ParserRuleContext init = p instanceof PSSParser.Constant_expressionContext
+				&& p.getParent() instanceof PSSParser.Data_instantiationContext ? p.getParent() : p;
+		PSSParser.Data_typeContext declared = init instanceof PSSParser.Data_instantiationContext
+				? ((PSSParser.Data_declarationContext) init.getParent()).data_type()
+				: init instanceof PSSParser.Procedural_data_instantiationContext
+						? ((PSSParser.Procedural_data_declarationContext) init.getParent()).data_type() : null;
+		if (declared != null && declared.reference_type() != null)
+			return PSSUnsupportedScan.sourceText(init);
+		if (declared != null)
+			p = init;
 		String text = p == null ? "null" : PSSUnsupportedScan.sourceText(p);
-		PSSMessage.Error("PSS 3.1 Section 7.10.1", PSSUnsupportedScan.located(ctx, "null is a reference that "
-				+ "refers to no entity; it is only compared with a reference by '==' or '!=', or passed to a "
-				+ "parameter of a reference type: '" + text + "'"));
+		PSSMessage.Error("PSS 3.1 Section 7.10.1", PSSUnsupportedScan.located(ctx, PSSNullExpression.placeText(text)));
+		return null;
 	}
 
 	/**
@@ -4386,6 +4480,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 	@Override
 	public Object visitAttr_field(PSSParser.Attr_fieldContext ctx) {
 		boolean rand = ctx.rand_or_static_const() != null && ctx.rand_or_static_const().getText().equals("rand");
+		if (rand && ctx.data_declaration().data_type().reference_type() != null)
+			PSSMessage.Error("PSS 3.1 Section 7.1", PSSUnsupportedScan.located(ctx,
+					"A field of a reference type shall not be declared rand; a reference is not randomizable: '"
+							+ PSSUnsupportedScan.sourceText(ctx) + "'"));
 		if (rand && !randomizable(ctx.data_declaration().data_type()))
 			PSSMessage.Error("PSS 3.1 Section 7.1", PSSUnsupportedScan.located(ctx,
 					"A field of a non-randomizable type shall not be declared rand; maps and sets, and arrays and lists"

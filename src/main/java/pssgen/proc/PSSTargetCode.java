@@ -6,10 +6,12 @@ import java.util.regex.Matcher;
 
 import pssgen.expr.PSSRefPathExpression;
 import pssgen.expr.PSSRefPathParser;
+import pssgen.inst.PSSComponentInst;
 import pssgen.inst.PSSEnumInst;
 import pssgen.inst.PSSEnumItemInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
+import pssgen.inst.PSSRefInst;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSMessage;
@@ -127,7 +129,7 @@ public class PSSTargetCode extends PSSModel {
 
 
 				result = result.concat(prefix);
-				result = result.concat(toTargetCode(var));
+				result = result.concat(toTargetCode(var, ref));
 				residual = residual.substring(end);
 			}
 			else {
@@ -148,9 +150,16 @@ public class PSSTargetCode extends PSSModel {
 	/**
 	 * The text of a {@code {{...}}} reference. PSS 3.1 Section 4.7.1.1 and Example 306
 	 * (Section 20.5.3) print an enum value as the name of its item, for an enum field and
-	 * for an item named directly, in every target language.
+	 * for an item named directly, in every target language. Section 4.7.1.1 gives a
+	 * mustache expression a scalar type, so a component or a reference has no text.
 	 */
-	private String toTargetCode(PSSInst var) {
+	private String toTargetCode(PSSInst var, String ref) {
+		if (var instanceof PSSComponentInst || var instanceof PSSRefInst
+				&& ((PSSRefInst) var).referenceOrNull() instanceof PSSComponentInst
+				|| var instanceof PSSRefInst && ((PSSRefInst) var).referenceOrNull() == null)
+			PSSMessage.Error("PSS 3.1 Section 4.7.1.1", "The mustache expression '" + ref + "' names "
+					+ (var instanceof PSSComponentInst ? "a component" : "a reference")
+					+ ", and a mustache expression has a scalar type: '{{" + ref + "}}'");
 		boolean whole = var instanceof PSSIntInst && !((PSSIntInst) var).isAccessBitSelect();
 		String text = var.toTargetCode();
 		if (whole) {

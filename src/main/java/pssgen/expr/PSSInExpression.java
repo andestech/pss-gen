@@ -1,9 +1,11 @@
 package pssgen.expr;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.ArrayList;
 
 import pssgen.inst.PSSComponentRefInst;
+import pssgen.inst.PSSEntityRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSScope;
 import pssgen.solver.PSSDomain;
@@ -11,6 +13,7 @@ import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSICollection;
 import pssgen.value.PSSListVal;
+import pssgen.value.PSSSetVal;
 import pssgen.value.PSSRangeVal;
 import pssgen.value.PSSVal;
 
@@ -70,11 +73,15 @@ public class PSSInExpression extends PSSExpression {
 		PSSDomainMap map = new PSSDomainMap();
 		PSSInst leftInst = m_left.getInst(var);
 		int[] bits = PSSSelectedBits.of(m_left, leftInst, var);
-		if (PSSEqualExpression.otherComp(leftInst, var))
+		// A reference is not random (PSS 3.1 Section 7.1): the solve checks the
+		// constraint by its value.
+		if (PSSEqualExpression.otherComp(leftInst, var) || leftInst instanceof PSSEntityRefInst)
 			return map;
 		if (leftInst != null) {
 			List<PSSVal> rightList = right(var).getValList();
 			checkCompElements(var, rightList);
+			if (m_right instanceof PSSOpenRangeListExpression)
+				checkReferences(leftInst.toVal(), rightList);
 			PSSDomain left_domain = PSSSelectedBits.narrow(m_left, leftInst, bits, var, d -> d.reduceDomainIn(rightList));
 			if (left_domain != null)
 				map.add(leftInst, left_domain);
@@ -89,7 +96,28 @@ public class PSSInExpression extends PSSExpression {
 		PSSVal rightVal = right(var);
 		if (rightVal instanceof PSSListVal)
 			checkCompElements(var, rightVal.getValList());
+		if (PSSEqualExpression.isEntityRef(leftVal) || m_right instanceof PSSOpenRangeListExpression) {
+			if (rightVal instanceof PSSSetVal)
+				checkReferences(leftVal, ((PSSSetVal) rightVal).getSet());
+			else if (rightVal instanceof PSSListVal)
+				checkReferences(leftVal, rightVal.getValList());
+		}
 		return rightVal.InRange(leftVal);
+	}
+
+	/**
+	 * PSS 3.1 Section 8.5.9: a reference, on the left or as an element on the right, is
+	 * compared only with a component or a reference of its type. PSSGen has no
+	 * collections of references, so a reference is an element only of a value list
+	 * written on the right; the callers check the elements of any other collection only
+	 * with a reference on the left.
+	 *
+	 * @param leftVal the value of the left operand
+	 * @param elems   the elements of the right operand
+	 */
+	private void checkReferences(PSSVal leftVal, Collection<PSSVal> elems) {
+		for (PSSVal e : elems)
+			PSSEqualExpression.checkEntityRefOperands("in", m_left, m_right, leftVal, e);
 	}
 
 	/**

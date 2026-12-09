@@ -1,0 +1,7 @@
+// PSS 3.1 7.10.1 c), 8.3: null is the value of a reference; it is not the value of an
+// integer constant, also one that nothing reads.
+component pss_top {
+    static const int K = null;
+    action root_a {
+    }
+}

@@ -1,0 +1,11 @@
+// PSS 3.1 7.10.1 a) (Example 26): a collection of component references may be a field of
+// a component. PSSGen does not support collections of references.
+component my_comp {
+    int data;
+}
+component pss_top {
+    my_comp c1, c2;
+    list<ref my_comp> all;
+    action root_a {
+    }
+}

@@ -11,6 +11,7 @@ import pssgen.model.PSSFunctionModel;
 import pssgen.model.PSSFunctionParameter;
 import pssgen.model.PSSFunctionReturnType;
 import pssgen.model.PSSModel;
+import pssgen.model.PSSEntityRefModel;
 import pssgen.model.PSSRefModel;
 import pssgen.model.PSSTypeCategory;
 import pssgen.proc.PSSBreakException;
@@ -143,8 +144,13 @@ public class PSSFunctionInst extends PSSInst implements PSSIScope {
         m_args = args;
     }
 
-    /** True when param is of a reference type: ref action or ref component, not a struct. */
+    /**
+     * True when param is of a reference type: ref action or ref component, not a struct,
+     * or a component reference type ref C.
+     */
     private static boolean isReference(PSSFunctionParameter param) {
+        if (param.isPlainDataType() && param.getDataType() instanceof PSSEntityRefModel)
+            return true;
         return param.isRef() && param.getTypeCategory() != PSSTypeCategory.STRUCT;
     }
 

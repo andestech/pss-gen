@@ -1,0 +1,23 @@
+// PSS 3.1 8.5.9: with a reference on the left of 'in', the array holds components of its
+// type; others is an array of other_c.
+component sub_c {
+    int k;
+}
+component other_c {
+    int k;
+}
+component pss_top {
+    sub_c s0;
+    other_c others[2];
+    ref sub_c r;
+    exec init_down {
+        r = s0;
+    }
+    action root_a {
+        int found;
+        exec post_solve {
+            if (comp.r in comp.others)
+                found = 1;
+        }
+    }
+}

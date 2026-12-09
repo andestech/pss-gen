@@ -6,6 +6,8 @@ import pssgen.expr.PSSAggregateExpression;
 import pssgen.expr.PSSExprType;
 import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSMemberPathElemExpression;
+import pssgen.expr.PSSNullExpression;
 import pssgen.expr.PSSRefPathExpression;
 import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSConstWrite;
@@ -61,6 +63,13 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 		// compound_type, which, with the type of x, is known before anything is evaluated.
 		// e is evaluated first (in x = e after the bounds that type a part-select x, see
 		// assignPath), then x is resolved and read, then the result is stored at x's type.
+		// null makes a reference refer to no entity: the reference itself is the target,
+		// not the entity it refers to.
+		PSSInst nullTarget = null;
+		if (m_expression instanceof PSSNullExpression) {
+			nullTarget = PSSMemberPathElemExpression.declaredInst(m_ref, inst);
+			PSSNullExpression.checkAssigned(m_expression, nullTarget.getTypeModel());
+		}
 		PSSExprType left_type = m_op.equals("=") ? PSSExprType.NONE : m_ref.selfType(inst);
 		PSSExprType compound_type = m_op.equals("=") ? PSSExprType.NONE
 				: PSSTyped.compoundType(m_op, left_type, m_expression, inst);
@@ -122,7 +131,10 @@ public class PSSAssignProcStmt extends PSSProcStmt {
 
 		switch(m_op) {
 			case "=":
-				m_ref.assign(inst, rightVal);
+				if (nullTarget != null)
+					nullTarget.assign(rightVal);
+				else
+					m_ref.assign(inst, rightVal);
 				break;
 
 			case "+=":

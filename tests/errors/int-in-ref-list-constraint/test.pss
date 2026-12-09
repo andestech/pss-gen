@@ -1,0 +1,16 @@
+// PSS 3.1 8.5.9: the elements on the right of 'in' have a type compatible with the left
+// operand; an integer field is not compared with a reference.
+component other_c {
+    int k;
+}
+component pss_top {
+    other_c o0;
+    ref other_c q;
+    exec init_down {
+        q = o0;
+    }
+    action root_a {
+        rand bit[4] x;
+        constraint x in [comp.q];
+    }
+}

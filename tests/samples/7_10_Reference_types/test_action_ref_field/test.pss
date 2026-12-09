@@ -1,0 +1,31 @@
+// PSS 3.1 7.10.1 a): a component reference field may be declared in an action; 8.3 lets
+// a reference and null be assigned to it, and 8.5.3 compares it with null. The comp of
+// the action is a reference expression of its component type (9.1.5), so a field of
+// that type takes it.
+component sub_c {
+    int k = 5;
+}
+component pss_top {
+    sub_c s0;
+    int x = 3;
+    action root_a {
+        ref sub_c r;
+        ref sub_c n;
+        ref pss_top t;
+        int rn;
+        int nn;
+        int same;
+        exec post_solve {
+            r = comp.s0;
+            n = null;
+            t = comp;
+            if (r != null)
+                rn = 1;
+            if (n == null)
+                nn = 1;
+            if (t == comp)
+                same = 1;
+        }
+        exec body ASM = """r={{r.k}} rn={{rn}} nn={{nn}} x={{t.x}} same={{same}}""";
+    }
+}

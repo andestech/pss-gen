@@ -1,0 +1,11 @@
+// PSS 3.1 7.10.1 a): a local variable may have an action reference type. PSSGen
+// supports component reference types only.
+component pss_top {
+    action my_a {
+    }
+    action root_a {
+        exec post_solve {
+            ref my_a h;
+        }
+    }
+}

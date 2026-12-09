@@ -1,0 +1,11 @@
+// PSS 3.1 7.1: a field of a non-randomizable type shall not be declared rand; a
+// reference type is no scalar type and is not randomizable.
+component sub_c {
+    int k = 5;
+}
+component pss_top {
+    sub_c s0;
+    action root_a {
+        rand ref sub_c r;
+    }
+}

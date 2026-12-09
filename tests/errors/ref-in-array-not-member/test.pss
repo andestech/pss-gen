@@ -1,0 +1,17 @@
+// PSS 3.1 8.5.9, 13: r refers to s0, which is no element of subs, so the constraint
+// 'comp.r in comp.subs' cannot hold.
+component sub_c {
+    int k;
+}
+component pss_top {
+    sub_c s0;
+    sub_c subs[2];
+    ref sub_c r;
+    exec init_down {
+        r = s0;
+    }
+    action root_a {
+        rand bit[4] x;
+        constraint comp.r in comp.subs;
+    }
+}

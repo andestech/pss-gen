@@ -1,0 +1,45 @@
+// PSS 3.1 9.1.6 c): mutable on a non instance reference field is legal, and the
+// reference may be updated in a solve-time exec block to refer to a different component
+// instance. 8.3: after a reference assignment the left-hand side is an alias of the
+// entity on the right; a second assignment rebinds the reference and does not write
+// into the component it referred to before (s0k stays 5). v, s0k and same capture the
+// values at post_solve; {{comp.r.k}} is expanded after the whole scenario is solved,
+// when r refers to s1.
+component sub_c {
+    int k;
+}
+component pss_top {
+    sub_c s0, s1;
+    mutable ref sub_c r;
+    exec init_down {
+        s0.k = 5;
+        s1.k = 7;
+    }
+    action a0 {
+        int v;
+        exec post_solve {
+            comp.r = comp.s0;
+            v = comp.r.k;
+        }
+        exec body ASM = """a0 v={{v}} r={{comp.r.k}}""";
+    }
+    action a1 {
+        int v;
+        int s0k;
+        int same;
+        exec post_solve {
+            comp.r = comp.s1;
+            v = comp.r.k;
+            s0k = comp.s0.k;
+            if (comp.r == comp.s1)
+                same = 1;
+        }
+        exec body ASM = """a1 v={{v}} s0k={{s0k}} same={{same}} r={{comp.r.k}}""";
+    }
+    action root_a {
+        activity {
+            do a0;
+            do a1;
+        }
+    }
+}

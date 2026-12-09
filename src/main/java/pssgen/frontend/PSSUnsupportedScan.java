@@ -92,6 +92,8 @@ public final class PSSUnsupportedScan {
 	public static final String FLOAT_TYPE = "floating-point type (PSS 3.1 Section 7.3)";
 	static final String FLOAT_CAST = "cast to a floating-point type (PSS 3.1 Section 7.12.1)";
 	static final String REFERENCE_CAST = "cast to a reference type (PSS 3.1 Section 7.12.1)";
+	static final String REFERENCE_COLLECTION = "collection of references (PSS 3.1 Section 7.10.1)";
+	static final String ENTITY_REFERENCE = "reference to an action or a flow/resource object (PSS 3.1 Section 7.10.1)";
 	static final String COMPONENT_ARRAY = "multidimensional component instance array (PSS 3.1 Section 9.1.4)";
 	static final String INSTANCE_REF = "instance-qualified component reference field (PSS 3.1 Section 9.1.5.3)";
 	static final String OVERRIDE_ACTION = "override action declaration (PSS 3.1 Section 9.2.2)";
@@ -190,14 +192,15 @@ public final class PSSUnsupportedScan {
 	}
 
 	/**
-	 * The label of a data field declared with more than one dimension, or null. A
-	 * component instance array has its own label (PSS 3.1 Section 9.1.4); its type may be
-	 * declared in any input file, so the component types of all trees are looked up.
+	 * The label of a data field declared with more than one dimension, or of an array of
+	 * references, or null. A component instance array of more than one dimension has its
+	 * own label (PSS 3.1 Section 9.1.4); its type may be declared in any input file, so
+	 * the component types of all trees are looked up.
 	 */
 	private String dataInstantiation(PSSParser.Data_instantiationContext ctx) {
 		String label = lrmConstruct(ctx);
-		if (label == null)
-			return null;
+		if (label != MULTIDIM_ARRAY)
+			return label;
 		// A type name parses as a type_identifier or as an enum type; its text, without
 		// a qualifying package, is the name of the type.
 		String type = ((PSSParser.Data_declarationContext) ctx.getParent()).data_type().getText();
@@ -274,7 +277,14 @@ public final class PSSUnsupportedScan {
 	}
 
 	private static String lrmText(ParserRuleContext ctx, String label) {
-		return PSSMessage.unsupported(label, ctx.getText());
+		// A collection of references is quoted with its spaces: glued, 'ref C' reads as
+		// the one name 'refC'. An array field or variable is quoted with its declaration,
+		// which names the reference type.
+		if (label != REFERENCE_COLLECTION)
+			return PSSMessage.unsupported(label, ctx.getText());
+		boolean field = ctx instanceof PSSParser.Data_instantiationContext
+				|| ctx instanceof PSSParser.Procedural_data_instantiationContext;
+		return PSSMessage.unsupported(label, sourceText(field ? ctx.getParent() : ctx));
 	}
 
 	/**
@@ -305,9 +315,11 @@ public final class PSSUnsupportedScan {
 		if (ctx instanceof PSSParser.Enum_declarationContext)
 			return ((PSSParser.Enum_declarationContext) ctx).data_type() != null ? ENUM_BASE_TYPE : null;
 		if (ctx instanceof PSSParser.Data_instantiationContext)
-			return ((PSSParser.Data_instantiationContext) ctx).array_dim().size() > 1 ? MULTIDIM_ARRAY : null;
+			return arrayLabel(ctx, ((PSSParser.Data_instantiationContext) ctx).array_dim().size(),
+				((PSSParser.Data_declarationContext) ctx.getParent()).data_type());
 		if (ctx instanceof PSSParser.Procedural_data_instantiationContext)
-			return ((PSSParser.Procedural_data_instantiationContext) ctx).array_dim().size() > 1 ? MULTIDIM_ARRAY : null;
+			return arrayLabel(ctx, ((PSSParser.Procedural_data_instantiationContext) ctx).array_dim().size(),
+				((PSSParser.Procedural_data_declarationContext) ctx.getParent()).data_type());
 		if (ctx instanceof PSSParser.Action_handle_array_instanceContext)
 			return ((PSSParser.Action_handle_array_instanceContext) ctx).array_dim().size() > 1 ? MULTIDIM_ARRAY : null;
 		if (ctx instanceof PSSParser.Flow_ref_field_declarationContext) {
@@ -321,6 +333,8 @@ public final class PSSUnsupportedScan {
 			return RESOURCE_CLAIM;
 		if (ctx instanceof PSSParser.Cast_expressionContext)
 			return ((PSSParser.Cast_expressionContext) ctx).casting_type().reference_type() != null ? REFERENCE_CAST : null;
+		if (ctx instanceof PSSParser.Collection_typeContext)
+			return holdsReference(ctx) && !illegalThere(ctx) ? REFERENCE_COLLECTION : null;
 		if (ctx instanceof PSSParser.Type_categoryContext) {
 			if (ctx.getText().equals("numeric"))
 				return NUMERIC_TYPE_CATEGORY;
@@ -414,6 +428,49 @@ public final class PSSUnsupportedScan {
 		if (ctx instanceof PSSParser.Export_functionContext)
 			return EXPORT_FUNCTION;
 		return null;
+	}
+
+	/**
+	 * The label of ctx, a field or variable declared with dims array dimensions of the
+	 * type type: an array of more than one dimension, or an array of references outside
+	 * an annotation (see illegalThere); null for none.
+	 */
+	private static String arrayLabel(ParserRuleContext ctx, int dims, PSSParser.Data_typeContext type) {
+		if (dims > 1)
+			return MULTIDIM_ARRAY;
+		return dims == 1 && type.reference_type() != null && !illegalThere(ctx) ? REFERENCE_COLLECTION : null;
+	}
+
+	/**
+	 * True when the collection type ctx is illegal where it is, whatever it holds, which
+	 * the visitor reports: the type of a const function parameter, or a part of it (PSS
+	 * 3.1 Section 20.2.3 b)), or in an annotation declaration, whose attributes are of
+	 * plain-data types (Section 7.13).
+	 */
+	private static boolean illegalThere(ParserRuleContext ctx) {
+		ParserRuleContext param = ctx.getParent();
+		while (param instanceof PSSParser.Data_typeContext || param instanceof PSSParser.Collection_typeContext
+				|| param instanceof PSSParser.List_typeContext || param instanceof PSSParser.Array_typeContext
+				|| param instanceof PSSParser.Map_typeContext || param instanceof PSSParser.Set_typeContext)
+			param = param.getParent();
+		if (param instanceof PSSParser.Function_parameterContext && ((PSSParser.Function_parameterContext) param).is_const != null)
+			return true;
+		for (ParserRuleContext p = ctx.getParent(); p != null; p = p.getParent()) {
+			if (p instanceof PSSParser.Annotation_declarationContext)
+				return true;
+		}
+		return false;
+	}
+
+	/** True when a reference type is among the element, key and value types of the collection type t. */
+	private static boolean holdsReference(ParseTree t) {
+		if (t instanceof PSSParser.Reference_typeContext)
+			return true;
+		for (int i = 0; i < t.getChildCount(); i++) {
+			if (holdsReference(t.getChild(i)))
+				return true;
+		}
+		return false;
 	}
 
 	/** True when text is a decimal number without underscores and without a leading 0. */

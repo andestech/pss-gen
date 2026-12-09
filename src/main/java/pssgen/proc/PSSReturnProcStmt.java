@@ -1,6 +1,7 @@
 package pssgen.proc;
 
 import pssgen.expr.PSSExpected;
+import pssgen.expr.PSSNullExpression;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSFunctionInst;
@@ -29,6 +30,8 @@ public class PSSReturnProcStmt extends PSSProcStmt {
     @Override
     public void eval(PSSInst inst) throws PSSReturnException {
         // PSS 3.1 Table 23: the operand is the source of an assignment to the return type
+        if (m_expression != null)
+            PSSNullExpression.checkAssigned(m_expression, returnType(inst));
         PSSVal res = m_expression == null ? null
                 : PSSTyped.assign(m_expression, inst, returnType(inst));
         throw new PSSReturnException(res);

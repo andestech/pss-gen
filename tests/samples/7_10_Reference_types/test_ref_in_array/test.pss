@@ -1,0 +1,24 @@
+// PSS 3.1 8.5.9: the collection of 'in' may be an array of components, with a reference
+// of their type on the left. r refers to subs[1], so the constraint holds, and the
+// procedural 'in' is true.
+component sub_c {
+    int k;
+}
+component pss_top {
+    sub_c subs[2];
+    ref sub_c r;
+    exec init_down {
+        r = subs[1];
+    }
+    action root_a {
+        rand bit[4] x;
+        int found;
+        constraint x == 3;
+        constraint comp.r in comp.subs;
+        exec post_solve {
+            if (comp.r in comp.subs)
+                found = 1;
+        }
+        exec body ASM = """x={{x}} found={{found}}""";
+    }
+}

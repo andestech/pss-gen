@@ -156,6 +156,7 @@ public class PSSGenMain {
 		eval.checkArrayElementTypes();
 		eval.checkMutableFields();
 		eval.checkObjectFields();
+		eval.checkReferenceTypes();
 		eval.checkDomainBounds();
 		eval.checkActionInitializers();
 

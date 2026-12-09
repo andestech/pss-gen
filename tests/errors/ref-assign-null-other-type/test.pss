@@ -1,0 +1,17 @@
+// PSS 3.1 8.3: the right-hand side of a reference assignment is a reference of the same
+// type; o is a reference of type ref other_c, also while it is null.
+component sub_c {
+    int k = 5;
+}
+component other_c {
+    int k = 6;
+}
+component pss_top {
+    action root_a {
+        exec post_solve {
+            ref other_c o;
+            ref sub_c r;
+            r = o;
+        }
+    }
+}

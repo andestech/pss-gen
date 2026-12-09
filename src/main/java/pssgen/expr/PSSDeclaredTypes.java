@@ -16,6 +16,7 @@ import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSListInst;
 import pssgen.inst.PSSMapInst;
 import pssgen.inst.PSSNamespaceInst;
+import pssgen.inst.PSSEntityRefInst;
 import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSSetInst;
 import pssgen.inst.PSSStaticConstInst;
@@ -30,6 +31,7 @@ import pssgen.model.PSSIntModel;
 import pssgen.model.PSSListModel;
 import pssgen.model.PSSMapModel;
 import pssgen.model.PSSModel;
+import pssgen.model.PSSEntityRefModel;
 import pssgen.model.PSSRefModel;
 import pssgen.model.PSSSetModel;
 import pssgen.model.PSSStringModel;
@@ -97,6 +99,8 @@ final class PSSDeclaredTypes {
 			PSSModel comp = action == null ? null : action.getParent();
 			return comp instanceof PSSComponentModel ? comp : null;
 		}
+		if (inst instanceof PSSEntityRefInst)
+			return ((PSSEntityRefInst) inst).getTypeModel().entityType();
 		if (inst instanceof PSSRefInst) {
 			PSSRefModel ref = ((PSSRefInst) inst).getTypeModel();
 			return ref == null ? null
@@ -231,6 +235,8 @@ final class PSSDeclaredTypes {
 	 */
 	static PSSModel declared(PSSModel t) {
 		t = PSSTyped.resolved(t);
+		if (t instanceof PSSEntityRefModel)
+			return ((PSSEntityRefModel) t).entityType();
 		if (t instanceof PSSRefModel)
 			t = PSSTyped.resolved(((PSSRefModel) t).getPlainTypeModel());
 		return t;

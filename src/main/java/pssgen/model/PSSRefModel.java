@@ -28,6 +28,18 @@ public class PSSRefModel extends PSSModel {
     }
 
     /**
+     * Constructs a reference type of neither a type category nor a plain data type, which
+     * a subclass describes.
+     *
+     * @param id the name of the type
+     */
+    protected PSSRefModel(String id) {
+        super(id);
+        m_type_category = null;
+        m_data_model = null;
+    }
+
+    /**
      * Constructs a reference type of a type category.
      *
      * @param type_category a type category
@@ -156,6 +168,9 @@ public class PSSRefModel extends PSSModel {
 
     @Override
     public boolean isCompatible(PSSModel m) {
+        // A component reference of type ref C is a reference of the type category of C.
+        if (m instanceof PSSEntityRefModel)
+            return isTypeCategory() && getTypeCategory().isModelCompatible(((PSSEntityRefModel) m).entityType());
         if (m instanceof PSSRefModel) {
             PSSRefModel r = (PSSRefModel) m;
             boolean b1 = isTypeCategory();

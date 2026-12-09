@@ -20,6 +20,7 @@ import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSListInst;
 import pssgen.inst.PSSMapInst;
 import pssgen.inst.PSSNamespaceInst;
+import pssgen.inst.PSSEntityRefInst;
 import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSScope;
 import pssgen.inst.PSSSetInst;
@@ -1208,8 +1209,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
 
         // For a PSSComponentInst, its value is a reference to itself.
         // A reference that refers to no entity (PSS 3.1 Section 7.10.1 c)) is kept at the end
-        // of the path, where its value is null; no member is accessed through it.
-        if (inst instanceof PSSRefInst && !(inst instanceof PSSComponentRefInst) && !(s_declared && m_child == null)) {
+        // of the path, where its value is null; no member is accessed through it. A
+        // component reference variable is kept at the end of the path as well: an
+        // assignment to it makes it refer to another entity (PSS 3.1 Section 8.3).
+        boolean keep = m_child == null && (s_declared || inst instanceof PSSEntityRefInst);
+        if (inst instanceof PSSRefInst && !(inst instanceof PSSComponentRefInst) && !keep) {
             PSSRefVal ref = ((PSSRefInst) inst).toVal();
             if (PSSRefVal.isNull(ref) && m_child != null)
                 PSSMessage.Error("PSS 3.1 Section 7.10.1", pathLocated("'" + textUpToHere() + "' is null, a reference "
@@ -1488,7 +1492,8 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         PSSInst inst = getInst(pkg, var, var);
         PSSVal res = inst == null ? null : inst.toVal();
 
-        if (!(inst instanceof PSSComponentRefInst || inst instanceof PSSComponentInst)) {
+        if (!(inst instanceof PSSComponentRefInst || inst instanceof PSSComponentInst
+                || inst instanceof PSSEntityRefInst)) {
             res = PSSRefVal.deref(res);
         }
 
@@ -1922,14 +1927,16 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     /**
      * The value eval of a path gives, taken from inst, the instance the path resolves to,
      * so that the path is not resolved again: the value of inst, a reference other than
-     * a component reference followed, as eval follows it.
+     * a component reference (comp or a component reference variable) followed, as eval
+     * follows it.
      *
      * @param inst the instance, or null
      * @return the value, or null for a null inst
      */
     static PSSVal valueOf(PSSInst inst) {
         PSSVal res = inst == null ? null : inst.toVal();
-        if (!(inst instanceof PSSComponentRefInst || inst instanceof PSSComponentInst))
+        if (!(inst instanceof PSSComponentRefInst || inst instanceof PSSComponentInst
+                || inst instanceof PSSEntityRefInst))
             res = PSSRefVal.deref(res);
         return res;
     }

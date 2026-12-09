@@ -3,6 +3,7 @@ package pssgen.expr;
 import java.util.*;
 
 import pssgen.inst.PSSComponentInst;
+import pssgen.inst.PSSEntityRefInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSStringInst;
@@ -45,6 +46,7 @@ public class PSSNotEqualExpression extends PSSExpression {
 		PSSEqualExpression.checkArrayLiteralSize("!=", m_left, m_right, leftVal, rightVal);
 		PSSEqualExpression.checkArraySizes("!=", m_left, m_right, leftVal, rightVal);
 		PSSEqualExpression.checkCompOperands("!=", m_left, m_right, var, leftVal, rightVal, null);
+		PSSEqualExpression.checkEntityRefOperands("!=", m_left, m_right, leftVal, rightVal);
 
 		return leftVal.NotEqual(rightVal);
 	}
@@ -72,6 +74,12 @@ public class PSSNotEqualExpression extends PSSExpression {
 			PSSEqualExpression.checkOperands("!=", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal,
 				m_left, m_right);
 			PSSEqualExpression.checkCompOperands("!=", m_left, m_right, var, null, rightVal, leftInst);
+			if (leftInst instanceof PSSEntityRefInst || PSSEqualExpression.isEntityRef(rightVal)) {
+				// A reference is not random (PSS 3.1 Section 7.1): the solve checks the
+				// comparison by its value.
+				PSSEqualExpression.checkEntityRefOperands("!=", m_left, m_right, leftInst.toVal(), rightVal);
+				return map;
+			}
 			PSSDomain left_domain = PSSSelectedBits.narrow(m_left, leftInst, bits, var, d -> d.reduceDomainNotEqual(rightVal));
 			if (left_domain != null)
 				map.add(leftInst, left_domain);

@@ -7,6 +7,7 @@ import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSArrayInst;
 import pssgen.inst.PSSBoolInst;
 import pssgen.inst.PSSComponentInst;
+import pssgen.inst.PSSEntityRefInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSComponentRefInst;
 import pssgen.inst.PSSIAggregate;
@@ -17,6 +18,8 @@ import pssgen.inst.PSSRefInst;
 import pssgen.inst.PSSStringInst;
 import pssgen.inst.PSSStructInst;
 import pssgen.model.PSSComponentModel;
+import pssgen.model.PSSEntityRefModel;
+import pssgen.model.PSSModel;
 import pssgen.solver.PSSDomain;
 import pssgen.solver.PSSDomainMap;
 import pssgen.util.PSSException;
@@ -213,6 +216,59 @@ public class PSSEqualExpression extends PSSExpression {
 			checkCompValue("PSS 3.1 Section 8.5.3", op, right, rc, "'" + operandText(left) + "'", leftVal, leftInst, EQ_RULE, text);
 	}
 
+	/**
+	 * PSS 3.1 Section 8.5.3: a component reference variable is compared with "An
+	 * expression of the same reference type", an instance path to a component of its
+	 * type, or null; Section 8.5.9 holds an element of the array on the right of 'in' to
+	 * the same rule. Component inheritance is not supported, so the types match exactly.
+	 *
+	 * @param op       "==", "!=" or "in"
+	 * @param leftVal  the value of left
+	 * @param rightVal the value of right
+	 */
+	static void checkEntityRefOperands(String op, PSSExpression left, PSSExpression right, PSSVal leftVal,
+			PSSVal rightVal) {
+		boolean l = isEntityRef(leftVal);
+		boolean r = isEntityRef(rightVal);
+		if (!l && !r)
+			return;
+		PSSEntityRefModel ref = (PSSEntityRefModel) (l ? leftVal : rightVal).getTypeModel();
+		PSSVal other = l ? rightVal : leftVal;
+		PSSExpression refSide = l ? left : right;
+		PSSModel t = ref.entityType();
+		// The right side of 'in' is a collection; a reference there is one of its elements.
+		String refText = !l && op.equals("in") ? "the element " + rightVal.getText() + " of '" + operandText(right) + "'"
+				: "'" + operandText(refSide) + "'";
+		String head = (refSide.where().isEmpty() ? (l ? right : left).where() : refSide.where()) + "'" + op
+				+ "' compares " + refText + " of type '" + ref.getId() + "' with '" + operandText(l ? right : left)
+				+ "'";
+		String text = operandText(left) + " " + op + " " + operandText(right);
+		String section = op.equals("in") ? "PSS 3.1 Section 8.5.9" : "PSS 3.1 Section 8.5.3";
+		String rule = "a reference is compared only with a reference or an instance path of its component type, or"
+				+ " null: '" + text + "'";
+		if (isEntityRef(other)) {
+			PSSEntityRefModel o = (PSSEntityRefModel) other.getTypeModel();
+			if (o.entityType() != t)
+				PSSMessage.Error(section, head + " of type '" + o.getId() + "'; " + rule);
+			return;
+		}
+		// null, also as the value of a reference parameter given null
+		if (PSSRefVal.isNull(other))
+			return;
+		PSSInst o = other instanceof PSSRefVal ? ((PSSRefVal) other).getInst() : null;
+		if (!(o instanceof PSSComponentInst))
+			PSSMessage.Error(section, head + ", which is neither a component instance nor a"
+					+ " reference; " + rule);
+		if (o.getTypeModel() != t)
+			PSSMessage.Error(section, head + ", an instance of '" + o.getTypeModel().getId() + "'; "
+					+ rule);
+	}
+
+	/** True when val is the value of a component reference variable. */
+	static boolean isEntityRef(PSSVal val) {
+		return val instanceof PSSRefVal && val.getTypeModel() instanceof PSSEntityRefModel;
+	}
+
 	/** The rule of Section 8.5.3 on comparing a component reference. */
 	static final String EQ_RULE = "a component reference is compared only with an instance or a reference of its type";
 
@@ -241,6 +297,8 @@ public class PSSEqualExpression extends PSSExpression {
 			return;
 		if (val != null)
 			o = val instanceof PSSRefVal ? ((PSSRefVal) val).getInst() : null;
+		else if (inst instanceof PSSRefInst && ((PSSRefInst) inst).referenceOrNull() == null)
+			return;
 		else if (inst != null)
 			o = inst instanceof PSSRefInst ? ((PSSRefInst) inst).referenceOrNull() : inst;
 		else
@@ -344,6 +402,7 @@ public class PSSEqualExpression extends PSSExpression {
 		checkArrayLiteralSize("==", m_left, m_right, leftVal, rightVal);
 		checkArraySizes("==", m_left, m_right, leftVal, rightVal);
 		checkCompOperands("==", m_left, m_right, var, leftVal, rightVal, null);
+		checkEntityRefOperands("==", m_left, m_right, leftVal, rightVal);
 
 		return leftVal.Equal(rightVal);
 	}
@@ -370,6 +429,12 @@ public class PSSEqualExpression extends PSSExpression {
 			}
 			checkOperands("==", leftInst instanceof PSSStringInst, rightVal instanceof PSSStringVal, m_left, m_right);
 			checkCompOperands("==", m_left, m_right, var, null, rightVal, leftInst);
+			if (leftInst instanceof PSSEntityRefInst || isEntityRef(rightVal)) {
+				// A reference is not random (PSS 3.1 Section 7.1): the solve checks the
+				// comparison by its value.
+				checkEntityRefOperands("==", m_left, m_right, leftInst.toVal(), rightVal);
+				return map;
+			}
 			if (leftInst instanceof PSSIAggregate) {
 				narrowParts(leftInst, rightVal, map);
 				return map;

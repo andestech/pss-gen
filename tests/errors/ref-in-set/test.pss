@@ -1,0 +1,21 @@
+// PSS 3.1 8.5.9: the elements on the right of 'in' have a type compatible with the left
+// operand; a reference is not in a set of integers.
+component sub_c {
+    int k;
+}
+component pss_top {
+    sub_c s0;
+    ref sub_c r;
+    set<int> ids;
+    exec init_down {
+        r = s0;
+        ids.insert(1);
+    }
+    action root_a {
+        int e;
+        exec post_solve {
+            if (comp.r in comp.ids)
+                e = 1;
+        }
+    }
+}

@@ -1,9 +1,9 @@
 // PSS 3.1 9.1.6 Example 55: each execution of my_comp_c::A_a adds its value s to the mutable
 // field total_sum of pss_top through add_to_sum, and records its component in the mutable
 // list used_comps once; id, set in exec init_down, is not mutable and keeps its value. PSSGen
-// has no component reference fields, no std_pkg and no exec pre_body, so A_a reaches pss_top
-// by the path of 9.1.4.1 h), used_comps holds the ids of the components, and report_a prints
-// the result; comp of A_a is drawn from c0, c1 and c2 at each traversal (11.3.1.1 f)), and an
+// has no collections of component references (list<ref my_comp_c>), no std_pkg and no exec
+// pre_body, so used_comps holds the ids of the components, A_a reaches pss_top by the path of
+// 9.1.4.1 h), and report_a prints the result; comp of A_a is drawn from c0, c1 and c2 at each traversal (11.3.1.1 f)), and an
 // id that comes again is not recorded again. The test action is root_a.
 component my_comp_c {
     int id;

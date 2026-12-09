@@ -1,0 +1,19 @@
+// PSS 3.1 7.10.1 d), 8.5.3: peer is never assigned, so it is null, and a constraint
+// compares it with comp; null differs from comp, so the constraint holds.
+component sub_c {
+    ref sub_c peer;
+    action A {
+        rand bit[4] x;
+        constraint x == 3;
+        constraint if (x > 2) { comp.peer != comp; }
+        exec body ASM = """x={{x}}""";
+    }
+}
+component pss_top {
+    sub_c s0;
+    action root_a {
+        activity {
+            do sub_c::A;
+        }
+    }
+}

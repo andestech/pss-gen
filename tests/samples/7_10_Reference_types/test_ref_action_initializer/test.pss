@@ -1,0 +1,24 @@
+// PSS 3.1 11.3.1.2, 8.3: an action initializer assigns a component reference field of
+// the traversed action (Example 55), and null to another. The right side resolves in
+// the traversing action, whose comp is 'this.comp'.
+component sub_c {
+    int k = 5;
+}
+component pss_top {
+    sub_c s0;
+    action A {
+        ref sub_c r;
+        ref sub_c n;
+        int nn;
+        exec post_solve {
+            if (n == null)
+                nn = 1;
+        }
+        exec body ASM = """k={{r.k}} nn={{nn}}""";
+    }
+    action root_a {
+        activity {
+            do A {.r = this.comp.s0, .n = null};
+        }
+    }
+}
