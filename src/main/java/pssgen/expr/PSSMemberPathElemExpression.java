@@ -868,20 +868,27 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      * expression reads the handle after the activity has traversed it, and the handle
      * is solved on that read (Section 13.4.8), as for its other fields. An in-line
      * constraint is evaluated at its traversal, where a sub-action it names "shall
-     * have already been traversed in the activity" (Section 13.1.4, Example 142). A
+     * have already been traversed in the activity" (Section 13.1.4, Example 142); a
+     * sub-action of the traversed action itself is not such a sub-action (Example 124,
+     * b2 with { my_seq.my_rep.a.x == 4; }), and its constraint binds once that
+     * sub-action is traversed (Section 13.4.8), which PSSGen does not look ahead to. A
      * member constraint of the traversing action on the comp of one handle alone is
      * applied at the traversal of that handle (PSSHandleComp, Sections 13.4.5, 13.4.8);
      * one that this element still reaches, on the comps of two handles or on the comp
      * and a field of one, is reported as unsupported. Any other read comes before the
      * traversal, where Section 11.3.1.1 a) leaves the handle uninitialized.
      */
-    private void rejectUntraversed(PSSInst parent) {
+    private void rejectUntraversed(PSSInst ctx, PSSInst parent) {
         if (!(parent instanceof PSSActionInst) || parent.isTraversed())
             return;
         if (m_context == PSSScope.Context.ACTIVITY && parent.getParent() instanceof PSSActionInst
                 && ((PSSActionInst) parent.getParent()).traverseRecorded((PSSActionInst) parent))
             return;
         String handle = root().writtenText(m_parent);
+        if (m_context == PSSScope.Context.INLINE_CONSTRAINT && heldByTraversed(ctx, parent))
+            PSSMessage.Error("UNSUPPORTED", pathLocated(PSSMessage.unsupported("in-line constraint on action handle '"
+                    + handle + "' of the traversed action, which is solved before '" + handle + "' is traversed"
+                    + " (PSS 3.1 Section 13.4.8)", textUpToHere())));
         if (m_context == PSSScope.Context.INLINE_CONSTRAINT)
             PSSMessage.Error("PSS 3.1 Section 13.1.4", pathLocated("A sub-action named in an in-line constraint, other"
                     + " than the one traversed, shall have already been traversed in the activity: '"
@@ -893,6 +900,18 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         PSSMessage.Error("PSS 3.1 Section 11.3.1.1 (a)", pathLocated("An action handle is uninitialized until it is"
                 + " first traversed, where its component context is chosen (PSS 3.1 Section 11.3.1.1 f)): '"
                 + textUpToHere() + "' is read before '" + handle + "' is traversed"));
+    }
+
+    /** Whether handle is held by the action that an in-line constraint evaluated in ctx constrains. */
+    private static boolean heldByTraversed(PSSInst ctx, PSSInst handle) {
+        PSSInst traversed = ctx;
+        while (traversed != null && !(traversed instanceof PSSActionInst))
+            traversed = traversed.getParent();
+        for (PSSInst p = handle.getParent(); traversed != null && p != null; p = p.getParent()) {
+            if (p == traversed)
+                return true;
+        }
+        return false;
     }
 
     /**
@@ -1007,14 +1026,14 @@ public class PSSMemberPathElemExpression extends PSSExpression {
             // The fields of an action handle are made when it is traversed.
             if (inst == null && m_parent != null && m_context == PSSScope.Context.INLINE_CONSTRAINT
                     && parent instanceof PSSActionInst && parent.getTypeModel().declaresField(m_id))
-                rejectUntraversed(parent);
+                rejectUntraversed(ctx, parent);
             if (inst == null && m_parent != null && parent instanceof PSSActionInst
                     && parent.getTypeModel().declaresField(m_id))
                 rejectUntraversedHandleField(parent, m_parent);
             if (inst == null)
                 PSSMessage.Error("PSSMemberPathElemExpression", pathLocated(getUpperHierarchicalID() + " is not defined."));
             if (inst instanceof PSSComponentRefInst && m_parent != null)
-                rejectUntraversed(parent);
+                rejectUntraversed(ctx, parent);
         } else if (m_parent == null || parent instanceof PSSComponentInst || parent instanceof PSSComponentRefInst) {
             // PSS 3.1 Section 9.1.5: comp is the component instance of the action, so
             // comp.f() calls a function of that component.

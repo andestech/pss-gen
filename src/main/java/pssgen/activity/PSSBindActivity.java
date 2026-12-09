@@ -215,8 +215,12 @@ public class PSSBindActivity extends PSSActivity {
 				return ref;
 			}
 		}
-		if (inst == null)
+		if (inst == null) {
+			PSSActionInst holder = enclosingAction(scope);
+			if (holder != null)
+				rejectLabel(holder, head[0]);
 			notFound(code, role, path);
+		}
 		PSSFlowRefInst ref = flowRef(inst, path);
 		addRefs(refs, ref);
 		return ref;

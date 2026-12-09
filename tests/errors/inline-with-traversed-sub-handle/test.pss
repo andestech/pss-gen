@@ -1,0 +1,22 @@
+// PSS 3.1 13.1.4, 13.4.8, Example 124 (b2 with { my_seq.my_rep.a.x == 4; }): an in-line
+// constraint may read a field of a sub-action of the traversed action; it binds once
+// that sub-action is traversed. PSSGen solves b2 before its activity traverses a, and
+// does not look ahead to it.
+component pss_top {
+    action A {
+        rand bit[4] x;
+        exec body ASM = """x={{x}}""";
+    }
+    action B {
+        A a;
+        activity {
+            a;
+        }
+    }
+    action root_a {
+        B b2;
+        activity {
+            b2 with { a.x == 4; };
+        }
+    }
+}
