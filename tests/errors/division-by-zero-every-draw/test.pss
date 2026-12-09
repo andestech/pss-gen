@@ -1,0 +1,12 @@
+// PSS 3.1 8.5.1: v == 0 leaves v no other value, so every draw divides by 0 and no
+// solution exists; the run stops with the division by zero error once the draws run out.
+component pss_top {
+    action root_a {
+        rand bit[8] v;
+        rand bit[8] k;
+        constraint v == 0;
+        constraint k in [5..10];
+        constraint 10 / v <= k;
+        exec body ASM = """v = {{v}} k = {{k}}""";
+    }
+}

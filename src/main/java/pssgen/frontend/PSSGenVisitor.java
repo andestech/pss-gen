@@ -2539,6 +2539,11 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 		return heads.isEmpty() ? Collections.emptyMap() : heads;
 	}
 
+	/** True while a member, in-line or default constraint is visited. */
+	private boolean inConstraint() {
+		return m_context == PSSScope.Context.MEMBER_CONSTRAINT || m_context == PSSScope.Context.INLINE_CONSTRAINT;
+	}
+
 	/** The constraints of a constraint set, in the order they are written. */
 	private ConstraintSet constraintSet(PSSParser.Constraint_setContext ctx) {
 		if (ctx.constraint_block() != null)
@@ -2838,9 +2843,9 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				case "*":
 					return new PSSMulExpression(left, right);
 				case "/":
-					return new PSSDivExpression(left, right);
+					return new PSSDivExpression(left, right, inConstraint());
 				case "%":
-					return new PSSModExpression(left, right);
+					return new PSSModExpression(left, right, inConstraint());
 				case "<<":
 					return new PSSLeftShiftExpression(left, right);
 				case ">>":

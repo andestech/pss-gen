@@ -15,7 +15,6 @@ import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSForeachWrite;
 import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSIAggregate;
-import pssgen.inst.PSSIScalarInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSListInst;
@@ -1310,12 +1309,7 @@ public class PSSMemberPathElemExpression extends PSSExpression {
      */
     private boolean readsRandom(PSSInst ctx, int k) {
         for (int j = 0; j <= k; j++) {
-            PSSExpression index = m_indexes.get(j);
-            if (!PSSPathReads.closed(index))
-                return true;
-            boolean[] random = { false };
-            PSSPathReads.evalObserved(index, ctx, i -> random[0] |= i instanceof PSSIScalarInst && i.isRandomable());
-            if (random[0])
+            if (PSSPathReads.readsRandom(m_indexes.get(j), ctx))
                 return true;
         }
         return false;

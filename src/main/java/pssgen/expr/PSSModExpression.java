@@ -3,6 +3,7 @@ package pssgen.expr;
 import java.util.*;
 
 import pssgen.inst.PSSInst;
+import pssgen.util.PSSException;
 import pssgen.value.PSSVal;
 
 public class PSSModExpression extends PSSExpression {
@@ -10,9 +11,21 @@ public class PSSModExpression extends PSSExpression {
 	PSSExpression	m_left;
 	PSSExpression	m_right;
 
+	/** true when the operation is written in a constraint (see PSSDivExpression.zeroDivisor) */
+	final boolean m_in_constraint;
+
 	public PSSModExpression(PSSExpression left, PSSExpression right) {
+		this(left, right, false);
+	}
+
+	/**
+	 * @param in_constraint whether the operation is written in a member, in-line or
+	 *                      default constraint
+	 */
+	public PSSModExpression(PSSExpression left, PSSExpression right, boolean in_constraint) {
 		m_left = left;
 		m_right = right;
+		m_in_constraint = in_constraint;
 	}
 
 	@Override
@@ -27,7 +40,11 @@ public class PSSModExpression extends PSSExpression {
 		PSSVal leftVal = m_left.eval(var);
 		PSSVal rightVal = m_right.eval(var);
 
-		return leftVal.Mod(rightVal);
+		try {
+			return leftVal.Mod(rightVal);
+		} catch (PSSException e) {
+			throw PSSDivExpression.zeroDivisor(e, m_in_constraint, m_right, var);
+		}
 	}
 
 	/** PSS 3.1 Table 22: the larger type of the operands. */

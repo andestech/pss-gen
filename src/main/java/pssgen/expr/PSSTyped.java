@@ -239,7 +239,16 @@ public final class PSSTyped {
 		BigInteger lu = unbounded(left.m_unbounded, left, scope, l, p);
 		PSSVal r = evalReading(right, scope, p, right_bits);
 		BigInteger ru = unbounded(right.m_unbounded, right, scope, r, p);
-		PSSIntVal res = PSSTypedArith.apply(op, l, r, p);
+		PSSIntVal res;
+		try {
+			res = PSSTypedArith.apply(op, l, r, p);
+		} catch (PSSException e) {
+			if (node instanceof PSSDivExpression)
+				throw PSSDivExpression.zeroDivisor(e, ((PSSDivExpression) node).m_in_constraint, right, scope);
+			if (node instanceof PSSModExpression)
+				throw PSSDivExpression.zeroDivisor(e, ((PSSModExpression) node).m_in_constraint, right, scope);
+			throw e;
+		}
 		Supplier<String> text = () -> PSSExpression.writtenText(node);
 		reportZeroExtended(scope, text, left, l, p, left_bits);
 		reportZeroExtended(scope, text, right, r, p, right_bits);

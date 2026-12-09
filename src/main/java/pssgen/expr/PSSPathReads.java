@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import pssgen.inst.PSSIScalarInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSMapInst;
 import pssgen.inst.PSSSetInst;
@@ -318,5 +319,21 @@ public final class PSSPathReads {
             }
         }
         return true;
+    }
+
+    /**
+     * True when x, evaluated in var, may read a random field: x is not closed, or an
+     * evaluation of it reads a scalar that is random.
+     *
+     * @param x   an expression
+     * @param var the instance x is evaluated in
+     * @return whether x may read a random field
+     */
+    public static boolean readsRandom(PSSExpression x, PSSInst var) {
+        if (!closed(x))
+            return true;
+        boolean[] random = { false };
+        evalObserved(x, var, i -> random[0] |= i instanceof PSSIScalarInst && i.isRandomable());
+        return random[0];
     }
 }

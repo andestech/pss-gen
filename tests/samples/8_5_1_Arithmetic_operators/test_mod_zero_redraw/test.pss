@@ -1,0 +1,10 @@
+// PSS 3.1 8.5.1: modulus by zero is illegal. v = 0 makes 100 % v illegal, v = 1 and
+// v = 2 give 0, so the only solution is v = 3.
+component pss_top {
+    action root_a {
+        rand bit[8] v;
+        constraint v in [0..3];
+        constraint 100 % v == 1;
+        exec body ASM = """v = {{v}}""";
+    }
+}

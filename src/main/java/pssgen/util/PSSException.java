@@ -94,6 +94,22 @@ public class PSSException extends RuntimeException {
     }
 
     /**
+     * Returns this PSS-ERROR as failedDraw() makes it, the ID, the text and the time
+     * staying the same: it follows from the values the solver has drawn only. A failure
+     * that is no PSS-ERROR is returned as it is.
+     *
+     * @return the failure
+     */
+    public PSSException asFailedDraw() {
+        if (m_time < 0 || m_failed_draw)
+            return this;
+        PSSException e = new PSSException(m_id, getMessage(), null, m_time, m_status, m_names_const, true);
+        e.m_subject = m_subject;
+        e.setStackTrace(getStackTrace());
+        return e;
+    }
+
+    /**
      * Returns this PSS-ERROR with the static constant whose evaluation raised it named
      * after its text; the ID stays the same. Any other exception, or a PSS-ERROR that
      * names a constant already, is returned as it is.

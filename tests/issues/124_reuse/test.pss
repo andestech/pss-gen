@@ -1,0 +1,30 @@
+// Issue 124 Scenario 3. PSS 3.1 14.1, 8.5.1: the output with v = 0 cannot be read by
+// display_a, as every draw divides by 0, so a send_a is inferred for it. The solve of
+// display_a then draws i.v anew from 0 and 1: a draw of 0 is no solution and is drawn
+// again, so i.v is 1 and k is 10.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        constraint i.v in [0..1];
+        constraint k in [5..10];
+        constraint 10 / i.v <= k;
+        exec body ASM = """display {{i.v}} {{k}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 0; };
+            do display_a;
+        }
+    }
+}

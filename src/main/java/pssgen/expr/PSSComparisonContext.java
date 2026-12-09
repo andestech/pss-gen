@@ -196,9 +196,9 @@ public final class PSSComparisonContext {
 		if (k == PSSMulExpression.class)
 			return operation(new PSSMulExpression(l, r));
 		if (k == PSSDivExpression.class)
-			return operation(new PSSDivExpression(l, r));
+			return operation(new PSSDivExpression(l, r, ((PSSDivExpression) e).m_in_constraint));
 		if (k == PSSModExpression.class)
-			return operation(new PSSModExpression(l, r));
+			return operation(new PSSModExpression(l, r, ((PSSModExpression) e).m_in_constraint));
 		if (k == PSSBitwiseAndExpression.class)
 			return operation(new PSSBitwiseAndExpression(l, r));
 		if (k == PSSBitwiseOrExpression.class)

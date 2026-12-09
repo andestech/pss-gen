@@ -1124,6 +1124,7 @@
                     m_static_insts: ArrayList[0]
                     m_where: "<input>:66:6: "
                     m_expression: #295 PSSDivExpression
+                      m_in_constraint: false
                       m_left: #296 PSSRefPathExpression
                         m_ref_path: #297 PSSMemberPathElemExpression
                           m_accessor: @3

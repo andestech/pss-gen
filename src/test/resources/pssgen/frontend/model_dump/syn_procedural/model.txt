@@ -1925,8 +1925,10 @@
                   m_where: "<input>:64:12: "
                   m_expression: #531 PSSSubExpression
                     m_left: #532 PSSDivExpression
+                      m_in_constraint: false
                       m_left: #533 PSSMulExpression
                         m_left: #534 PSSModExpression
+                          m_in_constraint: false
                           m_left: #535 PSSRefPathExpression
                             m_ref_path: #536 PSSMemberPathElemExpression
                               m_accessor: @52

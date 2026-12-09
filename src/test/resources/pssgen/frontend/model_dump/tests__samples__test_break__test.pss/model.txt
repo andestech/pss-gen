@@ -467,6 +467,7 @@
                     m_where: "<input>:15:11: "
                     m_cond: #118 PSSEqualExpression
                       m_left: #119 PSSModExpression
+                        m_in_constraint: false
                         m_left: #120 PSSRefPathExpression
                           m_ref_path: #121 PSSMemberPathElemExpression
                             m_accessor: @3
@@ -604,6 +605,7 @@
                     m_where: "<input>:20:11: "
                     m_cond: #158 PSSEqualExpression
                       m_left: #159 PSSModExpression
+                        m_in_constraint: false
                         m_left: #160 PSSRefPathExpression
                           m_ref_path: #161 PSSMemberPathElemExpression
                             m_accessor: @3
@@ -741,6 +743,7 @@
                     m_where: "<input>:25:11: "
                     m_cond: #198 PSSEqualExpression
                       m_left: #199 PSSModExpression
+                        m_in_constraint: false
                         m_left: #200 PSSRefPathExpression
                           m_ref_path: #201 PSSMemberPathElemExpression
                             m_accessor: @3
