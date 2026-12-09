@@ -1,0 +1,45 @@
+/*!
+@weakgroup      7_12_Data_type_conversion
+@{
+@file
+@author         Luther Lee
+@data           2026/12/09
+@brief          Test casts of random Boolean fields in constraints with -solver propagate.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.12.1 : Syntax <br>
+
+The model of test_cast_bool_in_constraint, solved with -solver propagate: b is held true, so
+(bit[4]) b is 1 and r is 3; c is held false, so (int) c is 0 and q is 7; (int[1]) t is -1.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+    action root_a {
+        rand bool b;
+        rand bool c;
+        rand bit[4] r;
+        rand int q;
+        bool t = true;
+        rand int m;
+        int s1;
+        constraint b;
+        constraint !c;
+        constraint r == (bit[4]) b + 2;
+        constraint q == (int) c + 7;
+        constraint m == (int[1]) t;
+        exec post_solve {
+            s1 = (int[1]) t;
+        }
+        exec body ASM = """
+r = {{r}} q = {{q}} m = {{m}} s1 = {{s1}}
+""";
+    }
+}
+
+/**@}*/

@@ -336,8 +336,9 @@ class TypedNodeTest {
 	 * PSS 3.1 Section 7.12.1 a), b), d): an operand that is not of an integer type has the
 	 * value eval of the cast gives, taken at the casting type, wrapped to it. eval gives
 	 * the low bits of an item value read at the casting type: (int[3]) GREEN, the bits
-	 * 100, is -4. eval casts a Boolean literal but not a bool field, and a cast to bool
-	 * of an integer fails in eval: the typed evaluation fails as eval fails.
+	 * 100, is -4. A Boolean value, a literal or a bool field, is 0 for false and 1 for
+	 * true; b holds true. A string operand and a cast to bool of an integer fail in eval:
+	 * the typed evaluation fails as eval fails.
 	 */
 	@Test
 	void aCastOfAnEnumOrBoolIsTheValueOfEvalAtTheCastingType() {
@@ -353,7 +354,8 @@ class TypedNodeTest {
 		assertInt(2, value("(int) true + 1"), "true is 1");
 		assertInt(1, value("(int[2]) true + (int[2]) false"), "1 + 0 at int[2]");
 		assertEquals(PSSExprType.INT65, type("(int) b + 1"));
-		assertThrows(PSSException.class, () -> eval("(int) b + 1"));
+		assertInt(2, value("(int) b + 1"), "true is 1");
+		assertInt(2, eval("(int) b + 1"), "eval");
 		assertAsEval("(int) b + 1");
 		assertAsEval("(int) b");
 		assertAsEval("(bit[4]) str");

@@ -34,9 +34,8 @@ an unsigned result (8.7.2: a signed value is sign-extended, an unsigned one zero
   (a3); (int[8]) ((int[4]) tick(t4)) is 5, which int[4] holds (a4); (int) etick(t5) is the
   item value 4 (7.5.1, its last paragraph, and 7.12.1 a)) (a5); (int) ltick(t6)[0] is the
   element 1 that ltick appended (a6); (int) (tick(t7) == 5) is 1 for true (7.12.1 b)) (a7).
-- The operand (etick(t8) == color_e::GREEN) is not a path or a call and its first call
-  has an enum type: its fields are found before it is evaluated, so etick runs twice and
-  t8 has two elements (n8, docs/SUPPORT.md); the cast is 1 (a8).
+- The operand (etick(t8) == color_e::GREEN) is a Boolean expression, so it is evaluated
+  once too and t8 has one element (n8); the cast is 1 (a8).
 - In a constraint, r == (int) (tick(t9) + 1), the solver calls tick (c9 is true: t9 is
   not empty), and r is 6.
 

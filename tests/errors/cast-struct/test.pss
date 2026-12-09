@@ -1,0 +1,16 @@
+// Only a numeric, Boolean or enumeration value can be cast to an integer type (PSS 3.1
+// Section 7.12.1 a)); a struct value is none.
+struct S {
+    int a;
+}
+
+component pss_top {
+    action root_a {
+        S s;
+        int r;
+        exec post_solve {
+            r = (int) s;
+        }
+        exec body ASM = """r = {{r}}""";
+    }
+}

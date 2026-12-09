@@ -1,0 +1,76 @@
+/*!
+@weakgroup      7_12_Data_type_conversion
+@{
+@file
+@author         Luther Lee
+@data           2026/12/09
+@brief          Test casts of Boolean values to integer types.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.12.1 : Syntax <br>
+
+A Boolean value can be cast to an integer type (7.12.1 a)): false is 0 and true is 1
+(7.12.1 b)), represented as the casting type.
+
+- r = (int) b and rt = (bit[4]) t are 1 for true fields, rf = (bit[4]) f is 0.
+- lt = (int) true is 1, lf = (bit[8]) false is 0, nb = (int) (!b) is 0, an = (bit[2]) (b && !c)
+  is 1, el = (int) ba[1] is 1, an element of a bool array.
+- cl = (int) btick(t1) is 1; btick appends one element to its list, and the call runs once
+  (n1 = 1).
+- cs = (int) (s == "abc") is 1: the operand is Boolean, although it reads a string.
+- ar = (int) b + (int) (btick(t2) || c) + 5 is 7, and btick runs once (n2 = 1).
+- ad = (bit[8]) (1 + 2) is 3: an operand that reads no field.
+- u = (bit[1]) b is 1, s1 = (int[1]) b is -1: the one-bit pattern 1 of int[1] reads -1, as
+  (int[1]) 1 does.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+function bool btick(list<int> l) {
+    l.push_back(1);
+    return true;
+}
+
+component pss_top {
+    action root_a {
+        bool b = true;
+        bool c = false;
+        bool t = true;
+        bool f = false;
+        bool ba[2] = {false, true};
+        string s = "abc";
+        list<int> t1;
+        list<int> t2;
+        int r, lt, lf, nb, an, el, cl, cs, ar, ad, n1, n2, u, s1;
+        bit[4] rt, rf;
+        exec post_solve {
+            r = (int) b;
+            rt = (bit[4]) t;
+            rf = (bit[4]) f;
+            lt = (int) true;
+            lf = (bit[8]) false;
+            nb = (int) (!b);
+            an = (bit[2]) (b && !c);
+            el = (int) ba[1];
+            cl = (int) btick(t1);
+            cs = (int) (s == "abc");
+            ar = (int) b + (int) (btick(t2) || c) + 5;
+            ad = (bit[8]) (1 + 2);
+            n1 = t1.size();
+            n2 = t2.size();
+            u = (bit[1]) b;
+            s1 = (int[1]) b;
+        }
+        exec body ASM = """
+r = {{r}} rt = {{rt}} rf = {{rf}}
+lt={{lt}} lf={{lf}} nb={{nb}} an={{an}} el={{el}} cl={{cl}} cs={{cs}} ar={{ar}} ad={{ad}} n1={{n1}} n2={{n2}}
+u = {{u}} s1 = {{s1}}
+""";
+    }
+}
+
+/**@}*/

@@ -20,7 +20,7 @@ operand and 1 for true in arithmetic, so c + 1 is 5 (ec) and b + 1 is 2 (eb).
 7.5.1 (its last paragraph) allows an enum value to be cast to an integer type, and 7.12.1
 a) and d) make the result a value of the casting type: (int) c is the item value 4 (eci),
 (int) c + 1 adds 1 to the integer 4, 5 (ci1), and (bit[4]) c is 4 (c4). A cast of a bool
-value is not supported (the error test cast-bool-operand). (a8 < b8) == (b8 < a8) compares
+value is 1 for true (7.12.1 b), test_cast_bool). (a8 < b8) == (b8 < a8) compares
 two bool values: with bit[8] a8 = 1 and b8 = 2 they are true and false, so it is false
 (ecmp). An in whose value list has a Boolean item is evaluated with true being 1:
 b in [false, true] holds (bin), and so does n in [true, 5] with int n = 1 (nin).

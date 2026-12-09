@@ -2,9 +2,9 @@ package pssgen.expr;
 
 import java.util.ArrayList;
 
+import pssgen.inst.PSSBoolInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
-import pssgen.inst.PSSStringInst;
 import pssgen.model.PSSModel;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSBoolVal;
@@ -66,40 +66,49 @@ public class PSSCastExpression extends PSSExpression {
         return m_rhs_expression.getInsts(var);
     }
 
+    /**
+     * PSS 3.1 Section 7.12.1: the value of the operand represented as the casting type.
+     * The operand is evaluated once; its value, an integer, an enum or a Boolean value
+     * (7.12.1 a), b)), is converted, and any other value is rejected (see castValue).
+     */
     @Override
     public PSSVal eval (PSSInst var) {
-        if (m_rhs_expression instanceof PSSPrimaryExpression) {
-            PSSVal val = m_rhs_expression.eval(var);
-            if (val instanceof PSSStringVal)
-                rejectString();
-            return convert(val);
-        }
-        ArrayList<PSSInst> insts = m_rhs_expression.getInsts(var);
-        if (insts.size() > 0) {
-            PSSInst rhs_inst = insts.get(0);
-            if (rhs_inst instanceof PSSStringInst && isReference())
-                rejectString();
-            if (!(rhs_inst instanceof PSSIntInst)) {
-                PSSMessage.Fatal("Casting < " + rhs_inst.getClass().getSimpleName() + " > is not yet support.");
-            }
-            return convert(m_rhs_expression.eval(var));
-        }
-        PSSMessage.Fatal("Casting < " + m_rhs_expression.getClass().getSimpleName() + " > ( " + m_rhs_expression.getText() + " ) is not yet support.");
+        return convert(castValue(m_rhs_expression.eval(var)));
+    }
+
+    /**
+     * val, the value of the operand, when 7.12.1 a) lets it be cast to an integer type: an
+     * integer value, which an enum value is, or a Boolean value. A string value and any
+     * other value, of a struct, a collection or a chandle, stop the run with a message
+     * that starts with the location of the cast.
+     */
+    private PSSVal castValue (PSSVal val) {
+        if (val instanceof PSSIntVal || val instanceof PSSBoolVal)
+            return val;
+        if (val instanceof PSSStringVal)
+            rejectString();
+        PSSMessage.Error("PSS 3.1 Section 7.12.1", m_where
+                + "only a numeric, Boolean or enumeration value can be cast to an integer type: '" + m_source + "'");
         return null;
     }
 
     /**
-     * True when eval casts the operand rather than stop at it: a literal that is not a
-     * string, or an operand whose first field is an integer field, which includes an
-     * enum field (PSSIntInst and its subclasses). The fields are found as eval finds them:
-     * the path of the operand is resolved (getInsts), which runs its calls, subscripts and
-     * built-in methods.
+     * True when evalAt casts the operand at its own type rather than leave it to eval: a
+     * literal that is not a string, or an operand whose first field is an integer field,
+     * which includes an enum field (PSSIntInst and its subclasses), or a Boolean field.
+     * The fields are found as eval finds them: the path of the operand is resolved
+     * (getInsts), which runs its calls, subscripts and built-in methods.
      */
     private boolean castable (PSSInst var) {
         if (m_rhs_expression instanceof PSSPrimaryExpression)
             return !(((PSSPrimaryExpression) m_rhs_expression).m_val instanceof PSSStringVal);
         ArrayList<PSSInst> insts = m_rhs_expression.getInsts(var);
-        return insts.size() > 0 && insts.get(0) instanceof PSSIntInst;
+        return insts.size() > 0 && numericField(insts.get(0));
+    }
+
+    /** True for an integer field, an enum field among them, or a Boolean field. */
+    private static boolean numericField (PSSInst inst) {
+        return inst instanceof PSSIntInst || inst instanceof PSSBoolInst;
     }
 
     /**
@@ -122,17 +131,15 @@ public class PSSCastExpression extends PSSExpression {
      * converted to p as an operand of type t; with a p that is not an integer type it is
      * the value at t.
      *
-     * eval finds the fields of the operand (getInsts, which runs its calls) to check that
-     * the first one is an integer field, then evaluates the operand. This evaluates the
-     * operand once: a path or a call is resolved once and its value is taken from the
-     * instance it resolves to (see referenced); any other operand is evaluated without
-     * being resolved first when castableByForm decides that it is castable. When
-     * castableByForm cannot decide, the operand has its fields found before it is
-     * evaluated, so a call in it runs twice. A cast to a type that is not an integer type,
-     * bool among them, evaluates as eval does; so does an operand that eval does not cast
-     * (a string, an operand with no field, one whose first field is not an integer
-     * field): the operand is then resolved a second time, by eval, with whatever that
-     * runs, before eval reports its error.
+     * A path or a call is resolved once and its value is taken from the instance it
+     * resolves to (see referenced), when that is an integer, an enum or a Boolean field;
+     * any other operand of an integer or a Boolean type (Table 21) is evaluated once
+     * without being resolved first. When castableByForm cannot decide, the operand has its
+     * fields found before it is evaluated, so a call in it runs twice. A cast to a type
+     * that is not an integer type evaluates as eval does; so does an operand that this
+     * method does not cast (a path to a string or to a field of another kind): the operand
+     * is then resolved a second time, by eval, with whatever that runs, before eval casts
+     * its value or reports its error.
      */
     @Override
     public PSSVal evalAt (PSSInst scope, PSSExprType p) {
@@ -143,7 +150,7 @@ public class PSSCastExpression extends PSSExpression {
         PSSVal v;
         if (isReference()) {
             ArrayList<PSSInst> insts = m_rhs_expression.getInsts(scope);
-            if (insts.size() == 0 || !(insts.get(0) instanceof PSSIntInst))
+            if (insts.size() == 0 || !numericField(insts.get(0)))
                 return eval(scope);
             v = referenced(insts.get(0), scope);
             if (operand.isInt())
@@ -168,22 +175,28 @@ public class PSSCastExpression extends PSSExpression {
     /**
      * castable for an operand that is not a path or a call, decided from its form without
      * resolving it, or null when the form does not decide it. A literal is castable when
-     * it is not a string. Otherwise the first field the operand reads is that of its
-     * first path or call (see firstRead), when every node of the operand is one whose
-     * order of reading is known (see known): with no path or call the operand reads no
-     * field and is not castable; a first path or call of an integer type resolves to an
-     * integer field, so the operand is castable. A first path or call of any other type
-     * leaves the question to the field it resolves to: null.
+     * it is not a string. An operand of an integer or a Boolean type (PSS 3.1 Table 21),
+     * such as {@code 1 + 2} or {@code s == "abc"}, has an integer or a Boolean value, so
+     * it is castable whatever fields it reads. Otherwise the first field the operand reads
+     * is that of its first path or call (see firstRead), when every node of the operand is
+     * one whose order of reading is known (see known): with no path or call the operand
+     * reads no field and is not castable; a first path or call of an integer or a Boolean
+     * type resolves to such a field, so the operand is castable. A first path or call of
+     * any other type leaves the question to the field it resolves to: null.
      */
     private Boolean castableByForm (PSSInst var) {
         if (m_rhs_expression instanceof PSSPrimaryExpression)
             return castable(var);
+        PSSExprType self = m_rhs_expression.selfType(var);
+        if (self.isInt() || self.isBool())
+            return Boolean.TRUE;
         if (!known(m_rhs_expression))
             return null;
         PSSExpression first = firstRead(m_rhs_expression);
         if (first == null)
             return false;
-        return first.selfType(var).isInt() ? Boolean.TRUE : null;
+        PSSExprType type = first.selfType(var);
+        return type.isInt() || type.isBool() ? Boolean.TRUE : null;
     }
 
     /**
@@ -281,14 +294,16 @@ public class PSSCastExpression extends PSSExpression {
     /**
      * PSS 3.1 Section 7.12.1: the value of the operand represented as the casting type.
      * The conversion works on a copy, so the operand (a field, a literal) keeps its
-     * own value and type.
+     * own value and type. A Boolean value is 0 for false and 1 for true (7.12.1 b)),
+     * represented as the casting type as the integer is: (int[1]) true is -1, as
+     * (int[1]) 1 is.
      */
     private PSSVal convert (PSSVal val) {
         PSSVal res = val;
         if (val instanceof PSSIntVal) {
             res = new PSSIntVal(val.toBigInteger(), val.getTypeModel());
         } else if (val instanceof PSSBoolVal) {
-            res = PSSBoolVal.literal(String.valueOf(val.toBool()));
+            res = new PSSIntVal(val.toBigInteger());
         }
         res.setTypeModel(m_lhs_casting_type);
         return res;
