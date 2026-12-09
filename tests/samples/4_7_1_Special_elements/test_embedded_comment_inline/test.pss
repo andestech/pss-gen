@@ -1,0 +1,25 @@
+// PSS 3.1 Sections 4.7 and 4.7.1.3: embedded comments within a line.
+// - A {# ... #} comment ends with the first '#}', so the '#}' of a {#} inside it ends it.
+// - Special elements inside a comment are comment text.
+// - A {#} comment takes the rest of its line, special elements included.
+// - A comment opens at the last brace of a run, so the braces before it are text, and
+//   removing it does not make the text around it a mustache.
+// - A mustache does not run into a comment: a '{{' with no '}}' before the next comment
+//   is text, and a '}}' in or after the comment does not end it.
+// - A quoted string has no special elements (Section 20.5), so its '{#' is text.
+component pss_top {
+    action root_a {
+        rand bit[4] x;
+        constraint x == 5;
+        exec body ASM = """A:li a0, {{x}} {# reg #}; tail""";
+        exec body ASM = """B:x{##}y""";
+        exec body ASM = """C:{# a {#} b #}c""";
+        exec body ASM = """D:{# {{x + 1}} {% if (1 > 0) %} {{{x}}} #}ok""";
+        exec body ASM = """E:keep{#} {{x + 1}} {% repeat (2) %}""";
+        exec body ASM = """{# only a comment #}""";
+        exec body ASM = """F:{{#c#}{x}} {{{#c#}x}} {{x}}{#c#}""";
+        exec body ASM = """I:{{ x {# the field #} }} {{x {# }} #} {{{ {#c#} }} {{x{#}}""";
+        exec body ASM = "G:nop {# kept #}";
+        exec body ASM = "H:nop {#} kept";
+    }
+}

@@ -275,13 +275,6 @@ class PSSUnsupportedScanTest {
 				"f0.pss:1:16", "type category numeric (PSS 3.1 Section 20.2.5)", "numeric" },
 			{ "function void f(ref monitor m) { }\ncomponent pss_top {\n    action root_a { }\n}\n",
 				"f0.pss:1:20", "type category monitor (PSS 3.1 Section 10.3.2)", "monitor" },
-			{ "component pss_top {\n    action root_a {\n        exec body ASM = \"\"\"nop\n  li x1, 1 {#} {{x}} note\n\"\"\";\n"
-				+ "    }\n}\n",
-				"f0.pss:4:11", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{#} {{x}} note" },
-			{ "component pss_top {\n    action root_a {\n        exec header C = \"\"\"{# first\n second #}\"\"\";\n    }\n}\n",
-				"f0.pss:3:27", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{# first" },
-			{ "component pss_top {\n    action root_a {\n        string s = \"\"\"a{#b#}c\"\"\";\n    }\n}\n",
-				"f0.pss:3:23", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{#b#}" },
 			{ "component pss_top {\n    action root_a {\n        exec body ASM = \"\"\"nop\n{% if (1 > 0) %}  nop\n{%%}\"\"\";\n"
 				+ "    }\n}\n",
 				"f0.pss:4:0", "control-flow directive (PSS 3.1 Section 4.7.1.2)", "{% if (1 > 0) %}" },
@@ -304,8 +297,6 @@ class PSSUnsupportedScanTest {
 				"f0.pss:4:34", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{x[3:0]}}" },
 			{ "component pss_top {\n    action root_a {\n        int a;\n        exec body ASM = \"\"\"{{\"%x\" % a\n}}\"\"\";\n    }\n}\n",
 				"f0.pss:4:27", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{\"%x\" % a" },
-			{ "component pss_top {\n    action root_a {\n        exec body ASM = \"\"\"{{#x}}\"\"\";\n    }\n}\n",
-				"f0.pss:3:28", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{#x}}" },
 			{ "component pss_top {\n    action root_a {\n        int a;\n        exec body ASM = \"\"\"# {{ open\n  li a0, {{a + 1}}\"\"\";\n"
 				+ "    }\n}\n",
 				"f0.pss:5:9", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{a + 1}}" },
@@ -316,7 +307,16 @@ class PSSUnsupportedScanTest {
 			{ "component pss_top {\n    action root_a {\n        exec body C = \"\"\"int m[1][1] = {{0}};\"\"\";\n    }\n}\n",
 				"f0.pss:3:39", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{0}}" },
 			{ "component pss_top {\n    compile assert(1 > 0, \"\"\"msg {{ {#c#} {% if (1) %} }}\"\"\");\n    action root_a { }\n}\n",
-				"f0.pss:2:36", "embedded comment (PSS 3.1 Section 4.7.1.3)", "{#c#}" },
+				"f0.pss:2:42", "control-flow directive (PSS 3.1 Section 4.7.1.2)", "{% if (1) %}" },
+			{ "component pss_top {\n    action root_a {\n        int a;\n        exec body ASM = \"\"\"{# {{a + 1}} #} {#} {% x %}\n  li a0, {{a + 1}}\"\"\";\n"
+				+ "    }\n}\n",
+				"f0.pss:5:9", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{a + 1}}" },
+			{ "component pss_top {\n    action root_a {\n        int a;\n        exec body ASM = \"\"\"{{ a {# f #} }} {{a {# }} #} {{a{#}}\n  li a0, {{a + 1}}\"\"\";\n"
+				+ "    }\n}\n",
+				"f0.pss:5:9", "mustache expression (PSS 3.1 Section 4.7.1.1)", "{{a + 1}}" },
+			{ "component pss_top {\n    action root_a {\n        int a;\n        string v;\n"
+				+ "        exec post_solve { v = \"\"\"{{ {#c#} }}\n  {{a}}\"\"\"; }\n    }\n}\n",
+				"f0.pss:6:2", "special element in a triple-quoted string expression (PSS 3.1 Section 4.7.1)", "{{a}}" },
 			{ "struct s_t {\n    rand bit[4] a[2][3];\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
 				"f0.pss:2:16", "multidimensional array (PSS 3.1 Section 7.9.2)", "a[2][3]" },
 			{ "function void f() {\n    int v = 1, m[2][2][2];\n}\ncomponent pss_top {\n    action root_a { }\n}\n",
@@ -498,6 +498,30 @@ class PSSUnsupportedScanTest {
 			generate("component pss_top {\n    action A {\n        int x;\n        rand bit[4] y;\n"
 				+ "        exec body ASM = \"\"\"x={{x}} y={{y}}\"\"\";\n    }\n    action root_a {\n"
 				+ "        activity {\n            do A {.x = 5} with { y == 1; };\n        }\n    }\n}\n"));
+	}
+
+	/**
+	 * PSS 3.1 Section 4.7.1.3: an embedded comment and the special elements in it are
+	 * left out of a triple-quoted string; a '{#}' comment ends before the new line, CR
+	 * included, and a '{# ... #}' one with the first '#}'; a comment opens at the last
+	 * brace of a run, and the braces around it stay text in their pieces.
+	 */
+	@Test
+	void embeddedCommentsSplitTheText() {
+		assertEquals(List.of("a", "c"), PSSUnsupportedScan.uncommentedPieces(tq("a{#b#}c")));
+		assertEquals(List.of("x ", "\n", "\ny"), PSSUnsupportedScan.uncommentedPieces(tq("x {#} {{z}}\n{#}\ny")));
+		assertEquals(List.of("ab", "\nc"), PSSUnsupportedScan.uncommentedPieces(tq("ab{#}c\nc")));
+		assertEquals(List.of("a", "\r\nb"), PSSUnsupportedScan.uncommentedPieces(tq("a{#} c\r\nb")));
+		assertEquals(List.of("", " b #}"), PSSUnsupportedScan.uncommentedPieces(tq("{# a {#} b #}")));
+		assertEquals(List.of("", ""), PSSUnsupportedScan.uncommentedPieces(tq("{##}")));
+		assertEquals(List.of("{", "{x}}"), PSSUnsupportedScan.uncommentedPieces(tq("{{#c#}{x}}")));
+		assertEquals(List.of("a"), PSSUnsupportedScan.uncommentedPieces(tq("a{# no end")));
+		assertEquals(List.of("no comment {{x}}"), PSSUnsupportedScan.uncommentedPieces(tq("no comment {{x}}")));
+	}
+
+	/** The triple-quoted string with text between its quotes. */
+	private static String tq(String text) {
+		return "\"\"\"" + text + "\"\"\"";
 	}
 
 	/**

@@ -40,16 +40,31 @@ public class PSSTargetCode extends PSSModel {
 	PSSExecKind m_exec_kind;
 	String m_language;
 	String m_code;
+	/**
+	 * the code without its embedded comments (PSS 3.1 Section 4.7.1.3): the pieces of
+	 * text around them, each expanded on its own
+	 */
+	private final List<String> m_pieces;
 	/** parses the {{...}} references of the code when it is expanded */
 	private final PSSRefPathParser m_ref_parser;
 
 	public PSSTargetCode (PSSModel root, PSSExecKind exec_kind, String language, String code, PSSRefPathParser ref_parser) {
+		this(root, exec_kind, language, code, List.of(code), ref_parser);
+	}
+
+	/**
+	 * A template whose code is pieces, the text of code around its embedded comments,
+	 * which are left out of the target code.
+	 */
+	public PSSTargetCode (PSSModel root, PSSExecKind exec_kind, String language, String code, List<String> pieces,
+			PSSRefPathParser ref_parser) {
 		super("");
 		m_root = root;
 		m_ref_parser = ref_parser;
 		m_exec_kind = exec_kind;
 		m_language = language;
 		m_code = code;
+		m_pieces = pieces;
 	}
 
 	public void execute_kind (PSSInst inst, PSSExecKind exec_kind) {
@@ -75,10 +90,20 @@ public class PSSTargetCode extends PSSModel {
 
 	}
 
-	/** The code with each mustache replaced by the text of its reference, evaluated in inst. */
+	/**
+	 * The code without its embedded comments, with each mustache replaced by the text of
+	 * its reference, evaluated in inst.
+	 */
 	private String expand(PSSInst inst) {
-		int begin = 0;
-		String residual = m_code;
+		StringBuilder sb = new StringBuilder();
+		for (String piece : m_pieces)
+			sb.append(expand(inst, piece));
+		return sb.toString();
+	}
+
+	/** piece with each mustache replaced by the text of its reference, evaluated in inst. */
+	private String expand(PSSInst inst, String piece) {
+		String residual = piece;
 
 		String result = "";
 

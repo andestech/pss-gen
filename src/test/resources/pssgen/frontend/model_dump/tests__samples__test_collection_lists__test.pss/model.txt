@@ -1067,41 +1067,43 @@
                 m_code: "val = {{val}}"
                 m_exec_kind: PSSExecKind.body
                 m_language: "ASM"
+                m_pieces: #302 ArrayList[1]
+                  - "val = {{val}}"
                 m_ref_parser: PSSTemplateRefParser {}
                 m_root: @288
-        - #302 PSSActionModel
+        - #303 PSSActionModel
           children: ArrayList[0]
           m_hierarchy_id: "pss_top::root_a"
           m_id: "root_a"
           m_parent: @3
           m_static_insts: ArrayList[0]
-          m_activity: #303 ArrayList[1]
-            - #304 PSSTraversalActivity
+          m_activity: #304 ArrayList[1]
+            - #305 PSSTraversalActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @302
+              m_parent: @303
               m_static_insts: ArrayList[0]
-              m_constraint: #305 PSSConstraintList
+              m_constraint: #306 PSSConstraintList
                 m_list: ArrayList[0]
-              m_default_constraint: #306 PSSConstraintList
+              m_default_constraint: #307 PSSConstraintList
                 m_list: ArrayList[0]
               m_handle_id: ""
               m_type_id: "test"
           m_attrfield: ArrayList[0]
-          m_constraint: #307 PSSConstraintList
+          m_constraint: #308 PSSConstraintList
             m_list: ArrayList[0]
-          m_default_constraint: #308 PSSConstraintList
+          m_default_constraint: #309 PSSConstraintList
             m_list: ArrayList[0]
           m_exec_list: ArrayList[0]
           m_flowref: ArrayList[0]
-          m_target_code: #309 PSSTargetCodeList
+          m_target_code: #310 PSSTargetCodeList
             m_list: ArrayList[0]
       m_hierarchy_id: "pss_top"
       m_id: "pss_top"
       m_parent: @1
       m_static_insts: ArrayList[0]
-      m_data_list: #310 PSSComponentDataDeclListModel
+      m_data_list: #311 PSSComponentDataDeclListModel
         children: ArrayList[0]
         m_hierarchy_id: ""
         m_id: ""

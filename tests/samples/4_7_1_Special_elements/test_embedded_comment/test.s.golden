@@ -1,0 +1,16 @@
+
+// This comment will appear in target code.
+// 67 - Solved value will appear in the target code.
+
+
+
+
+
+//This comment will appear in the target code.
+//tx - Solved value will appear in the target code.
+
+static void transactor_init_tx_init();
+          
+          static int trans_size = 16;
+s=ac x=5 t=[
+]

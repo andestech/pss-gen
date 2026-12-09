@@ -117,7 +117,7 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
 - **Quoted `"..."` and triple-quoted `"""..."""` strings**: 🟢 supported
   - LRM: 4.7
   - Test: tests/samples/test_multi_constraint
-  - Notes: The characters between the delimiters of a triple-quoted string are its value as written, double quotes included: `"""say "hi" now"""` is `say "hi" now`.
+  - Notes: The characters between the delimiters of a triple-quoted string are its value as written, double quotes included: `"""say "hi" now"""` is `say "hi" now`, but for its embedded comments, which are left out (see the embedded comment entry).
 
 - **Escape sequences in quoted strings, in expressions and in target templates**: 🟢 supported
   - LRM: 4.7
@@ -129,13 +129,13 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 4.7.1
   - Message: `[UNSUPPORTED] special element in a triple-quoted string expression (PSS 3.1 Section 4.7.1) is not yet supported: '...'`
   - Test: tests/errors/lrm31-string-mustache, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
-  - Notes: The message starts with the file, line and column of the `{{` and quotes the mustache up to its `}}` or to the end of its line, whichever comes first. A mustache opens and ends as in a target template (see the next entry); a `{{` that starts no mustache is text, and so is the whole of a string without special elements; a triple-quoted string expression keeps its double quotes, `"""say "hi" now"""`. A string is read from left to right, and only the first special element in it that is reported gets a message. For the other special elements in a string expression see the control-flow directive and embedded comment entries.
+  - Notes: The message starts with the file, line and column of the `{{` and quotes the mustache up to its `}}` or to the end of its line, whichever comes first. A mustache opens and ends as in a target template (see the next entry); a `{{` that starts no mustache is text, and so is the whole of a string without special elements; a triple-quoted string expression keeps its double quotes, `"""say "hi" now"""`. A string is read from left to right, and only the first special element in it that is reported gets a message. For the other special elements in a string expression see the control-flow directive and embedded comment entries; a mustache inside an embedded comment is comment text and is not reported.
 
 - **Mustache `{{...}}` whose text is not a reference path that PSSGen expands, e.g. `{{a + b}}`, `{{l[i + 1]}}` or `{{}}`, in a target template**: 🔴 unsupported
   - LRM: 4.7.1.1
   - Message: `[UNSUPPORTED] mustache expression (PSS 3.1 Section 4.7.1.1) is not yet supported: '...'`
   - Test: tests/errors/lrm31-mustache-expression, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
-  - Notes: A target template expands a reference path whose indexes are identifiers or numbers, with white space around it or not (see `{{field}}` under Target Templates); any other mustache text is reported, including an index expression such as `{{l[i + 1]}}`, a bit slice, `{{x[3:0]}}`, white space inside the path, `{{a . b}}`, and text that does not start with an identifier or `::`, `{{ 0 }}`. A mustache runs from a `{{` to the first `}}` after it, on the same line or a later one, and opens at the last `{{` before that `}}`: in `{{ note {{x}}` the first `{{` is text, as is a `{{` that no `}}` follows. A mustache with a third `{` before it, `{{{x}}}`, is an error (see the next entry). So a C initializer such as `{{1, 2}, {3, 4}}` is reported. The message starts with the file, line and column of the `{{` and quotes the mustache up to its `}}` or to the end of its line, whichever comes first.
+  - Notes: A target template expands a reference path whose indexes are identifiers or numbers, with white space around it or not (see `{{field}}` under Target Templates); any other mustache text is reported, including an index expression such as `{{l[i + 1]}}`, a bit slice, `{{x[3:0]}}`, white space inside the path, `{{a . b}}`, and text that does not start with an identifier or `::`, `{{ 0 }}`. A mustache runs from a `{{` to the first `}}` after it, on the same line or a later one, and opens at the last `{{` before that `}}`: in `{{ note {{x}}` the first `{{` is text, as is a `{{` that no `}}` follows before the next embedded comment. A mustache with a third `{` before it, `{{{x}}}`, is an error (see the next entry). So a C initializer such as `{{1, 2}, {3, 4}}` is reported. The message starts with the file, line and column of the `{{` and quotes the mustache up to its `}}` or to the end of its line, whichever comes first.
 
 - **Mustache with a third `{` before it, `{{{x}}}`, in a target template**: 🟢 supported
   - LRM: 4.7, 4.7.1.1
@@ -147,13 +147,13 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 4.7.1.2
   - Message: `[UNSUPPORTED] control-flow directive (PSS 3.1 Section 4.7.1.2) is not yet supported: '...'`
   - Test: tests/errors/lrm31-directive, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
-  - Notes: In every triple-quoted string: a target template, a string expression or another string, such as the message of a `compile assert`. The message starts with the file, line and column of the `{%` and quotes the directive up to its `%}` or to the end of its line, whichever comes first; in a run of braces the directive opens at the last brace, so `{{%` is `{` and a directive. A quoted string `"..."` has no special elements, so `{%` there is text.
+  - Notes: In every triple-quoted string: a target template, a string expression or another string, such as the message of a `compile assert`. The message starts with the file, line and column of the `{%` and quotes the directive up to its `%}` or to the end of its line, whichever comes first; in a run of braces the directive opens at the last brace, so `{{%` is `{` and a directive. A directive inside an embedded comment is comment text and is not reported. A quoted string `"..."` has no special elements, so `{%` there is text.
 
-- **Embedded comment `{# ... #}` or `{#}` in a triple-quoted string**: 🔴 unsupported
+- **Embedded comment `{# ... #}` or `{#}` in a triple-quoted string**: 🟢 supported
   - LRM: 4.7.1.3
-  - Message: `[UNSUPPORTED] embedded comment (PSS 3.1 Section 4.7.1.3) is not yet supported: '...'`
-  - Test: tests/errors/lrm30-embedded-comment
-  - Notes: In every triple-quoted string: a target template, a string expression or another string, such as the message of a `compile assert`. The message starts with the file, line and column of the `{#`, and quotes the comment up to its `#}` or to the end of its line, whichever comes first; in a run of braces the comment opens at the last brace, so `{{#` is `{` and a comment. A quoted string `"..."` has no special elements, so `{#` there is text.
+  - Message: `[PSS 3.1 Section 4.7.1.3] <file>:<line>:<col>: An embedded comment '{#' ends with the next '#}', and none follows it: '...'`
+  - Test: tests/samples/4_7_1_Special_elements/test_embedded_comment, tests/samples/4_7_1_Special_elements/test_embedded_comment_inline, tests/errors/embedded-comment-unterminated, tests/errors/embedded-comment-unterminated-string, tests/errors/mustache-after-embedded-comment, src/test/java/pssgen/frontend/PSSUnsupportedScanTest.java
+  - Notes: In a target template and in a triple-quoted string expression, a comment is removed from the text, and the mustaches and directives inside it are comment text, never expanded or reported. A `{# ... #}` comment ends with the first `#}` after it, so comments do not nest: in `{# a {#} b #}` the comment ends at the `#}` of `{#}`. A `{#}` comment runs to the end of its line and leaves the line end in the text, so a line that holds only a comment is written as an empty line. In a run of braces the comment opens at the last brace, so `{{#c#}x}}` is `{` and a comment followed by the text `x}}`: the braces around a removed comment stay text and do not form a mustache, and a mustache does not run into a comment, so `{{ x {# the field #} }}` is the text `{{ x  }}`. A `{#` that no `#}` follows is the error under Message, which starts with the file, line and column of the `{#`. A quoted string `"..."` has no special elements, so `{#` there is text. The message of a `compile assert` is not used, as its condition is not evaluated, so a comment in it is not checked.
 
 - **Empty `{}`, value list `{1, 2}` and map `{1: 2}` literals**: 🟢 supported
   - LRM: 4.8.1-4.8.3
@@ -1534,7 +1534,6 @@ decides that the input cannot be generated:
 | Mustache in a triple-quoted string expression | `[UNSUPPORTED] special element in a triple-quoted string expression (PSS 3.1 Section 4.7.1)` |
 | Mustache whose text is not a reference path that PSSGen expands, in a target template | `[UNSUPPORTED] mustache expression (PSS 3.1 Section 4.7.1.1)` |
 | Control-flow directive in a triple-quoted string | `[UNSUPPORTED] control-flow directive (PSS 3.1 Section 4.7.1.2)` |
-| Embedded comment in a triple-quoted string | `[UNSUPPORTED] embedded comment (PSS 3.1 Section 4.7.1.3)` |
 | Enum base type | `[UNSUPPORTED] enum base type (PSS 3.1 Section 7.5.1)` |
 | Multidimensional array | `[UNSUPPORTED] multidimensional array (PSS 3.1 Section 7.9.2)` |
 | Cast to a reference type | `[UNSUPPORTED] cast to a reference type (PSS 3.1 Section 7.12.1)` |

@@ -2286,22 +2286,37 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 					+ ctx.getText() + "'");
 		}
 		String code;
+		List<String> pieces;
 		if (ctx.string_literal().QUOTED_STRING() != null) {
 			code = quotedString(ctx.string_literal().getText());
 			rejectQuotedTemplateMustache(ctx.string_literal().QUOTED_STRING().getSymbol(), code);
+			pieces = List.of(code);
 		} else {
 			String text = ctx.string_literal().getText();
 			code = text.substring(3, text.length() - 3);
-			String braces = PSSUnsupportedScan.braceRunMustache(ctx.string_literal().TRIPLE_QUOTED_STRING().getSymbol());
+			Token token = ctx.string_literal().TRIPLE_QUOTED_STRING().getSymbol();
+			rejectUnterminatedComment(token);
+			String braces = PSSUnsupportedScan.braceRunMustache(token);
 			if (braces != null)
 				PSSMessage.Error("PSS 3.1 Section 4.7.1.1", braces);
+			pieces = PSSUnsupportedScan.uncommentedPieces(text);
 		}
-		PSSTargetCode node = new PSSTargetCode(root, exec_kind, language, code, PSSTemplateRefParser.INSTANCE);
+		PSSTargetCode node = new PSSTargetCode(root, exec_kind, language, code, pieces, PSSTemplateRefParser.INSTANCE);
 
 		((PSSActionModel) root).addTargetCode(node);
 		if (exec_kind == PSSExecKind.body)
 			m_bodies.add(ctx);
 		return node;
+	}
+
+	/**
+	 * Stops at the first embedded comment of token, a triple-quoted string, that has no end
+	 * (PSS 3.1 Section 4.7.1.3): its text is no comment, and as a '{#' it is no text either.
+	 */
+	private static void rejectUnterminatedComment(Token token) {
+		String unterminated = PSSUnsupportedScan.unterminatedComment(token);
+		if (unterminated != null)
+			PSSMessage.Error("PSS 3.1 Section 4.7.1.3", unterminated);
 	}
 
 	/**
@@ -2850,10 +2865,12 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 			if (ctx.string_literal().QUOTED_STRING() != null)
 				return new PSSPrimaryExpression(new PSSStringVal(quotedString(ctx.getText())));
 			// The characters of a triple-quoted string are its value as written, double
-			// quotes included (PSS 3.1 Section 4.7). A string expression that holds a
-			// special element never gets here: the scan reports it (PSSUnsupportedScan).
+			// quotes included, but for its embedded comments (PSS 3.1 Sections 4.7 and
+			// 4.7.1.3). A string expression that holds another special element never gets
+			// here: the scan reports it (PSSUnsupportedScan).
+			rejectUnterminatedComment(ctx.string_literal().TRIPLE_QUOTED_STRING().getSymbol());
 			String text = ctx.getText();
-			return new PSSPrimaryExpression(new PSSStringVal(text.substring(3, text.length() - 3)));
+			return new PSSPrimaryExpression(new PSSStringVal(String.join("", PSSUnsupportedScan.uncommentedPieces(text))));
 		} else if (ctx.number() != null) {
 			if (ctx.number().floating_point_number() != null)
 				return visit(ctx.number().floating_point_number());

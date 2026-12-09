@@ -1,0 +1,9 @@
+A:li a0, 5 ; tail
+B:xy
+C: b #}c
+D:ok
+E:keep
+F:{{x}} {{x}} 5
+I:{{ x  }} {{x  {{{  }} {{x
+G:nop {# kept #}
+H:nop {#} kept

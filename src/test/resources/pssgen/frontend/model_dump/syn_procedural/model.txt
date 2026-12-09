@@ -2280,16 +2280,8 @@
                 m_code: "{{x}}"
                 m_exec_kind: PSSExecKind.body
                 m_language: "ASM"
-                m_ref_parser: PSSTemplateRefParser {}
-                m_root: @52
-              - #635 PSSTargetCode
-                children: ArrayList[0]
-                m_hierarchy_id: ""
-                m_id: ""
-                m_static_insts: ArrayList[0]
-                m_code: "header"
-                m_exec_kind: PSSExecKind.header
-                m_language: "ASM"
+                m_pieces: #635 ArrayList[1]
+                  - "{{x}}"
                 m_ref_parser: PSSTemplateRefParser {}
                 m_root: @52
               - #636 PSSTargetCode
@@ -2297,16 +2289,30 @@
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
+                m_code: "header"
+                m_exec_kind: PSSExecKind.header
+                m_language: "ASM"
+                m_pieces: #637 ArrayList[1]
+                  - "header"
+                m_ref_parser: PSSTemplateRefParser {}
+                m_root: @52
+              - #638 PSSTargetCode
+                children: ArrayList[0]
+                m_hierarchy_id: ""
+                m_id: ""
+                m_static_insts: ArrayList[0]
                 m_code: "declaration"
                 m_exec_kind: PSSExecKind.declaration
                 m_language: "ASM"
+                m_pieces: #639 ArrayList[1]
+                  - "declaration"
                 m_ref_parser: PSSTemplateRefParser {}
                 m_root: @52
       m_hierarchy_id: "pss_top"
       m_id: "pss_top"
       m_parent: @1
       m_static_insts: ArrayList[0]
-      m_data_list: #637 PSSComponentDataDeclListModel
+      m_data_list: #640 PSSComponentDataDeclListModel
         children: ArrayList[0]
         m_hierarchy_id: ""
         m_id: ""

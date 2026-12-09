@@ -87,7 +87,6 @@ public final class PSSUnsupportedScan {
 	static final String STRING_SPECIAL_ELEMENT = "special element in a triple-quoted string expression (PSS 3.1 Section 4.7.1)";
 	static final String MUSTACHE_EXPRESSION = "mustache expression (PSS 3.1 Section 4.7.1.1)";
 	static final String DIRECTIVE = "control-flow directive (PSS 3.1 Section 4.7.1.2)";
-	static final String EMBEDDED_COMMENT = "embedded comment (PSS 3.1 Section 4.7.1.3)";
 	static final String ENUM_BASE_TYPE = "enum base type (PSS 3.1 Section 7.5.1)";
 	static final String MULTIDIM_ARRAY = "multidimensional array (PSS 3.1 Section 7.9.2)";
 	public static final String FLOAT_TYPE = "floating-point type (PSS 3.1 Section 7.3)";
@@ -581,15 +580,18 @@ public final class PSSUnsupportedScan {
 	/**
 	 * The finding of the first special element of ctx, a triple-quoted string, that PSSGen
 	 * does not implement (PSS 3.1 Section 4.7.1), or null. An embedded comment, {# ... #}
-	 * or {#} (Section 4.7.1.3), and a control-flow directive {% ... %} (Section 4.7.1.2)
-	 * are reported in every triple-quoted string. A mustache {{...}} is reported in a
+	 * or {#} (Section 4.7.1.3, see nextComment), is skipped with the special elements in
+	 * it, and an unterminated one ends the scan, as PSSGenVisitor reports it. A
+	 * control-flow directive {% ... %} (Section 4.7.1.2) is reported in every
+	 * triple-quoted string. A mustache {{...}} is reported in a
 	 * string expression, which PSSGen does not expand, and in a target template when its
 	 * text is not a reference that PSSGen expands (PSSTargetCode.REFERENCE); in any other
 	 * triple-quoted string it is text, and the elements inside it are found.
 	 * <p>
 	 * The string is read from left to right. A mustache runs from a '{{' to the first '}}'
 	 * after it, and it opens at the last '{{' before that '}}': in '{{ a {{x}}' the first
-	 * '{{' is text. A '{{' that no '}}' follows is text. A mustache of a target template
+	 * '{{' is text. A '{{' that no '}}' follows before the next comment is text
+	 * (mustacheClose). A mustache of a target template
 	 * with a third '{' before it, '{{{x}}}', is left to PSSGenVisitor, which rejects it
 	 * (braceRunMustache). A comment or a directive opens at the last brace of a run, so
 	 * '{{#' is '{' and a comment. The location is that of the element's opening braces,
@@ -614,15 +616,18 @@ public final class PSSUnsupportedScan {
 				run++;
 			char next = run < end ? text.charAt(run) : 0;
 			if (next == '#') {
-				int close = text.startsWith("{#}", run - 1) ? -1 : text.indexOf("#}", run + 1);
-				return stringFinding(token, run - 1, close < 0 ? -1 : close + 2, EMBEDDED_COMMENT);
+				int stop = commentEnd(text, run - 1, end);
+				if (stop < 0)
+					return null;
+				i = stop;
+				continue;
 			}
 			if (next == '%') {
 				int close = text.indexOf("%}", run + 1);
 				return stringFinding(token, run - 1, close < 0 ? -1 : close + 2, DIRECTIVE);
 			}
 			int open = run - 2;
-			int close = open >= i ? text.indexOf("}}", run) : -1;
+			int close = open >= i ? mustacheClose(text, run) : -1;
 			int later = close < 0 ? -1 : text.indexOf("{{", run);
 			if (close >= 0 && (later < 0 || later > close)) {
 				if (expression)
@@ -657,9 +662,16 @@ public final class PSSUnsupportedScan {
 			while (run < end && text.charAt(run) == '{')
 				run++;
 			char next = run < end ? text.charAt(run) : 0;
-			if (next == '#' || next == '%')
+			if (next == '#') {
+				int stop = commentEnd(text, run - 1, end);
+				if (stop < 0)
+					return null;
+				i = stop;
+				continue;
+			}
+			if (next == '%')
 				return null;
-			int close = run - 2 >= i ? text.indexOf("}}", run) : -1;
+			int close = run - 2 >= i ? mustacheClose(text, run) : -1;
 			int later = close < 0 ? -1 : text.indexOf("{{", run);
 			if (close >= 0 && (later < 0 || later > close) && run - i > 2) {
 				int stop = close + 2;
@@ -669,6 +681,103 @@ public final class PSSUnsupportedScan {
 						+ " defines no reading of a run of three or more braces: '%s'").toString();
 			}
 			i = run;
+		}
+		return null;
+	}
+
+	/**
+	 * The index of the first '}}' after index run of text, the text of a triple-quoted
+	 * string, that comes before the next embedded comment, or -1. The text around a
+	 * comment is expanded piece by piece (uncommentedPieces), so a mustache does not run
+	 * into a comment, and a '}}' in or after the comment does not end it.
+	 */
+	private static int mustacheClose(String text, int run) {
+		int close = text.indexOf("}}", run);
+		int comment = nextComment(text, run);
+		return close < 0 || comment >= 0 && close + 2 > comment ? -1 : close;
+	}
+
+	/**
+	 * The end of the embedded comment (PSS 3.1 Section 4.7.1.3) whose '{#' starts at index
+	 * at of text, the text of a triple-quoted string whose closing quotes start at index
+	 * end: the index after it, or -1 when it has no end. A comment '{# ... #}' ends with the
+	 * first '#}' after its '{#', so '{##}' is empty and in '{# a {#} b #}' the '#}' of
+	 * '{#}' ends it. A comment '{#}' ends with its line: the new line that ends the line,
+	 * a CR before it included, is no part of it and stays in the text, as every character
+	 * outside a special element does (Section 4.7).
+	 */
+	static int commentEnd(String text, int at, int end) {
+		if (text.startsWith("{#}", at)) {
+			int eol = text.indexOf('\n', at + 3);
+			if (eol < 0 || eol > end)
+				return end;
+			return eol > at + 3 && text.charAt(eol - 1) == '\r' ? eol - 1 : eol;
+		}
+		int close = text.indexOf("#}", at + 2);
+		return close < 0 || close + 2 > end ? -1 : close + 2;
+	}
+
+	/**
+	 * The '{' that opens the first embedded comment of text, the text of a triple-quoted
+	 * string, at or after index from, or -1. A comment opens at the last brace of a run,
+	 * so '{{#' is '{' and a comment, and a run of braces before any other character is
+	 * text or a mustache, which holds no comment.
+	 */
+	private static int nextComment(String text, int from) {
+		int end = text.length() - 3;
+		for (int i = from; i < end; ) {
+			if (text.charAt(i) != '{') {
+				i++;
+				continue;
+			}
+			int run = i;
+			while (run < end && text.charAt(run) == '{')
+				run++;
+			if (run < end && text.charAt(run) == '#')
+				return run - 1;
+			i = run;
+		}
+		return -1;
+	}
+
+	/**
+	 * The text of token, a triple-quoted string, between its quotes, split at its embedded
+	 * comments (PSS 3.1 Section 4.7.1.3), which are left out: the pieces of text before,
+	 * between and after them, in order. A string with no comment is one piece. The pieces
+	 * are expanded one by one, so the braces on the two sides of a comment form no
+	 * mustache: '{{#c#}{x}}' is the text '{{x}}'. An unterminated comment ends the text.
+	 */
+	public static List<String> uncommentedPieces(String token) {
+		List<String> pieces = new ArrayList<>();
+		int end = token.length() - 3;
+		int pos = 3;
+		while (true) {
+			int at = nextComment(token, pos);
+			if (at < 0) {
+				pieces.add(token.substring(pos, end));
+				return pieces;
+			}
+			pieces.add(token.substring(pos, at));
+			pos = commentEnd(token, at, end);
+			if (pos < 0)
+				return pieces;
+		}
+	}
+
+	/**
+	 * The located text of an error for the first embedded comment of token, a
+	 * triple-quoted string, that has no end: a '{#' that no '#}' follows (PSS 3.1 Section
+	 * 4.7.1.3), or null.
+	 */
+	public static String unterminatedComment(Token token) {
+		String text = token.getText();
+		int end = text.length() - 3;
+		for (int at = nextComment(text, 3); at >= 0; ) {
+			int stop = commentEnd(text, at, end);
+			if (stop < 0)
+				return stringFinding(token, at, -1, "An embedded comment '{#' ends with the next '#}',"
+						+ " and none follows it: '%s'").toString();
+			at = nextComment(text, stop);
 		}
 		return null;
 	}

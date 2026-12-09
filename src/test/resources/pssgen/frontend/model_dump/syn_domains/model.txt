@@ -575,13 +575,15 @@
                 m_code: "{{a}} {{b}} {{e}}"
                 m_exec_kind: PSSExecKind.body
                 m_language: "ASM"
+                m_pieces: #172 ArrayList[1]
+                  - "{{a}} {{b}} {{e}}"
                 m_ref_parser: PSSTemplateRefParser {}
                 m_root: @5
       m_hierarchy_id: "pss_top"
       m_id: "pss_top"
       m_parent: @1
       m_static_insts: ArrayList[0]
-      m_data_list: #172 PSSComponentDataDeclListModel
+      m_data_list: #173 PSSComponentDataDeclListModel
         children: ArrayList[0]
         m_hierarchy_id: ""
         m_id: ""
