@@ -1,0 +1,11 @@
+// The signed marker s comes right before the base format of a based number (PSS 3.1
+// Section 4.6.1), so 4's b1 is not a number.
+component pss_top {
+    action root_a {
+        bit [4] v;
+        exec post_solve {
+            v = 4's b1;
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

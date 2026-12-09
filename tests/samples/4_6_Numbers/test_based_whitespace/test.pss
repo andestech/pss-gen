@@ -1,0 +1,50 @@
+/*!
+@weakgroup      4_6_Numbers
+@{
+@file
+@author         Luther Lee
+@data           2026/12/09
+@brief          Test white space between the base format and the digits of a based number.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 4.6.1 : Using numbers <br>
+
+The digits of a based number follow the base format, optionally separated by white space
+(4.6.1), so 8'h F is the number 8'hF. The white space may be a space, a tab or a new line, for
+every base, with or without the size and the signed marker s:
+
+- a = 8'b 1010 is 10, b = 8'O<tab>17 is 15, c = 8'd   12 is 12.
+- d is 8'h, a new line and F: 15.
+- e = 8'sh F is the signed 8-bit 0xFF: -1.
+- f = 'h F is 15, and g = 8 'h F, with a space between the size and the apostrophe, is 15.
+- h = 'sd 12 is 12, and i = 16'H FF_FF is 65535.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+    action root_a {
+        int a, b, c, d, e, f, g, h, i;
+        exec post_solve {
+            a = 8'b 1010;
+            b = 8'O	17;
+            c = 8'd   12;
+            d = 8'h
+                F;
+            e = 8'sh F;
+            f = 'h F;
+            g = 8 'h F;
+            h = 'sd 12;
+            i = 16'H FF_FF;
+        }
+        exec body ASM = """
+a={{a}} b={{b}} c={{c}} d={{d}} e={{e}} f={{f}} g={{g}} h={{h}} i={{i}}
+""";
+    }
+}
+
+/**@}*/

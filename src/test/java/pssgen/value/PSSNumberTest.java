@@ -45,6 +45,14 @@ class PSSNumberTest {
 	}
 
 	@Test
+	void whiteSpaceMayFollowTheBase() {
+		check(PSSNumber.newBasedHexNumber("8'h F"), "15", 8, false);
+		check(PSSNumber.newBasedHexNumber("8'sh\n F"), "-1", 8, true);
+		check(PSSNumber.newBasedDecNumber("'d 12"), "12", 65, false);
+		check(PSSNumber.newBasedBinNumber("4'b\t1010"), "10", 4, false);
+	}
+
+	@Test
 	void unsizedBasedNumbersAreUnsignedWithoutS() {
 		check(PSSNumber.newBasedDecNumber("'d12"), "12", 65, false);
 		check(PSSNumber.newBasedOctNumber("'o14"), "12", 65, false);

@@ -1,0 +1,12 @@
+// The signed marker of a based number is s or S (PSS 3.1 Section 4.6.1), so 8'|hF is not a
+// number; with a field hF in scope it must not be read as 8 | hF either.
+component pss_top {
+	action root_a {
+		int v;
+		int hF = 1;
+		exec post_solve {
+			v = 8'|hF;
+		}
+		exec body ASM = """v = {{v}}""";
+	}
+}

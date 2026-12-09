@@ -78,6 +78,10 @@ public class VerboseListener extends BaseErrorListener {
 		if (stray != null) {
 			where += stray;
 		}
+		if (offendingSymbol instanceof Token && ((Token) offendingSymbol).getType() == PSSParser.APOSTROPHE) {
+			where += "; an apostrophe starts a based number, [size]'[s]<base> <digits>, and nothing"
+				+ " stands between the apostrophe, the s and the base format (PSS 3.1 Section 4.6.1)";
+		}
 		if (warn) {
 			log.Warning("[SYNTAX] " + where + "; the character is ignored");
 		} else {

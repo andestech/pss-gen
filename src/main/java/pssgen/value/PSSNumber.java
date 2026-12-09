@@ -90,29 +90,30 @@ public class PSSNumber {
 		return null;
 	}
 	public static PSSVal newBasedBinNumber(String text) {
-		PSSVal val = based(text, "[bB]([01_]+)", 2);
+		PSSVal val = based(text, "[bB]\\s*([01_]+)", 2);
 		if (val == null) PSSMessage.Fatal("'" + text + "' is not base based binary number");
 		return val;
 	}
 	public static PSSVal newBasedOctNumber(String text) {
-		PSSVal val = based(text, "[oO]([0-7_]+)", 8);
+		PSSVal val = based(text, "[oO]\\s*([0-7_]+)", 8);
 		if (val == null) PSSMessage.Fatal("'" + text + "' is not base based octal number");
 		return val;
 	}
 	public static PSSVal newBasedDecNumber(String text) {
-		PSSVal val = based(text, "[dD]([0-9_]+)", 10);
+		PSSVal val = based(text, "[dD]\\s*([0-9_]+)", 10);
 		if (val == null) PSSMessage.Fatal("'" + text + "' is not base based decimal number");
 		return val;
 	}
 	public static PSSVal newBasedHexNumber(String text) {
-		PSSVal val = based(text, "[hH]([0-9a-fA-F_]+)", 16);
+		PSSVal val = based(text, "[hH]\\s*([0-9a-fA-F_]+)", 16);
 		if (val == null) PSSMessage.Fatal("'" + text + "' is not base based hexadecimal number");
 		return val;
 	}
 
 	/**
-	 * The value of a based number such as 64'hE050_0000, 'sd2 or 1_6'hFFFF, or null when text
-	 * is not one. The size is a decimal number, so it may hold underscores like any number.
+	 * The value of a based number such as 64'hE050_0000, 'sd2, 1_6'hFFFF or 8'h F, or null when
+	 * text is not one. The size is a decimal number, so it may hold underscores like any number;
+	 * white space may stand between the base format and the digits (PSS 3.1 Section 4.6.1).
 	 */
 	private static PSSVal based(String text, String digits, int radix) {
 		Matcher m = Pattern.compile("^([0-9_]*)'([sS]?)" + digits + "$").matcher(text);

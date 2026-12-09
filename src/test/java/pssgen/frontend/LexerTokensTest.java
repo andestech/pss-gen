@@ -92,6 +92,24 @@ class LexerTokensTest {
 		assertEquals(List.of("DEC_NUMBER", "BASED_HEX_LITERAL"), tokens("8'h1e5"));
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = { "'h F", "'sd\n12", "'b\t1", "'O  17" })
+	void basedLiteralWithWhiteSpaceBeforeDigitsIsOneToken(String text) {
+		assertEquals(1, tokens(text).size());
+		assertTrue(tokens(text).get(0).startsWith("BASED_"));
+	}
+
+	@Test
+	void signMarkerOfBasedLiteralIsSOnly() {
+		assertEquals(List.of("DEC_NUMBER", "APOSTROPHE", "'|'", "ID"), tokens("8'|hF"));
+	}
+
+	@Test
+	void apostropheSignAndBaseAreContiguous() {
+		assertEquals(List.of("DEC_NUMBER", "APOSTROPHE", "ID"), tokens("8' hF"));
+		assertEquals(List.of("DEC_NUMBER", "APOSTROPHE", "ID", "ID"), tokens("8's hF"));
+	}
+
 	@Test
 	void colonBeforeCommentIsNoOperator() {
 		assertEquals(List.of("ID", "'?'", "ID", "':'", "ID"), tokens("a ? b :/*c*/ d"));
