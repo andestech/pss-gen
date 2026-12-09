@@ -702,8 +702,8 @@ there and constrain the field to it.
 
 PSS 3.1 Sections 11.3.1 and 13.4.8 evaluate an activity expression at its point in the flow,
 after the traversals in front of it. PSSGen solves those traversals when it reaches a
-`foreach`, `repeat`, `if`, `match` or `select` whose expression is not a literal, but only up
-to the first one with a flow object input or output that is still unbound, which a `bind`
+`foreach`, `repeat`, `if`, `match` or `select` whose expression may read a value they give
+or change (see the next section for the expressions that do not), but only up to the first one with a flow object input or output that is still unbound, which a `bind`
 statement further on binds, or which, once the whole activity is evaluated, reads an
 earlier output or gets an inferred action. An input that `bind` statements or equality
 constraints bind to other inputs only waits the same way: its object gets its producer once
@@ -726,6 +726,32 @@ A read of a handle field there stops with `[PSSMemberPathElemExpression] ... is 
 Put the traversals that the expression reads, with the `bind` statements of their flow
 objects, before the traversal that waits for a flow object, and bind an input that waits for
 a producer to the output of a traversal in front of it.
+
+### No lookahead past an activity expression that reads a traversed action
+
+PSS 3.1 Section 13.4.9 selects the values of a traversed action with the constraints of the
+actions traversed later in the activity taken into account. PSSGen does so for the default
+constraints of the consumers of a flow object that the activity has reached when the
+producer is solved. An activity expression makes PSSGen solve the sub-actions in front of it
+first, before it reaches what follows, when it reads a value through `this`, `pss_top`, a
+sub-action, a flow object or a component, or calls a function, and when a sub-action in
+front of it is compound, has a `pre_solve` or `post_solve` exec block, is in a `schedule`,
+or calls a function in its constraints or initializers (see the entry in
+[docs/SUPPORT.md](docs/SUPPORT.md)). Their values then ignore the consumers behind the
+expression:
+
+```pss
+activity {
+    bind p.o c.i;
+    p;
+    if (p.k >= 0) { c; }   // p is solved for the condition, without the defaults of c
+}
+```
+
+When the values of p leave c no solution, the error of the solve of c ends with
+`PSSGen does not look ahead to the actions that an activity traverses later (PSS 3.1 Section 13.4.9)`.
+Constrain the producer to the values the consumer needs, or let the expression read only
+fields of the action whose activity it is in, behind sub-actions that do none of the above.
 
 ### Solving a constraint that draws cannot find
 

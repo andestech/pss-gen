@@ -148,6 +148,7 @@ public class PSSTraversalList {
 		inst.setHolder(this);
 		PSSTraversal t = new PSSTraversal(inst);
 		m_list.add(t);
+		noteDefaults(inst);
 		if (m_schedule != null)
 			m_scheduled.put(t, new Scheduled(m_schedule, m_scheduled.size()));
 		PSSFlowEquality.applyOwn(m_owner, inst);
@@ -239,6 +240,7 @@ public class PSSTraversalList {
 		}
 		for (int i = 0; i < order.size(); i++)
 			m_list.set(slots.get(i), order.get(i));
+		m_inert_upto = 0;
 	}
 
 	/**
@@ -759,6 +761,8 @@ public class PSSTraversalList {
 		inferred_inst.rejectUnsupportedRefs();
 		newOutputObjects(inferred_inst);
 		m_list.add(index, new PSSTraversal(inferred_inst, depth, origin));
+		noteDefaults(inferred_inst);
+		m_inert_upto = 0;
 	}
 
 	/**
@@ -999,6 +1003,47 @@ public class PSSTraversalList {
 	 */
 	public void traversePending() {
 		traverseUpTo(null, true);
+	}
+
+	/**
+	 * The index in m_list up to which pendingIsInert found every recorded sub-action
+	 * inert, so that it examines each one once; 0 once m_list is reordered or an inferred
+	 * action is put into it
+	 */
+	private int m_inert_upto;
+
+	/** whether the default constraints of a recorded sub-action call a function or a method */
+	private boolean m_default_calls;
+
+	/** Records whether the default constraints of sub, a recorded sub-action, call anything. */
+	private void noteDefaults(PSSActionInst sub) {
+		if (!((PSSActionModel) sub.getTypeDecl()).getDefaultConstraint().callFree()
+				|| !sub.getDefaultConstraintList().callFree())
+			m_default_calls = true;
+	}
+
+	/**
+	 * Whether traversePending would solve only sub-actions whose solves leave every value
+	 * outside them as it is (PSSActionInst.solveIsInert), none of them ordered by a
+	 * schedule statement, and the default constraints of every recorded sub-action call
+	 * nothing: a solve applies the defaults of the other references to its flow objects
+	 * (PSS 3.1 Section 13.1.11 h)), those of sub-actions behind the ones it solves
+	 * included. An activity expression that reads no value of those sub-actions then
+	 * reads the same values whether they are solved before it or after it.
+	 *
+	 * @return whether the pending sub-actions are inert
+	 */
+	public boolean pendingIsInert() {
+		if (m_evaluated || m_default_calls)
+			return false;
+		int i = Math.max(m_traversed, m_inert_upto);
+		for (; i < m_list.size() && !hasUnboundRef(i); i++) {
+			PSSTraversal t = m_list.get(i);
+			if (m_scheduled.containsKey(t) || !t.getInst().solveIsInert())
+				return false;
+		}
+		m_inert_upto = i;
+		return true;
 	}
 
 	/**

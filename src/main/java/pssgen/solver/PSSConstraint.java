@@ -16,6 +16,31 @@ public abstract class PSSConstraint extends PSSModel {
 	public abstract boolean validate(PSSInst var);
 
 	/**
+	 * True when an evaluation of this constraint runs no code that may write: every
+	 * expression in it is one that PSSPathReads.paths walks, which rejects a function or
+	 * method call. False for a constraint of a kind that does not tell.
+	 *
+	 * @return whether the constraint calls nothing
+	 */
+	public boolean callFree() {
+		return false;
+	}
+
+	/** Whether x is absent or calls nothing (see {@link #callFree()}). */
+	static boolean callFree(pssgen.expr.PSSExpression x) {
+		return x == null || pssgen.expr.PSSPathReads.paths(x) != null;
+	}
+
+	/** Whether every constraint of list calls nothing (see {@link #callFree()}). */
+	static boolean callFree(List<PSSConstraint> list) {
+		for (PSSConstraint c : list) {
+			if (!c.callFree())
+				return false;
+		}
+		return true;
+	}
+
+	/**
 	 * Evaluates this constraint for values that are rejected already, to find a path
 	 * that they cannot resolve: as validate(), except that a constraint with a body
 	 * evaluates every constraint of the body that applies, also those after one that

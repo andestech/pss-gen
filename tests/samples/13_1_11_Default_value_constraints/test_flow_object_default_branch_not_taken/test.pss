@@ -1,0 +1,43 @@
+// PSS 3.1 13.1.11 h): only the references of the actions that take part in the
+// scenario count. The condition reads only a field of root_a, so p is solved after
+// the if; the branch that traverses the consumer c is not taken, so the default of c
+// does not hold in the solve of p, and p gives x the value 7 that its own constraint
+// requires.
+component pss_top {
+    buffer B {
+        rand int in [0..100] x;
+    }
+
+    action P {
+        output B o;
+        rand int in [0..100] k;
+        constraint k == o.x;
+        constraint k == 7;
+        exec body ASM = """P k={{k}} x={{o.x}}""";
+    }
+
+    action C {
+        input B i;
+        constraint default i.x == 5;
+        exec body ASM = """C x={{i.x}}""";
+    }
+
+    action D {
+        exec body ASM = """D""";
+    }
+
+    action root_a {
+        rand int in [0..0] n;
+        P p;
+        C c;
+        activity {
+            bind p.o c.i;
+            p;
+            if (n > 0) {
+                c;
+            } else {
+                do D;
+            }
+        }
+    }
+}

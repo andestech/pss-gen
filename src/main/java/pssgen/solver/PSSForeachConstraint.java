@@ -40,6 +40,11 @@ public class PSSForeachConstraint extends PSSConstraint {
     }
 
     @Override
+    public boolean callFree() {
+        return callFree(m_expression) && callFree(m_constraints);
+    }
+
+    @Override
     public PSSDomainMap deduceDomain(PSSInst var) {
         PSSDomainMap res = new PSSDomainMap();
 

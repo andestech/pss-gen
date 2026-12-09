@@ -34,6 +34,11 @@ public class PSSConstraintList {
 		return false;
 	}
 
+	/** Whether every constraint of this list calls nothing (see PSSConstraint.callFree). */
+	public boolean callFree() {
+		return PSSConstraint.callFree(m_list);
+	}
+
 	public boolean validate(PSSInst inst) {
 		for (int i=0; i<m_list.size(); i++) {
 			PSSConstraint c = m_list.get(i);

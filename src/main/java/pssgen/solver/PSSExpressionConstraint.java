@@ -61,6 +61,19 @@ public class PSSExpressionConstraint extends PSSConstraint {
 		return m_expression;
 	}
 
+	@Override
+	public boolean callFree() {
+		if (!callFree(m_expression))
+			return false;
+		if (m_guards != null) {
+			for (PSSExpression g : m_guards) {
+				if (!callFree(g))
+					return false;
+			}
+		}
+		return true;
+	}
+
 	/**
 	 * The default constraint as a message names it: its text, followed by its location
 	 * in parentheses when it has one.

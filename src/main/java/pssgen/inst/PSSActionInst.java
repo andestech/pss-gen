@@ -495,6 +495,31 @@ public class PSSActionInst extends PSSInst {
 	}
 
 	/**
+	 * Whether the solve of this traversal runs no code that may write a value outside
+	 * it: its type is inert (PSSActionModel.solveIsInert), and no in-line constraint,
+	 * in-line default, member constraint of the holder on its comp (PSSHandleComp) or
+	 * initializer of the handle declaration or of the traversal statement, either side
+	 * of it with the indexes of its target, calls a function or a method.
+	 *
+	 * @return whether its solve leaves every other value as it is
+	 */
+	public boolean solveIsInert() {
+		if (!((PSSActionModel) getTypeDecl()).solveIsInert() || !m_c_list.callFree() || !m_def_c_list.callFree()
+				|| !pssgen.solver.PSSHandleComp.callFree(this))
+			return false;
+		for (List<PSSActionInitializer> list : Arrays.asList(m_handle.m_decl_init, m_trav_init)) {
+			if (list == null)
+				continue;
+			for (PSSActionInitializer i : list) {
+				if (pssgen.expr.PSSPathReads.paths(i.getLhs()) == null
+						|| i.getRhs() != null && pssgen.expr.PSSPathReads.paths(i.getRhs()) == null)
+					return false;
+			}
+		}
+		return true;
+	}
+
+	/**
 	 * Applies the initializer lists of this traversal before pre_solve: those of the
 	 * handle declaration, then those of the traversal statement (PSS 3.1 Section 11.3.1.1
 	 * b) i) and ii)). A declaration is in the body of the action that declares the handle,

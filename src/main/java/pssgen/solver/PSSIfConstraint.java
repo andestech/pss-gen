@@ -17,6 +17,11 @@ public class PSSIfConstraint extends PSSConstraint {
 		m_true = new ArrayList<PSSConstraint>();
 		m_false = new ArrayList<PSSConstraint>();
 	}
+	@Override
+	public boolean callFree() {
+		return callFree(m_cond) && callFree(m_true) && callFree(m_false);
+	}
+
 	public void addTrueConstraint(List<PSSConstraint> c_list) {
 		for (var item : c_list) {
 			addTrueConstraint(item);

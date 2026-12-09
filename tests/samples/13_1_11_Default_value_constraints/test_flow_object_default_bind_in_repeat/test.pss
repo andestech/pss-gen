@@ -1,6 +1,7 @@
 // PSS 3.1 13.1.11 h): the bind inside repeat binds every traversal of disp to the
 // output of send, also the one written behind the repeat. The if statement in the
-// repeat reads n, so it solves the sub-actions recorded in front of it first. The
+// repeat reads n behind actions with a post_solve, which may write it, so it solves
+// the sub-actions recorded in front of it first. The
 // with block of the last traversal (x == 3) agrees with the default of send, so every
 // solve, the producer's included, gives x the value 3; the post_solve of each action
 // records the value its solve gave.

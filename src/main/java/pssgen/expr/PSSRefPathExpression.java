@@ -128,6 +128,11 @@ public class PSSRefPathExpression extends PSSExpression {
 		return m;
 	}
 
+	/** @return whether a type or a package qualifies the path, as in E::A or pkg::C */
+	public boolean isTypeQualified() {
+		return m_type_identifier_elems != null && !m_type_identifier_elems.isEmpty();
+	}
+
 	/** The qualifier as written before the first name, with its trailing '::'; "" for none. */
 	private String qualifierPrefix() {
 		String q = m_type_identifier_elems;

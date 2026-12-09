@@ -38,6 +38,11 @@ final class PSSDefaultPart extends PSSExpressionConstraint {
 	}
 
 	@Override
+	public boolean callFree() {
+		return m_whole.callFree();
+	}
+
+	@Override
 	boolean refersTo(PSSInst parent_inst, PSSInst search_inst) {
 		return search_inst == m_attribute;
 	}

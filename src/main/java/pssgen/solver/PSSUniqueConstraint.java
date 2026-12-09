@@ -42,6 +42,15 @@ public class PSSUniqueConstraint extends PSSConstraint {
 		m_id_list = new ArrayList<PSSMemberPathElemExpression>();
 	}
 
+	@Override
+	public boolean callFree() {
+		for (PSSMemberPathElemExpression p : m_id_list) {
+			if (!callFree(p))
+				return false;
+		}
+		return callFree(m_collection) && callFree(m_from) && callFree(m_to);
+	}
+
 	/**
 	 * The form without braces: the elements of collection with an index from from to to
 	 * have unique values.

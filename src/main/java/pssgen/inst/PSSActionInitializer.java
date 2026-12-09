@@ -114,4 +114,9 @@ public class PSSActionInitializer {
 	public PSSExpression getRhs() {
 		return m_rhs;
 	}
+
+	/** @return the left side, the path of the attribute it initializes */
+	public PSSRefPathExpression getLhs() {
+		return m_lhs;
+	}
 }

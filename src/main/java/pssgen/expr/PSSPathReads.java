@@ -9,6 +9,7 @@ import pssgen.inst.PSSIScalarInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSMapInst;
 import pssgen.inst.PSSSetInst;
+import pssgen.util.PSSException;
 import pssgen.value.PSSVal;
 
 /**
@@ -72,6 +73,54 @@ public final class PSSPathReads {
             return null;
         } finally {
             s_resolving = outer;
+        }
+    }
+
+    /**
+     * The instance that the first name of the path p, a path that paths() gives, names
+     * in var, without following a reference and without resolving the rest of the path,
+     * which may traverse the action handle it reads (Section 13.4.8). Null when p is
+     * qualified or starts with a call, when the name names no instance, and when its
+     * resolution would create an instance or a value, as in resolve().
+     *
+     * @param p   a reference path
+     * @param var the instance p is used in
+     * @return the instance, or null
+     */
+    public static PSSInst first(PSSExpression p, PSSInst var) {
+        boolean outer = s_resolving;
+        s_resolving = true;
+        try {
+            if (p instanceof PSSRefPathExpression)
+                return ((PSSRefPathExpression) p).firstInstance(var);
+            if (p instanceof PSSMemberPathElemExpression)
+                return ((PSSMemberPathElemExpression) p).firstInstance(var);
+            return null;
+        } catch (Unresolved e) {
+            return null;
+        } finally {
+            s_resolving = outer;
+        }
+    }
+
+    /**
+     * The instance that p, a path qualified by a type or a package such as E::A or
+     * pkg::C, names in var, as resolve() resolves it: null when p is not so qualified,
+     * names more or less than one instance, or its resolution would create an instance
+     * or a value or stops with an error, which the evaluation of p reports.
+     *
+     * @param p   a reference path
+     * @param var the instance p is used in
+     * @return the instance, or null
+     */
+    public static PSSInst qualifiedConstant(PSSExpression p, PSSInst var) {
+        if (!(p instanceof PSSRefPathExpression) || !((PSSRefPathExpression) p).isTypeQualified())
+            return null;
+        try {
+            List<PSSInst> insts = resolve(p, var);
+            return insts != null && insts.size() == 1 ? insts.get(0) : null;
+        } catch (PSSException e) {
+            return null;
         }
     }
 

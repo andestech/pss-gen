@@ -1,10 +1,13 @@
 // PSS 3.1 11.9, 14.1 a) and 9.3.1.1 d): the first two bind statements name only inputs,
 // so the objects of c1.i and c3.i and of c2.i and c4.i get their producers once the
-// activity is evaluated, and the if statement, which reads a value, solves none of
-// those consumers in front of it. The last bind statement then makes the two objects
-// one, and a single prod_a is inferred for it, in front of c1; u, whose input no bind
-// names, gets one of its own. The values are those of -seed 1234.
+// activity is evaluated, and the if statement, which reads the component field k and
+// so solves the sub-actions in front of it, stops at c1 and solves none of those
+// consumers. The last bind statement then makes the two objects one, and a single
+// prod_a is inferred for it, in front of c1; u, whose input no bind names, gets one of
+// its own. The values are those of -seed 1234.
 component pss_top {
+    bit[8] k = 1;
+
     buffer data_b {
         rand bit[8] v;
     }
@@ -40,7 +43,7 @@ component pss_top {
             c4;
             u;
             c2;
-            if (n > 0) {
+            if (comp.k > 0 && n > 0) {
                 d;
             }
             bind c1.i c2.i;

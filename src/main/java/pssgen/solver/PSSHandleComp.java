@@ -103,6 +103,18 @@ public final class PSSHandleComp {
 			solver.add(holder, list);
 	}
 
+	/**
+	 * Whether the constraints that addTo gives the solve of sub call nothing (see
+	 * PSSConstraint.callFree).
+	 *
+	 * @param sub an action that is not solved yet
+	 * @return whether those constraints call no function or method
+	 */
+	public static boolean callFree(PSSActionInst sub) {
+		PSSActionInst holder = holderOf(sub);
+		return holder == null || PSSConstraint.callFree(constraintsOn(holder, sub));
+	}
+
 	/** The action that holds the handle that sub is a traversal of, or null. */
 	private static PSSActionInst holderOf(PSSActionInst sub) {
 		PSSActionInst handle = sub.getTraversedHandle();

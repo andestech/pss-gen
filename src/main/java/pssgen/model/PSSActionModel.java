@@ -516,4 +516,22 @@ public class PSSActionModel extends PSSModel {
 	public final PSSTargetCodeList getTargetCode() {
 		return m_target_code;
 	}
+
+	/** solveIsInert(), once computed; null before */
+	private transient Boolean m_inert;
+
+	/**
+	 * Whether a traversal of this type runs no code that may write a value outside its
+	 * own instance: the action is atomic, has no pre_solve or post_solve exec block, and
+	 * calls no function in its constraints, defaults and field initializers, nor in those
+	 * of the struct and flow object types it holds (see PSSSolveEffects).
+	 *
+	 * @return whether its solve leaves every other value as it is
+	 */
+	public boolean solveIsInert() {
+		if (m_inert == null)
+			m_inert = PSSSolveEffects.inert(this, m_activity, m_exec_list, m_attrfield, m_flowref, m_constraint,
+					m_default_constraint);
+		return m_inert;
+	}
 }

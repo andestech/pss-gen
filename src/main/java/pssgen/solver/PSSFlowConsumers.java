@@ -74,6 +74,12 @@ public final class PSSFlowConsumers {
 	/** per flow object, the action whose solve last gave it values */
 	private final Map<PSSStructInst, PSSActionInst> m_last = new IdentityHashMap<PSSStructInst, PSSActionInst>();
 
+	/**
+	 * per action solved, the references to its flow objects of the actions that did not
+	 * take part in the scenario when it was solved: the activity may reach them later
+	 */
+	private final Map<PSSActionInst, List<PSSFlowRefInst>> m_unreached = new IdentityHashMap<PSSActionInst, List<PSSFlowRefInst>>();
+
 	private PSSFlowConsumers() {
 	}
 
@@ -105,6 +111,11 @@ public final class PSSFlowConsumers {
 			if (!ref.isFixed())
 				m_last.put((PSSStructInst) ref.getVar(), action);
 			refs.add(ref);
+			for (PSSFlowRefInst other : ((PSSStructInst) ref.getVar()).getReferences()) {
+				if (other.getParent() instanceof PSSActionInst && other.getParent() != action
+						&& !((PSSActionInst) other.getParent()).isInScenario())
+					m_unreached.computeIfAbsent(action, a -> new ArrayList<PSSFlowRefInst>()).add(other);
+			}
 		}
 		if (refs.isEmpty())
 			return;
@@ -208,15 +219,53 @@ public final class PSSFlowConsumers {
 	 */
 	public PSSException withConstraints(PSSException e, PSSActionInst action) {
 		List<String> items = new ArrayList<String>();
+		List<String> late = new ArrayList<String>();
+		Set<PSSInst> objects = Collections.newSetFromMap(new IdentityHashMap<PSSInst, Boolean>());
+		for (PSSInst child : action.getInsts()) {
+			if (child instanceof PSSFlowRefInst)
+				objects.add(((PSSFlowRefInst) child).getVar());
+		}
+		Set<PSSActionInst> producers = Collections.newSetFromMap(new IdentityHashMap<PSSActionInst, Boolean>());
 		for (Kept k : before(action)) {
 			String item = "'" + k.constraint.getText() + "' of '" + k.action.getHierarchyId() + "'";
 			if (!items.contains(item))
 				items.add(item);
+			if (producers.add(k.action)) {
+				String reached = reachedLater(k.action, objects);
+				if (reached != null)
+					late.add("the solve of '" + k.action.getHierarchyId() + "' did not apply the default constraints of "
+						+ reached + ", which the activity reached after it");
+			}
 		}
 		if (items.isEmpty())
 			return e;
-		return e.withDetail("; the solve of '" + action.getHierarchyId() + "' also applies these constraints of the"
-			+ " actions solved before on its flow objects (PSS 3.1 Section 13.4.3): " + String.join(", ", items));
+		String detail = "; the solve of '" + action.getHierarchyId() + "' also applies these constraints of the"
+			+ " actions solved before on its flow objects (PSS 3.1 Section 13.4.3): " + String.join(", ", items);
+		if (!late.isEmpty())
+			detail += "; " + String.join("; ", late) + ": PSSGen does not look ahead to the actions that an activity"
+				+ " traverses later (PSS 3.1 Section 13.4.9)";
+		return e.withDetail(detail);
+	}
+
+	/**
+	 * The actions, quoted and joined, that did not take part in the scenario when
+	 * producer was solved, take part now, and have default constraints through a
+	 * reference to one of objects, which a solve of that object applies (PSS 3.1 Section
+	 * 13.1.11 h)); null when there is none.
+	 */
+	private String reachedLater(PSSActionInst producer, Set<PSSInst> objects) {
+		List<PSSFlowRefInst> refs = m_unreached.get(producer);
+		if (refs == null)
+			return null;
+		List<String> names = new ArrayList<String>();
+		for (PSSFlowRefInst r : refs) {
+			PSSActionInst a = (PSSActionInst) r.getParent();
+			String name = "'" + a.getHierarchyId() + "'";
+			if (objects.contains(r.getVar()) && a.isInScenario() && !names.contains(name)
+					&& !PSSFlowDefaults.actionDefaults(a, r).isEmpty())
+				names.add(name);
+		}
+		return names.isEmpty() ? null : String.join(", ", names);
 	}
 
 	/**

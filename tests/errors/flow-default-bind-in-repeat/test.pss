@@ -1,6 +1,6 @@
 // PSS 3.1 13.1.11 h): the bind inside repeat binds every traversal of disp to the
 // output of send, also the one written behind the repeat. The if statement in the
-// repeat reads n, so it solves the sub-actions recorded in front of it first. The
+// repeat reads n behind a post_solve, so it solves the sub-actions in front of it. The
 // with block of the last traversal (x == 5) contradicts the default of send (x == 3);
 // the message names that reference as one of another traversal of disp.
 component pss_top {
