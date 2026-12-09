@@ -634,6 +634,21 @@ public class PSSMemberPathElemExpression extends PSSExpression {
         return types;
     }
 
+    /**
+     * The function call that getContextExecKind takes the exec kind from, or null when it
+     * takes it from an exec block.
+     */
+    private static PSSFunctionInst contextFunction(PSSInst inst) {
+        for (; inst != null; inst = inst.getParent()) {
+            PSSModel m = inst.getTypeModel();
+            if (m != null && m.getExecKind() != null)
+                return null;
+            if (inst instanceof PSSFunctionInst)
+                return (PSSFunctionInst) inst;
+        }
+        return null;
+    }
+
     private PSSExecKind getContextExecKind(PSSInst inst) {
         while (inst != null) {
             PSSModel m = inst.getTypeModel();
@@ -1050,17 +1065,17 @@ public class PSSMemberPathElemExpression extends PSSExpression {
                 if (run != null && run.inConstEvaluation())
                     checkConstCall(run, fm);
 
-                // Check function availability
+                // PSS 3.1 Section 20.2.1.3: the platform of the function and the exec kind
+                // of the call, which a call inside a function takes from its caller.
                 PSSPlatformQualifier pq = fm.getPlatformQualifier();
                 PSSExecKind k = getContextExecKind(ctx);
                 if (pq != null && k != null && !pq.isAvailable(k)) {
-                    PSSMessage.Error("PSS 3.1 Section 20.2.1.3",
-                            "The function call " + getUpperHierarchicalID() + "("
-                                    + String.join(", ",
-                                            m_function_parameter_list.stream().map(p -> p.getText())
-                                                    .collect(Collectors.toList()))
-                                    + ") is not available in its platform "
-                                    + k + ".");
+                    PSSFunctionInst caller = contextFunction(ctx);
+                    PSSMessage.Error("PSS 3.1 Section 20.2.1.3", pathLocated("The call '" + source()
+                            + "' calls '" + m_id + "', a function restricted to the " + pq
+                            + " platform, which shall not be called from a "
+                            + (pq == PSSPlatformQualifier.target ? "solve" : "target") + " exec: exec " + k
+                            + (caller == null ? "" : ", through the call of '" + caller.name() + "'")));
                 }
 
                 // Invoke the function

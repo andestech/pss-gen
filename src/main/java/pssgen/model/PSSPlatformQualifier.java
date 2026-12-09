@@ -23,45 +23,35 @@ public enum PSSPlatformQualifier {
     solve;
 
     /**
-     * Returns {@code true} if a specified exec kind is available in this platform.
+     * Returns {@code true} if a function restricted to this platform may be called, directly
+     * or through other functions, from an exec block of a specified kind (PSS 3.1 Section
+     * 20.2.1.3): a solve function from any exec but body, run_start and run_end, a target
+     * function from any exec but the solve execs.
      *
      * @param k an exec kind
-     * @return {@code true} if {@code k} is available in this platform
+     * @return {@code true} if a function of this platform may be called in an exec of kind {@code k}
      */
     public boolean isAvailable(PSSExecKind k) {
-        if (this == target) {
+        switch (this) {
+        case target:
+            return !isSolveExec(k);
+        case solve:
             return !PSSExecKind.body.equals(k) && !PSSExecKind.run_start.equals(k) && !PSSExecKind.run_end.equals(k);
-        } else if (this == solve) {
-            return !PSSExecKind.init_up.equals(k) && !PSSExecKind.init_down.equals(k)
-                    && !PSSExecKind.pre_solve.equals(k) && !PSSExecKind.post_solve.equals(k);
-        } else {
+        default:
             throw new IllegalArgumentException("Unimplemented platform qualifier " + this);
         }
     }
 
     /**
-     * Returns {@code true} if the exec kind of a specified instance is
-     * available in this platform.
+     * Returns {@code true} for a solve exec kind: init_down, init_up, pre_solve and
+     * post_solve (PSS 3.1 Section 20.2.1.3; pre_body is reported as not supported).
      *
-     * @param inst an instance
-     * @return {@code true} if the exec kind of {@code inst} is available in this
-     *         platform
+     * @param k an exec kind
+     * @return {@code true} if {@code k} is a solve exec kind
      */
-    public boolean isAvailable(PSSInst inst) {
-        while (inst != null) {
-            PSSModel m = inst.getTypeModel();
-            if (m instanceof PSSExecBlock) {
-                if (!isAvailable(((PSSExecBlock) m).getKind()))
-                    return false;
-            }
-            if (inst instanceof PSSFunctionInst) {
-                if (!isAvailable(((PSSFunctionInst) inst).getExecKind()))
-                    return false;
-            }
-
-            inst = inst.getParent();
-        }
-        return true;
+    public static boolean isSolveExec(PSSExecKind k) {
+        return PSSExecKind.init_down.equals(k) || PSSExecKind.init_up.equals(k)
+                || PSSExecKind.pre_solve.equals(k) || PSSExecKind.post_solve.equals(k);
     }
 
     /**
@@ -78,9 +68,9 @@ public enum PSSPlatformQualifier {
 
     /**
      * Returns {@code true} if a specified instance is evaluated, directly or through
-     * function calls, in a target exec block: a procedural one, found on the exec
-     * chain as {@link #isAvailable(PSSInst)} walks it, or a target template, whose
-     * mustaches the run evaluates.
+     * function calls, in a target exec block: a procedural one, found on the chain of
+     * the exec block and the function calls from inst outward, or a target template,
+     * whose mustaches the run evaluates.
      *
      * @param inst an instance
      * @return {@code true} if {@code inst} is evaluated in a target exec block

@@ -1346,7 +1346,13 @@ not run it, and the Notes give the reason. #nn names a GitHub issue.
   - LRM: 20.2, 20.2.1.3
   - Message: `[UNSUPPORTED] static function (PSS 3.1 Section 20.2) is not yet supported: '...'`, `[UNSUPPORTED] platform qualifier on a function declaration (PSS 3.1 Section 20.2.1.3) is not yet supported: '...'`
   - Test: tests/errors/lrm30-function-qualifiers
-  - Notes: `static` on a function definition, a declaration, an imported function and a target-template function. The message starts with the file, line and column of the function. A function definition with `target` or `solve` is supported (20.2.1.3).
+  - Notes: `static` on a function definition, a declaration, an imported function and a target-template function. The message starts with the file, line and column of the function. A function definition with `target` or `solve` is supported: see the entry on the platform of a function.
+
+- **`target` or `solve` on a function definition: the execs that may call the function**: 🟢 supported
+  - LRM: 20.2.1.3, 20.3.1, 4.7.1
+  - Message: `[PSS 3.1 Section 20.2.1.3] <file>:<line>:<col>: The call '...' calls '...', a function restricted to the target platform, which shall not be called from a solve exec: exec <kind>`, with `, through the call of '...'` when the call is in a function that the exec calls
+  - Test: tests/samples/20_2_1_Function_declarations/test_solve_function_solve_execs, tests/samples/9_1_6_Mutable_component_attributes/test_example55, tests/errors/function-target-in-post-solve, function-target-in-init-down, function-target-indirect, function-target-definition-of-declaration, src/test/java/pssgen/model/PSSPlatformQualifierTest.java
+  - Notes: A `solve` function may be called from the solve execs `init_down`, `init_up`, `pre_solve` and `post_solve`, directly or through other functions, and from a mustache of a target template (4.7.1). A `target` function called from a solve exec is the Message, also when a function that the exec calls calls it, though 20.2.1.3 says "directly or indirectly" only of solve functions: a target function is not available at solve time however it is reached. A `solve` function called from `body`, `run_start` or `run_end` is an error by the same rule, but a procedural exec of those kinds is reported as unsupported first, so no model reaches it. The check is made when the call runs, so a call that no run reaches, or a call in a branch that is not taken, is not reported. Calls outside exec blocks, from a constraint, an activity statement, an initializer or a default parameter value, and everything those calls call, are not checked, as 20.2.1.3 names exec kinds only. When the definition follows a declaration without a qualifier, the qualifier of the definition restricts the function (20.3.1, Example 297 func2).
 
 - **A name in a function of a package or of the unnamed global package**: 🟢 supported
   - LRM: 18.3

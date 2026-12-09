@@ -1316,6 +1316,10 @@ public class PSSGenVisitor extends PSSBaseVisitor<Object> {
 				declared.getPrototype().checkDefaults(prototype);
 			});
 			fm.define(stmts);
+			// PSS 3.1 Section 20.3.1: the platform qualifier of the definition restricts
+			// an unqualified declaration, the only kind PSSGen takes.
+			if (qualifier != null)
+				fm.restrict(qualifier);
 			// The body is written in this lexical scope, which may be another
 			// statement of the package than the prototype's (PSS 3.1 Section 20.2).
 			fm.setLexical(lexical());

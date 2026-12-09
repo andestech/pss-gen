@@ -200,6 +200,17 @@ public class PSSFunctionModel extends PSSModel {
         m_is_defined = m_stmts != null;
     }
 
+    /**
+     * Restricts this function, declared without a platform qualifier, to the platform of
+     * its definition (PSS 3.1 Section 20.3.1).
+     *
+     * @param qualifier the platform qualifier of the definition
+     */
+    public void restrict(PSSPlatformQualifier qualifier) {
+        if (m_platform_qualifier == null)
+            m_platform_qualifier = qualifier;
+    }
+
     @Override
     public String getText() {
         return toString();
