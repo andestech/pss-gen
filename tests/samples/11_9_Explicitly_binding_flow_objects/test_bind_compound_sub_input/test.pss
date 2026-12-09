@@ -1,0 +1,36 @@
+// PSS 3.1 11.8.3, 11.9: the input of a sub-action of a compound action, w2.r1.i, is
+// bound from outside to the output of p, which is traversed before w2. r1 shows the
+// value that p sends; r2, whose input no bind names, reuses that output.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action show_a {
+        input msg_buf i;
+        exec body ASM = """show {{i.v}}""";
+    }
+
+    action wrap2_a {
+        show_a r1, r2;
+        activity {
+            r1;
+            r2;
+        }
+    }
+
+    action root_a {
+        send_a p;
+        wrap2_a w2;
+        activity {
+            p;
+            w2;
+            bind p.o w2.r1.i;
+        }
+    }
+}

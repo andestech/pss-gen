@@ -6,6 +6,7 @@ import pssgen.activity.PSSInferredActionList;
 import pssgen.activity.PSSTraversalList;
 import pssgen.activity.PSSUnboundRef;
 import pssgen.activity.PSSUnboundRefList;
+import pssgen.model.PSSActionModel;
 import pssgen.model.PSSExecKind;
 import pssgen.model.PSSModel;
 import pssgen.model.PSSRefModel;
@@ -363,6 +364,115 @@ public class PSSActionInst extends PSSInst {
 	private List<PSSActionInitializer> m_decl_init;
 	/** the initializer list of the traversal statement that traverses this instance, or null */
 	private List<PSSActionInitializer> m_trav_init;
+	/** the sub-action handles made before the traversal of this instance (see subHandle), by name */
+	private Map<String, PSSActionInst> m_early_handles;
+	/**
+	 * for a handle field instance: the paths, through a sub-action handle, of the flow
+	 * object references that bind statements name below its traversals, each with such a
+	 * reference of one traversal (see recordBoundPath)
+	 */
+	private Map<String, PSSFlowRefInst> m_bound_paths;
+
+	/**
+	 * Returns the sub-action handle id of this action. An action holds its handle fields
+	 * once it is traversed (PSSActionModel.declInst), but a bind statement outside it can
+	 * name a flow object reference of one of its sub-actions before (PSS 3.1 Sections
+	 * 11.8.3 and 11.9.1): the handle is then made now, and the traversal of this instance
+	 * takes it as its field (takeBoundHandle).
+	 *
+	 * @param id a name
+	 * @return the handle, or null when id is no action handle field of this action
+	 *         declared without dimensions
+	 */
+	public PSSActionInst subHandle(String id) {
+		PSSInst child = findChild(id);
+		if (child != null || isTraversed())
+			return child instanceof PSSActionInst ? (PSSActionInst) child : null;
+		if (m_early_handles == null)
+			m_early_handles = new LinkedHashMap<String, PSSActionInst>();
+		PSSActionInst handle = m_early_handles.get(id);
+		if (handle == null && getTypeDecl() instanceof PSSActionModel) {
+			handle = ((PSSActionModel) getTypeDecl()).newHandle(this, id);
+			if (handle != null) {
+				holdUnlisted(handle);
+				m_early_handles.put(id, handle);
+			}
+		}
+		return handle;
+	}
+
+	/**
+	 * Removes the sub-action handle id that subHandle made before the traversal of this
+	 * instance, which the traversal takes as its field.
+	 *
+	 * @param id a name
+	 * @return the handle, or null when there is none
+	 */
+	public PSSActionInst takeBoundHandle(String id) {
+		return m_early_handles == null ? null : m_early_handles.remove(id);
+	}
+
+	/**
+	 * Returns the instance at path below this action, through its sub-action handles
+	 * (see subHandle).
+	 *
+	 * @param path a path of names separated by '.'
+	 * @return the instance, or null when an element is not found
+	 */
+	public PSSInst boundPathInst(String path) {
+		String[] tokens = path.split("\\.");
+		PSSActionInst action = this;
+		for (int i = 0; i < tokens.length - 1; i++) {
+			action = action.subHandle(tokens[i]);
+			if (action == null)
+				return null;
+		}
+		return action.findChild(tokens[tokens.length - 1]);
+	}
+
+	/**
+	 * Records that a bind statement names ref, the flow object reference at path below
+	 * this action, so that a later traversal of this handle, or of a sub-action handle on
+	 * the path, which is a new instance (recordTraversal), refers to its object too. A
+	 * reference of the sub-action that holds it is copied by copyFlowBindings.
+	 *
+	 * @param path a path through at least one sub-action handle
+	 * @param ref  the reference at path
+	 */
+	public void recordBoundPath(String path, PSSFlowRefInst ref) {
+		PSSActionInst action = this;
+		for (String rest = path; rest.indexOf('.') >= 0; rest = rest.substring(rest.indexOf('.') + 1)) {
+			if (action.m_handle.m_bound_paths == null)
+				action.m_handle.m_bound_paths = new LinkedHashMap<String, PSSFlowRefInst>();
+			action.m_handle.m_bound_paths.putIfAbsent(rest, ref);
+			action = action.subHandle(rest.substring(0, rest.indexOf('.')));
+			if (action == null)
+				return;
+		}
+	}
+
+	/**
+	 * Binds each flow object reference below the sub-action handles of this new traversal
+	 * instance that a bind statement names (recordBoundPath) to the object of the same
+	 * reference of another traversal of the handle.
+	 */
+	private void copyBoundPaths() {
+		if (m_handle.m_bound_paths == null)
+			return;
+		for (Map.Entry<String, PSSFlowRefInst> e : new ArrayList<Map.Entry<String, PSSFlowRefInst>>(
+				m_handle.m_bound_paths.entrySet())) {
+			PSSFlowRefInst theirs = e.getValue();
+			PSSInst mine = boundPathInst(e.getKey());
+			if (!theirs.isBound() || !(mine instanceof PSSFlowRefInst) || ((PSSFlowRefInst) mine).isBound())
+				continue;
+			PSSFlowRefInst r = (PSSFlowRefInst) mine;
+			r.bind(theirs.getVar());
+			r.setBindSource(theirs.getBindWhere(), theirs.getBindText());
+			if (theirs.isNamedByBind())
+				r.setNamedByBind();
+			recordBoundPath(e.getKey(), r);
+		}
+	}
 
 	/**
 	 * Gives this handle field instance the initializer list of its declaration, which
@@ -456,6 +566,7 @@ public class PSSActionInst extends PSSInst {
 		fresh.m_recorded = true;
 		fresh.m_handle = m_handle;
 		fresh.copyFlowBindings(this);
+		fresh.copyBoundPaths();
 		getParent().replaceInst(this, fresh);
 		m_handle.m_current = fresh;
 		m_handle.m_traversals.add(fresh);
@@ -472,6 +583,26 @@ public class PSSActionInst extends PSSInst {
 	 */
 	public boolean isTraversalOfSameHandle(PSSActionInst other) {
 		return other != null && m_handle == other.m_handle;
+	}
+
+	/**
+	 * Tells whether other is a traversal of the same action handle as this instance, or
+	 * the same sub-action handle of traversals of one action handle: a bind statement
+	 * that names a reference through a compound action's handle names each of its
+	 * traversals (see recordBoundPath), and each traversal outputs the object again.
+	 *
+	 * @param other an action instance, or null
+	 * @return whether both are traversals of one handle, at any depth
+	 */
+	public boolean isSameHandlePath(PSSActionInst other) {
+		if (isTraversalOfSameHandle(other))
+			return true;
+		if (other == null || !getId().equals(other.getId()))
+			return false;
+		PSSInst mine = getParent();
+		PSSInst theirs = other.getParent();
+		return mine != theirs && mine instanceof PSSActionInst && theirs instanceof PSSActionInst
+			&& ((PSSActionInst) mine).isSameHandlePath((PSSActionInst) theirs);
 	}
 
 	/**

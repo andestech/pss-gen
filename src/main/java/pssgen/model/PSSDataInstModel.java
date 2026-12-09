@@ -64,7 +64,11 @@ public class PSSDataInstModel extends PSSModel {
 	 * @return the new instance
 	 */
 	public PSSInst eval(PSSInst parent_inst, PSSModel type, boolean rand) {
-		PSSInst inst = newInst(parent_inst, type, rand);
+		// a bind statement outside the action may have made the handle already
+		PSSInst inst = parent_inst instanceof PSSActionInst
+			? ((PSSActionInst) parent_inst).takeBoundHandle(getId()) : null;
+		if (inst == null)
+			inst = newInst(parent_inst, type, rand);
 		parent_inst.addInst(inst);
 		if (m_action_init != null && inst instanceof PSSActionInst)
 			((PSSActionInst) inst).setDeclInitializers(m_action_init);

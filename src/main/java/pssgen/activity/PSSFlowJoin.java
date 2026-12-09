@@ -216,8 +216,10 @@ final class PSSFlowJoin {
 
 	/**
 	 * PSS 3.1 Section 9.3.1.1 d): a buffer object is the output of exactly one action.
-	 * The traversals of one action handle are one producer: a bind statement names the
-	 * handle, and each traversal outputs the object again. An output of outside or of
+	 * The traversals of one action handle are one producer, as is one sub-action handle
+	 * of the traversals of a compound action's handle (PSSActionInst.isSameHandlePath):
+	 * a bind statement names the handle, and each traversal outputs the object again. An
+	 * output of outside or of
 	 * another traversal of its handle is not a second producer in the activity of
 	 * outside: it is on an object of the activity only through a hierarchical bind, which
 	 * delegates it to the sub-action output that produces the object (PSS 3.1 Section
@@ -236,7 +238,7 @@ final class PSSFlowJoin {
 				continue;
 			}
 			if (first.getParent() instanceof PSSActionInst
-					&& ((PSSActionInst) first.getParent()).isTraversalOfSameHandle(asAction(r.getParent())))
+					&& ((PSSActionInst) first.getParent()).isSameHandlePath(asAction(r.getParent())))
 				continue;
 			PSSMessage.Error("PSS 3.1 Section 9.3.1.1", m_where + "a buffer object shall be the output of exactly"
 				+ " one action: the " + m_noun + " makes '" + name(first, holder) + "' and '" + name(r, holder)

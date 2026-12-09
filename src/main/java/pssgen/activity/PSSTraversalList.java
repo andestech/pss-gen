@@ -648,7 +648,7 @@ public class PSSTraversalList {
 	 * producer is about to be traversed; an action that inputs the object of one of its
 	 * outputs and is solved already has begun before it, and no order is left that
 	 * satisfies the rule. An object that an earlier traversal of producer's handle output,
-	 * in a loop, was produced for that consumer.
+	 * in a loop, was produced for that consumer (see PSSActionInst.isSameHandlePath).
 	 */
 	private static void rejectConsumedOutputs(PSSActionInst producer) {
 		for (PSSInst child : producer.getInsts()) {
@@ -667,7 +667,7 @@ public class PSSTraversalList {
 				if (!other.isSolved())
 					continue;
 				if (r.isOutput())
-					produced |= producer.isTraversalOfSameHandle(other);
+					produced |= producer.isSameHandlePath(other);
 				else if (consumed == null)
 					consumed = r;
 			}

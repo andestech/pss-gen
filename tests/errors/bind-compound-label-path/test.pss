@@ -1,0 +1,36 @@
+// PSS 3.1 11.8.3: a path through the label of a named sub-activity, w.L.o, reaches the
+// handles declared under it from outside; PSSGen does not implement such a path in a
+// bind statement either.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action show_a {
+        input msg_buf i;
+        exec body ASM = """show {{i.v}}""";
+    }
+
+    action wrap_a {
+        activity {
+            L: sequence {
+                do send_a;
+            }
+        }
+    }
+
+    action root_a {
+        wrap_a w;
+        show_a c;
+        activity {
+            w;
+            c;
+            bind w.L.o c.i;
+        }
+    }
+}

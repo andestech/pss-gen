@@ -1,0 +1,35 @@
+// PSS 3.1 11.9: the first operand of the bind, w.a9.o, names no field: wrap_a has no
+// a9. The error gives the location of the statement.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action show_a {
+        input msg_buf i;
+        exec body ASM = """show {{i.v}}""";
+    }
+
+    action wrap_a {
+        send_a a1, a2;
+        activity {
+            a1;
+            a2;
+        }
+    }
+
+    action root_a {
+        wrap_a w;
+        show_a c;
+        activity {
+            w;
+            c;
+            bind w.a9.o c.i;
+        }
+    }
+}

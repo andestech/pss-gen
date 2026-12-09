@@ -123,6 +123,11 @@ public class PSSInst {
 		return inst;
 	}
 
+	/** Makes this instance the parent of inst without listing inst among its children. */
+	void holdUnlisted(PSSInst inst) {
+		inst.m_parent = this;
+	}
+
 	public void removeInst(PSSInst inst) {
 		m_insts.remove(inst);
 	}

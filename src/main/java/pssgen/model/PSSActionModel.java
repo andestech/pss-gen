@@ -427,6 +427,27 @@ public class PSSActionModel extends PSSModel {
 	}
 
 	/**
+	 * A new instance of the action handle field id of this action, as the traversal of an
+	 * instance of this action makes it (evalAttrField), without its initializer list.
+	 *
+	 * @param holder the instance of this action that holds the field
+	 * @param id     a name
+	 * @return the instance, or null when id is no action handle field declared without
+	 *         dimensions
+	 */
+	public PSSActionInst newHandle(PSSInst holder, String id) {
+		if (!declaresActionHandle(id))
+			return null;
+		for (PSSAttrField field : m_attrfield) {
+			if (field.m_data_decl.declares(id)) {
+				PSSInst inst = field.newFieldInst(holder, id);
+				return inst instanceof PSSActionInst ? (PSSActionInst) inst : null;
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * Tells whether id is a field of this action whose type is an action type, a named
 	 * action handle. It resolves the type of the field, so it is called once every
 	 * declaration of the model is known.

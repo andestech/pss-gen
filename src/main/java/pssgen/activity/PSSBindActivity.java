@@ -2,11 +2,13 @@ package pssgen.activity;
 
 import java.util.*;
 
+import pssgen.expr.PSSMemberPathElemExpression;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSFlowRefInst;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSScope;
 import pssgen.inst.PSSStructInst;
+import pssgen.model.PSSActionModel;
 import pssgen.solver.PSSFlowDefaults;
 import pssgen.util.PSSMessage;
 
@@ -47,19 +49,14 @@ public class PSSBindActivity extends PSSActivity {
 		if (action == null)
 			PSSMessage.Fatal("bind statement evaluated outside an action: " + m_text);
 
-		PSSFlowRefInst src_inst = (PSSFlowRefInst) action_inst.findInstance(m_bind_id, PSSScope.Context.FLOW_REF);
-		if (src_inst == null) {
-			PSSMessage.Error("BIND-0001", "Cannot find source instance'" + m_bind_id + "'");
-		}
+		List<PSSFlowRefInst> refs = new ArrayList<PSSFlowRefInst>();
+		PSSFlowRefInst src_inst = operand(action_inst, m_bind_id, "BIND-0001", "source", refs);
 		src_inst.rejectUnsupportedKind();
 		List<PSSFlowRefInst> operands = new ArrayList<PSSFlowRefInst>();
 		operands.add(src_inst);
 		for (int i=0; i<m_items.size(); i++) {
 			String dst_id = m_items.get(i);
-			PSSFlowRefInst dst_inst = (PSSFlowRefInst) action_inst.findInstance(dst_id, PSSScope.Context.FLOW_REF);
-			if (dst_inst == null) {
-				PSSMessage.Error("BIND-0002", "Cannot find destination instance'" + dst_id + "'");
-			}
+			PSSFlowRefInst dst_inst = operand(action_inst, dst_id, "BIND-0002", "destination", refs);
 			dst_inst.rejectUnsupportedKind();
 			// PSS 3.1 Section 11.9.1 a): "Reference fields that are bound shall be of the
 			// same object type."
@@ -73,7 +70,7 @@ public class PSSBindActivity extends PSSActivity {
 
 		PSSStructInst object = isHierarchical(action, operands)
 			? bindHierarchical(action_inst, action, operands)
-			: join(action_inst, action, operands);
+			: join(action_inst, action, refs);
 
 		// PSS 3.1 Section 13.1.11 h): references whose defaults contradict cannot refer
 		// to one object, which the bind makes them, whether or not they are traversed. The
@@ -172,16 +169,116 @@ public class PSSBindActivity extends PSSActivity {
 	 * statement names the handles.
 	 *
 	 * @param action the action whose activity holds the statement
+	 * @param refs   the operands and the same references of the traversals (see operand)
 	 * @return the object, or null when it is not a struct instance
 	 */
-	private PSSStructInst join(PSSInst action_inst, PSSActionInst action, List<PSSFlowRefInst> operands) {
-		List<PSSFlowRefInst> refs = new ArrayList<PSSFlowRefInst>();
-		for (PSSFlowRefInst ref : operands)
-			refs.addAll(PSSFlowJoin.traversalRefs(ref));
+	private PSSStructInst join(PSSInst action_inst, PSSActionInst action, List<PSSFlowRefInst> refs) {
 		PSSStructInst object = PSSFlowJoin.ofBind(m_where, m_text).join(action_inst, action, refs, action);
 		if (object != null)
 			object.setOfTraversal(false);
 		return object;
+	}
+
+	/**
+	 * Resolves an operand of the statement, and adds to refs the reference it names in
+	 * each traversal of the action handles on its path (see PSSFlowJoin.traversalRefs).
+	 * PSS 3.1 Section 11.8.3: an action handle declared at the top-level scope of a
+	 * compound action can be referenced from outside it, so a path can go through the
+	 * handle of a compound action that is not traversed yet, whose sub-action handles are
+	 * then made (PSSActionInst.subHandle): w.a2.o names the reference o of the sub-action
+	 * a2 of each traversal of w, whether or not w is traversed when the statement is
+	 * evaluated. 'this.' in front of the path names the action that holds the statement
+	 * (13.1.4), whose handle the path starts from, as without it.
+	 *
+	 * @param scope the scope of the statement
+	 * @param path  the operand as written
+	 * @param code  the message code for an operand that is not found
+	 * @param role  "source" or "destination", for the message
+	 * @param refs  the list to add the references to
+	 * @return the reference the operand names in the first traversal
+	 */
+	private PSSFlowRefInst operand(PSSInst scope, String path, String code, String role, List<PSSFlowRefInst> refs) {
+		PSSInst inst = scope.findInstance(path, PSSScope.Context.FLOW_REF);
+		String prefix = path.startsWith("this.") ? "this." : "";
+		String[] head = path.substring(prefix.length()).split("\\.", 2);
+		if (head.length == 2 && (inst == null || head[1].indexOf('.') >= 0)) {
+			PSSInst first = scope.findInstance(prefix + head[0], PSSScope.Context.FLOW_REF);
+			if (first instanceof PSSActionInst) {
+				PSSFlowRefInst ref = null;
+				for (PSSActionInst t : ((PSSActionInst) first).getTraversals()) {
+					PSSFlowRefInst r = flowRef(subPath(t, head[1], path, code, role), path);
+					t.recordBoundPath(head[1], r);
+					addRefs(refs, r);
+					if (ref == null)
+						ref = r;
+				}
+				return ref;
+			}
+		}
+		if (inst == null)
+			notFound(code, role, path);
+		PSSFlowRefInst ref = flowRef(inst, path);
+		addRefs(refs, ref);
+		return ref;
+	}
+
+	/**
+	 * The instance at rest below action, through its sub-action handles; stops the run
+	 * when an element is not found.
+	 */
+	private PSSInst subPath(PSSActionInst action, String rest, String path, String code, String role) {
+		String[] tokens = rest.split("\\.");
+		PSSActionInst a = action;
+		for (int i = 0; i < tokens.length - 1; i++) {
+			PSSActionInst next = a.subHandle(tokens[i]);
+			if (next == null) {
+				rejectLabel(a, tokens[i]);
+				notFound(code, role, path);
+			}
+			a = next;
+		}
+		String last = tokens[tokens.length - 1];
+		PSSInst inst = a.findInstanceUnder(last);
+		if (inst == null)
+			inst = a.subHandle(last);
+		if (inst == null) {
+			rejectLabel(a, last);
+			notFound(code, role, path);
+		}
+		return inst;
+	}
+
+	/** Stops the run when id is a label in the activity of action, a path PSSGen does not implement. */
+	private void rejectLabel(PSSActionInst action, String id) {
+		if (!(action.getTypeDecl() instanceof PSSActionModel))
+			return;
+		Boolean label = ((PSSActionModel) action.getTypeDecl()).activityLabel(id);
+		if (label != null)
+			PSSMessage.Error("UNSUPPORTED", m_where + PSSMessage.unsupported(label
+				? PSSMemberPathElemExpression.LABELED_TRAVERSAL_HANDLE
+				: PSSMemberPathElemExpression.NAMED_SUB_ACTIVITY_REFERENCE, m_text));
+	}
+
+	private void notFound(String code, String role, String path) {
+		PSSMessage.Error(code, m_where + "Cannot find " + role + " instance '" + path + "': '" + m_text + "'");
+	}
+
+	/**
+	 * inst as a flow object reference. PSS 3.1 Section 11.9: a bind statement connects
+	 * input and output fields of actions.
+	 */
+	private PSSFlowRefInst flowRef(PSSInst inst, String path) {
+		if (!(inst instanceof PSSFlowRefInst))
+			PSSMessage.Error("PSS 3.1 Section 11.9", m_where + "a bind statement connects input and output fields"
+				+ " of actions: '" + path + "' is not one: '" + m_text + "'");
+		return (PSSFlowRefInst) inst;
+	}
+
+	private static void addRefs(List<PSSFlowRefInst> refs, PSSFlowRefInst ref) {
+		for (PSSFlowRefInst r : PSSFlowJoin.traversalRefs(ref)) {
+			if (!refs.contains(r))
+				refs.add(r);
+		}
 	}
 
 	/** The action whose activity holds a statement evaluated in scope: scope or an instance above it. */

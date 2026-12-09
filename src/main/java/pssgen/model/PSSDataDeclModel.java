@@ -74,6 +74,24 @@ public class PSSDataDeclModel extends PSSModel {
 	}
 
 	/**
+	 * The instance of the field id as eval makes it, without its initial value and not
+	 * added to parent_inst.
+	 *
+	 * @return the instance, or null when this declaration declares no such field, declares
+	 *         it with dimensions, or declares static constants
+	 */
+	PSSInst newFieldInst(PSSInst parent_inst, String id, boolean rand) {
+		if (m_static != null)
+			return null;
+		for (int i=0; i<m_inst_list.size(); i++) {
+			PSSDataInstModel d_inst = m_inst_list.get(i);
+			if (d_inst.getId().equals(id))
+				return d_inst.getDimExp() == null ? d_inst.newInst(parent_inst, m_type, rand) : null;
+		}
+		return null;
+	}
+
+	/**
 	 * Adds the fields of this component data declaration to the component parent_inst.
 	 *
 	 * @param parent_inst the component instance

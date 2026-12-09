@@ -1,0 +1,44 @@
+// PSS 3.1 11.8.3, 11.9: both operands are sub-actions of compound actions, w.a2.o and
+// v.r2.i. r2 shows the value that w.a2 sends; r1, whose input no bind names, reuses
+// the output of w.a1, as the object of w.a2 is the input that the bind gives r2.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action show_a {
+        input msg_buf i;
+        exec body ASM = """show {{i.v}}""";
+    }
+
+    action wrap_a {
+        send_a a1, a2;
+        activity {
+            a1;
+            a2;
+        }
+    }
+
+    action wrap2_a {
+        show_a r1, r2;
+        activity {
+            r1;
+            r2;
+        }
+    }
+
+    action root_a {
+        wrap_a w;
+        wrap2_a v;
+        activity {
+            w;
+            v;
+            bind w.a2.o v.r2.i;
+        }
+    }
+}

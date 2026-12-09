@@ -1,0 +1,38 @@
+// PSS 3.1 11.9: the output of a2 is bound inside the compound action, to s.i, and
+// outside it, to c.i: the three references are one object, and s and c show the value
+// that a2 sends.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action show_a {
+        input msg_buf i;
+        exec body ASM = """show {{i.v}}""";
+    }
+
+    action wrap_a {
+        send_a a2;
+        show_a s;
+        activity {
+            a2;
+            s;
+            bind a2.o s.i;
+        }
+    }
+
+    action root_a {
+        wrap_a w;
+        show_a c;
+        activity {
+            w;
+            c;
+            bind w.a2.o c.i;
+        }
+    }
+}

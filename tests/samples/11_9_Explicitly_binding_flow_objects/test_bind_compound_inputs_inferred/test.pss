@@ -1,0 +1,36 @@
+// PSS 3.1 11.9, 14.1: a bind statement binds two inputs, w2.r1.i inside the compound
+// action w2 and c.i outside it, and no output. The object needs a producer, so an
+// action is inferred before r1, and r1 and c show the value it sends.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action show_a {
+        input msg_buf i;
+        exec body ASM = """show {{i.v}}""";
+    }
+
+    action wrap2_a {
+        show_a r1, r2;
+        activity {
+            r1;
+            r2;
+        }
+    }
+
+    action root_a {
+        wrap2_a w2;
+        show_a c;
+        activity {
+            w2;
+            c;
+            bind w2.r1.i c.i;
+        }
+    }
+}

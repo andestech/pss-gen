@@ -146,11 +146,11 @@ public class PSSMemberPathElemExpression extends PSSExpression {
     public static final String UID = "uid";
 
     /** the action handle that the label of a 'do' traversal names, which PSSGen does not implement */
-    private static final String LABELED_TRAVERSAL_HANDLE =
+    public static final String LABELED_TRAVERSAL_HANDLE =
             "action handle named by the label of a do traversal (PSS 3.1 Section 11.3.1.1)";
 
     /** a path through the label of a named sub-activity, which PSSGen does not implement */
-    private static final String NAMED_SUB_ACTIVITY_REFERENCE =
+    public static final String NAMED_SUB_ACTIVITY_REFERENCE =
             "hierarchical reference using a named sub-activity (PSS 3.1 Section 11.8.3)";
 
     /**
