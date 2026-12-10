@@ -1,0 +1,12 @@
+// PSS 3.1 18.1.1.1 b), 20.7.3: a bit-select of a static constant is never assigned.
+package p {
+    const bit[8] K = 3;
+}
+component pss_top {
+    action root_a {
+        exec post_solve {
+            p::K[3] = 1;
+        }
+        exec body ASM = """k={{p::K}}""";
+    }
+}

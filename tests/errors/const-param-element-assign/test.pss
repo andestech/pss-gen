@@ -1,0 +1,17 @@
+// PSS 3.1 20.2.3, Example 291: the commented-out line of the example, an assignment to an
+// element of the const parameter src, is illegal.
+function void copy_array(const array<int, 3> src, array<int, 3> dst) {
+    foreach (dst[i]) {
+        src[i] = dst[i];
+    }
+}
+component pss_top {
+    action root_a {
+        array<int, 3> a;
+        array<int, 3> b;
+        exec post_solve {
+            copy_array(a, b);
+        }
+        exec body ASM = """a={{a[0]}}""";
+    }
+}

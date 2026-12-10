@@ -1,0 +1,9 @@
+// An exec pre_body block in an action.
+component pss_top {
+    action root_a {
+        int x;
+        exec pre_body {
+            x = 1;
+        }
+    }
+}

@@ -1,0 +1,15 @@
+// PSS 3.1 11.3.1.1 c): the label of a 'do' traversal serves as an action handle of the
+// traversed action, so a later statement of the activity may read its fields.
+component pss_top {
+    action A {
+        rand int x;
+        constraint x == 7;
+        exec body ASM = """x={{x}}""";
+    }
+    action root_a {
+        activity {
+            L: do A;
+            do A with { x == L.x; };
+        }
+    }
+}

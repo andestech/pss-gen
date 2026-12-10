@@ -1,0 +1,12 @@
+// PSS 3.1 9.1.6: a mutable component field is not modified, directly or indirectly, from a
+// target exec block. The function that the body template calls runs in that block.
+component pss_top {
+    mutable int total;
+    function int bump() {
+        total = total + 1;
+        return total;
+    }
+    action root_a {
+        exec body ASM = """t={{comp.bump()}}""";
+    }
+}

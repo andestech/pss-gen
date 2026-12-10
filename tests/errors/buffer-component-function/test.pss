@@ -1,0 +1,19 @@
+// PSS 3.1 Section 9.1.4.1 g): a buffer type declared in a component does not reference
+// the non-static members of the component, its functions included.
+component pss_top {
+    function bit[4] g() { return 1; }
+    buffer b_t { rand bit[4] a; constraint a == g(); }
+    action prod_a {
+        output b_t o;
+    }
+    action cons_a {
+        input b_t i;
+        exec body ASM = """a={{i.a}}""";
+    }
+    action root_a {
+        activity {
+            do prod_a;
+            do cons_a;
+        }
+    }
+}

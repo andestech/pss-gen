@@ -1,0 +1,7 @@
+// A value domain on a component field is not implemented, whatever the shape of its items.
+component pss_top {
+    bit[8] in [2, 4] cf;
+    action root_a {
+        exec body ASM = """root""";
+    }
+}

@@ -1,0 +1,24 @@
+// PSS 3.1 Sections 13.1.4 and 18.3: the qualifier of a name in an in-line constraint is
+// resolved in the context of the containing action. t is a struct of package p, which
+// declares the traversed action; root_a neither declares nor imports it.
+package p {
+    struct t {
+        static const int K = 2;
+    }
+    component sub_c {
+        action sub_a {
+            rand int k;
+            exec body ASM = """k={{k}}""";
+        }
+    }
+}
+component pss_top {
+    p::sub_c sub;
+    action root_a {
+        activity {
+            do p::sub_c::sub_a with {
+                k == t::K;
+            };
+        }
+    }
+}

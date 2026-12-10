@@ -1,0 +1,27 @@
+// PSS 3.1 11.9: the second operand of the bind, c.x, names no field of c. The error
+// gives the location of the statement.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action show_a {
+        input msg_buf i;
+        exec body ASM = """show {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p;
+        show_a c;
+        activity {
+            p;
+            c;
+            bind p.o c.x;
+        }
+    }
+}

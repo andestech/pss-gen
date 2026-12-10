@@ -1,0 +1,22 @@
+// PSS 3.1 Section 18.3: an exec block of an action does not see the names of the action
+// that traverses it. The iterator of the foreach around the traversal of the handle h is
+// visible in an in-line constraint on that traversal only (Section 13.1.4).
+component pss_top {
+    action leaf_a {
+        int x;
+        exec post_solve {
+            x = e;
+        }
+        exec body ASM = """x = {{x}}""";
+    }
+
+    action root_a {
+        leaf_a h;
+        int arr[2] = {4, 5};
+        activity {
+            foreach (e : arr) {
+                h;
+            }
+        }
+    }
+}

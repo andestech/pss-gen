@@ -1,0 +1,30 @@
+component pss_top {
+    action legend_a {
+        exec body ASM = """
+# unique: the fields, or the elements of an array, take pairwise different values.
+# abc: three rand bit[2] fields a, b, c with unique {a, b, c}, printed as a,b,c; 24 solutions
+# e0: element 0 of a rand bit[4] array of 4 with unique and every element < 6
+# e3: element 3 of the same array
+""";
+    }
+
+    action draw_a {
+        rand bit[2] a;
+        rand bit[2] b;
+        rand bit[2] c;
+        rand bit[4] arr[4];
+        constraint unique {a, b, c};
+        constraint unique arr;
+        constraint foreach (arr[i]) arr[i] < 6;
+        exec body ASM = """abc={{a}},{{b}},{{c}} e0={{arr[0]}} e3={{arr[3]}}""";
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (5000) {
+                do draw_a;
+            }
+        }
+    }
+}

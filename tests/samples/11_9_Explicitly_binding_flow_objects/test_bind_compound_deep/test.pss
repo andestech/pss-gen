@@ -1,0 +1,44 @@
+// PSS 3.1 11.8.3, 11.9: a bind operand goes through two compound actions, w.x.a2.o.
+// outer_a traverses x twice, and the bind names a2 in each traversal of x: both output
+// the one object, and c shows the value of the last one.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action show_a {
+        input msg_buf i;
+        exec body ASM = """show {{i.v}}""";
+    }
+
+    action wrap_a {
+        send_a a1, a2;
+        activity {
+            a1;
+            a2;
+        }
+    }
+
+    action outer_a {
+        wrap_a x;
+        activity {
+            x;
+            x;
+        }
+    }
+
+    action root_a {
+        outer_a w;
+        show_a c;
+        activity {
+            w;
+            c;
+            bind w.x.a2.o c.i;
+        }
+    }
+}

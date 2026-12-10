@@ -1,0 +1,20 @@
+// A member constraint of root_a on h.comp and the in-line constraint of the traversal
+// of h both bind at that traversal (PSS 3.1 13.1.4, 13.4.5, 13.4.8); together they
+// leave no instance.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    action root_a {
+        sub_c::sub_a h;
+        constraint h.comp == comp.s2;
+        activity {
+            h with { comp == this.comp.s1; };
+        }
+    }
+}

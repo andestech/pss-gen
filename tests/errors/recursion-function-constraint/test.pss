@@ -1,0 +1,14 @@
+// PSS 3.1 20.2.7: "Recursive function calls are allowed." A constraint calls loop_f,
+// whose recursion has no end. No other draw of v ends it, so the solve stops with the
+// error of the used-up stack and does not draw again.
+function int loop_f(int n) {
+    return loop_f(n + 1);
+}
+
+component pss_top {
+    action root_a {
+        rand bit[8] v;
+        constraint v == loop_f(0);
+        exec body ASM = """v = {{v}}""";
+    }
+}

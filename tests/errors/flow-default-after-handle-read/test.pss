@@ -1,0 +1,35 @@
+// PSS 3.1 13.4.8, 13.4.9: the condition reads a field of p, so p is solved before the
+// if, where the consumer c is not yet reached. Lookahead would give x and k the value
+// 5 that the default of c asks for; PSSGen solves p without the default of c and does
+// not look ahead, so p draws k and x from 0 to 100, a value other than 5 with the
+// default seed, and the solve of c fails on the values p gave the object.
+component pss_top {
+    buffer B {
+        rand int in [0..100] x;
+    }
+
+    action P {
+        output B o;
+        rand int in [0..100] k;
+        constraint k == o.x;
+        exec body ASM = """P k={{k}} x={{o.x}}""";
+    }
+
+    action C {
+        input B i;
+        constraint default i.x == 5;
+        exec body ASM = """C x={{i.x}}""";
+    }
+
+    action root_a {
+        P p;
+        C c;
+        activity {
+            bind p.o c.i;
+            p;
+            if (p.k >= 0) {
+                c;
+            }
+        }
+    }
+}

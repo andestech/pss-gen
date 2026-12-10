@@ -1,0 +1,6 @@
+// A floating-point constant as the initializer of an integer field.
+component pss_top {
+    action root_a {
+        int x = 1.5;
+    }
+}

@@ -1,0 +1,14 @@
+// PSS 3.1 7.10.1 a): reference types shall not be used to declare fields in the scope of
+// structs.
+component sub_c {
+    int k = 5;
+}
+struct data_s {
+    ref sub_c owner;
+}
+component pss_top {
+    sub_c s0;
+    action root_a {
+        data_s d;
+    }
+}

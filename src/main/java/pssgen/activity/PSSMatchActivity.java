@@ -2,8 +2,10 @@ package pssgen.activity;
 
 import java.util.*;
 
+import pssgen.expr.PSSExprType;
+import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSExpression;
-import pssgen.expr.PSSOpenRangeListExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSListVal;
@@ -24,6 +26,9 @@ public class PSSMatchActivity extends PSSActivity {
     }
 
     public void addChoice(PSSExpression r, PSSActivity s) {
+        // PSS 3.1 Section 8.4.3: the match expression determines the expected type of
+        // the choices.
+        PSSExpected.attach(r, scope -> PSSExpected.typeOf(m_cond, scope));
         m_ranges.add(r);
         s.setParent(this);
         m_stmts.add(s);
@@ -35,11 +40,12 @@ public class PSSMatchActivity extends PSSActivity {
     public void evalActivity(PSSInst inst) {
         boolean matched = false;
         int size = m_ranges.size();
-        PSSVal cond = m_cond.eval(inst);
+        flushBefore(inst, m_cond);
+        PSSExprType type = m_cond.selfType(inst);
+        PSSVal cond = PSSTyped.value(m_cond, inst);
 
         for (int i = 0; i < size && !matched; i++) {
-            PSSListVal range_vals = (PSSListVal) choice(m_ranges.get(i), inst);
-            if (range_vals.InRange(cond).toBool()) {
+            if (matches(cond, type, m_ranges.get(i), inst)) {
                 m_stmts.get(i).evalActivity(inst);
                 matched = true;
                 break;
@@ -53,10 +59,20 @@ public class PSSMatchActivity extends PSSActivity {
         }
     }
 
-    /** PSS 2.0 Section 21.3 a): the expected type of a choice is that of the match expression. */
+    /**
+     * Whether cond, the value of the match expression, of type type, matches the choice
+     * range: by PSSTyped.matches, at the common type of the expression and the items of
+     * the choice; when that gives no answer (a type that is not an integer type), by the
+     * values of the choice evaluated as eval does.
+     */
+    private boolean matches(PSSVal cond, PSSExprType type, PSSExpression range, PSSInst inst) {
+        Boolean typed = PSSTyped.matches(cond, type, range, inst);
+        if (typed != null)
+            return typed;
+        return ((PSSListVal) choice(range, inst)).InRange(cond).toBool();
+    }
+
     private PSSVal choice(PSSExpression range, PSSInst inst) {
-        if (range instanceof PSSOpenRangeListExpression)
-            return ((PSSOpenRangeListExpression) range).eval(inst, m_cond.plainInst(inst));
         return range.eval(inst);
     }
 

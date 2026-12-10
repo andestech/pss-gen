@@ -1,0 +1,25 @@
+// PSS 3.1 11.4.4 / B.9: a ';' between the branches of a select is a redundant semicolon and
+// is ignored, so the first two selects have exactly the branches a1 and a2 and every
+// iteration prints. A ';' with a guard or a weight is written as a branch on purpose
+// and stays an empty branch: the empty branch of the third and fourth select is never
+// chosen (weight 0, false guard), so each of their iterations prints, and the one of the
+// last select is chosen about half of the time, so some of its iterations print nothing.
+component pss_top {
+    action a1 { exec body ASM = """a1"""; }
+    action a2 { exec body ASM = """a2"""; }
+    action sep { exec body ASM = """--"""; }
+
+    action root_a {
+        activity {
+            repeat (12) { select { { do a1; }; { do a2; }; } }
+            do sep;
+            repeat (12) { select { do a1;; do a2; } }
+            do sep;
+            repeat (12) { select { [1]: do a1; [1]: do a2; [0]: ; } }
+            do sep;
+            repeat (12) { select { (true): do a1; (false): ; do a2; } }
+            do sep;
+            repeat (12) { select { [1]: do a1; [1]: ; } }
+        }
+    }
+}

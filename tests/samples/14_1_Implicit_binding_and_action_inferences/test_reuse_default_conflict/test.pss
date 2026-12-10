@@ -1,0 +1,42 @@
+// PSS 3.1 14.1 b) and 13.1.11 h): an output whose reference has default constraints
+// that contradict those in effect through the input is not read by it, as the two
+// references could not refer to one object. The outputs are tried most recent first:
+// the default of note_a on o.v (3) contradicts that of display_a on i.v (5), so
+// display_a reads the output of send_a, solved with v == 5, and no action is inferred.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        bit[8] seen;
+        exec post_solve {
+            seen = o.v;
+        }
+        exec body ASM = """send {{seen}}""";
+    }
+
+    action note_a {
+        output msg_buf o;
+        bit[8] seen;
+        exec post_solve {
+            seen = o.v;
+        }
+        exec body ASM = """note {{seen}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        constraint default i.v == 5;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 5; };
+            do note_a with { default o.v == 3; };
+            do display_a;
+        }
+    }
+}

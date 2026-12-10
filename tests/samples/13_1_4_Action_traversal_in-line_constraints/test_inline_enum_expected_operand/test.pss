@@ -1,0 +1,44 @@
+// PSS 3.1 Sections 13.1.4, 8.4.3 and 18.3 a): the in-line constraints and initializers
+// are written in root_a, which does not see the enum type of package p. A name is found
+// among the items of that type where it is the expected type: next to an element of an
+// array of that type and a call that returns it, as an argument of a parameter of that
+// type, as the source of an assignment to an array element, and as the second or third
+// operand of a conditional, which take the expected type of the conditional. The member
+// constraint of e_a finds BLUE in a conditional in the same way, as e_a does not import p.
+package p {
+    enum color_e { RED = 5, GREEN = 6, BLUE = 7 };
+    function color_e id(color_e x) { return x; }
+    component sub_c {
+        action sub_a {
+            rand color_e c;
+            rand color_e cs[2];
+            rand bool b;
+            color_e i;
+            color_e is[2];
+            constraint cs[1] == c;
+            exec body ASM = """ # c={{c}} b={{b}} i={{i}} is0={{is[0]}}""";
+        }
+    }
+}
+component pss_top {
+    p::sub_c sub;
+    action e_a {
+        rand p::color_e e;
+        rand bool b;
+        constraint b == false;
+        constraint e == (b ? GREEN : BLUE);
+        exec body ASM = """ # e={{e}}""";
+    }
+    action root_a {
+        activity {
+            do p::sub_c::sub_a with { cs[1] == GREEN; };
+            do p::sub_c::sub_a with { cs[1] in [BLUE]; };
+            do p::sub_c::sub_a with { b == true; c == (b ? GREEN : RED); };
+            do p::sub_c::sub_a with { p::id(c) == BLUE; };
+            do p::sub_c::sub_a with { c == p::id(GREEN); };
+            do p::sub_c::sub_a {.is[0] = BLUE} with { c == RED; };
+            do p::sub_c::sub_a {.i = (1 > 0 ? GREEN : RED)} with { c == RED; };
+            do e_a;
+        }
+    }
+}

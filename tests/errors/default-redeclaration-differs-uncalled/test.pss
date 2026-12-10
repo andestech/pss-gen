@@ -1,0 +1,16 @@
+// PSS 3.1 20.2.4 c): a default parameter value given again in the redeclaration of a
+// function is equal to the original one. Two numbers are compared at the redeclaration,
+// so the run stops although no call of f exists.
+function int f(int x, int y = 1);
+function int f(int x, int y = 2) {
+    return x + y;
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = 3;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

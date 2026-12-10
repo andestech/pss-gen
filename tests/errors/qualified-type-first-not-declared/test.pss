@@ -1,0 +1,13 @@
+// PSS 3.1 18.3: the first element of a qualified name is resolved as an unqualified name,
+// so pkg_x::S names no type when nothing named pkg_x is declared.
+package pkg_y {
+    struct S {
+        rand int x;
+    }
+}
+component pss_top {
+    action root_a {
+        rand pkg_x::S s;
+        exec body ASM = """x={{s.x}}""";
+    }
+}

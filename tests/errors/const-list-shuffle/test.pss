@@ -1,0 +1,11 @@
+// PSS 3.1 18.1.1.1 b), 20.7.3: shuffle() changes a list, so it is not called on a static
+// constant of an action.
+component pss_top {
+    action root_a {
+        static const list<int> L = {1, 2, 3};
+        exec post_solve {
+            L.shuffle();
+        }
+        exec body ASM = """l={{L.size()}}""";
+    }
+}

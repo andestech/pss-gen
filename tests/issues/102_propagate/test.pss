@@ -1,0 +1,26 @@
+// PSS 3.1 8.5.9, 13.4.2: an open range list whose bounds read random fields has the
+// values of those fields in the draw. y takes the value of l[x] in one_a; in range_a,
+// a == 3 leaves y one of 3, 4 and 5.
+component pss_top {
+    action one_a {
+        rand bit[2] x;
+        rand bit[4] y;
+        rand list<bit[4]> l = {0, 0, 0};
+        constraint x < 3;
+        constraint y in [l[x]..l[x]];
+        exec body ASM = """x={{x}} y={{y}} l={{l[0]}} {{l[1]}} {{l[2]}}""";
+    }
+    action range_a {
+        rand bit[4] a;
+        rand bit[4] y;
+        constraint a == 3;
+        constraint y in [a..a+2];
+        exec body ASM = """a={{a}} y={{y}}""";
+    }
+    action root_a {
+        activity {
+            do one_a;
+            do range_a;
+        }
+    }
+}

@@ -1,0 +1,16 @@
+// PSS 3.1 20.2.4 c): the redeclaration of a function may give a default parameter value
+// again when it is equal to the original one, written alike or as another constant of
+// the same value; the default is in effect for the call.
+function int f(int x, int y = 1, int z = 16);
+function int f(int x, int y = 1, int z = 'h10) {
+    return x + y + z;
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = f(3);
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

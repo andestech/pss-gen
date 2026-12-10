@@ -1,0 +1,18 @@
+// PSS 3.1 20.2.3 c): the definition of a function declared in the same package gives the
+// const qualifier of the declaration again.
+package p {
+    function int f(const list<int> l);
+    function int f(list<int> l) {
+        return l.size();
+    }
+}
+component pss_top {
+    action root_a {
+        list<int> my_list;
+        int r;
+        exec post_solve {
+            r = p::f(my_list);
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

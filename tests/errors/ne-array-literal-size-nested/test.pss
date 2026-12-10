@@ -1,0 +1,10 @@
+// PSS 3.1 8.4.2: an array and a value list literal compared with '!=' have the same number
+// of elements, in a constraint too, also an element array and the value list literal that
+// stands for it.
+component pss_top {
+    action root_a {
+        rand array<array<bit[4], 2>, 2> aa;
+        constraint aa != {{1, 2}, {3, 4, 5}};
+        exec body ASM = """aa00={{aa[0][0]}}""";
+    }
+}

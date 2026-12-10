@@ -1,0 +1,20 @@
+// PSS 3.1 Section 13.1.4: a name in an in-line constraint that is no field of the
+// traversed sub-action is resolved in the context of the containing action. L is a
+// constant of sub_c, the component of the traversed action, which root_a does not see.
+component sub_c {
+    static const int L = 4;
+    action sub_a {
+        rand int k;
+        exec body ASM = """k={{k}}""";
+    }
+}
+component pss_top {
+    sub_c sub;
+    action root_a {
+        activity {
+            do sub_c::sub_a with {
+                k == L;
+            };
+        }
+    }
+}

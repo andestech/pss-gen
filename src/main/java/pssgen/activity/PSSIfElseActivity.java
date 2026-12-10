@@ -3,6 +3,7 @@ package pssgen.activity;
 import java.util.*;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSBoolVal;
@@ -30,10 +31,11 @@ public class PSSIfElseActivity extends PSSActivity {
 	}
 
 	public void evalActivity(PSSInst inst) {
-		PSSVal cond = m_cond.eval(inst);
-		// PSS 2.0 Section 13.4.5 a): "expression shall be of type bool."
+		flushBefore(inst, m_cond);
+		PSSVal cond = PSSTyped.value(m_cond, inst);
+		// PSS 3.1 Section 11.4.5 a): "expression shall be of type bool."
 		if (!(cond instanceof PSSBoolVal))
-			PSSMessage.Error("PSS 2.0 Section 13.4.5", "the condition '" + m_cond.getText() + "' of an activity if shall be of type bool");
+			PSSMessage.Error("PSS 3.1 Section 11.4.5", "the condition '" + m_cond.getText() + "' of an activity if shall be of type bool");
 
 		if (cond.toBool()) {
 			m_true_stmt.evalActivity(inst);

@@ -1,0 +1,8 @@
+// A comment hides only its own text: a mustache that PSSGen does not expand after it is
+// still reported.
+component pss_top {
+    action root_a {
+        int a;
+        exec body ASM = """{# note #} li a0, {{a + 1}}""";
+    }
+}

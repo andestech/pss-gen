@@ -1,0 +1,29 @@
+prod 11
+cons 11 0
+prod 12
+cons 12 1
+prod 11
+cons 11 1
+cons 11 2
+leaf 0 0
+leaf 1 1
+leaf 10 0
+leaf 11 1
+leaf 7 100
+leaf 8 200
+leaf 9 200
+leaf 4 0
+leaf 5 1
+leaf 6 2
+leaf 1 1
+leaf 50 2
+leaf 51 2
+leaf 3 3
+leaf 5 70
+leaf 6 71
+leaf 20 0
+leaf 21 1
+leaf 30 0
+leaf 31 1
+leaf 9 8
+leaf 9 8

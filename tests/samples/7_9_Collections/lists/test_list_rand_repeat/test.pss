@@ -1,0 +1,25 @@
+// PSS 3.1 7.9.3.4: each traversal of an action randomizes its rand list again with the size
+// pre_solve gives it in that traversal, for a new action and for the same handle traversed
+// again.
+component pss_top {
+    action sub_a {
+        rand list<bit[4]> l;
+        exec pre_solve {
+            l.push_back(0);
+            l.push_back(0);
+            l.push_back(0);
+        }
+        constraint foreach (l[i]) l[i] == i + 1;
+        exec body ASM = """l={{l.size()}}: {{l[0]}} {{l[1]}} {{l[2]}}""";
+    }
+    action root_a {
+        sub_a s1;
+        activity {
+            repeat (2) {
+                do sub_a;
+            }
+            s1;
+            s1;
+        }
+    }
+}

@@ -1,11 +1,16 @@
-// "this" in an inline constraint is the traversing action; in a root action, the action.
+// "this" in an inline constraint or an initializer is the traversing action; in a target
+// template, the action that holds the template.
 component pss_top {
     action root_a {
         rand bit[4] v;
         constraint v == 9;
         activity {
+            do show_a {.v = this.v};
             do sub_a with { w == this.v; };
         }
+    }
+    action show_a {
+        bit[4] v;
         exec body ASM = """root this.v={{this.v}}""";
     }
     action sub_a {

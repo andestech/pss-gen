@@ -1,0 +1,33 @@
+// PSS 3.1 Annex E c): at the maximum inferencing depth, a terminating action is
+// inferred; PSSGen takes one without an input of its own, at its chain limit of 32
+// actions. source_a has none, but its default constraint on o.v contradicts that of
+// relay_a on i.v (13.1.11 h)), so it is never inferred for an input of relay_a: the
+// chain for the input of use_a reaches its limit and ends with the error, which names
+// source_a with its reason.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action source_a {
+        output data_b o;
+        constraint default o.v == 1;
+    }
+
+    action relay_a {
+        input data_b i;
+        output data_b o;
+        constraint default i.v == 2;
+    }
+
+    action use_a {
+        input data_b i;
+        constraint default i.v == 2;
+    }
+
+    action root_a {
+        activity {
+            do use_a;
+        }
+    }
+}

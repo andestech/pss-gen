@@ -1,0 +1,41 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: an inferred action takes its component context from the
+// subtree of the context of the action whose activity it completes (a PSSGen reading, as
+// 14.2 binds inferred actions through pools). run_a is constrained to s2; cons_a, which it
+// traverses, and prod_a, inferred to supply the input of cons_a, find s2 as their only
+// candidate.
+component sub_c {
+    int tag = 0;
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+    action prod_a {
+        output msg_buf o;
+        exec body ASM = """prod_a tag={{comp.tag}}""";
+    }
+    action cons_a {
+        input msg_buf i;
+        exec body ASM = """cons_a tag={{comp.tag}}""";
+    }
+    action run_a_body_a {
+        exec body ASM = """run_a tag={{comp.tag}}""";
+    }
+    action run_a {
+        activity {
+            do run_a_body_a;
+            do cons_a;
+        }
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+    }
+    action root_a {
+        activity {
+            do sub_c::run_a with { comp == this.comp.s2; };
+        }
+    }
+}

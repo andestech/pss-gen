@@ -1,0 +1,16 @@
+// PSS 3.1 11.3.1.2 d): the left side of an initializer is an attribute of the traversed
+// action type. The check needs no evaluation: the branch is never taken.
+component pss_top {
+    action A {
+        int x;
+    }
+    action root_a {
+        rand bool t;
+        constraint t == false;
+        activity {
+            if (t) {
+                do A {.x = 1, .z = 2};
+            }
+        }
+    }
+}

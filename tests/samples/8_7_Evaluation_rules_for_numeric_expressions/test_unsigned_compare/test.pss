@@ -1,0 +1,83 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test comparisons with unsigned operands and with hexadecimal and binary literals.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 4.6.1 : Integer constants <br>
+> Section 7.2 : Integer types <br>
+
+Table 22: a comparison is evaluated at the larger bit size of its operands, and unsigned
+unless both operands are signed; an operand is sign-extended to it when that type is signed
+and zero-extended when it is unsigned (8.7.1). 4.6.1: an unsized hexadecimal or binary
+literal is unsigned. PSSGen gives an unsized literal 65 bits, and int has 32.
+
+- eqhex: int[32] x = -1 against 0xFFFFFFFF, a bit[65] literal: the comparison is unsigned
+  at 65 bits, and x, whose bits are 0xFFFFFFFF, is zero-extended to 0xFFFFFFFF: true.
+- neghex: -1 against 0xFFFFFFFF, at 65 bits: -1 is 2**65 - 1, false.
+- ovf: 0xFFFFFFFF + 1 does not wrap at 65 bits, so it is not 0, false.
+- xa1, xam1, x641: with bit[32] xa = 0xFFFFFFFF and bit[64] x64 all ones, xa + 1 and
+  x64 + 1 are evaluated at 65 bits and are not 0, and xa is not 2**65 - 1: all false.
+- in0: xa + 1 is not in [0], false; inneg: the 32-bit int neg1 = -1 is zero-extended to
+  0xFFFFFFFF in the unsigned comparison, so it is in [0xFFFFFFFF], true.
+- sublt: with bit[32] a5 = 5 and b10 = 10, a5 - b10 < 0 is unsigned, false.
+- hexlt, bin, hex0: neg1 < 0x10, 0b1111 > neg1 and neg1 < 0x0 are unsigned, so neg1 is
+  2**32 - 1: all false.
+- neg65: -1 against the 65-bit literal 0x1_FFFF_FFFF_FFFF_FFFF, both 2**65 - 1, true;
+  varneg65: neg1 against it is 2**32 - 1, false.
+- sh: with bit[64] z64 = 0, the operation z64 - 1 of sh = (z64 - 1) >> 3 is at 65 bits,
+  the larger of bit[64] and the 65-bit literal, so z64 - 1 is 2**65 - 1 and the shift
+  gives 2**62 - 1, 4611686018427387903, which bit[64] sh keeps (with a 32-bit literal,
+  z64 - 1 would be 2**64 - 1 and sh 2**61 - 1).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		int[32] x = -1;
+		int     neg1 = -1;
+		bit[32] xa = 0xFFFFFFFF;
+		bit[64] x64 = 0xFFFF_FFFF_FFFF_FFFF;
+		bit[32] a5 = 5;
+		bit[32] b10 = 10;
+		bit     eqhex, neghex, ovf, xa1, xam1, x641, in0, inneg, sublt;
+		bit     hexlt, bin, hex0, neg65, varneg65;
+		bit[64] z64 = 0;
+		bit[64] sh;
+
+		exec post_solve {
+			if (x == 0xFFFFFFFF)                 eqhex = 1;
+			if (-1 == 0xFFFFFFFF)                neghex = 1;
+			if ((0xFFFFFFFF + 1) == 0)           ovf = 1;
+			if ((xa + 1) == 0)                   xa1 = 1;
+			if (xa == -1)                        xam1 = 1;
+			if ((x64 + 1) == 0)                  x641 = 1;
+			if ((xa + 1) in [0])                 in0 = 1;
+			if (neg1 in [0xFFFFFFFF])            inneg = 1;
+			if (a5 - b10 < 0)                    sublt = 1;
+			if (neg1 < 0x10)                     hexlt = 1;
+			if (0b1111 > neg1)                   bin = 1;
+			if (neg1 < 0x0)                      hex0 = 1;
+			if (-1 == 0x1_FFFF_FFFF_FFFF_FFFF)   neg65 = 1;
+			if (neg1 == 0x1_FFFF_FFFF_FFFF_FFFF) varneg65 = 1;
+			sh = (z64 - 1) >> 3;
+		}
+
+		exec body ASM = """
+eqhex={{eqhex}} neghex={{neghex}} ovf={{ovf}} xa1={{xa1}} xam1={{xam1}} x641={{x641}} in0={{in0}}
+inneg={{inneg}} sublt={{sublt}} hexlt={{hexlt}} bin={{bin}} hex0={{hex0}}
+neg65={{neg65}} varneg65={{varneg65}} sh={{sh}}
+""";
+	}
+}
+
+/**@}*/

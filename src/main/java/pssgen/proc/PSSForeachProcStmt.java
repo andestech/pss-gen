@@ -2,10 +2,14 @@ package pssgen.proc;
 
 import java.util.Map;
 
+import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
+import pssgen.inst.PSSForeachWrite;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSNamespaceInst;
 import pssgen.inst.PSSScope;
+import pssgen.model.PSSModel;
 import pssgen.util.PSSMessage;
 import pssgen.value.PSSICollection;
 import pssgen.value.PSSIIterator;
@@ -33,9 +37,52 @@ public class PSSForeachProcStmt extends PSSProcStmt {
         m_proc_stmt.setParent(this);
     }
 
+    /**
+     * Iterates the collection (see PSSTyped.iterated). The iterator and the index are
+     * declared with the integer type of the elements and of the index of the collection
+     * (PSS 3.1 Section 20.7.8; see PSSTyped.iteratorType and PSSTyped.indexType), so a
+     * store converts to it; without one, with the type of the first value, holding each
+     * value as given. Both are read-only, and the collection, when it is a field or a
+     * variable, stays unchanged while the body runs (Section 20.7.8.1 g); see
+     * PSSForeachWrite).
+     */
     @Override
     public void eval(PSSInst inst) {
-        PSSVal e = m_expression.eval(inst);
+        PSSVal e = PSSTyped.iterated(m_expression, inst);
+        PSSInst coll = m_expression.fieldInst(inst);
+        if (coll != null)
+            coll.beginForeach(PSSExpression.writtenText(m_expression));
+        if (m_iterator_identifier != null)
+            PSSForeachWrite.iteratorBegin();
+        try {
+            evalElements(inst, e);
+        } finally {
+            if (m_iterator_identifier != null)
+                PSSForeachWrite.iteratorEnd();
+            if (coll != null)
+                coll.endForeach();
+        }
+    }
+
+    /**
+     * Records in foreach_inst the enum types that the iterator and the index give another
+     * operand as their expected type (PSS 3.1 Section 8.4.3): they hold the elements and
+     * keys as given.
+     */
+    private void enumVariables(PSSNamespaceInst foreach_inst, PSSInst inst) {
+        PSSModel coll_type = m_iterator_identifier == null && m_index_identifier == null ? null
+                : PSSExpected.collectionType(m_expression, inst);
+        if (m_iterator_identifier != null)
+            foreach_inst.setEnumVariable(m_iterator_identifier, PSSExpected.iteratorEnum(coll_type));
+        if (m_index_identifier != null)
+            foreach_inst.setEnumVariable(m_index_identifier, PSSExpected.indexEnum(coll_type));
+    }
+
+    private void evalElements(PSSInst inst, PSSVal e) {
+        PSSModel key_type = m_index_identifier == null ? null
+                : PSSTyped.indexType(m_expression, inst);
+        PSSModel val_type = m_iterator_identifier == null ? null
+                : PSSTyped.iteratorType(m_expression, inst);
 
         if (!(e instanceof PSSICollection))
             PSSMessage.Error("", m_expression.getText() + " is not a collection type");
@@ -46,6 +93,7 @@ public class PSSForeachProcStmt extends PSSProcStmt {
         PSSInst val_inst = null;
         /* Create a new namespace to shadow the key and value variables */
         PSSNamespaceInst foreach_inst = new PSSNamespaceInst("");
+        enumVariables(foreach_inst, inst);
         inst.addInst(foreach_inst);
         try {
         while (it.hasNext()) {
@@ -59,22 +107,28 @@ public class PSSForeachProcStmt extends PSSProcStmt {
                 if (key == null)
                     PSSMessage.Error("", "Expression " + m_expression.getText() + " does not have index variables");
                 if (key_inst == null) {
-                    key.getTypeModel().declInst(foreach_inst, m_index_identifier, false);
+                    PSSModel key_model = key_type != null ? key_type : key.getTypeModel();
+                    key_model.declInst(foreach_inst, m_index_identifier, false);
                     key_inst = foreach_inst.findInstance(m_index_identifier, PSSScope.Context.ITERATOR);
-                    key_inst.setReadOnly(true);
+                    key_inst.setForeachVariable("index");
+                    if (key_type == null)
+                        key_inst.holdValuesAsGiven();
                 }
                 key_inst.assign(key);
             }
             if (m_iterator_identifier != null) {
                 if (val_inst == null) {
-                    val.getTypeModel().declInst(foreach_inst, m_iterator_identifier, false);
+                    PSSModel val_model = val_type != null ? val_type : val.getTypeModel();
+                    val_model.declInst(foreach_inst, m_iterator_identifier, false);
                     val_inst = foreach_inst.findInstance(m_iterator_identifier, PSSScope.Context.ITERATOR);
-                    val_inst.setReadOnly(true);
+                    val_inst.setForeachVariable("iterator");
+                    if (val_type == null)
+                        val_inst.holdValuesAsGiven();
                 }
                 val_inst.assign(val);
             }
             try {
-                m_proc_stmt.eval(foreach_inst);
+                m_proc_stmt.evalLocated(foreach_inst);
             } catch (PSSContinueException dontcare) {
                 // continue
             }

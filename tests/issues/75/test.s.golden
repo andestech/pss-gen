@@ -1,0 +1,69 @@
+prod v = 1
+cons v = 1
+prod v = 2
+cons v = 2
+prod v = 5
+cons v = 5
+prod v = 4
+mid v = 4 to 11
+cons v = 11
+note 2
+prod v = 4
+cons v = 4
+note 1
+prod v = 0
+prod v = 0
+cons v = 0
+cons v = 0
+prod v = 15
+cons v = 15
+note 3
+note 4
+note 5
+note 6
+prod v = 5
+cons v = 5
+prod v = 3
+cons v = 3
+prod v = 3
+cons v = 3
+prod v = 5
+mid v = 5 to 10
+cons v = 10
+note 2
+prod v = 0
+cons v = 0
+note 1
+prod v = 1
+prod v = 15
+cons v = 15
+cons v = 1
+prod v = 14
+note 3
+cons v = 14
+note 4
+note 6
+note 5
+prod v = 15
+cons v = 15
+prod v = 8
+cons v = 8
+prod v = 10
+cons v = 10
+prod v = 4
+mid v = 4 to 11
+cons v = 11
+note 2
+prod v = 9
+cons v = 9
+note 1
+prod v = 8
+prod v = 0
+cons v = 0
+cons v = 8
+prod v = 4
+cons v = 4
+note 3
+note 6
+note 5
+note 4

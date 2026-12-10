@@ -1,0 +1,39 @@
+// PSS 3.1 9.3.1.1 f): an action may not have the same buffer object as both an input and
+// an output. The bind statement in the activity of comp_a names its own input and its
+// own output, so it makes them one object, which is an error at that bind.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons {{i.v}}""";
+    }
+
+    action comp_a {
+        input data_b data_in;
+        output data_b data_out;
+        activity {
+            bind data_in data_out;
+        }
+    }
+
+    action root_a {
+        prod_a p;
+        comp_a w;
+        cons_a c;
+        activity {
+            bind p.o w.data_in;
+            bind w.data_out c.i;
+            p;
+            w;
+            c;
+        }
+    }
+}

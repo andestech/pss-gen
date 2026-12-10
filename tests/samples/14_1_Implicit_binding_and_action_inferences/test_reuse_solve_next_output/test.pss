@@ -1,0 +1,31 @@
+// PSS 3.1 14.1: the tool executes a valid completion of the model. display_a first reads
+// the most recent output, that of the second send_a (v == 150): none of its constraints
+// that are decided before its solve rules it out, as k == i.v + 1 also reads its own
+// field k. Its solve finds no k < 10 with v == 150, so display_a reads the output of the
+// first send_a instead (v == 3), and its solve gives k == 4.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        constraint k < 10;
+        constraint k == i.v + 1;
+        exec body ASM = """display {{i.v}} {{k}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 3; };
+            do send_a with { o.v == 150; };
+            do display_a;
+        }
+    }
+}

@@ -1,0 +1,49 @@
+// PSS 3.1 9.1.6 Example 55: each execution of my_comp_c::A_a adds its value s to the mutable
+// field total_sum of pss_top through add_to_sum, and records its component in the mutable
+// list used_comps once; id, set in exec init_down, is not mutable and keeps its value. PSSGen
+// has no collections of component references (list<ref my_comp_c>), no std_pkg and no exec
+// pre_body, so used_comps holds the ids of the components, A_a reaches pss_top by the path of
+// 9.1.4.1 h), and report_a prints the result; comp of A_a is drawn from c0, c1 and c2 at each traversal (11.3.1.1 f)), and an
+// id that comes again is not recorded again. The test action is root_a.
+component my_comp_c {
+    int id;
+    action A_a {
+        rand int in [1..100] s;
+        exec post_solve {
+            pss_top.add_to_sum(s);
+            if (!(comp.id in pss_top.used_comps)) {
+                pss_top.used_comps.push_back(comp.id);
+            }
+        }
+        exec body ASM = """ # A_a s={{s}} comp={{comp.id}}""";
+    }
+}
+
+component pss_top {
+    my_comp_c c0, c1, c2;
+    mutable int total_sum;
+    mutable list<int> used_comps;
+
+    exec init_down {
+        c0.id = 0;
+        c1.id = 1;
+        c2.id = 2;
+    }
+
+    solve function void add_to_sum(int sum) {
+        total_sum = total_sum + sum;
+    }
+
+    action report_a {
+        exec body ASM = """ # total_sum={{pss_top.total_sum}} used_comps={{pss_top.used_comps.size()}}""";
+    }
+
+    action root_a {
+        rand int in [1..10] rep;
+        activity {
+            repeat (rep)
+                do my_comp_c::A_a;
+            do report_a;
+        }
+    }
+}

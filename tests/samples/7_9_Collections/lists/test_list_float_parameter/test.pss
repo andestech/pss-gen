@@ -1,0 +1,44 @@
+/*!
+@weakgroup      7_9_Collections
+@{
+@file
+@author         Luther Lee
+@data           2026/11/19
+@brief          Test a value list literal passed to a function parameter of a list of a floating-point type.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.9.3 : Lists <br>
+> Section 4.8.2 : Value list literals <br>
+> Section 8.4.3 : Type inference rules <br>
+
+8.4.3: the type of a formal parameter determines the expected type of the actual parameter, so
+the literal {1, 2} passed to a list<float32> parameter is a list of two elements, and 7.9.3.2:
+size() returns 2. No element is read, so the floating-point element type, which PSSGen does
+not support (docs/SUPPORT.md), is not reported.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+function int n(const list<float32> l) {
+	return l.size();
+}
+
+component pss_top {
+	action root_a {
+		int r = 0;
+
+		exec post_solve {
+			r = n({1, 2});
+		}
+
+		exec body ASM = """
+r={{r}}
+""";
+	}
+}
+
+/**@}*/

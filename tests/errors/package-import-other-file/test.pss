@@ -1,0 +1,16 @@
+// PSS 3.1 18.1.3: an import in a package declaration statement is in effect in that
+// statement only. The statement of p in other.pss imports k_pkg; the one here does not.
+package p {
+    function int f2() {
+        return K + 1;
+    }
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = p::f2();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

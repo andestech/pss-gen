@@ -1,0 +1,218 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/18
+@brief          Test values stored into signed fields, locals, parameters, return values, collection elements, keys and foreach iterators narrower than the value.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 7.12 : Data type conversion <br>
+> Section 8.3 : Assignment operators <br>
+> Section 8.6.1 : Bit-selects and part-selects <br>
+> Section 8.6.2 : Selecting an element from a collection (indexing) <br>
+> Section 8.4.3 : Type inference rules <br>
+> Section 4.8.2 : Value list literals <br>
+> Section 4.8.3 : Map literals <br>
+> Section 20.7.8 : Foreach statement <br>
+> Section 11.4.3 : Foreach <br>
+> Section 13.1.8 : Foreach constraints <br>
+
+8.7.2: in an assignment-like context the value of the source expression is truncated or
+extended as necessary to match the bit size of the target type. Table 23 lists the assignment
+operator, which 8.3 uses in attribute initializers for fields and static constants and in
+default values of function parameters, the function call parameters, return, and the
+elements, keys and values of value list and map literals that have a context type. An int[8]
+target keeps the low 8 bits of 200, 255 and -129, which as a signed 8-bit number are -56, -1
+and 127; an int[4] target keeps the 4 bits of 15, which are -1, and of 8, which are -8. The
+same holds for a struct field, a local variable, a rand field that post_solve assigns, and a
+map key or set element of type int[4]: the key 15 and the element 15 are held as -1. The
+constraint rc == ns reads the value of int[8] ns = 200, -56. 8.4.3: the type of a formal
+parameter determines the expected type of the actual parameter, and the return type that of
+the expression in return; 4.8.2: each element of a value list literal is implicitly cast to
+the element type of that type, so the literal {200, 1} passed to a list<int[8]> parameter or
+returned as a list<int[8]> has the element -56. A map whose key type is bit[4] holds the key
+0x1F as 15, so 0x1F and 15 are one key; 8.6.2: the index of a map is of the key type, so the
+index 0x1F of the static const map {15: 3} is the key 15, whose value is 3. 4.8.3: if the
+same key appears more than once, the last value specified is used, so {0x1F: 7, 15: 9} gives
+the key 15 the value 9 and {15: 9, 0x1F: 7} the value 7. 20.7.8 c), 11.4.3 c) and 13.1.8 c):
+the iterator is an alias to the collection element, so over the list<int[4]> {15, 8} it is -1
+and then -8 in exec code, in an activity, where do sub_n with { w == e; } gives w the element,
+and in a constraint, where the element of index 0 sets cf0 and that of index 1 cf1.
+8.6.1: a bit-select may be the target of an assignment; setting bit 7 of an int[8] that is 0
+gives the bits 1000_0000, which as a signed 8-bit number are -128. With bit[8] src = 0x6A,
+src << 4 has the 8 bits 1010_0000 (Table 22: the result has the type of the left-hand side
+operand; 8.7.2: the target int[8] is not larger than src, so no bit size is propagated),
+which an int[8] target reads as -96. 7.12.1 d): a cast converts as 8.7.2 does, so
+(int[8]) 200 is -56, and stored into an int[8] it stays -56; (int[8]) 4'sd12 and (int) 4'sd12
+sign-extend -4, and stored into an int[8] and an int they are -4.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+function int[8] take_s8(int[8] a) {
+	return a;
+}
+
+function int[8] ret_s8() {
+	return 200;
+}
+
+function int[8] dflt_s8(int[8] p = 200) {
+	return p;
+}
+
+function int first_s8(const list<int[8]> l) {
+	return l[0];
+}
+
+function list<int[8]> make_s8() {
+	return {200, 1};
+}
+
+component pss_top {
+	static const int[8] KS8 = 200;
+	static const map<bit[4], int> KM = {15: 3};
+
+	struct n_s {
+		int[4] f;
+	}
+
+	action sub_n {
+		rand int[4] w;
+		exec body ASM = """
+sub w={{w}}
+""";
+	}
+
+	action root_a {
+		int[8]  init_s8 = 200;
+		int[8]  a200, a255, am129, bit7, shl4, cast200, c12s;
+		int     c12i;
+		rand int[8] cf0, cf1;
+		bit[8]  src = 0x6A;
+		int     p200, r200, d200, k200, lp200, lr200;
+		rand int[8] rr;
+		int[8]  ns = 200;
+		rand int[16] rc;
+		n_s     st;
+
+		constraint {
+			rc == ns;
+		}
+		int     st_f, lv_o, rr_o;
+
+		list<int[4]>      l4 = {15, 8};
+		map<int, int[4]>  mv = {1: 15};
+		map<bit[4], int>  m4 = {0x1F: 7, 2: 9};
+		map<bit[4], int>  mc = {0x1F: 7, 15: 9};
+		map<bit[4], int>  md = {15: 9, 0x1F: 7};
+		map<int[4], int>  ms = {15: 5};
+		set<int[4]>       ss = {15};
+		int               l4_0, l4_1, mv_1, m4_15, m4_size, mc_15, md_15, ms_m1, ss_m1, km_1f;
+		int               it_0, it_1, it_n;
+
+		constraint {
+			foreach (e : l4[i]) {
+				if (i == 0) {
+					cf0 == e;
+				} else {
+					cf1 == e;
+				}
+			}
+		}
+
+		activity {
+			do root_a_body_a {
+				.init_s8 = this.init_s8, .a200 = this.a200, .a255 = this.a255, .am129 = this.am129,
+				.bit7 = this.bit7, .shl4 = this.shl4, .cast200 = this.cast200, .c12s = this.c12s,
+				.c12i = this.c12i, .cf0 = this.cf0, .cf1 = this.cf1, .rr = this.rr, .rc = this.rc,
+				.p200 = this.p200, .r200 = this.r200, .d200 = this.d200, .k200 = this.k200,
+				.lp200 = this.lp200, .lr200 = this.lr200,
+				.st_f = this.st_f, .lv_o = this.lv_o, .rr_o = this.rr_o,
+				.l4_0 = this.l4_0, .l4_1 = this.l4_1, .mv_1 = this.mv_1, .m4_15 = this.m4_15,
+				.m4_size = this.m4_size, .mc_15 = this.mc_15, .md_15 = this.md_15,
+				.ms_m1 = this.ms_m1, .ss_m1 = this.ss_m1, .km_1f = this.km_1f,
+				.it_0 = this.it_0, .it_1 = this.it_1, .it_n = this.it_n
+			};
+			foreach (e : l4) {
+				do sub_n with { w == e; };
+			}
+		}
+
+		exec post_solve {
+			int[8] lv = 200;
+
+			a200  = 200;
+			a255  = 255;
+			am129 = -129;
+			bit7  = 0;
+			bit7[7] = 1;
+			shl4    = src << 4;
+			cast200 = (int[8]) 200;
+			c12s    = (int[8]) 4'sd12;
+			c12i    = (int) 4'sd12;
+
+			p200 = take_s8(200);
+			r200 = ret_s8();
+			d200 = dflt_s8();
+			k200 = KS8;
+			lp200 = first_s8({200, 1});
+			lr200 = make_s8()[0];
+
+			st.f = 15;
+			st_f = st.f;
+			lv_o = lv;
+			rr = 200;
+			rr_o = rr;
+
+			l4_0    = l4[0];
+			l4_1    = l4[1];
+			mv_1    = mv[1];
+			m4_15   = m4[15];
+			m4_size = m4.size();
+			mc_15   = mc[15];
+			md_15   = md[15];
+			ms_m1   = ms[-1];
+			ss_m1   = 0;
+			if (-1 in ss) ss_m1 = 1;
+			km_1f   = KM[0x1F];
+
+			it_n = 0;
+			foreach (e : l4) {
+				if (it_n == 0) it_0 = e;
+				else it_1 = e;
+				it_n = it_n + 1;
+			}
+		}
+	}
+
+	action root_a_body_a {
+		int[8]  init_s8, a200, a255, am129, bit7, shl4, cast200, c12s;
+		int     c12i;
+		int[8]  cf0, cf1, rr;
+		int[16] rc;
+		int     p200, r200, d200, k200, lp200, lr200;
+		int     st_f, lv_o, rr_o;
+		int     l4_0, l4_1, mv_1, m4_15, m4_size, mc_15, md_15, ms_m1, ss_m1, km_1f;
+		int     it_0, it_1, it_n;
+
+		exec body ASM = """
+init_s8={{init_s8}} a200={{a200}} a255={{a255}} am129={{am129}} bit7={{bit7}}
+shl4={{shl4}} cast200={{cast200}} c12s={{c12s}} c12i={{c12i}}
+p200={{p200}} r200={{r200}} d200={{d200}} k200={{k200}} lp200={{lp200}} lr200={{lr200}}
+st_f={{st_f}} lv_o={{lv_o}} rr={{rr}} rr_o={{rr_o}} rc={{rc}}
+l4_0={{l4_0}} l4_1={{l4_1}} mv_1={{mv_1}} m4_15={{m4_15}} m4_size={{m4_size}}
+mc_15={{mc_15}} md_15={{md_15}} ms_m1={{ms_m1}} ss_m1={{ss_m1}} km_1f={{km_1f}}
+it_0={{it_0}} it_1={{it_1}} it_n={{it_n}} cf0={{cf0}} cf1={{cf1}}
+""";
+	}
+}
+
+/**@}*/

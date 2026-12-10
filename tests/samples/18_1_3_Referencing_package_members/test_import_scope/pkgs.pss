@@ -1,0 +1,13 @@
+// The imported packages, read first.
+package g_pkg {
+	const int G = 5;
+	const int W = 4;
+	struct pair_s {
+		rand int a;
+		rand int b;
+	}
+}
+
+package k_pkg {
+	const int K = 7;
+}

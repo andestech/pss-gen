@@ -1,0 +1,11 @@
+// PSS 3.1 7.13: an annotation attribute is of a plain-data type; an array of references
+// is not.
+component sub_c {
+}
+annotation owner_s {
+    ref sub_c owners[2];
+}
+component pss_top {
+    action root_a {
+    }
+}

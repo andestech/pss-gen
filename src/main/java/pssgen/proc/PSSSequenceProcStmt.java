@@ -22,7 +22,7 @@ public class PSSSequenceProcStmt extends PSSProcStmt {
 		inst.addInst(body_inst);
 		for (int i=0; i<m_list.size(); i++) {
 			PSSProcStmt stmt = m_list.get(i);
-			stmt.eval(body_inst);
+			stmt.evalLocated(body_inst);
 		}
 	}
 

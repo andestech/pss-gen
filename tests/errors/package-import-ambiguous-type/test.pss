@@ -1,0 +1,16 @@
+// PSS 3.1 18.1.3: a type declared in two wildcard-imported packages is imported from
+// neither; a qualified reference must be used.
+import p1::*;
+import p2::*;
+package p1 {
+    struct s_t { rand bit[4] a; }
+}
+package p2 {
+    struct s_t { rand bit[4] b; }
+}
+component pss_top {
+    action root_a {
+        rand s_t v;
+        exec body ASM = """x""";
+    }
+}

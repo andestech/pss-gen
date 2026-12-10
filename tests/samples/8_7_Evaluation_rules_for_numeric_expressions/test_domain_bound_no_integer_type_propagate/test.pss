@@ -1,0 +1,42 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/24
+@brief          Test a domain bound whose type is not an integer type with the propagating solver.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.2.1 : Syntax <br>
+> Section 8.7.1 : Rules for expression types <br>
+
+The domain of test_domain_bound_no_integer_type, with the propagating solver
+(-solver propagate), which narrows the domain of y from the bound before it draws
+(README.md, Constraint solvers). The bound p::mk()[0] + 8'd100 has no integer type in
+PSSGen and is evaluated on integers of unlimited size, as with the default solver: y is
+300, where 7.2.1 d) with 8.7.1 gives 44 (docs/SUPPORT.md, the bit size and signedness of an
+expression).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+package p {
+	pure function list<bit[8]> mk() {
+		list<bit[8]> r = {200};
+		return r;
+	}
+}
+
+component pss_top {
+	action root_a {
+		rand bit[9] in [p::mk()[0] + 8'd100] y;
+
+		exec body ASM = """y={{y}}""";
+	}
+}
+
+/**@}*/

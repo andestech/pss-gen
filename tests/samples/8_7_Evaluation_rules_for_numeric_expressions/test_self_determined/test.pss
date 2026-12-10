@@ -1,0 +1,45 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test the bit size of expressions whose operands all have 4 bits.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7 : Evaluation rules for numeric expressions <br>
+
+Both sides of every comparison are 4 bits wide, so each operator result has 4 bits: `i op j` has
+the larger bit size of its two operands, and `op i`, `i << j` and `i >> j` have the size of `i`.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		bit [4]  n4 = 15;
+
+		bit add_self, sub_self, mul_self, not_self, minus_self, shl_self, shr_self;
+
+		exec post_solve {
+			if ((n4 + 4'h1) == 4'h0)          add_self   = 1;
+			if ((4'h0 - 4'h1) == n4)          sub_self   = 1;
+			if ((n4 * n4) == 4'h1)            mul_self   = 1;
+			if ((~n4) == 4'h0)                not_self   = 1;
+			if ((-n4) == 4'h1)                minus_self = 1;
+			if ((n4 << 1) == 4'hE)            shl_self   = 1;
+			if (((n4 + 4'h1) >> 1) == 4'h0)   shr_self   = 1;
+		}
+
+		exec body ASM = """
+add_self={{add_self}} sub_self={{sub_self}} mul_self={{mul_self}} not_self={{not_self}} minus_self={{minus_self}}
+shl_self={{shl_self}} shr_self={{shr_self}}
+""";
+	}
+}
+
+/**@}*/

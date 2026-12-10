@@ -1,0 +1,34 @@
+// PSS 3.1 13.1.11 h): each traversal of disp has references of its own, bound to the
+// one object by the bind statement. The default constraints of the with blocks of the
+// first traversal (x == 12) and of the third (x == 14) contradict; the message names
+// the reference of the third as one of another traversal of disp.
+component pss_top {
+    buffer data_buf {
+        rand int in [0..100] x;
+        rand int in [0..100] y;
+        rand int in [0..100] w;
+    }
+
+    action send_a {
+        output data_buf data;
+        exec body ASM = """send = {{data.x}} {{data.y}} {{data.w}}""";
+    }
+
+    action display_a {
+        input data_buf data;
+        rand int in [0..3] k;
+        exec body ASM = """disp = {{data.x}} {{data.y}} {{data.w}} {{k}}""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        activity {
+            send with { default data.w == 30; };
+            disp with { k == 1; default data.x == 12; };
+            disp with { k == 2; default data.y == 13; };
+            disp with { k == 3; default data.x == 14; };
+            bind send.data disp.data;
+        }
+    }
+}

@@ -1,0 +1,8 @@
+// PSS 3.1 20.2.3 b): the const qualifier is not added on a collection that holds a
+// reference type, also in a nested collection.
+component sub_c {
+}
+component pss_top {
+    function void f(const list<list<ref sub_c>> l) { }
+    action root_a { }
+}

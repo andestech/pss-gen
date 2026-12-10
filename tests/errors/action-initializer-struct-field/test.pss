@@ -1,0 +1,14 @@
+// PSS 3.1 11.3.1.2 d): a path through a struct field names a field of the struct type.
+struct pair_s {
+    int x;
+}
+component pss_top {
+    action A {
+        pair_s p;
+    }
+    action root_a {
+        activity {
+            do A {.p.y = 1};
+        }
+    }
+}

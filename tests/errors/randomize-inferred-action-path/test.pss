@@ -1,0 +1,27 @@
+// PSS 3.1 14.1 and 13.1.10: an action is inferred for the unbound input of display_a.
+// Its unique constraint on three one-bit fields has no solution; with -solver propagate
+// the solve runs out of draws, and the error names the inferred action by a full path,
+// under the action whose activity it completes.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        rand bit a, b, c;
+        constraint unique {a, b, c};
+        exec body ASM = """send {{o.v}} {{a}} {{b}} {{c}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        activity {
+            do display_a;
+        }
+    }
+}

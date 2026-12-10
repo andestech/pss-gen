@@ -1,0 +1,20 @@
+whole: ra = 0 0 0
+literal: a = 7 8 9, l = 4 5 6
+other: a = 12 12 10, b = 12 12 10
+nested: m = 1 2 3 4
+ne: a = 1 0
+struct: p = 1 2
+kinds: s = x yy, f = true false
+default array: a = 1,2,3
+default list: l = 1,2,3
+element: a = 1,9,3
+element first: a = 1,2,3
+disable element: a = 1,2,12
+disable: a = 4,5,6
+guarded: a = 7,8, b = 1,1
+element: a = 5,9,3
+element: a = 7,7,7
+default struct: p = 3 8
+flow: v = 5,6
+flow element: v = 9,6
+non-rand: p = 3 9, q = 6

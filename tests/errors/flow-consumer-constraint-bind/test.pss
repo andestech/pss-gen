@@ -1,0 +1,39 @@
+// PSS 3.1 13.4.3: the values of a buffer object satisfy the constraints of the action
+// that outputs it and of every action that inputs it. The bind makes the output of p and
+// the inputs of hi and lo one object. PSSGen solves the object with each of them in turn,
+// and the solve of lo also applies 'i.v > 200' of hi, which was solved before it: no
+// value satisfies it with 'i.v < 50', and the failure of that solve names it.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action hi_a {
+        input msg_buf i;
+        constraint i.v > 200;
+        exec body ASM = """hi {{i.v}}""";
+    }
+
+    action lo_a {
+        input msg_buf i;
+        constraint i.v < 50;
+        exec body ASM = """lo {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p;
+        hi_a hi;
+        lo_a lo;
+        activity {
+            p;
+            hi;
+            lo;
+            bind p.o {hi.i, lo.i};
+        }
+    }
+}

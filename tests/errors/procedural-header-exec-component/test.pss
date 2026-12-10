@@ -1,0 +1,9 @@
+// PSS 3.1 20.1.2: exec header and declaration blocks are only target code templates, also
+// in a component, where both kinds are valid.
+component pss_top {
+    int n;
+    exec declaration {
+        n = 1;
+    }
+    action root_a { }
+}

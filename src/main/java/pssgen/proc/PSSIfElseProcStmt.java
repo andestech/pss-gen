@@ -3,6 +3,7 @@ package pssgen.proc;
 import java.util.*;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSNamespaceInst;
 import pssgen.value.PSSVal;
@@ -21,15 +22,15 @@ public class PSSIfElseProcStmt extends PSSProcStmt {
 
 	@Override
 	public void eval(PSSInst inst) {
-		PSSVal cond = m_cond.eval(inst);
+		PSSVal cond = PSSTyped.value(m_cond, inst);
 
 		PSSNamespaceInst body_inst = new PSSNamespaceInst("");
 		inst.addInst(body_inst);
 		if (cond.toBool()) {
-			m_true_stmt.eval(body_inst);
+			m_true_stmt.evalLocated(body_inst);
 		} else {
 			if (m_false_stmt != null) {
-				m_false_stmt.eval(body_inst);
+				m_false_stmt.evalLocated(body_inst);
 			}
 		}
 	}

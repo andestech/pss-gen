@@ -1,0 +1,11 @@
+// PSS 3.1 8.6.2, 13.4.2: a draw whose random index x is past the end of the rand array
+// selects no element and is drawn again, so the solution has x < 2 and a[x] == 5. No
+// constraint narrows x before the draws: with seed 5 the first draw has x == 2.
+component pss_top {
+    action root_a {
+        rand bit[4] a[2];
+        rand bit[2] x;
+        constraint a[x] == 5;
+        exec body ASM = """x={{x}} a={{a[0]}} {{a[1]}}""";
+    }
+}

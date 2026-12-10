@@ -1,4 +1,4 @@
-// PSS 2.0 17.4.6: after an activity traverses a handle, its expressions read the
+// PSS 3.1 13.4.8: after an activity traverses a handle, its expressions read the
 // handle's solved fields, post_solve updates included (the legal form of issue 17).
 component pss_top {
     action root_a {

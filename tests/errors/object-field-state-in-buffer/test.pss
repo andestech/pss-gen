@@ -1,0 +1,19 @@
+// PSS 3.1 9.3.3: an instance field of a state type is declared only in a state type; a buffer
+// type does not hold one.
+state mode_s {
+    rand bit [2] mode;
+}
+buffer data_buf {
+    rand bit [8] v;
+    rand mode_s m;
+}
+component pss_top {
+    action prod_a {
+        output data_buf o;
+    }
+    action root_a {
+        activity {
+            do prod_a;
+        }
+    }
+}

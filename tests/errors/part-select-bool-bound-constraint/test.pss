@@ -1,0 +1,10 @@
+// PSS 3.1 8.6.1: the bounds of a part-select are compared and select bit positions. In a
+// constraint a bound that is no integer stops the run as well: no other draw gives the
+// comparison 2 > 1, the lower bound here, an integer value.
+component pss_top {
+    action root_a {
+        rand bit[8] x;
+        constraint x[3:2 > 1] == 2;
+        exec body ASM = """x = {{x}}""";
+    }
+}

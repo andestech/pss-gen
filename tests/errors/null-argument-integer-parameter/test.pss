@@ -1,0 +1,15 @@
+// PSS 3.1 20.3.2: null is given only to a parameter of a reference type; an int
+// parameter is no reference.
+function int twice(int v) {
+    return 2 * v;
+}
+
+component pss_top {
+    action root_a {
+        int x = 0;
+        exec post_solve {
+            x = twice(null);
+        }
+        exec body ASM = """x = {{x}}""";
+    }
+}

@@ -1,0 +1,10 @@
+// PSS 3.1 7.5.1: the value of an enum item cannot depend on its own enum type, here
+// through a constant of that type.
+enum e_t { A = (int) EC + 1, B };
+const e_t EC = B;
+component pss_top {
+    action root_a {
+        e_t e;
+        exec body ASM = """x""";
+    }
+}

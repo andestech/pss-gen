@@ -1,0 +1,8 @@
+// PSS 3.1 7.2.1 d), 8.5.1: the bound 1/0 is evaluated when x is randomized; a division by
+// zero is an error.
+component pss_top {
+    action root_a {
+        rand bit[8] in [0..1/0] x;
+        exec body ASM = """x={{x}}""";
+    }
+}

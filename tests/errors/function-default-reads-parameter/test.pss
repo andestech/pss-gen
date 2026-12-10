@@ -1,0 +1,17 @@
+// PSS 3.1 Section 20.2.4 a): a default parameter value is a constant expression, so the
+// default of b does not read the parameter a.
+package p {
+    function int fp(int a, int b = a + 1) {
+        return a * 10 + b;
+    }
+}
+
+component pss_top {
+    action root_a {
+        int v;
+        exec post_solve {
+            v = p::fp(3);
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

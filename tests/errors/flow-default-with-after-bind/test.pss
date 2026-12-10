@@ -1,0 +1,29 @@
+// PSS 3.1 13.1.11 h): the default constraint of the with block of the producer's
+// traversal (x == 5) contradicts the one of the consumer's type (x == 7). The bind
+// statement in front of the traversal is the error, although the consumer is not
+// traversed.
+component pss_top {
+    buffer data_buf {
+        rand int in [0..100] x;
+    }
+
+    action send_a {
+        output data_buf data;
+        exec body ASM = """send = {{data.x}}""";
+    }
+
+    action display_a {
+        input data_buf data;
+        constraint default data.x == 7;
+        exec body ASM = """disp = {{data.x}}""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        activity {
+            bind send.data disp.data;
+            send with { default data.x == 5; };
+        }
+    }
+}

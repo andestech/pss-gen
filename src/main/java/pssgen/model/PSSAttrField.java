@@ -29,6 +29,11 @@ public class PSSAttrField extends PSSModel {
 		m_data_decl.eval(parent_inst, m_rand);
 	}
 
+	/** The instance of the field id as eval makes it, or null (see PSSDataDeclModel.newFieldInst). */
+	PSSInst newFieldInst(PSSInst parent_inst, String id) {
+		return m_data_decl.newFieldInst(parent_inst, id, m_rand);
+	}
+
 	public String getText() {
 		String result = "";
 		if (m_rand) {

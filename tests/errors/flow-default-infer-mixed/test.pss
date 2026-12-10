@@ -1,0 +1,36 @@
+// PSS 3.1 13.1.11 h), 14.1: the producer of the input of display_a is inferred. The
+// default constraints of send_v_a contradict those of the input. Those of send_arr_a
+// give the whole array, which the input gives one element of, so the two cannot be
+// compared before the solve. Neither is known to be able to refer to the object, so
+// no action can be inferred for it, and the message names the reason of each.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+        rand array<bit[8], 2> arr;
+    }
+
+    action send_arr_a {
+        output msg_buf msg;
+        constraint default msg.arr == {1, 2};
+        exec body ASM = """send_arr = {{msg.v}}""";
+    }
+
+    action send_v_a {
+        output msg_buf msg;
+        constraint default msg.v == 2;
+        exec body ASM = """send_v = {{msg.v}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        constraint default msg.v == 7;
+        constraint default msg.arr[0] == 1;
+        exec body ASM = """disp = {{msg.v}}""";
+    }
+
+    action root_a {
+        activity {
+            do display_a;
+        }
+    }
+}

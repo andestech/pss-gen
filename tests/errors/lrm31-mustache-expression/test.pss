@@ -1,0 +1,12 @@
+// A mustache whose expression is no reference path (PSS 3.1 Section 4.7.1.1, Example 304 of
+// Section 20.5.3) in a target template.
+component pss_top {
+    action root_a {
+        rand bit[4] a;
+        rand bit[4] b;
+        exec body ASM = """
+    li a0, {{a}}
+    li a1, {{a + b}}
+""";
+    }
+}

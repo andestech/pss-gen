@@ -1,0 +1,22 @@
+// PSS 3.1 Section 18.3 b): a name in a buffer type resolves in the type, not in the action
+// that outputs, inputs or makes the object.
+buffer b_t {
+    rand bit[4] a;
+    constraint a == lim;
+}
+component pss_top {
+    action prod_a {
+        bit[4] lim = 2;
+        output b_t o;
+    }
+    action cons_a {
+        input b_t i;
+        exec body ASM = """a={{i.a}}""";
+    }
+    action root_a {
+        activity {
+            do prod_a;
+            do cons_a;
+        }
+    }
+}

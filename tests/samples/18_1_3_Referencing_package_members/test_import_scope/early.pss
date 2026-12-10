@@ -1,0 +1,15 @@
+// Read before test.pss: the imports of test.pss are not in effect here, so this file
+// imports g_pkg and k_pkg itself.
+import g_pkg::*;
+
+package user_pkg {
+	import k_pkg::*;
+
+	function int k_early() {
+		return K + 3;
+	}
+}
+
+function int g_early() {
+	return G + 2;
+}

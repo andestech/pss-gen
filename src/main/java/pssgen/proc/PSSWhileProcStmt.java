@@ -3,6 +3,7 @@ package pssgen.proc;
 import java.util.*;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSNamespaceInst;
 
@@ -20,9 +21,9 @@ public class PSSWhileProcStmt extends PSSProcStmt {
 		PSSNamespaceInst body_inst = new PSSNamespaceInst("");
 		inst.addInst(body_inst);
 		try {
-			while (m_cond.eval(inst).toBool()) {
+			while (PSSTyped.value(m_cond, inst).toBool()) {
 				try {
-					m_stmt.eval(body_inst);
+					m_stmt.evalLocated(body_inst);
 				} catch (PSSContinueException dontcare) {
 					// continue
 				}

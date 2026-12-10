@@ -1,6 +1,7 @@
 package pssgen.model;
 
 import pssgen.inst.PSSRefInst;
+import pssgen.util.PSSException;
 
 /**
  * A {@code PSSRefModel} is the data type of a reference. A reference can point
@@ -13,6 +14,30 @@ public class PSSRefModel extends PSSModel {
 
     /** the plain data type of this reference */
     PSSModel m_data_model;
+
+    /**
+     * The type of the value null (PSS 3.1 Section 7.10.1 c)), which refers to no entity:
+     * neither a type category nor a plain data type.
+     */
+    public static final PSSRefModel NULL = new PSSRefModel();
+
+    private PSSRefModel() {
+        super("null");
+        m_type_category = null;
+        m_data_model = null;
+    }
+
+    /**
+     * Constructs a reference type of neither a type category nor a plain data type, which
+     * a subclass describes.
+     *
+     * @param id the name of the type
+     */
+    protected PSSRefModel(String id) {
+        super(id);
+        m_type_category = null;
+        m_data_model = null;
+    }
 
     /**
      * Constructs a reference type of a type category.
@@ -72,8 +97,80 @@ public class PSSRefModel extends PSSModel {
         return m_data_model;
     }
 
+    /**
+     * False when a and b are collection types that differ in an integer type they hold:
+     * the width or the signedness of an element, key or value type. A handle makes the
+     * callee work on the instance of the caller (PSS 3.1 Section 20.3.2), so nothing
+     * converts the elements, and PSS 3.1 has no cast of a collection (Section 7.12.1).
+     * Types that are no collections of the same kind are left to isCompatible.
+     *
+     * @param a a type, or null
+     * @param b a type, or null
+     * @return whether the integer types that a and b hold are the same
+     */
+    public static boolean holdsSameIntegers(PSSModel a, PSSModel b) {
+        a = denoted(a);
+        b = denoted(b);
+        if (a == null || b == null)
+            return true;
+        if (a.getClass() == PSSIntModel.class && b.getClass() == PSSIntModel.class)
+            return a.equals(b);
+        if (a instanceof PSSMapModel && b instanceof PSSMapModel)
+            return holdsSameIntegers(((PSSMapModel) a).getKeyType(), ((PSSMapModel) b).getKeyType())
+                    && holdsSameIntegers(((PSSMapModel) a).getValueType(), ((PSSMapModel) b).getValueType());
+        PSSModel ea = elementType(a);
+        PSSModel eb = elementType(b);
+        return ea == null || eb == null || holdsSameIntegers(ea, eb);
+    }
+
+    /** The element type of a list, array or set type, else null. */
+    private static PSSModel elementType(PSSModel t) {
+        if (t instanceof PSSListModel)
+            return ((PSSListModel) t).getElementTypeModel();
+        if (t instanceof PSSArrayModel)
+            return ((PSSArrayModel) t).getElementTypeModel();
+        if (t instanceof PSSSetModel)
+            return ((PSSSetModel) t).getElementTypeModel();
+        return null;
+    }
+
+    /** t, or the type that a named type t denotes; null when the name does not resolve. */
+    private static PSSModel denoted(PSSModel t) {
+        if (!(t instanceof PSSDataTypeModel))
+            return t;
+        try {
+            return ((PSSDataTypeModel) t).resolve();
+        } catch (PSSException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The type t as a declaration writes it, for a message: 'list&lt;bit[8]&gt;',
+     * 'map&lt;int,bit[8]&gt;', 'array&lt;int,4&gt;'. Any other type is named by its id.
+     */
+    public static String written(PSSModel t) {
+        t = denoted(t) == null ? t : denoted(t);
+        if (t.getClass() == PSSIntModel.class)
+            return t.getText().replace(" ", "");
+        if (t instanceof PSSListModel)
+            return "list<" + written(((PSSListModel) t).getElementTypeModel()) + ">";
+        if (t instanceof PSSSetModel)
+            return "set<" + written(((PSSSetModel) t).getElementTypeModel()) + ">";
+        if (t instanceof PSSMapModel)
+            return "map<" + written(((PSSMapModel) t).getKeyType()) + "," + written(((PSSMapModel) t).getValueType())
+                    + ">";
+        if (t instanceof PSSArrayModel)
+            return "array<" + written(((PSSArrayModel) t).getElementTypeModel()) + ", "
+                    + ((PSSArrayModel) t).m_size_exp.getText() + ">";
+        return t.getId();
+    }
+
     @Override
     public boolean isCompatible(PSSModel m) {
+        // A component reference of type ref C is a reference of the type category of C.
+        if (m instanceof PSSEntityRefModel)
+            return isTypeCategory() && getTypeCategory().isModelCompatible(((PSSEntityRefModel) m).entityType());
         if (m instanceof PSSRefModel) {
             PSSRefModel r = (PSSRefModel) m;
             boolean b1 = isTypeCategory();

@@ -1,0 +1,49 @@
+// PSS 3.1 20.2.1.3: a function restricted to the solve platform shall not be called from
+// the target execs body, run_start and run_end, so it may be called from the solve execs
+// init_down, init_up, pre_solve and post_solve, directly or through an unqualified
+// function, and from a mustache of a target template (4.7.1). twice2 is declared without a
+// qualifier and defined with solve, which restricts it (20.3.1, Example 297 func2).
+component pss_top {
+    int a;
+    int b;
+
+    solve function int twice(int x) {
+        return 2 * x;
+    }
+
+    function int twice_plus(int x, int y) {
+        return twice(x) + y;
+    }
+
+    solve function int seven() {
+        return 7;
+    }
+
+    function int twice2(int x);
+
+    solve function int twice2(int x) {
+        return 2 * x;
+    }
+
+    exec init_down {
+        a = twice(21);
+    }
+
+    exec init_up {
+        b = twice(a) + 1;
+    }
+
+    action root_a {
+        int p = 0;
+        int q = 0;
+        int r = 0;
+        exec pre_solve {
+            p = twice(5);
+        }
+        exec post_solve {
+            q = twice_plus(20, 2);
+            r = twice2(3);
+        }
+        exec body ASM = """a = {{pss_top.a}} b = {{pss_top.b}} p = {{p}} q = {{q}} r = {{r}} t = {{seven()}}""";
+    }
+}

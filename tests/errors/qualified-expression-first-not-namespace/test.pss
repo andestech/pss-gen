@@ -1,0 +1,12 @@
+// PSS 3.1 Section 18.3: the first element of 'p::K' is a namespace; a function 'p' is
+// none, and no package 'p' is declared.
+component pss_top {
+    function int p() { return 0; }
+    action root_a {
+        int x = 0;
+        exec post_solve {
+            x = p::K;
+        }
+        exec body ASM = """x={{x}}""";
+    }
+}

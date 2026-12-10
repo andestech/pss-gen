@@ -1,0 +1,35 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/24
+@brief          Test issue 69: an activity `repeat ... while (c);` tests its condition after each
+                iteration of the body.
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+component pss_top {
+    action sub_a {
+        exec body ASM = """a""";
+    }
+    action root_a {
+        bool c = false;
+        activity {
+            repeat {
+                do sub_a;
+            } while (c);
+        }
+    }
+}
+
+/**@}*/

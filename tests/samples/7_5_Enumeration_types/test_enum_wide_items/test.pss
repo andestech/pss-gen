@@ -1,0 +1,49 @@
+/*!
+@weakgroup      7_5_Enumeration_types
+@{
+@file
+@author         Luther Lee
+@data           2026/11/18
+@brief          Test enum fields that hold items whose values are wider than 64 bits.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.5.1 : Syntax <br>
+
+7.5.1: the base type of an enumeration type determines the width and the signedness of the
+items, and c) limits the item values to the valid values of the base type when a base type
+is specified; e) each enum_item shall have a distinct integer value. sz_e has no base type,
+so its items keep the values they are assigned: an enum field assigned sz_e::D65 holds
+2**64 and one assigned sz_e::D70 holds 2**69, and the two values differ. A template prints
+the item name (4.7.1.1); the casts into bit [70] fields print the values.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+enum sz_e { A4 = 4'd15, D65 = 65'h1_0000_0000_0000_0000, D70 = 70'h20_0000_0000_0000_0000 };
+
+component pss_top {
+	action root_a {
+		sz_e ev = sz_e::D65;
+		sz_e ew;
+		bool same, differ;
+		bit [70] evv, eww;
+
+		exec post_solve {
+			ew = sz_e::D70;
+			same = (ev == sz_e::D65);
+			differ = (ew != sz_e::D65);
+			evv = (bit [70]) ev;
+			eww = (bit [70]) ew;
+		}
+
+		exec body ASM = """
+ev={{ev}} ew={{ew}} same={{same}} differ={{differ}} evv={{evv}} eww={{eww}}
+""";
+	}
+}
+
+/**@}*/

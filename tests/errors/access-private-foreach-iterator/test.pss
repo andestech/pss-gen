@@ -1,0 +1,21 @@
+// PSS 3.1 17.4 b): the iterator of a foreach statement over a list of structs is an
+// element of the list, so a private attribute of the struct is not accessible through it.
+struct S1 {
+    rand bit[4] a;
+    private rand bit[4] b;
+}
+component pss_top {
+    action root_a {
+        rand S1 s1;
+        int x;
+        exec post_solve {
+            list<S1> l;
+            l.push_back(s1);
+            foreach (e : l) {
+                x = e.a;
+                x = e.b;
+            }
+        }
+        exec body ASM = """x={{x}}""";
+    }
+}

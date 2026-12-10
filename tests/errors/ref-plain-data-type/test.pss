@@ -1,0 +1,12 @@
+// PSS 3.1 7.10: PSS does not support references to plain-data types; a reference type
+// names an action, component, flow object or resource object type.
+struct data_s {
+    int v;
+}
+component pss_top {
+    action root_a {
+        exec post_solve {
+            ref data_s d;
+        }
+    }
+}

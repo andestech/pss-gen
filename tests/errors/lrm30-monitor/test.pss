@@ -1,0 +1,12 @@
+// A monitor of action a followed by action b.
+component pss_top {
+    monitor m {
+        activity {
+            do a;
+            do b;
+        }
+    }
+    action a { }
+    action b { }
+    action root_a { }
+}

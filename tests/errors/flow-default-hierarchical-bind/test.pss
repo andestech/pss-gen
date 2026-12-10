@@ -1,0 +1,41 @@
+// PSS 3.1 13.1.11 Example 159, with the bind in the activity of the compound action,
+// the writer bound to the compound explicitly, no pool: the compound binds its input
+// to the input of a sub-action, the defaults through the two references (x == 3, x == 2)
+// contradict, and this is reported before the bind (11.10) is reported as unsupported.
+component pss_top {
+    buffer my_buff {
+        rand bit[8] x;
+    }
+
+    action my_read {
+        input my_buff b_in;
+        constraint default b_in.x == 2;
+        exec body ASM = """read = {{b_in.x}}""";
+    }
+
+    action my_compound_read {
+        input my_buff b_in;
+        my_read rd1, rd2;
+        constraint default b_in.x == 3;
+        activity {
+            bind b_in rd1.b_in;
+            rd1;
+            rd2;
+        }
+    }
+
+    action my_write {
+        output my_buff b_out;
+        exec body ASM = """write = {{b_out.x}}""";
+    }
+
+    action root_a {
+        my_write wr;
+        my_compound_read rd;
+        activity {
+            bind wr.b_out rd.b_in;
+            wr;
+            rd;
+        }
+    }
+}

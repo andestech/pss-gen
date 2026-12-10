@@ -1,0 +1,57 @@
+// PSS 3.1 13.1.10 and 8.5.3: unique without braces compares the element values with ==,
+// so it applies to arrays and lists of enum, bool, string and struct elements, and to
+// nested arrays and lists, whose elements are compared element by element.
+enum color_e { RED, GREEN, BLUE };
+struct pt_s {
+    rand bit[1] a;
+    rand bit[1] b;
+}
+component pss_top {
+    action root_a {
+        rand color_e ce[3];
+        rand bool bl[2];
+        rand string st[2];
+        rand list<pt_s> ps;
+        rand array<array<bit[1], 2>, 2> aa;
+        rand list<list<bit[1]>> ll;
+        array<bit[1], 2> a0;
+        array<bit[1], 2> a1;
+        list<bit[1]> q0;
+        list<bit[1]> q1;
+        bool ok;
+        constraint unique ce;
+        constraint ce[0] == RED;
+        constraint ce[1] == GREEN;
+        constraint unique bl;
+        constraint bl[0] == true;
+        constraint unique st;
+        constraint foreach (st[i]) st[i] in ["x", "y"];
+        constraint st[0] == "x";
+        constraint unique ps;
+        constraint ps[0].a == 0;
+        constraint ps[0].b == 0;
+        constraint ps[1].a == 0;
+        constraint unique aa;
+        constraint foreach (row : aa) row[0] == 1;
+        constraint unique ll;
+        constraint foreach (row : ll) row[1] == 0;
+        exec pre_solve {
+            pt_s p;
+            repeat (2) {
+                ps.push_back(p);
+            }
+            list<bit[1]> e = {0, 0};
+            repeat (2) {
+                ll.push_back(e);
+            }
+        }
+        exec post_solve {
+            a0 = aa[0];
+            a1 = aa[1];
+            q0 = ll[0];
+            q1 = ll[1];
+            ok = a0 != a1 && q0 != q1 && a0[0] == 1 && a1[0] == 1 && q0[1] == 0 && q1[1] == 0;
+        }
+        exec body ASM = """ok={{ok}} ce={{ce[2]}} bl={{bl[1]}} st={{st[1]}} ps={{ps[1].b}}""";
+    }
+}

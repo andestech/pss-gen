@@ -1,0 +1,32 @@
+// Run D of TwoRunsTest: static consts whose initializers call pure functions that read the
+// tables of table_1.pss or table_2.pss, which the two runs of D give.
+function bool defined(string name) {
+    return name in features;
+}
+pure function set<string> enabled(const set<string> names) {
+    set<string> res;
+    foreach (n : names) {
+        if (defined(n)) {
+            res.insert(n);
+        }
+    }
+    return res;
+}
+pure function int scaled(int x) {
+    return x * SIZE / 128;
+}
+static const set<string> ENABLED = enabled({"F1", "F2", "F3"});
+static const int W = scaled(4);
+
+component pss_top {
+    int top_w = W + 1;
+    action root_a {
+        rand bit [8] v;
+        constraint v < W;
+        int n = 0;
+        exec post_solve {
+            n = ENABLED.size();
+        }
+        exec body ASM = """D n={{n}} w={{W}} top_w={{pss_top.top_w}} v={{v}}""";
+    }
+}

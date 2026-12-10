@@ -1,0 +1,18 @@
+// PSS 3.1 Section 18.3: a name in a default parameter value is resolved in the scope that
+// declares the function. comp is an attribute of an action (Section 9.1.5), and a
+// function of a component is no action, also when an action calls it.
+component pss_top {
+    int fld = 13;
+
+    function int sc(int y = comp.fld) {
+        return y;
+    }
+
+    action root_a {
+        int v;
+        exec post_solve {
+            v = sc();
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

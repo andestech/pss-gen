@@ -1,0 +1,10 @@
+// A sub-string of a string field.
+component pss_top {
+    action root_a {
+        string s = "abcd";
+        string t;
+        exec post_solve {
+            t = s[1..2];
+        }
+    }
+}

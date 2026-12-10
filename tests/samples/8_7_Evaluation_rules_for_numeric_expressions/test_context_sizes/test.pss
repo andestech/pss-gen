@@ -1,0 +1,89 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test the bit size of numbers, casts and of expressions sized by an assignment.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7 : Evaluation rules for numeric expressions <br>
+
+The right-hand side of an assignment is context-determined: its operands are extended to the size
+of the left-hand side before the operator applies, so no bit is lost in a wider target, and the
+result is cut to the target in a narrower one.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		bit [4]  n4  = 15;
+		bit [8]  n8  = 255;
+		bit [8]  one = 1;
+
+		bit [64] unsized, unsized_add, sized_lit, sized_pad, sized_trunc;
+		bit [64] add_ctx, sub_ctx, mul_ctx, div_ctx, mod_ctx, and_ctx, or_ctx, xor_ctx, minus_ctx, not_ctx;
+		bit [64] shl_ctx, shl_wide, shr_ctx, cast4, cast_wide, cast_expr;
+		bit [8]  add8, mul8, minus8, not8, shl8;
+		int      i_add, i_not;
+
+		exec post_solve {
+			// Unsized number: at least 32 bits. Sized number: as specified.
+			unsized     = 0xFFFFFFFF;
+			unsized_add = 0xFFFFFFFF + 1;
+			sized_lit   = 4'hF;
+			sized_pad   = 8'h3;
+			sized_trunc = 4'hFF;
+
+			// i op j with + - * / % & | ^, and op i with + - ~, in a 64-bit context
+			add_ctx     = n4 + n4;
+			sub_ctx     = n8 - n4;
+			mul_ctx     = n8 * n8;
+			div_ctx     = n8 / n4;
+			mod_ctx     = n8 % 4'h7;
+			and_ctx     = n4 & n8;
+			or_ctx      = n4 | 8'hF0;
+			xor_ctx     = n4 ^ n8;
+			minus_ctx   = -n4;
+			not_ctx     = ~n4;
+
+			// i << j and i >> j have the size of i, which the context extends
+			shl_ctx     = n4 << 4;
+			shl_wide    = one << 40;
+			shr_ctx     = n8 >> 4;
+
+			// A cast has the size of its type
+			cast4       = (bit[4]) n8;
+			cast_wide   = (bit[16]) n4;
+			cast_expr   = (bit[4]) (n8 + 1);
+
+			// An 8-bit context
+			add8        = n8 + n8;
+			mul8        = n8 * n8;
+			minus8      = -n4;
+			not8        = ~n4;
+			shl8        = n8 << 4;
+
+			// A signed target does not change the unsigned operands
+			i_add       = n4 + n4;
+			i_not       = ~n4;
+		}
+
+		exec body ASM = """
+unsized={{unsized}} unsized_add={{unsized_add}} sized_lit={{sized_lit}} sized_pad={{sized_pad}} sized_trunc={{sized_trunc}}
+add_ctx={{add_ctx}} sub_ctx={{sub_ctx}} mul_ctx={{mul_ctx}} div_ctx={{div_ctx}} mod_ctx={{mod_ctx}} and_ctx={{and_ctx}} or_ctx={{or_ctx}} xor_ctx={{xor_ctx}}
+minus_ctx={{minus_ctx}} not_ctx={{not_ctx}}
+shl_ctx={{shl_ctx}} shl_wide={{shl_wide}} shr_ctx={{shr_ctx}}
+cast4={{cast4}} cast_wide={{cast_wide}} cast_expr={{cast_expr}}
+add8={{add8}} mul8={{mul8}} minus8={{minus8}} not8={{not8}} shl8={{shl8}}
+i_add={{i_add}} i_not={{i_not}}
+""";
+	}
+}
+
+/**@}*/

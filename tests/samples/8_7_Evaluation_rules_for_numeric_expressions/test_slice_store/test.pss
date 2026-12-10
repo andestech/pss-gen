@@ -1,0 +1,154 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test assignments to part-selects and bit-selects.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+> Section 8.6.1 : Bit-selects and part-selects <br>
+> Section 8.7.1 : Rules for expression types <br>
+
+8.6.1: a part-select or bit-select may be the target of an assignment. Table 21: x[3:0] is
+a bit[4] and xb[7] a bit; Table 23: the target of an assignment is the type of its
+left-hand side. With bit[4] a4 = 12 and b4 = 10, x[3:0] = (a4 + b4) >> 1 evaluates
+12 + 10 = 22 at bit[4], the bits 0110, 6, and 6 >> 1 is 3, so bit[8] x = 0 becomes 3 (x).
+xb[7] = 3 stores the low bit of 3, so bit[8] xb = 0 becomes 1000_0000, 128 (xb). On the
+signed int[8] sg = 0, sg[7:4] = 4'hF and sg[3:0] = (a4 + b4) >> 1 give the bits
+1111_0011, which as int[8] are -13 (sg).
+
+A part wider than its source propagates its bit size into the source (8.7.2): with
+bit[8] xw = 0, xw[7:0] = a4 + b4 evaluates 12 + 10 at the 8 bits of xw[7:0], 22 (xw; at
+bit[4] it would be 6). The target is the part, not the variable: with bit[16] xp = 0,
+xp[5:0] = (a4 * b4) >> 3 evaluates 12 * 10 = 120 at the 6 bits of xp[5:0], which keep
+11_1000, 56, and 56 >> 3 is 7 (xp; at the 16 bits of xp it would be 120 >> 3, 15, and at
+bit[4] 120 keeps 1000, 8, and 8 >> 3 is 1).
+
+8.6.1 writes each bound as a constant_expression, and 8.2 says: "The operands of a
+constant expression consist of numeric and string literals, aggregate literals with
+constant values, named constants (e.g., static const, template parameters), bit-selects
+and part-selects of named constants, enum items, and calls of pure functions with
+constant arguments." A field, a part-select of a field and an index of a field list are
+no constant expressions; PSSGen accepts each of them as a bound.
+
+A target whose bounds are built of literals, paths without a part-select, an index or a
+call, the unary - ~ !, the binary + - * / % >> & | ^ && || < <= > >= == !=, in over an
+open range list or a value list literal, and casts of literals (no <<, no ** and no cast
+of another operand) has the type bit[msb-lsb+1] from the values of its bounds, which are
+evaluated before the source, whatever was read before.
+With int k7 = 7 and bit[8] xf = 0, xf[k7:0] is a bit[8], and a4 + b4 stores 22 (xf). In
+package p, const int H = 7 and const int U = 7: hr = p::H reads H before
+xr[p::H:0] = a4 + b4, nothing reads U before xu[p::U:0] = a4 + b4, and both parts are a
+bit[8] that stores 22 (xr, xu). With int k5 = 5 and bit[16] xq = 0,
+xq[k5:0] = (a4 * b4) >> 3 evaluates 120 at the 6 bits of the part, 56, and 56 >> 3 is 7
+(xq; at the 16 bits of xq or unbounded 120 >> 3 is 15, at bit[4] 8 >> 3 is 1).
+
+The bounds of the target are evaluated before the type of the source is found, so a
+static constant that a bound names is read for the whole source. In package p,
+const int W = 7, which no other statement reads. With bit[8] xt = 255,
+xt[p::W:0] = (xt[p::W:0] + 8'hFF) >> 1 reads W for the target; the source then has the
+type of xt[p::W:0] + 8'hFF, the larger of two bit[8], where 255 + 255 keeps 1111_1110,
+254, and 254 >> 1 is 127 (xt; were W unread when the type of the source is found,
+xt[p::W:0] would have no known type, 510 >> 1 would be 255, and xt would stay 255). The
+same holds inside a call: const int V = 7, which nothing reads before, and
+function bit[8] id8(bit[8] v) returns v. With bit[8] xv = 255,
+xv[p::V:0] = p::id8((xv[p::V:0] + 8'hFF) >> 1) reads V for the target; the argument is
+evaluated at the bit[8] of the parameter, where xv[p::V:0] is a bit[8]: 255 + 255 keeps
+1111_1110, 254, and 254 >> 1 is 127 (xv; were V unread, the part in the argument would
+have no known type, 510 >> 1 would be 255, and xv would stay 255).
+
+A bound that holds a part-select, an index or a call is not evaluated before the source,
+so that it is evaluated once, by the store: the part has no known type and the source is
+evaluated at its own type. With list<int> l7 = {7} and bit[8] xi = 0,
+xi[l7[0]:0] = a4 + b4 evaluates 12 + 10 at bit[4]: 22 keeps 0110, 6 (xi). The same holds
+for an index in the lsb, xj[7:l0[0]] = a4 + b4 with list<int> l0 = {0} and bit[8] xj = 0
+(xj 6), and for a part-select in the msb, xs[k[2:0]:0] = a4 + b4 with int k = 7 and
+bit[8] xs = 0 (xs 6). A call of a pure function with constant arguments is a constant
+expression by 8.2; PSSGen gives a part with such a bound no known type too, a limit.
+
+x[m:l] op= e is x[m:l] = x[m:l] op (e) (8.3), and its left side is typed as a part-select
+in an expression, from bounds of literals, those operators and static constants already
+read, not by the rule of the target above. With bit[16] xo = 0, xo[5:0] += (a4 * b4) >> 3
+evaluates at the bit[6] of xo[5:0]: 120 keeps 11_1000, 56, 56 >> 3 is 7, and 0 + 7 stores
+7 (xo). With bit[16] xn = 0, the field k5 in a bound of xn[k5:0] += (a4 * b4) >> 3 leaves
+the left side with no known type, and the sum is evaluated on integers of unlimited size:
+120 >> 3 is 15, and 0 + 15 stores 15 (xn). This is PSSGen's limit: by Table 22 the sum is
+at the bit[6] of the part, and xn would be 7.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+package p {
+	const int H = 7;
+	const int U = 7;
+	const int V = 7;
+	const int W = 7;
+
+	function bit[8] id8(bit[8] v) {
+		return v;
+	}
+}
+
+component pss_top {
+	action root_a {
+		bit[4] a4 = 12;
+		bit[4] b4 = 10;
+		bit[8] x = 0;
+		bit[8] xb = 0;
+		int[8] sg = 0;
+		bit[8] xw = 0;
+		bit[16] xp = 0;
+		int k7 = 7;
+		int hr = 0;
+		bit[8] xf = 0;
+		bit[8] xr = 0;
+		bit[8] xu = 0;
+		int k5 = 5;
+		bit[16] xq = 0;
+		list<int> l7 = {7};
+		bit[8] xi = 0;
+		int k = 7;
+		bit[8] xs = 0;
+		list<int> l0 = {0};
+		bit[8] xj = 0;
+		bit[16] xo = 0;
+		bit[16] xn = 0;
+		bit[8] xv = 255;
+		bit[8] xt = 255;
+
+		exec post_solve {
+			x[3:0] = (a4 + b4) >> 1;
+			xb[7] = 3;
+			sg[7:4] = 4'hF;
+			sg[3:0] = (a4 + b4) >> 1;
+			xw[7:0] = a4 + b4;
+			xp[5:0] = (a4 * b4) >> 3;
+			xf[k7:0] = a4 + b4;
+			hr = p::H;
+			xr[p::H:0] = a4 + b4;
+			xu[p::U:0] = a4 + b4;
+			xq[k5:0] = (a4 * b4) >> 3;
+			xi[l7[0]:0] = a4 + b4;
+			xs[k[2:0]:0] = a4 + b4;
+			xj[7:l0[0]] = a4 + b4;
+			xo[5:0] += (a4 * b4) >> 3;
+			xn[k5:0] += (a4 * b4) >> 3;
+			xv[p::V:0] = p::id8((xv[p::V:0] + 8'hFF) >> 1);
+			xt[p::W:0] = (xt[p::W:0] + 8'hFF) >> 1;
+		}
+
+		exec body ASM = """x={{x}} xb={{xb}} sg={{sg}} xw={{xw}} xp={{xp}}
+xf={{xf}} xr={{xr}} xu={{xu}}
+xq={{xq}} xi={{xi}}
+xs={{xs}} xj={{xj}} xo={{xo}} xn={{xn}} xv={{xv}}
+xt={{xt}}""";
+	}
+}
+
+/**@}*/

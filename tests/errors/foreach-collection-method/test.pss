@@ -1,0 +1,14 @@
+// PSS 3.1 20.7.8.1 g): the contents of the collection a foreach statement iterates
+// do not change within the foreach body; push_back adds an element.
+component pss_top {
+    action root_a {
+        list<bit[8]> l = {1, 2};
+        exec post_solve {
+            foreach (it : l) {
+                if (it == 1)
+                    l.push_back(9);
+            }
+        }
+        exec body ASM = """x""";
+    }
+}

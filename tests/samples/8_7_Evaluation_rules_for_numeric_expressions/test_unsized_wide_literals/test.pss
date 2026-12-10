@@ -1,0 +1,53 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/18
+@brief          Test unsized numbers that need more bits than int has.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 4.6.1 : Integer constants <br>
+> Section 8.7.1 : Rules for expression types <br>
+
+Table 21: an unsized decimal or octal number is int[N] and an unsized hexadecimal or binary
+number bit[N], N the minimal needed number of bits; 4.6.1: an unsized number that requires
+more bits has the minimum width needed to represent the value, including a sign bit if the
+number is signed. So 18446744073709551616 (2**64) is int[66] and 0x3_FFFF_FFFF_FFFF_FFFF
+bit[66], wider than the 65 bits PSSGen gives a smaller unsized number (README, Known
+limitations): the numbers keep their values in expressions and in bit[128] targets, and a
+cast to bit[65] truncates them.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		bit [128] big_hex = 0x3_FFFF_FFFF_FFFF_FFFF;
+		bit [128] big_dec4, big_hex2, cast65_hex, cast65_dec, cast128;
+		bit       dec_gt, hex_gt, dec_eq;
+
+		exec post_solve {
+			big_dec4   = 18446744073709551616 * 4;
+			big_hex2   = 0x3_FFFF_FFFF_FFFF_FFFF + 1;
+			cast65_hex = (bit [65]) 0x3_FFFF_FFFF_FFFF_FFFF;
+			cast65_dec = (bit [65]) 73786976294838206463;
+			cast128    = (bit [128]) 0x3_FFFF_FFFF_FFFF_FFFF;
+			if (18446744073709551616 > 0)                          dec_gt = 1;
+			if (0x3_FFFF_FFFF_FFFF_FFFF > 0x1_FFFF_FFFF_FFFF_FFFF) hex_gt = 1;
+			if (18446744073709551616 == 0)                         dec_eq = 1;
+		}
+
+		exec body ASM = """
+big_hex={{big_hex}} big_dec4={{big_dec4}} big_hex2={{big_hex2}}
+cast65_hex={{cast65_hex}} cast65_dec={{cast65_dec}} cast128={{cast128}}
+dec_gt={{dec_gt}} hex_gt={{hex_gt}} dec_eq={{dec_eq}}
+""";
+	}
+}
+
+/**@}*/

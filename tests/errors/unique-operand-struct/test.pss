@@ -1,0 +1,11 @@
+// PSS 3.1 13.1.10: the operand of unique without braces is an array or a list; a struct
+// is neither, even when its fields are.
+struct s_s {
+    rand bit[4] v[2];
+}
+component pss_top {
+    action root_a {
+        rand s_s s;
+        constraint unique s;
+    }
+}

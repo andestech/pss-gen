@@ -1,0 +1,28 @@
+// Under s1 the solve of h fails on a constraint of sub_a, and under s2 on the member
+// constraint of root_a, which reads x: 13.4.9 has the solve of root_a draw x other than
+// 0, so h could run on s2. The run reports the constraint as unsupported in either order
+// of the candidates.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        rand bit[2] v;
+        constraint if (comp.tag == 1) { v == 3; v != 3; }
+        exec body ASM = """tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+    }
+    action root_a {
+        sub_c::sub_a h;
+        rand bit[2] x;
+        constraint if (x == 0) { h.comp.tag == 1; }
+        activity {
+            h;
+        }
+    }
+}

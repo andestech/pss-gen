@@ -1,0 +1,48 @@
+/*!
+@weakgroup      4_6_Numbers
+@{
+@file
+@author         Luther Lee
+@data           2026/11/18
+@brief          Test sized numbers larger than their size, and a size with an underscore.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 4.6.1 : Integer constants <br>
+
+If the size of a signed or unsigned number is larger than the size specified for the literal
+constant, the number is truncated from the left: 4'hFF is 15, 65'h3_FFFF_FFFF_FFFF_FFFF keeps
+65 ones, 4'sh10 keeps 0000. A number with the s designator is signed, and its bits are read
+as in the example of 4.6.1, where 4'sd12 is the 4-bit quantity 1100, -4: 4'shFF keeps 1111,
+-1. The size constant is a decimal number, and an underscore is legal anywhere in a number
+except as the first character: 1_6'hFFFF has 16 bits, 1_0'sd1023 10.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		bit [128] u4, u65, u64, u16;
+		int       s4ff, s410, s10;
+
+		exec post_solve {
+			u4   = 4'hFF;
+			u65  = 65'h3_FFFF_FFFF_FFFF_FFFF;
+			u64  = 64'h1_FFFF_FFFF_FFFF_FFFF;
+			u16  = 1_6'hFFFF;
+			s4ff = 4'shFF;
+			s410 = 4'sh10;
+			s10  = 1_0'sd1023;
+		}
+
+		exec body ASM = """
+u4={{u4}} u65={{u65}} u64={{u64}} u16={{u16}}
+s4ff={{s4ff}} s410={{s410}} s10={{s10}}
+""";
+	}
+}
+
+/**@}*/

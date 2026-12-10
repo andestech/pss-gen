@@ -1,0 +1,15 @@
+// PSS 3.1 11.4.4.1 d): an enabled branch is chosen with the probability of its weight over
+// the sum of the weights of the enabled branches. The one enabled branch has the weight 0
+// here, so that sum is 0 and no branch can be chosen.
+component pss_top {
+    action A { exec body ASM = """pickA"""; }
+    action B { exec body ASM = """pickB"""; }
+    action root_a {
+        activity {
+            select {
+                [0]: do A;
+                (false) [3]: do B;
+            }
+        }
+    }
+}

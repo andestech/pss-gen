@@ -1,0 +1,40 @@
+// PSS 3.1 8.5.3 and 13.4.3: the equality constraints state that the output of p and the
+// inputs of hi and lo refer to one buffer object, whose values satisfy the constraints of
+// all three actions. PSSGen solves the object with each of them in turn, and the solve of
+// lo also applies 'i.v > 200' of hi, which was solved before it: no value satisfies it
+// with 'i.v < 50', and the failure of that solve names it.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action hi_a {
+        input msg_buf i;
+        constraint i.v > 200;
+        exec body ASM = """hi {{i.v}}""";
+    }
+
+    action lo_a {
+        input msg_buf i;
+        constraint i.v < 50;
+        exec body ASM = """lo {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p;
+        hi_a hi;
+        lo_a lo;
+        constraint p.o == hi.i;
+        constraint hi.i == lo.i;
+        activity {
+            p;
+            hi;
+            lo;
+        }
+    }
+}

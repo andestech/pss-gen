@@ -1,0 +1,39 @@
+// PSS 3.1 8.5.3 and 13.4.3: the input references of two_a are constrained to refer to
+// the same object. Two outputs of send_a are available (14.1 b)). The most recent,
+// 100, which display_a has read already (9.3.1.1 d): a buffer object may be the input
+// of any number of actions), does not satisfy the constraint on i1, so both inputs
+// read the other one: i2, which no constraint of its own rules, reads what i1 reads.
+// The values are those of -seed 1.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        exec body ASM = """display {{i.v}} {{k}}""";
+    }
+
+    action two_a {
+        input msg_buf i1;
+        input msg_buf i2;
+        constraint i1 == i2;
+        constraint i1.v > 150;
+        exec body ASM = """two {{i1.v}} {{i2.v}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 200; };
+            do send_a with { o.v == 100; };
+            do display_a;
+            do two_a;
+        }
+    }
+}

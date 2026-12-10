@@ -1,0 +1,40 @@
+// PSS 3.1 Sections 8.4.3 and 18.3 a): the in-line constraints of q_c::shadow_a are
+// written in q_c, which does not import package p and declares an item BLUE and a static
+// constant RED of its own. Compared with an element of a field of type p::color_e, in an
+// 'in' list, on the right of '==' and in a foreach constraint, BLUE and RED are the items
+// of p::color_e. color_e has no item TEAL, so TEAL is found through the scopes: the static
+// constant of q_c, though p::tone_e, which q_c does not see, has an item TEAL.
+package p {
+    enum color_e { RED = 5, GREEN = 6, BLUE = 7 };
+    enum tone_e { TEAL = 1 };
+    component sub_c {
+        action sub_a {
+            rand color_e cs[3];
+            exec body ASM = """ # cs0={{cs[0]}} cs1={{cs[1]}} cs2={{cs[2]}}""";
+        }
+    }
+}
+component q_c {
+    enum mode_e { BLUE = 0, OFF = 1 };
+    static const int RED = 7;
+    static const p::color_e TEAL = p::color_e::GREEN;
+    p::sub_c sub;
+    action shadow_a {
+        activity {
+            do p::sub_c::sub_a with {
+                cs[1] in [BLUE];
+                cs[0] == BLUE;
+                foreach (x : cs) x != RED;
+                cs[2] == TEAL;
+            };
+        }
+    }
+}
+component pss_top {
+    q_c q;
+    action root_a {
+        activity {
+            do q_c::shadow_a;
+        }
+    }
+}

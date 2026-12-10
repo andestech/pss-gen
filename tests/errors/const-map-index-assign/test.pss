@@ -1,0 +1,10 @@
+// PSS 3.1 18.1.1.1 b), 20.7.3: an element of a static constant map is never assigned.
+static const map<string, int> M = {"a" : 1};
+component pss_top {
+    action root_a {
+        exec post_solve {
+            M["a"] = 2;
+        }
+        exec body ASM = """m={{M.size()}}""";
+    }
+}

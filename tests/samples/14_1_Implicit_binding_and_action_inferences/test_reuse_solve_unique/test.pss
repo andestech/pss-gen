@@ -1,0 +1,33 @@
+// PSS 3.1 14.1: the tool executes a valid completion of the model. display_a first reads
+// the output of send_a (v == 150): no constraint that reads only decided values rules
+// it out, as the unique constraint also reads its own fields k and m. Its solve finds no
+// two distinct values of k and m in [149..150] that differ from 150 (13.1.10), and no
+// other output is available, so a send_a is inferred for display_a, as when no output
+// is available, and the solve of display_a gives a v that is neither k nor m.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        rand bit[8] m;
+        constraint k in [149..150];
+        constraint m in [149..150];
+        constraint unique {k, m, i.v};
+        exec body ASM = """display {{i.v}} {{k}} {{m}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 150; };
+            do display_a;
+        }
+    }
+}

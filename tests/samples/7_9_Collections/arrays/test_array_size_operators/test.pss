@@ -1,0 +1,12 @@
+// PSS 3.1 7.9.2: the size of an array is an integer constant expression. A size built of
+// literals and operators is an integer when its value is one: 7 % 4 and ~0 & 3 are 3,
+// a cast to int of 2 is 2, and true + 1 is 2, a Boolean operand of '+' counting as 1.
+component pss_top {
+    action root_a {
+        array<int, 7 % 4> a;
+        array<int, ~0 & 3> b;
+        int c[(int)2];
+        array<int, true + 1> d;
+        exec body ASM = """a = {{a.size()}} b = {{b.size()}} c = {{c.size()}} d = {{d.size()}}""";
+    }
+}

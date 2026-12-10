@@ -9,7 +9,7 @@ public final class PSSRandom {
 
 	private final PSSLog m_log;
 	private int i_RetryLimit = 2000;	// Max. iteration of randomization
-	private Random m_rand;
+	private Source m_rand;
 	private long m_seed;
 
 	public PSSRandom(PSSLog log) {
@@ -25,7 +25,7 @@ public final class PSSRandom {
 	public void initRandom(long seed) {
 		m_log.Info("random seed is " + String.valueOf(seed));
 		m_seed = seed;
-		m_rand = new Random(seed);
+		m_rand = new Source(seed);
 	}
 	public long getSeed() {
 		return m_seed;
@@ -44,6 +44,13 @@ public final class PSSRandom {
 		int len = nextInt(1, 16);
 		return nextString(len);
 	}
+	/**
+	 * A random order of 0 .. size-1, each of the size! orders with the same probability:
+	 * position i takes one of the indices not yet placed, drawn uniformly (Fisher-Yates).
+	 *
+	 * @param size the number of indices
+	 * @return the indices in the order drawn
+	 */
 	public ArrayList<Integer> nextSchedule(int size) {
 		ArrayList<Integer> schedule = new ArrayList<Integer>();
 
@@ -51,13 +58,14 @@ public final class PSSRandom {
 			schedule.add(i);
 		}
 
-		for (int i=0; i<size; i++) {
-			int idx = nextInt(0, size-1);
-
-			int item = schedule.remove(idx);
-			schedule.add(item);
+		for (int i=0; i+1<size; i++) {
+			Collections.swap(schedule, i, nextInt(i, size-1));
 		}
 		return schedule;
+	}
+	/** The number of draws after which limitRetry ends a randomization. */
+	public int retryLimit() {
+		return i_RetryLimit;
 	}
 	public void limitRetry(int retry) {
 		if (retry > i_RetryLimit) {
@@ -97,5 +105,52 @@ public final class PSSRandom {
 	}
 	public int nextInt(int min, int max) {
 		return m_rand.nextInt(max-min+1) + min;
+	}
+
+	/**
+	 * The position in the sequence of draws, which restore returns to: the draws after a
+	 * solve that is taken back are those that the run would make without it.
+	 *
+	 * @return the position
+	 */
+	public long state() {
+		return m_rand.m_state;
+	}
+
+	/**
+	 * Returns to a position that state gave; the draws from there repeat.
+	 *
+	 * @param state a position
+	 */
+	public void restore(long state) {
+		m_rand.m_state = state;
+	}
+
+	/**
+	 * java.util.Random, the same sequence for a seed, with a state that can be read and
+	 * set again: every draw of Random goes through next().
+	 */
+	private static final class Source extends Random {
+		private static final long serialVersionUID = 1L;
+		private static final long MULTIPLIER = 0x5DEECE66DL;
+		private static final long ADDEND = 0xBL;
+		private static final long MASK = (1L << 48) - 1;
+		/** set by the constructor of Random through setSeed */
+		private long m_state;
+
+		Source(long seed) {
+			super(seed);
+		}
+
+		@Override
+		public synchronized void setSeed(long seed) {
+			m_state = (seed ^ MULTIPLIER) & MASK;
+		}
+
+		@Override
+		protected int next(int bits) {
+			m_state = (m_state * MULTIPLIER + ADDEND) & MASK;
+			return (int) (m_state >>> (48 - bits));
+		}
 	}
 }

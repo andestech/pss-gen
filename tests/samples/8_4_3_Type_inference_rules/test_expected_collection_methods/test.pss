@@ -1,0 +1,45 @@
+// PSS 3.1 Sections 8.4.3 and 18.3 a): an argument of a method of a collection takes the
+// type of the method's parameter as its expected type, which for push_back, insert and
+// delete of a set is the element type of the collection. q_c does not import package p and
+// declares an item BLUE of its own: GREEN and BLUE are the items of p::color_e, also on a
+// list that is a function parameter.
+package p {
+    enum color_e { RED = 5, GREEN = 6, BLUE = 7 };
+}
+component q_c {
+    enum mode_e { BLUE = 0, OFF = 1 };
+    function p::color_e pushed(list<p::color_e> l) {
+        l.push_back(BLUE);
+        return l[l.size() - 1];
+    }
+    action fill_a {
+        list<p::color_e> l;
+        set<p::color_e> s;
+        p::color_e last;
+        bit has_blue = 0;
+        bit has_green = 0;
+        exec post_solve {
+            l.push_back(GREEN);
+            l.insert(0, BLUE);
+            s.insert(GREEN);
+            s.insert(BLUE);
+            s.delete(GREEN);
+            last = pushed(l);
+            if (p::color_e::BLUE in s) {
+                has_blue = 1;
+            }
+            if (p::color_e::GREEN in s) {
+                has_green = 1;
+            }
+        }
+        exec body ASM = """ # l0={{l[0]}} l1={{l[1]}} last={{last}} has_blue={{has_blue}} has_green={{has_green}}""";
+    }
+}
+component pss_top {
+    q_c q;
+    action root_a {
+        activity {
+            do q_c::fill_a;
+        }
+    }
+}

@@ -1,0 +1,33 @@
+// PSS 3.1 11.3.1.2, Example 84: the initializers of the handle declaration apply first,
+// then those of the traversal. Two changes make the example run: the in-line
+// constraints end with ';' (13.1.5), and the actions are in pss_top, whose root_a
+// traverses test once per branch. a and b are 'bit', one bit wide, so the 3 and 2 of
+// the example are stored as 1 and 0 (8.3): the true branch gives a=1 b=0 knob=0 (the
+// LRM text reads a=3 b=2), the false branch a=1 b=1 knob=1.
+component pss_top {
+    action A {
+        rand bit knob;
+        bit a, b;
+        exec body ASM = """a={{a}} b={{b}} knob={{knob}}""";
+    }
+
+    action test {
+        rand bool b;
+        A a_h {.a=1, .b=2};
+
+        activity {
+            if (b) {
+                a_h {.a=3} with {knob == 0;};
+            } else {
+                a_h {.b=1} with {knob == 1;};
+            }
+        }
+    }
+
+    action root_a {
+        activity {
+            do test with {b == true;};
+            do test with {b == false;};
+        }
+    }
+}

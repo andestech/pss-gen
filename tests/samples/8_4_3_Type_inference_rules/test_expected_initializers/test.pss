@@ -1,0 +1,46 @@
+// PSS 3.1 Sections 8.4.3 and 18.3 a): a field or local initializer, the right side of an
+// assignment, a default parameter value, a return expression and a function argument take
+// the declared type as their expected type, and a value list or map literal passes the
+// element, key and value types on to its items. pss_top declares an item ORANGE of fruit_e
+// before color_e, so a bare ORANGE is the item of color_e by the expected type only
+// (Example 37). In root_a a field RED, and in pair a parameter RED, shadow the item of
+// color_e.
+component pss_top {
+    enum fruit_e { APPLE, KIWI, ORANGE };
+    enum color_e { RED, ORANGE, BLUE };
+    function color_e pick(color_e x = ORANGE) {
+        return x;
+    }
+    function array<color_e, 2> pair(int RED) {
+        return {RED, BLUE};
+    }
+    function color_e same(color_e x) {
+        return x;
+    }
+    action root_a {
+        int RED = 9;
+        color_e f = ORANGE;
+        color_e loc;
+        color_e assigned;
+        color_e dflt;
+        color_e arg;
+        color_e ret0;
+        color_e ret1;
+        color_e mapped;
+        color_e keyed;
+        exec post_solve {
+            color_e c = ORANGE;
+            array<color_e, 2> p = pair(RED);
+            map<color_e, color_e> m = {RED: BLUE, BLUE: RED};
+            loc = c;
+            assigned = RED;
+            dflt = pick();
+            arg = same(RED);
+            ret0 = p[0];
+            ret1 = p[1];
+            mapped = m[color_e::BLUE];
+            keyed = m[color_e::RED];
+        }
+        exec body ASM = """ # f={{f}} loc={{loc}} assigned={{assigned}} dflt={{dflt}} arg={{arg}} ret0={{ret0}} ret1={{ret1}} mapped={{mapped}} keyed={{keyed}} RED={{RED}}""";
+    }
+}

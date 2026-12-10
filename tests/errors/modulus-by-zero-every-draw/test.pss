@@ -1,0 +1,10 @@
+// PSS 3.1 8.5.1: v == 0 leaves v no other value, so every draw takes a modulus by 0 and
+// no solution exists; the run stops with the modulus by zero error once the draws run out.
+component pss_top {
+    action root_a {
+        rand bit[8] v;
+        constraint v == 0;
+        constraint 100 % v == 1;
+        exec body ASM = """v = {{v}}""";
+    }
+}

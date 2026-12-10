@@ -1,0 +1,6 @@
+// PSS 3.1 18.3: the entity type of a reference type is a declared type.
+component pss_top {
+    ref no_such_c r;
+    action root_a {
+    }
+}

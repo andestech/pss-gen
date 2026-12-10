@@ -1,0 +1,11 @@
+// PSS 3.1 18.1.1.1 b), 20.7.3: a static constant of a component is never assigned, also not
+// by a compound assignment.
+component pss_top {
+    static const int K = 3;
+    action root_a {
+        exec post_solve {
+            K += 1;
+        }
+        exec body ASM = """k={{K}}""";
+    }
+}

@@ -1,0 +1,15 @@
+// PSS 3.1 17.4 b): an exec block of an action reads a private attribute of a struct field.
+struct S1 {
+    rand bit[4] a;
+    private rand bit[4] b;
+}
+component pss_top {
+    action root_a {
+        rand S1 s1;
+        int x;
+        exec post_solve {
+            x = s1.b;
+        }
+        exec body ASM = """x={{x}}""";
+    }
+}

@@ -1,0 +1,102 @@
+/*!
+@weakgroup      8_4_1_Operator_precedence_and_associativity
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test that an operator binds tighter than every operator of a lower precedence.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.4.1 : Operator precedence and associativity <br>
+
+Every expression has another value, or is no legal expression, when its two operators are grouped
+the other way round. The comment after each one gives the value of that other grouping.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		bit [8] a = 0x1F;
+
+		int p_paren, p_slice_minus;
+		int p_minus_add, p_not_mul, p_cast_add, p_cast_mul;
+		int p_mul_add, p_add_mul, p_div_sub, p_mod_sub;
+		int p_add_shl, p_shl_add, p_add_shr, p_sub_shr;
+		int p_add_and, p_shl_and, p_and_xor, p_xor_or, p_and_or;
+		bit p_add_rel, p_shl_rel, p_rel_eq, p_add_in, p_in_eq;
+		bit p_lnot_andand, p_lnot_oror, p_rel_andand, p_eq_andand, p_andand_oror, p_oror_andand;
+
+		exec post_solve {
+			// 1: () []
+			p_paren       = (1 + 2) * 3;       // 1 + 2 * 3 is 7
+			p_slice_minus = -a[3:0];           // a select of -a is not negative
+
+			// 2: cast and unary - ! ~
+			p_minus_add   = -2 + 3;            // -(2 + 3) is -5
+			p_not_mul     = ~1 * 2;            // ~(1 * 2) is -3
+			p_cast_add    = (bit[4]) a + 16;   // (bit[4]) (a + 16) is 15
+			p_cast_mul    = (bit[4]) a * 2;    // (bit[4]) (a * 2) is 14
+
+			// 4: * / %  above  5: + -
+			p_mul_add     = 2 + 3 * 4;         // (2 + 3) * 4 is 20
+			p_add_mul     = 2 * 3 + 4;         // 2 * (3 + 4) is 14
+			p_div_sub     = 10 - 6 / 2;        // (10 - 6) / 2 is 2
+			p_mod_sub     = 10 - 7 % 4;        // (10 - 7) % 4 is 3
+
+			// 5: + -  above  6: << >>
+			p_add_shl     = 1 << 2 + 1;        // (1 << 2) + 1 is 5
+			p_shl_add     = 1 + 2 << 1;        // 1 + (2 << 1) is 5
+			p_add_shr     = 16 >> 1 + 1;       // (16 >> 1) + 1 is 9
+			p_sub_shr     = 8 - 2 >> 1;        // 8 - (2 >> 1) is 7
+
+			// 5: + -  and  6: << >>  above  9: &
+			p_add_and     = 6 & 3 + 1;         // (6 & 3) + 1 is 3
+			p_shl_and     = 1 << 2 & 4;        // 1 << (2 & 4) is 1
+
+			// 9: &  above  10: ^  above  11: |
+			p_and_xor     = 0xC ^ 0xA & 0x6;   // (0xC ^ 0xA) & 0x6 is 6
+			p_xor_or      = 0x1 | 0x3 ^ 0x1;   // (0x1 | 0x3) ^ 0x1 is 2
+			p_and_or      = 0x8 | 0x6 & 0x3;   // (0x8 | 0x6) & 0x3 is 2
+
+			// 5: + -  and  6: << >>  above  7: < <= > >= in
+			if (1 + 2 < 4)                  p_add_rel = 1;
+			if (1 << 2 > 3)                 p_shl_rel = 1;
+			if (1 + 1 in [2])               p_add_in  = 1;
+
+			// 7: < <= > >= in  above  8: == !=; the other grouping of this pair is no legal
+			// expression, so only p_rel_eq tells them apart
+			if (1 < 2 == true)              p_rel_eq  = 1;
+			if (3 in [2] == false)          p_in_eq   = 1;
+
+			// 2: !  above  12: &&  and  13: ||
+			if (!(!false && false))         p_lnot_andand = 1;   // !(false && false) is true
+			if (!true || true)              p_lnot_oror   = 1;   // !(true || true) is false
+
+			// 7 and 8  above  12: &&
+			if (1 < 2 && 3 < 4)             p_rel_andand  = 1;
+			if (!(false == true && false))  p_eq_andand   = 1;   // false == (true && false) is true
+
+			// 12: &&  above  13: ||
+			if (true || false && false)     p_andand_oror = 1;   // (true || false) && false is false
+			if (false && false || true)     p_oror_andand = 1;
+		}
+
+		exec body ASM = """
+p_paren={{p_paren}} p_slice_minus={{p_slice_minus}}
+p_minus_add={{p_minus_add}} p_not_mul={{p_not_mul}} p_cast_add={{p_cast_add}} p_cast_mul={{p_cast_mul}}
+p_mul_add={{p_mul_add}} p_add_mul={{p_add_mul}} p_div_sub={{p_div_sub}} p_mod_sub={{p_mod_sub}}
+p_add_shl={{p_add_shl}} p_shl_add={{p_shl_add}} p_add_shr={{p_add_shr}} p_sub_shr={{p_sub_shr}}
+p_add_and={{p_add_and}} p_shl_and={{p_shl_and}} p_and_xor={{p_and_xor}} p_xor_or={{p_xor_or}} p_and_or={{p_and_or}}
+p_add_rel={{p_add_rel}} p_shl_rel={{p_shl_rel}} p_add_in={{p_add_in}} p_rel_eq={{p_rel_eq}} p_in_eq={{p_in_eq}}
+p_lnot_andand={{p_lnot_andand}} p_lnot_oror={{p_lnot_oror}} p_rel_andand={{p_rel_andand}} p_eq_andand={{p_eq_andand}}
+p_andand_oror={{p_andand_oror}} p_oror_andand={{p_oror_andand}}
+""";
+	}
+}
+
+/**@}*/

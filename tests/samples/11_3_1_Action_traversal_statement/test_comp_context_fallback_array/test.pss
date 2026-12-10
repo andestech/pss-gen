@@ -1,0 +1,39 @@
+// PSS 3.1 11.3.1.1 f): no sub_c instance lies in the subtree of grp_c, the context of P, so
+// A has no candidate and its context is the sub_c instance found by a walk of the component
+// fields from the root, a walk that does not enter component arrays: s, with tag 7. An element
+// of arr would be taken only when no other sub_c instance exists.
+component sub_c {
+    int tag = 0;
+    action A {
+        rand bit[4] v;
+        constraint v < 8;
+        exec body ASM = """A tag={{comp.tag}} v={{v}}""";
+    }
+}
+
+component grp_c {
+    int k = 0;
+    action P {
+        activity {
+            do sub_c::A;
+        }
+    }
+}
+
+component pss_top {
+    sub_c arr[2];
+    sub_c s;
+    grp_c g;
+    exec init_down {
+        arr[0].tag = 1;
+        arr[1].tag = 2;
+        s.tag = 7;
+    }
+    action root_a {
+        activity {
+            repeat (2) {
+                do grp_c::P;
+            }
+        }
+    }
+}

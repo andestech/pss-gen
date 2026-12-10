@@ -1,0 +1,9 @@
+// PSS 3.1 7.10.1 a): a field has a component reference type only; an action reference
+// type is not used for a field.
+component pss_top {
+    action my_a {
+    }
+    ref my_a h;
+    action root_a {
+    }
+}

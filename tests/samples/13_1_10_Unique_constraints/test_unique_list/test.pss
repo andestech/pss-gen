@@ -1,0 +1,38 @@
+// PSS 3.1 13.1.10 and 7.9.3.4: unique without braces on a rand list holds for the elements
+// the list has when it is randomized, here the size pre_solve gives it. unique l[1..2] and
+// unique {m[1], m[2]} constrain the same elements. A non-rand list is checked, not drawn.
+component pss_top {
+    action root_a {
+        rand list<bit[2]> k;
+        rand list<bit[1]> l;
+        rand list<bit[1]> m;
+        list<bit[4]> fixed = {3, 1, 2};
+        bool ok;
+        constraint unique k;
+        constraint unique l[1..2];
+        constraint l[1] == 0;
+        constraint l[0] == l[1];
+        constraint unique {m[1], m[2]};
+        constraint m[1] == 0;
+        constraint m[0] == m[1];
+        constraint unique fixed;
+        exec pre_solve {
+            repeat (4) {
+                k.push_back(0);
+            }
+            l = {0, 0, 0};
+            m = {0, 0, 0};
+        }
+        exec post_solve {
+            ok = k.size() == 4;
+            foreach (k[i]) {
+                foreach (k[j]) {
+                    if (i < j && k[i] == k[j]) {
+                        ok = false;
+                    }
+                }
+            }
+        }
+        exec body ASM = """ok={{ok}} l={{l[0]}}{{l[1]}}{{l[2]}} m={{m[0]}}{{m[1]}}{{m[2]}}""";
+    }
+}

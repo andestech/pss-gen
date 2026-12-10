@@ -1,0 +1,13 @@
+// PSS 3.1 Section 13.1.5: the expression of a constraint is a logical expression. twice
+// gives an integer, and a constraint that is such a call is not supported.
+component pss_top {
+    function int twice(int v) {
+        return v * 2;
+    }
+
+    action root_a {
+        rand bit[4] k;
+        constraint twice(k);
+        exec body ASM = """k = {{k}}""";
+    }
+}

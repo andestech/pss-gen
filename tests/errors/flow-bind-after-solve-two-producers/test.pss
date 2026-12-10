@@ -1,0 +1,44 @@
+// PSS 3.1 9.3.1.1 d): a buffer object is the output of exactly one action. p1.o and c1.i
+// refer to one object, and p2.o and c2.i to another. The if statement reads a field of
+// the object of c2, so p1, c1, p2 and c2 are solved in front of it; the last bind
+// statement makes the two objects one, which has the two outputs p1.o and p2.o, so it is
+// an error at that bind.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        exec body ASM = """prod {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons {{i.v}}""";
+    }
+
+    action dummy_a {
+        exec body ASM = """dummy""";
+    }
+
+    action root_a {
+        prod_a p1;
+        prod_a p2;
+        cons_a c1;
+        cons_a c2;
+        dummy_a d;
+        activity {
+            p1;
+            c1;
+            bind p1.o c1.i;
+            p2;
+            c2;
+            bind p2.o c2.i;
+            if (c2.i.v >= 0) {
+                d;
+            }
+            bind c1.i c2.i;
+        }
+    }
+}

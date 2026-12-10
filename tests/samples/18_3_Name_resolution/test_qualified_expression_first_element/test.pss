@@ -1,0 +1,51 @@
+// PSS 3.1 Section 18.3: the first element of a qualified name in an expression is the
+// nearest package, package alias or type of that name; a function or a static constant of
+// that name declares no namespace and does not hide one: in an initializer (x, y), a call
+// statement (z), through an alias that a function shares its name with (a), and in an
+// in-line constraint (v).
+package p {
+    const int K = 3;
+    function int g() { return 4; }
+}
+package q {
+    const int K = 5;
+}
+package r {
+    import p as pp;
+    component rc_c {
+        function int pp() { return 0; }
+        action ra_a {
+            rand int a;
+            constraint a == pp::K;
+            exec body ASM = """ # a={{a}} (3)""";
+        }
+    }
+}
+component pss_top {
+    r::rc_c rc;
+    static const int q = 1;
+    function int p() { return 0; }
+    action sub_a {
+        rand int v;
+        exec body ASM = """ # v={{v}} (5)""";
+    }
+    action root_a {
+        int x = p::K;
+        int y = p::g();
+        int z = 0;
+        exec post_solve {
+            z = p::g() + 1;
+        }
+        activity {
+            do sub_a with { v == q::K; };
+            do r::rc_c::ra_a;
+            do show_a with { sx == this.x; sy == this.y; sz == this.z; };
+        }
+    }
+    action show_a {
+        rand int sx;
+        rand int sy;
+        rand int sz;
+        exec body ASM = """ # x={{sx}} (3) y={{sy}} (4) z={{sz}} (5)""";
+    }
+}

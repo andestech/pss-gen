@@ -1,0 +1,57 @@
+/*!
+@weakgroup      7_5_Enumeration_types
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test the 8.7 typing of an enum item value given by an expression.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.5.1 : Syntax <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+
+Table 23 has no row for the value of an enum item, and 7.5.1 gives it no target type
+when no base type is specified. Where the LRM gives no rule, PSSGen evaluates the value as
+the source of an assignment to int. 8.7.2 then propagates the bit size of int to the sum of
+the 4-bit operands of S16 = 4'hF + 4'h1, so 15 + 1 is 16 (e16), not the 4-bit sum 0; 16
+is also the value on integers of unlimited size, so e16 shows the value of this rule only
+against a 4-bit sum.
+Assigned to bit[4] w4, the same sum takes the 4 bits of the target: 0 (w4).
+sm_e has no base type, so the item keeps the value 16 (Section 7.5.1 c) applies to a base
+type only), and an enum field assigned sm_e::S16 equals it (same).
+The operands of U = (4'h1 - 4'h2) >> 1 are unsigned and take the 32 bits of int, so the
+difference is the 32-bit unsigned 2**32 - 1 and the shift gives 2**31 - 1; cast to bit[65],
+it is 2147483647 (u).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+enum sm_e { S0, S16 = 4'hF + 4'h1, U = (4'h1 - 4'h2) >> 1 };
+
+component pss_top {
+	action root_a {
+		sm_e ev = sm_e::S16;
+		sm_e eu = sm_e::U;
+		int e16;
+		bit[4] w4;
+		bool same;
+		bit[65] u;
+
+		exec post_solve {
+			e16 = (int) ev;
+			w4 = 4'hF + 4'h1;
+			same = (ev == sm_e::S16);
+			u = (bit[65]) eu;
+		}
+
+		exec body ASM = """
+e16={{e16}} w4={{w4}} same={{same}} u={{u}}
+""";
+	}
+}
+
+/**@}*/

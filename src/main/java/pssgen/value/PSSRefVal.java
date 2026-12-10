@@ -78,7 +78,7 @@ public class PSSRefVal extends PSSVal {
 	}
 
 	/**
-	 * PSS 2.0 Section 9.5.3: two references are equal when they refer to the same
+	 * PSS 3.1 Section 8.5.3: two references are equal when they refer to the same
 	 * entity; two struct values, aggregates, are compared field by field.
 	 */
 	@Override
@@ -160,8 +160,26 @@ public class PSSRefVal extends PSSVal {
 		return val.getTypeModel();
 	}
 
+	/**
+	 * True when val is null (PSS 3.1 Section 7.10.1 c)): a reference that refers to no
+	 * entity, the value of the literal null or of a reference parameter given it.
+	 *
+	 * @param val a value
+	 * @return true when val is null
+	 */
+	public static boolean isNull(PSSVal val) {
+		return val instanceof PSSRefVal && ((PSSRefVal) val).getInst() == null;
+	}
+
+	/**
+	 * The value of the instance that val refers to; val itself when it is no reference or
+	 * refers to no entity (null).
+	 *
+	 * @param val a value
+	 * @return the value referred to
+	 */
 	public static PSSVal deref(PSSVal val) {
-		if (val instanceof PSSRefVal) {
+		if (val instanceof PSSRefVal && ((PSSRefVal) val).getInst() != null) {
 			return ((PSSRefVal) val).getInst().toVal();
 		}
 		return val;

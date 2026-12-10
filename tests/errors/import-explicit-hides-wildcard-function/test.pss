@@ -1,0 +1,24 @@
+// PSS 3.1 Section 18.1.3: an explicit import of f takes precedence over a wildcard import of f
+// from a different package. f names the struct of a, so the function f of b is not imported
+// and the call names no function.
+package a {
+    struct f {
+        rand bit[4] v;
+    }
+}
+package b {
+    function int f() {
+        return 2;
+    }
+}
+component pss_top {
+    import b::*;
+    import a::f;
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = f();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

@@ -1,7 +1,7 @@
 component pss_top {
 
 	action bit_a {
-		rand bit [4:0] bit_val;
+		rand bit [5] bit_val;
 
                 constraint bit_val in [0,1];
 		

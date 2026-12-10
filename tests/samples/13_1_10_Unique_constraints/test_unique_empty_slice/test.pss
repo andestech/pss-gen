@@ -1,0 +1,20 @@
+// PSS 3.1 13.1.10: a slice whose left index is greater than its right index, or not below
+// the size, or whose right index is negative, is empty, and unique on it holds whatever the
+// elements are; so does unique on an empty list. All elements of one are equal.
+component pss_top {
+    action root_a {
+        rand bit[1] one[4];
+        rand list<bit[1]> e;
+        rand bit[2] lo;
+        int k = 9;
+        constraint foreach (one[i]) one[i] == 1;
+        constraint unique one[2..1];
+        constraint unique one[4..];
+        constraint unique one[..-1];
+        constraint unique one[k..k + 2];
+        constraint unique one[lo + 4..lo + 6];
+        constraint unique e;
+        constraint unique e[0..3];
+        exec body ASM = """one={{one[0]}}{{one[1]}}{{one[2]}}{{one[3]}} e={{e.size()}}""";
+    }
+}

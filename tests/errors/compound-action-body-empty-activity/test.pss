@@ -1,0 +1,9 @@
+// PSS 3.1 9.2.1 a): an empty activity still makes the action compound, so it specifies no
+// body exec block.
+component pss_top {
+    action root_a {
+        exec header ASM = """root_a.header""";
+        exec body ASM = """root_a.body""";
+        activity { }
+    }
+}

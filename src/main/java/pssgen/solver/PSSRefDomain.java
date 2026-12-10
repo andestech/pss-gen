@@ -1,8 +1,11 @@
 package pssgen.solver;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
 
+import pssgen.inst.PSSInst;
 import pssgen.util.PSSRandom;
 import pssgen.value.PSSBoolVal;
 import pssgen.value.PSSRefVal;
@@ -10,17 +13,24 @@ import pssgen.value.PSSVal;
 
 /**
  * A {@code PSSRefDomain} is a domain of references.
+ * <p>
+ * The references are keyed by the instance they refer to: two elements of component
+ * arrays in different components have the same hierarchical id ("arr[0]", as an
+ * element has no parent), and PSSInst compares by identity. The references keep the
+ * order in which they are added, so a domain built from the candidates of a component
+ * context (PSS 3.1 Section 11.3.1.1 f)) lists and draws them in declaration order, the
+ * same on every JVM.
  */
 public class PSSRefDomain extends PSSDomain {
 
-    /** references */
-    Map<String, PSSRefVal> m_refs;
+    /** references, keyed by the instance referred to */
+    Map<PSSInst, PSSRefVal> m_refs;
 
     /**
      * Constructs this empty domain.
      */
     public PSSRefDomain() {
-        m_refs = new HashMap<String, PSSRefVal>();
+        m_refs = new LinkedHashMap<PSSInst, PSSRefVal>();
     }
 
     /**
@@ -29,17 +39,27 @@ public class PSSRefDomain extends PSSDomain {
      * @param ref a reference to be added
      */
     public void add(PSSRefVal ref) {
-        m_refs.put(ref.getHierarchicalID(), ref);
+        m_refs.put(ref.getInst(), ref);
     }
 
     /**
-     * Returns the reference of a specified hierarchical ID.
+     * Returns the reference to a specified instance.
      *
-     * @return the reference of a specified hierarchical ID, or {@code null} if the
-     *         ID is not found in this domain
+     * @param inst an instance
+     * @return the reference to inst, or {@code null} if this domain holds none
      */
-    public PSSRefVal get(String hid) {
-        return m_refs.get(hid);
+    public PSSRefVal get(PSSInst inst) {
+        return m_refs.get(inst);
+    }
+
+    /**
+     * Tells whether this domain holds a reference to a specified instance.
+     *
+     * @param inst an instance
+     * @return true if it does
+     */
+    public boolean contains(PSSInst inst) {
+        return m_refs.containsKey(inst);
     }
 
     @Override
@@ -59,7 +79,7 @@ public class PSSRefDomain extends PSSDomain {
     public PSSBoolVal InRange(PSSVal lhs) {
         if (lhs instanceof PSSRefVal) {
             PSSRefVal r = (PSSRefVal) lhs;
-            return PSSBoolVal.valueOf(m_refs.containsKey(r.getHierarchicalID()));
+            return PSSBoolVal.valueOf(m_refs.containsKey(r.getInst()));
         }
         return PSSBoolVal.FALSE;
     }
@@ -70,7 +90,7 @@ public class PSSRefDomain extends PSSDomain {
 
         if (dom instanceof PSSRefDomain) {
             PSSRefDomain d = (PSSRefDomain) dom;
-            for (Map.Entry<String, PSSRefVal> entry : m_refs.entrySet()) {
+            for (Map.Entry<PSSInst, PSSRefVal> entry : m_refs.entrySet()) {
                 PSSRefVal r = d.get(entry.getKey());
                 if (r == null)
                     continue;
@@ -86,15 +106,11 @@ public class PSSRefDomain extends PSSDomain {
     public PSSRefDomain union(PSSDomain dom) {
         PSSRefDomain res = new PSSRefDomain();
 
-        for (Map.Entry<String, PSSRefVal> entry : m_refs.entrySet()) {
-            res.m_refs.put(entry.getKey(), entry.getValue());
-        }
+        res.m_refs.putAll(m_refs);
 
         if (dom instanceof PSSRefDomain) {
             PSSRefDomain d = (PSSRefDomain) dom;
-            for (Map.Entry<String, PSSRefVal> entry : d.m_refs.entrySet()) {
-                res.m_refs.put(entry.getKey(), entry.getValue());
-            }
+            res.m_refs.putAll(d.m_refs);
         }
 
         return res;
@@ -105,7 +121,7 @@ public class PSSRefDomain extends PSSDomain {
         PSSRefDomain res = new PSSRefDomain();
         if (val instanceof PSSRefVal) {
             PSSRefVal r = (PSSRefVal) val;
-            PSSRefVal ref = m_refs.get(r.getHierarchicalID());
+            PSSRefVal ref = m_refs.get(r.getInst());
             if (ref != null && ref.Equal(r).toBool()) {
                 res.add(ref);
             }
@@ -126,9 +142,28 @@ public class PSSRefDomain extends PSSDomain {
         return res;
     }
 
+    /** The references to the instances that list names, in the order of this domain. */
+    @Override
+    public PSSRefDomain reduceDomainIn(List<PSSVal> list) {
+        PSSRefDomain res = new PSSRefDomain();
+        for (Map.Entry<PSSInst, PSSRefVal> entry : m_refs.entrySet()) {
+            for (PSSVal val : list) {
+                if (val instanceof PSSRefVal && ((PSSRefVal) val).getInst() == entry.getKey()) {
+                    res.add(entry.getValue());
+                    break;
+                }
+            }
+        }
+        return res;
+    }
+
+    /** The instance paths, as {@link PSSInst#componentPath()} gives them, in order. */
     @Override
     public String getText() {
-        return "{ " + String.join(", ", m_refs.keySet()) + " }";
+        List<String> paths = new ArrayList<String>();
+        for (PSSInst inst : m_refs.keySet())
+            paths.add(inst == null ? "null" : inst.componentPath());
+        return "{ " + String.join(", ", paths) + " }";
     }
 
     @Override

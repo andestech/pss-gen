@@ -1,0 +1,27 @@
+// Issue 70: the only solution is val_a = 1, val_b = 2, val_c = 3. -solver propagate
+// does not narrow by the products, so after a failed check that keeps val_c at 1 or 2,
+// val_b has no value that solves val_a * val_b > 1; the fields linked to val_b are then
+// drawn again too, and the solve finds the solution for every seed.
+component pss_top {
+    action root_a {
+        activity {
+            do example with { val_a in [1]; };
+        }
+    }
+    action example {
+        rand bit [2] val_a;
+        rand bit [2] val_b;
+        rand bit [2] val_c;
+        constraint {
+            val_a < val_b * val_b;
+            val_b < val_c;
+            val_a * val_b > 1;
+        }
+        exec body ASM =
+"""
+val_a = {{val_a}}
+val_b = {{val_b}}
+val_c = {{val_c}}
+""";
+    }
+}

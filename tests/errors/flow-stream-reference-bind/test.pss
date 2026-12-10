@@ -1,0 +1,31 @@
+// PSS 3.1 9.3.2: stream flow objects are not supported. f and b are never traversed, but
+// the bind statement names their references, so the first one it names, the output of
+// foo_a, is reported at its declaration.
+component pss_top {
+    stream s_t {
+        rand bit[8] v;
+    }
+
+    action foo_a {
+        output s_t o;
+        exec body ASM = """foo {{o.v}}""";
+    }
+
+    action bar_a {
+        input s_t i;
+        exec body ASM = """bar {{i.v}}""";
+    }
+
+    action dummy_a {
+        exec body ASM = """dummy""";
+    }
+
+    action root_a {
+        foo_a f;
+        bar_a b;
+        activity {
+            bind f.o b.i;
+            do dummy_a;
+        }
+    }
+}

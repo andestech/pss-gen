@@ -1,0 +1,16 @@
+// PSS 3.1 13.1.11 a) after d) 1): the default of the with block overrides the
+// one of the action type, and a plain constraint that conflicts with it is a
+// contradiction.
+component pss_top {
+    action root_a {
+        activity {
+            do test with { default mode == 2; mode == 1; };
+        }
+    }
+
+    action test {
+        rand int in [0..9] mode;
+        constraint default mode == 1;
+        exec body ASM = """mode = {{mode}}""";
+    }
+}

@@ -1,0 +1,21 @@
+// PSS 3.1 20.2.7: "Recursive function calls are allowed." ping_f and pong_f call each
+// other without end, so their calls nest until the stack of the Java VM is used up. The
+// run stops with an error that names the function of the innermost call, which is one
+// of the two.
+function int ping_f(int n) {
+    return pong_f(n + 1);
+}
+
+function int pong_f(int n) {
+    return ping_f(n + 1);
+}
+
+component pss_top {
+    action root_a {
+        int t;
+        exec post_solve {
+            t = ping_f(0);
+        }
+        exec body ASM = """t = {{t}}""";
+    }
+}

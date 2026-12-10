@@ -1,0 +1,14 @@
+// PSS 3.1 18.1.3: 'import p;' imports the name of the package p and none of its members,
+// so the type s of p is not visible by its bare name.
+package p {
+    struct s {
+        rand int a;
+    }
+}
+component pss_top {
+    import p;
+    action root_a {
+        rand s x;
+        exec body ASM = """a={{x.a}}""";
+    }
+}

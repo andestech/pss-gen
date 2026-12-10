@@ -1,0 +1,9 @@
+// PSS 3.1 8.5.3: null is compared only with an expression of a reference type; an
+// integer field is no reference.
+component pss_top {
+    action root_a {
+        rand bit[4] x;
+        constraint x != null;
+        exec body ASM = """x = {{x}}""";
+    }
+}

@@ -1,0 +1,9 @@
+// An annotation attribute of a reference type: PSS 3.1 Section 7.13, a) of the list
+// after Syntax 19, allows only plain-data types and collections thereof.
+component sub_c { }
+annotation owner_s {
+    ref sub_c owner;
+}
+component pss_top {
+    action root_a { }
+}

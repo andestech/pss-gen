@@ -1,0 +1,7 @@
+// An enum type with a base type.
+enum e : bit[4] { A, B }
+component pss_top {
+    action root_a {
+        rand e v;
+    }
+}

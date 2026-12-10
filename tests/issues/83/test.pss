@@ -1,0 +1,33 @@
+// A Boolean operand of an arithmetic operator is 1 for true and 0 for false in either
+// operand position (PSS 3.1 7.4; Table 10 of 8.4 defines integer operands only).
+component pss_top {
+    action root_a {
+        bool b = true;
+        bool f = false;
+        int l;
+        int r;
+        int m;
+        int n;
+        int s;
+        int t;
+        int d;
+        int e;
+        int z;
+        int bb;
+
+        exec post_solve {
+            l = b + 2;
+            r = 2 + b;
+            m = b * 3;
+            n = 3 * b;
+            s = 5 - b;
+            t = b - 5;
+            d = 6 / b;
+            e = b % 2;
+            z = 4 + f + f * 3;
+            bb = b + b;
+        }
+
+        exec body ASM = """l={{l}} r={{r}} m={{m}} n={{n}} s={{s}} t={{t}} d={{d}} e={{e}} z={{z}} bb={{bb}}""";
+    }
+}

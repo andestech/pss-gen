@@ -1,0 +1,16 @@
+// PSS 3.1 7.9.3.1, 7.9.4.2: keys() of a map returns a set, and the assignment to a list
+// copies a list-type expression; the error starts with the location of the assignment.
+component pss_top {
+    action root_a {
+        map<int, int> m = {1 : 10, 2 : 20};
+        list<int> l;
+        int n = -1;
+        exec pre_solve {
+            l = m.keys();
+        }
+        exec post_solve {
+            n = l.size();
+        }
+        exec body ASM = """n = {{n}}""";
+    }
+}

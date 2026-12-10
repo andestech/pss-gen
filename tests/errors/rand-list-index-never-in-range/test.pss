@@ -1,0 +1,11 @@
+// PSS 3.1 13.4.2: a random index that the constraints keep past the end of a rand list
+// never selects an element, so no draw satisfies the constraint and the constrained element
+// does not exist.
+component pss_top {
+    action root_a {
+        rand list<bit[4]> l = {0, 0};
+        rand bit[2] x;
+        constraint x > 1;
+        constraint l[x] == 5;
+    }
+}

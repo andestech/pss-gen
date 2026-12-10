@@ -1,0 +1,3 @@
+send_zero x = 0
+send k = 1 x = 1
+  disp = 1

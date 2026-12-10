@@ -1,0 +1,20 @@
+// PSS 3.1 18.3.1 Example 271 (4): importing a package does not introduce its symbols into
+// the importing namespace, so b_pkg::S1 does not name S1 of a_pkg.
+package a_pkg {
+    struct S1 {
+        rand int a;
+    }
+}
+package b_pkg {
+    import a_pkg::*;
+    struct S2 {
+        rand S1 s1;
+    }
+}
+component pss_top {
+    import b_pkg::*;
+    action root_a {
+        rand b_pkg::S1 s1;
+        exec body ASM = """a={{s1.a}}""";
+    }
+}

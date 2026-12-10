@@ -1,0 +1,12 @@
+// An element of an action handle array traversed by its index (PSS 3.1 Section 11.3.2).
+component pss_top {
+    action A {
+        rand bit[8] v;
+    }
+    action root_a {
+        A a_arr[3];
+        activity {
+            a_arr[1] with { v == 11; };
+        }
+    }
+}

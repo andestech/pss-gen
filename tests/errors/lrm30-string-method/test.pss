@@ -1,0 +1,10 @@
+// A string method of PSS 3.1 Section 7.6.3.
+component pss_top {
+    action root_a {
+        string s = "abc";
+        string t;
+        exec post_solve {
+            t = s.upper();
+        }
+    }
+}

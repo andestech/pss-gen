@@ -1,0 +1,12 @@
+// A compile if in a constraint block.
+component pss_top {
+    static const int N = 2;
+    action root_a {
+        rand bit[4] x;
+        constraint {
+            compile if (N > 1) {
+                x > 2;
+            }
+        }
+    }
+}

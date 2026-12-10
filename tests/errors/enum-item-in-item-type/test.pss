@@ -1,0 +1,14 @@
+// PSS 3.1 Sections 8.4.3 and 18.3 a): the items of 'in' take the type of the left side,
+// an int, as their expected type, not the type of another item, so RED is not searched
+// among the items of the type of c, and root_a does not see package p that declares it.
+package p {
+    enum color_e { RED = 5, GREEN = 6 };
+}
+component pss_top {
+    action root_a {
+        rand p::color_e c;
+        rand int[8] k;
+        constraint k in [RED, c];
+        exec body ASM = """k={{k}}""";
+    }
+}

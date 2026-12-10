@@ -1,0 +1,10 @@
+// A cast of a component instance to a reference to its own type.
+component sub_c { }
+component pss_top {
+    sub_c s;
+    action root_a {
+        exec post_solve {
+            ref sub_c r = (ref sub_c) comp.s;
+        }
+    }
+}

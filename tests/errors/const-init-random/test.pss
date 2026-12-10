@@ -1,0 +1,17 @@
+// PSS 3.1 8.2, 19.1.2: a constant expression has no random values; shuffle() draws one, even
+// on a local list.
+pure function list<int> mk_list() {
+    list<int> l = {1, 2, 3};
+    l.shuffle();
+    return l;
+}
+static const list<int> L = mk_list();
+component pss_top {
+    action root_a {
+        int a = 0;
+        exec post_solve {
+            a = L.size();
+        }
+        exec body ASM = """a={{a}}""";
+    }
+}

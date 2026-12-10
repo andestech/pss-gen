@@ -1,0 +1,91 @@
+// Issue #100 with -solver propagate, PSS 3.1 Section 8.4.4: "The logical operators (&&,
+// ||) and the conditional operator (?:) shall use short-circuit evaluation." In a
+// constraint the operand that decides the result guards the other one, which is then not
+// evaluated:
+//   or_index_a   x >= 2 holds for 2 and 3, the indexes that l does not have
+//   or_div_a     d == 0 holds, so 10 / d is not divided
+//   or_rand_a    as or_index_a, on a rand list and with x kept to 2 and 3
+//   and_index_a  x < 2 is false for the indexes that l does not have; l[1] is the 2
+//   and_div_a    d != 0 is false, which makes the && false without the division
+//   or_var_a     a == 0 guards the division by the rand field a
+//   and_open_a   x * x < 4 is no bound that a solver reads for x, so 2 and 3 are drawn
+//                as well, and such a draw is rejected without the element l[x]
+//   and_cmp_a    the guarded operand is inside the operand of a comparison
+component pss_top {
+    action or_index_a {
+        list<int> l = {1, 2};
+        rand bit[2] x;
+        constraint x >= 2 || l[x] == 5;
+        exec body ASM = """or_index: x = {{x}}""";
+    }
+
+    action or_div_a {
+        int d = 0;
+        rand bit[4] y;
+        constraint d == 0 || 10 / d > 1;
+        constraint y == 3;
+        exec body ASM = """or_div: y = {{y}}""";
+    }
+
+    action or_rand_a {
+        rand list<bit[4]> l = {1, 2};
+        rand bit[2] x;
+        constraint x in [2..3];
+        constraint x >= 2 || l[x] == 5;
+        exec body ASM = """or_rand: x = {{x}}""";
+    }
+
+    action and_index_a {
+        list<int> l = {1, 2};
+        rand bit[2] x;
+        constraint x < 2 && l[x] == 2;
+        exec body ASM = """and_index: x = {{x}}""";
+    }
+
+    action and_div_a {
+        int d = 0;
+        rand bit[4] y;
+        constraint (d != 0 && 10 / d > 1) || y == 3;
+        exec body ASM = """and_div: y = {{y}}""";
+    }
+
+    action or_var_a {
+        rand bit[4] a;
+        rand bit[4] b;
+        constraint a in [0, 3];
+        constraint a == 0 || 12 / a == b;
+        exec body ASM = """or_var: a = {{a}} b = {{b}}""";
+    }
+
+    action and_open_a {
+        list<int> l = {1, 2};
+        rand bit[2] x;
+        constraint x * x < 4 && l[x] == 2;
+        exec body ASM = """and_open: x = {{x}}""";
+    }
+
+    action and_cmp_a {
+        list<int> l = {1, 2};
+        rand bit[2] x;
+        constraint (x < 2 && l[x] == 2) == true;
+        exec body ASM = """and_cmp: x = {{x}}""";
+    }
+
+    action root_a {
+        activity {
+            do or_index_a;
+            do or_div_a;
+            do or_rand_a;
+            do and_index_a;
+            do and_div_a;
+            do or_var_a with { a == 0; b == 7; };
+            do or_var_a with { a == 3; };
+            do and_open_a;
+            do and_open_a;
+            do and_open_a;
+            do and_cmp_a;
+            do and_cmp_a;
+            do and_cmp_a;
+        }
+    }
+}

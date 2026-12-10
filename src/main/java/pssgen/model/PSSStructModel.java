@@ -5,8 +5,10 @@ import java.util.stream.Collectors;
 
 import pssgen.inst.PSSIAggregate;
 import pssgen.inst.PSSStructInst;
+import pssgen.proc.PSSExecBlock;
 import pssgen.solver.PSSConstraint;
 import pssgen.solver.PSSConstraintList;
+import pssgen.util.PSSMessage;
 
 public class PSSStructModel extends PSSModel implements PSSIAggregate {
 
@@ -26,7 +28,7 @@ public class PSSStructModel extends PSSModel implements PSSIAggregate {
 	@Override
 	public boolean isCompatible(PSSModel model) {
 		if (model instanceof PSSDataTypeModel)
-			model = ((PSSDataTypeModel) model).resolve();
+			model = ((PSSDataTypeModel) model).declared();
 
 		return getHierarchyId() == model.getHierarchyId();
 	}
@@ -58,6 +60,22 @@ public class PSSStructModel extends PSSModel implements PSSIAggregate {
 		return node;
 	}
 
+	/**
+	 * Rejects an exec block of a kind that PSS 3.1 Section 20.1.2 does not allow in a
+	 * struct or flow/resource object type: body, valid only in action types, and
+	 * init_down and init_up, valid only in component types. The kinds the section allows
+	 * here are reported before the model is built, so no exec block is kept.
+	 */
+	@Override
+	public void addExecBlock(PSSExecBlock block) {
+		PSSExecKind kind = block.getKind();
+		if (kind.equals(PSSExecKind.body))
+			PSSMessage.Error("ACTION", kind + " is only valid in action");
+		else if (kind.equals(PSSExecKind.init_up) || kind.equals(PSSExecKind.init_down))
+			PSSMessage.Error("ACTION", kind + " is only valid in component");
+		super.addExecBlock(block);
+	}
+
 	public PSSConstraintList getConstraintList() {
 		return m_constraint;
 	}
@@ -86,6 +104,25 @@ public class PSSStructModel extends PSSModel implements PSSIAggregate {
 			node.dump(indent + "\t");
 		}
 		System.out.println(indent + "}");
+	}
+
+	@Override
+	public boolean declaresField(String id) {
+		for (PSSAttrField field : m_attrfield) {
+			if (field.m_data_decl.declares(id))
+				return true;
+		}
+		return false;
+	}
+
+	@Override
+	public PSSModel fieldType(String id) {
+		for (PSSAttrField field : m_attrfield) {
+			PSSModel t = field.m_data_decl.fieldType(id);
+			if (t != null)
+				return t;
+		}
+		return null;
 	}
 
 	public final ArrayList<PSSAttrField> getAttrfield() {

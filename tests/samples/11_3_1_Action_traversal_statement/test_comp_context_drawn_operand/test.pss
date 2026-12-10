@@ -1,0 +1,42 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: a constraint that reads comp and a random field of the
+// action, the field being a bound of a range or the argument of a function, is solved
+// with the context, not decided on comp alone, so no candidate is given up for it. Every
+// line of range_a has lo equal to hi equal to the tag, and every line of call_a has x
+// plus the tag equal to 4.
+component sub_c {
+    int tag;
+    function int plus(int a) {
+        return a + tag;
+    }
+    action range_a {
+        rand bit[8] lo;
+        rand bit[8] hi;
+        constraint lo in [1..3];
+        constraint hi == lo;
+        constraint comp.tag in [lo..hi];
+        exec body ASM = """range_a tag={{comp.tag}} lo={{lo}} hi={{hi}}""";
+    }
+    action call_a {
+        rand bit[8] x;
+        constraint x in [1..3];
+        constraint comp.plus(x) == 4;
+        exec body ASM = """call_a tag={{comp.tag}} x={{x}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2, s3;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+        s3.tag = 3;
+    }
+    action root_a {
+        activity {
+            repeat (4) {
+                do sub_c::range_a;
+                do sub_c::call_a;
+            }
+        }
+    }
+}

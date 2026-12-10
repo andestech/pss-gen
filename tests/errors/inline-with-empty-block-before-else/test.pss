@@ -1,0 +1,11 @@
+// PSS 3.1 B.9 and 13.1.5: before 'else' the ';' cannot be an empty statement, so the
+// grammar reads '{ };' as an expression constraint whose expression is the empty
+// aggregate literal, which is no logical expression.
+component pss_top {
+    action q { rand int v; constraint v == 7; exec body ASM = """q {{v}}"""; }
+    action root_a {
+        activity {
+            if (true) do q with { }; else do q;
+        }
+    }
+}

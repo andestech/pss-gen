@@ -1,0 +1,19 @@
+// PSS 3.1 20.3.2: an aggregate argument is passed as a handle, so the array result of a
+// function is no argument for a list<int> parameter; the error names the argument as
+// written and starts with the location of the call.
+function array<int, 3> mk() {
+    array<int, 3> a = {4, 5, 6};
+    return a;
+}
+function int f_list(list<int> l) {
+    return l.size();
+}
+component pss_top {
+    action root_a {
+        int v = 0;
+        exec post_solve {
+            v = f_list(mk());
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

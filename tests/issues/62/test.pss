@@ -1,0 +1,47 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/24
+@brief          Test issue 62: an operator after the collection of `in` takes the result of `in`.
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+component pss_top {
+    action root_a {
+        rand bit [4] v;
+        rand bit [4] w;
+        list<int> values = {1, 2, 3};
+        int h_eq = 0;
+        int h_or = 0;
+        int h_and = 0;
+
+        constraint v in values && v > 2;
+        constraint w in values == false && w in [3, 9];
+
+        exec post_solve {
+            if (2 in values == true) {
+                h_eq = 1;
+            }
+            if (4 in values || false) {
+                h_or = 1;
+            }
+            if (2 in values && true) {
+                h_and = 1;
+            }
+        }
+        exec body ASM = """h_eq={{h_eq}} h_or={{h_or}} h_and={{h_and}} v={{v}} w={{w}}""";
+    }
+}
+
+/**@}*/

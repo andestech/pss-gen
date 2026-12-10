@@ -1,0 +1,34 @@
+// PSS 3.1 11.3.1.2 f) and 11.3.1.1 d): the right side reads fields of the parent action
+// after its solve and post_solve: the rand field x, k computed by post_solve, and the
+// component field n through the comp of the parent. A field of the traversed action of
+// the same name, and its own comp, come first (13.1.4), so the parent's x and comp are
+// read as this.x and this.comp. The in-line constraint of the
+// same traversal applies as well, and pre_solve of the traversed action sees the values.
+component pss_top {
+    int n = 6;
+
+    action A {
+        bit[8] x;
+        int y;
+        int z;
+        int m;
+        rand bit[4] r;
+        exec pre_solve {
+            z = x + y;
+        }
+        exec body ASM = """x={{x}} y={{y}} z={{z}} m={{m}} r={{r}}""";
+    }
+
+    action root_a {
+        rand bit[4] x;
+        int k;
+        constraint x == 5;
+        exec post_solve {
+            k = x * 2;
+        }
+
+        activity {
+            do A {.x = this.x + 1, .y = k, .m = this.comp.n} with { r < 4; r > 2; };
+        }
+    }
+}

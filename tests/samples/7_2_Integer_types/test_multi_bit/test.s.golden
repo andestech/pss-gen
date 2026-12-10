@@ -1,25 +1,25 @@
 
             # testMultiBit
             default_byte_0   = 0
-            default_byte_1   = 0
+            default_byte_1   = 1
             default_byte_2   = 0
             default_byte_3   = 0
             default_byte_4   = 0
             default_byte_5   = 0
             default_word_0   = 0
-            default_word_1   = 0
+            default_word_1   = 4294967295
             default_word_2   = 0
             default_word_3   = 0
             default_word_4   = 0
             default_word_5   = 0
             default_long_0   = 0
-            default_long_1   = 0
+            default_long_1   = 4294967296
             default_long_2   = 0
             default_long_3   = 0
             default_long_4   = 0
             default_long_5   = 0
             default_vector_0 = 0
-            default_vector_1 = 0
+            default_vector_1 = 4294967296
             default_vector_2 = 0
             default_vector_3 = 0
             default_vector_4 = 0

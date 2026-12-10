@@ -1,0 +1,12 @@
+// PSS 3.1 8.5.1, 13.1.7: the division is in the condition of an if constraint. A draw
+// of v = 0 is no solution; v = 1 gives 12 > 6 and k == 1, v = 2 gives 6 > 6 false and
+// k == 2.
+component pss_top {
+    action root_a {
+        rand bit[4] v;
+        rand bit[2] k;
+        constraint v < 3;
+        constraint if (12 / v > 6) { k == 1; } else { k == 2; }
+        exec body ASM = """v = {{v}} k = {{k}}""";
+    }
+}

@@ -1,0 +1,45 @@
+// PSS 3.1 Section 4.7.1.3: an embedded comment {# ... #} or {#} in a triple-quoted string
+// is removed from the text, and a mustache inside it is comment text, never expanded. A
+// {# ... #} comment ends with the first '#}'; a {#} comment ends at the end of its line
+// and leaves the line end in the text. The second template is the Section 4.7.2 Example 3.
+enum op_mode_e {rx, tx, copy};
+component pss_top {
+    action root_a {
+        int iVal = 67;
+        rand op_mode_e opmode;
+        rand int trans_size;
+        rand bit[4] x;
+        constraint opmode == tx;
+        constraint trans_size == 16;
+        constraint x == 5;
+        string s = """a{# hidden {{x}} #}c""";
+        string t = """[{#} {{x}} {% if (1 > 0) %}
+{#
+  {{x + 1}}
+#}]""";
+        exec body ASM =
+"""
+// This comment will appear in target code.
+// {{iVal}} - Solved value will appear in the target code.
+{#
+    This comment block will not appear in target code.
+    The {{iVal}} value in comment block also not appear.
+#}
+{#} This single comment will not appear in target code.
+{#} The {{iVal}} value in single comment also not appear.
+""";
+        exec body C = """
+//This comment will appear in the target code.
+//{{opmode}} - Solved value will appear in the target code.
+{#
+      This comment block will not appear in target code.
+      static void transactor_init_rx_init();
+      static void transactor_init_tx_init();
+      static void transactor_init_copy_init();
+#}
+static void transactor_init_{{opmode}}_init();
+          {#} const int trans_size = {{trans_size}};
+          static int trans_size = {{trans_size}};""";
+        exec body ASM = """s={{s}} x={{x}} t={{t}}""";
+    }
+}

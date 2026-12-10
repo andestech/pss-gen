@@ -1,0 +1,16 @@
+// PSS 3.1 Section 18.1.3: it is illegal to explicitly import a name that the importing
+// namespace declares. Component pss_top declares the field K and imports K from a.
+package a {
+    const int K = 1;
+}
+component pss_top {
+    import a::K;
+    int K = 3;
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = comp.K;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

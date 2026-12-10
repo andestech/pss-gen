@@ -1,0 +1,26 @@
+// PSS 3.1 13.1.11: the value of a default constraint is a constant expression. The
+// default of display_a gives i.v the value of its attribute g, which is not a constant
+// expression (8.2). The model is reported when it is read, before the output of send_a
+// is considered for the input of display_a.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+    }
+
+    action display_a {
+        input msg_buf i;
+        bit[8] g = 3;
+        constraint default i.v == g;
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 150; };
+            do display_a;
+        }
+    }
+}

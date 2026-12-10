@@ -1,0 +1,51 @@
+// PSS 3.1 13.1.11 Example 157 written in sequence, with my_write3 traversed in front of
+// my_read and nothing bound. PSSGen solves one action at a time: my_write3 is solved
+// before my_read is reached, so without the defaults in effect through the reference of
+// my_read, x == 2 of the type, which my_write3 disables for its own reference, and
+// y == 5. my_read does not read that output, as those defaults do not hold on its
+// values (x and y, drawn freely, miss 2 and 5 all but always), and a my_write3 is
+// inferred for it with x == 2 and y == 5, where the LRM binds my_read to the traversed
+// my_write3 and solves it with those defaults.
+component pss_top {
+    buffer my_buff {
+        rand int x, y;
+        constraint default x == 2;
+    }
+
+    action my_read {
+        input my_buff b_in;
+        constraint default b_in.y == 5;
+        exec body ASM = """read = {{b_in.x}} {{b_in.y}}""";
+    }
+
+    action my_write1 {
+        output my_buff b_out;
+        constraint default b_out.x == 3;
+        exec body ASM = """write1 = {{b_out.x}} {{b_out.y}}""";
+    }
+
+    action my_write2 {
+        output my_buff b_out;
+        constraint default b_out.y == 10;
+        exec body ASM = """write2 = {{b_out.x}} {{b_out.y}}""";
+    }
+
+    action my_write3 {
+        output my_buff b_out;
+        constraint default b_out.x == 3;
+        constraint default disable b_out.x;
+        int seen_x, seen_y;
+        exec post_solve {
+            seen_x = b_out.x;
+            seen_y = b_out.y;
+        }
+        exec body ASM = """write3 = {{seen_x}} {{seen_y}}""";
+    }
+
+    action root_a {
+        activity {
+            do my_write3;
+            do my_read;
+        }
+    }
+}

@@ -1,8 +1,12 @@
 package pssgen.proc;
 
+import pssgen.expr.PSSExpected;
+import pssgen.expr.PSSNullExpression;
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSFunctionInst;
 import pssgen.inst.PSSInst;
+import pssgen.model.PSSModel;
 import pssgen.value.PSSVal;
 
 public class PSSReturnProcStmt extends PSSProcStmt {
@@ -14,6 +18,9 @@ public class PSSReturnProcStmt extends PSSProcStmt {
 
     public PSSReturnProcStmt(PSSExpression exp) {
         m_expression = exp;
+        // PSS 3.1 Section 8.4.3: the return type of the function determines the expected
+        // type of the expression.
+        PSSExpected.attach(exp, PSSReturnProcStmt::returnType);
     }
 
     public PSSExpression getExpression() {
@@ -22,19 +29,19 @@ public class PSSReturnProcStmt extends PSSProcStmt {
 
     @Override
     public void eval(PSSInst inst) throws PSSReturnException {
-        PSSVal res = m_expression == null ? null : PSSExpression.expecting(m_expression, result(inst)).eval(inst);
+        // PSS 3.1 Table 23: the operand is the source of an assignment to the return type
+        if (m_expression != null)
+            PSSNullExpression.checkAssigned(m_expression, returnType(inst));
+        PSSVal res = m_expression == null ? null
+                : PSSTyped.assign(m_expression, inst, returnType(inst));
         throw new PSSReturnException(res);
     }
 
-    /**
-     * PSS 2.0 Section 9.4.3: the return type of a function determines the expected type
-     * of the expression in its return statement. Returns the result instance of the
-     * function invocation that inst is in, or null.
-     */
-    private static PSSInst result(PSSInst inst) {
+    /** The return type of the function invocation that inst is in, or null. */
+    private static PSSModel returnType(PSSInst inst) {
         for (PSSInst i = inst; i != null; i = i.getParent()) {
             if (i instanceof PSSFunctionInst)
-                return ((PSSFunctionInst) i).getResultInst();
+                return ((PSSFunctionInst) i).getReturnType();
         }
         return null;
     }

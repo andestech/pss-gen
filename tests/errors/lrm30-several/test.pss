@@ -1,0 +1,11 @@
+// Three unsupported constructs, a typedef and two with a section label, reported in file order.
+component pss_top {
+    typedef bit[4] nibble_t;
+    action root_a {
+        rand bit[4] x;
+        constraint dist x in [0..3, 4 := 2];
+        exec body {
+            yield;
+        }
+    }
+}

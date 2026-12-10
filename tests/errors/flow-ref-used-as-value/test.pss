@@ -1,0 +1,25 @@
+// PSS 3.1 8.5.3: a flow object reference refers to an object and has no value of its
+// own; only equality operators take it as an operand. k < i reads i as a value, and the
+// error names the path that reads it.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action check_a {
+        input msg_buf i;
+        rand bit[8] k;
+        constraint k < i;
+    }
+
+    action root_a {
+        activity {
+            do check_a;
+        }
+    }
+}

@@ -1,0 +1,19 @@
+// PSS 3.1 20.3.2: a ref component parameter given null is null, and null is given only to
+// a parameter of a reference type; forwarding it to an int parameter is an error.
+function int twice(int v) {
+    return 2 * v;
+}
+
+function int forward(ref component c) {
+    return twice(c);
+}
+
+component pss_top {
+    action root_a {
+        int y = 0;
+        exec post_solve {
+            y = forward(null);
+        }
+        exec body ASM = """y = {{y}}""";
+    }
+}

@@ -1,0 +1,64 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/30
+@brief          Test issue 74 with -solver propagate: the elements of an aggregate that '==' or a
+                default value constraint names as a whole take their values (PSS 3.1 Sections
+                8.5.3 and 13.1.11 e)) beside fields that linear constraints narrow.
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+component pss_top {
+    // The element that the array gives decides y, and y decides x.
+    action whole_a {
+        array<bit[4], 3> src = {3, 4, 5};
+        rand bit[4] ra[3];
+        rand bit[8] x;
+        rand bit[8] y;
+        constraint ra == src;
+        constraint { x + y == 9; y == ra[1] + 1; }
+        exec body ASM = """whole: ra = {{ra[0]}} {{ra[1]}} {{ra[2]}}, x = {{x}}, y = {{y}}""";
+    }
+
+    action literal_a {
+        rand array<bit[8], 2> a;
+        rand bit[8] x;
+        constraint a == {200, 100};
+        constraint x == a[0] - a[1];
+        exec body ASM = """literal: a = {{a[0]}} {{a[1]}}, x = {{x}}""";
+    }
+
+    // The sum of the elements that the default gives decides x.
+    action default_a {
+        rand array<bit[4], 3> a;
+        rand list<bit[4]> l = {0, 0, 0};
+        rand bit[8] x;
+        constraint default a == {1, 2, 3};
+        constraint default a[1] == 9;
+        constraint default l == {4, 5, 6};
+        constraint x == a[0] + a[1] + l[2];
+        exec body ASM = """default: a = {{a[0]}},{{a[1]}},{{a[2]}}, l = {{l[0]}},{{l[1]}},{{l[2]}}, x = {{x}}""";
+    }
+
+    action root_a {
+        activity {
+            do whole_a;
+            do literal_a;
+            do default_a;
+            do default_a with { default a[2] == 0; };
+        }
+    }
+}
+
+/** @endcond @} */

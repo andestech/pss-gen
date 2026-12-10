@@ -1,0 +1,94 @@
+// PSS 3.1 11.3.1.1 a), 9.1.6: an activity expression reads the values in front of it.
+// Each condition here reads a value that the solve of the sub-action in front of it
+// writes: the mutable comp.cnt and root_a.m, which the post_solve of w writes, and
+// root_a.f, g, h and e, which functions write that the solve calls: in the constraint
+// of v, in the with block of u, in the constraint of root_a on the comp of a, and in
+// the index of the initializer of p. So each of these sub-actions is solved before the
+// condition behind it, and every condition holds.
+component pss_top {
+    mutable int cnt;
+
+    function int set_f() {
+        pss_top.root_a.f = 1;
+        return 0;
+    }
+
+    function int set_g() {
+        pss_top.root_a.g = 1;
+        return 0;
+    }
+
+    function bool set_h() {
+        pss_top.root_a.h = 1;
+        return true;
+    }
+
+    function int set_e() {
+        pss_top.root_a.e = 1;
+        return 2;
+    }
+
+    action W {
+        exec post_solve {
+            comp.cnt = comp.cnt + 1;
+            pss_top.root_a.m = pss_top.root_a.m + 1;
+        }
+        exec body ASM = """W""";
+    }
+
+    action V {
+        rand int v;
+        constraint v == set_f();
+        exec body ASM = """V""";
+    }
+
+    action U {
+        rand int u;
+        exec body ASM = """U u={{u}}""";
+    }
+
+    action A {
+        exec body ASM = """A""";
+    }
+
+    action P {
+        int arr[4];
+        exec body ASM = """P arr[2]={{arr[2]}}""";
+    }
+
+    action T0 {
+        exec body ASM = """T0""";
+    }
+
+    action T1 {
+        exec body ASM = """T1""";
+    }
+
+    action root_a {
+        int m;
+        int f;
+        int g;
+        int h;
+        int e;
+        W w;
+        V v;
+        U u;
+        A a;
+        P p;
+        constraint a.comp == comp && set_h();
+        activity {
+            w;
+            if (comp.cnt == 1) { do T1; } else { do T0; }
+            w;
+            if (m == 2) { do T1; } else { do T0; }
+            v;
+            if (f == 1) { do T1; } else { do T0; }
+            u with { u == set_g(); };
+            if (g == 1) { do T1; } else { do T0; }
+            a;
+            if (h == 1) { do T1; } else { do T0; }
+            p { .arr[set_e()] = 7 };
+            if (e == 1) { do T1; } else { do T0; }
+        }
+    }
+}

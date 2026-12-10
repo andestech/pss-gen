@@ -1,0 +1,5 @@
+// PSS 3.1 20.2.3 b): the const qualifier is not added on a reference type.
+component pss_top {
+    function void f(const ref action a) { }
+    action root_a { }
+}

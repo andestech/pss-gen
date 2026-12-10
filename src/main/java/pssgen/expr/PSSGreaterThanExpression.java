@@ -36,14 +36,27 @@ public class PSSGreaterThanExpression extends PSSExpression {
 		PSSDomainMap map = new PSSDomainMap();
 
 		PSSInst leftInst = m_left.getInst(var);
+		int[] bits = PSSSelectedBits.of(m_left, leftInst, var);
 		if (leftInst != null) {
 			PSSVal rightVal = m_right.eval(var);
-			PSSDomain left_domain = leftInst.getInitDomain();
-			left_domain = left_domain.reduceDomainGreaterThan(rightVal);
-			map.add(leftInst, left_domain);
+			PSSDomain left_domain = PSSSelectedBits.narrow(m_left, leftInst, bits, var, d -> d.reduceDomainGreaterThan(rightVal));
+			if (left_domain != null)
+				map.add(leftInst, left_domain);
 		}
 		return map;
 
+	}
+
+	/** PSS 3.1 Table 22: bool. */
+	@Override
+	public PSSExprType selfType(PSSInst scope) {
+		return PSSExprType.BOOL;
+	}
+
+	/** Both operands at the larger type of the two, then compared; see PSSTyped.relation. */
+	@Override
+	public PSSVal evalAt(PSSInst scope, PSSExprType p) {
+		return PSSTyped.relation(this, m_left, m_right, PSSTypedArith.Rel.GT, scope);
 	}
 
 	@Override

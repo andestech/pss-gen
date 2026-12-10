@@ -1,0 +1,39 @@
+// PSS 3.1 14.1 b): an output is read unchanged only when nothing solves its object again.
+// While a traversal of the handle s is still to come, no output of s is read: a
+// traversal of a handle that a bind statement names refers to the bound object, and
+// solves it again. display_a, traversed between the two traversals of s, gets a send_a
+// inferred in front of it; the second display_a reads the output of the second
+// traversal of s.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        bit[8] seen;
+        exec post_solve {
+            seen = o.v;
+        }
+        exec body ASM = """send {{seen}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        bit[8] seen;
+        exec post_solve {
+            seen = i.v;
+        }
+        exec body ASM = """display {{seen}}""";
+    }
+
+    action root_a {
+        send_a s;
+        activity {
+            s;
+            do display_a;
+            s;
+            do display_a;
+        }
+    }
+}

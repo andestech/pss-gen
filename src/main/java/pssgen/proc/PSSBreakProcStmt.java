@@ -9,7 +9,7 @@ public class PSSBreakProcStmt extends PSSProcStmt {
 
     @Override
     public void eval(PSSInst inst) throws PSSBreakException {
-        throw new PSSBreakException();
+        throw new PSSBreakException(getWhere());
     }
 
     @Override

@@ -13,28 +13,28 @@
               - @5
               - #8 PSSIntModel
                 children: ArrayList[0]
-                m_hierarchy_id: "pss_top::region::int[65]"
-                m_id: "int[65]"
+                m_hierarchy_id: "pss_top::region::int[32]"
+                m_id: "int[32]"
                 m_parent: @6
                 m_static_insts: ArrayList[0]
                 m_sign: true
-                m_width: 65
+                m_width: 32
               - #9 PSSIntModel
                 children: ArrayList[0]
-                m_hierarchy_id: "pss_top::region::int[65]"
-                m_id: "int[65]"
+                m_hierarchy_id: "pss_top::region::int[32]"
+                m_id: "int[32]"
                 m_parent: @6
                 m_static_insts: ArrayList[0]
                 m_sign: true
-                m_width: 65
+                m_width: 32
               - #10 PSSIntModel
                 children: ArrayList[0]
-                m_hierarchy_id: "pss_top::region::int[65]"
-                m_id: "int[65]"
+                m_hierarchy_id: "pss_top::region::int[32]"
+                m_id: "int[32]"
                 m_parent: @6
                 m_static_insts: ArrayList[0]
                 m_sign: true
-                m_width: 65
+                m_width: 32
             m_hierarchy_id: "pss_top::region"
             m_id: "region"
             m_parent: @3
@@ -62,6 +62,7 @@
                         m_hierarchy_id: "label"
                         m_id: "label"
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:8:14: "
                   m_type: @5
                 m_rand: true
               - #17 PSSAttrField
@@ -86,6 +87,7 @@
                         m_hierarchy_id: "align"
                         m_id: "align"
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:9:11: "
                   m_type: @8
                 m_rand: true
               - #22 PSSAttrField
@@ -110,6 +112,7 @@
                         m_hierarchy_id: "size"
                         m_id: "size"
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:10:11: "
                   m_type: @9
                 m_rand: true
               - #27 PSSAttrField
@@ -134,6 +137,7 @@
                         m_hierarchy_id: "base_addr"
                         m_id: "base_addr"
                         m_static_insts: ArrayList[0]
+                        m_where: "<input>:11:11: "
                   m_type: @10
                 m_rand: true
             m_constraint: #32 PSSConstraintList
@@ -144,20 +148,20 @@
           m_static_insts: ArrayList[0]
         - #35 PSSIntModel
           children: ArrayList[0]
-          m_hierarchy_id: "pss_top::int[65]"
-          m_id: "int[65]"
+          m_hierarchy_id: "pss_top::int[32]"
+          m_id: "int[32]"
           m_parent: @3
           m_static_insts: ArrayList[0]
           m_sign: true
-          m_width: 65
+          m_width: 32
         - #36 PSSIntModel
           children: ArrayList[0]
-          m_hierarchy_id: "pss_top::int[65]"
-          m_id: "int[65]"
+          m_hierarchy_id: "pss_top::int[32]"
+          m_id: "int[32]"
           m_parent: @3
           m_static_insts: ArrayList[0]
           m_sign: true
-          m_width: 65
+          m_width: 32
         - @6
         - #37 PSSDataTypeModel
           children: ArrayList[0]
@@ -194,28 +198,39 @@
                   m_id: ""
                   m_parent: @42
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:24:3: "
                   m_expression: #45 PSSRefPathExpression
                     m_ref_path: #46 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #47 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_context: Context.EXEC_BLOCK
                         m_id: "label_global"
+                        m_indexes: ArrayList[0]
                         m_parent: @46
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #48 PSSRefPathExpression
                     m_ref_path: #49 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #50 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_child: #51 PSSMemberPathElemExpression
+                          m_accessor: @38
                           m_context: Context.EXEC_BLOCK
                           m_id: "label"
+                          m_indexes: ArrayList[0]
                           m_parent: @50
                         m_context: Context.EXEC_BLOCK
                         m_id: "region1"
+                        m_indexes: ArrayList[0]
                         m_parent: @49
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                 - #52 PSSAssignProcStmt
                   children: ArrayList[0]
@@ -223,28 +238,39 @@
                   m_id: ""
                   m_parent: @42
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:25:3: "
                   m_expression: #53 PSSRefPathExpression
                     m_ref_path: #54 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #55 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_context: Context.EXEC_BLOCK
                         m_id: "align_global"
+                        m_indexes: ArrayList[0]
                         m_parent: @54
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #56 PSSRefPathExpression
                     m_ref_path: #57 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #58 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_child: #59 PSSMemberPathElemExpression
+                          m_accessor: @38
                           m_context: Context.EXEC_BLOCK
                           m_id: "align"
+                          m_indexes: ArrayList[0]
                           m_parent: @58
                         m_context: Context.EXEC_BLOCK
                         m_id: "region1"
+                        m_indexes: ArrayList[0]
                         m_parent: @57
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                 - #60 PSSAssignProcStmt
                   children: ArrayList[0]
@@ -252,28 +278,39 @@
                   m_id: ""
                   m_parent: @42
                   m_static_insts: ArrayList[0]
+                  m_where: "<input>:26:3: "
                   m_expression: #61 PSSRefPathExpression
                     m_ref_path: #62 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #63 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_context: Context.EXEC_BLOCK
                         m_id: "size_global"
+                        m_indexes: ArrayList[0]
                         m_parent: @62
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
                   m_op: "="
                   m_ref: #64 PSSRefPathExpression
                     m_ref_path: #65 PSSMemberPathElemExpression
+                      m_accessor: @38
                       m_child: #66 PSSMemberPathElemExpression
+                        m_accessor: @38
                         m_child: #67 PSSMemberPathElemExpression
+                          m_accessor: @38
                           m_context: Context.EXEC_BLOCK
                           m_id: "size"
+                          m_indexes: ArrayList[0]
                           m_parent: @66
                         m_context: Context.EXEC_BLOCK
                         m_id: "region1"
+                        m_indexes: ArrayList[0]
                         m_parent: @65
                       m_context: Context.EXEC_BLOCK
                       m_id: "comp"
+                      m_indexes: ArrayList[0]
                     m_type_identifier_elems: ""
           m_flowref: ArrayList[0]
           m_target_code: #68 PSSTargetCodeList
@@ -286,16 +323,8 @@
                 m_code: "#region1.label = {{comp.region1.label}}"
                 m_exec_kind: PSSExecKind.body
                 m_language: "ASM"
-                m_ref_parser: PSSTemplateRefParser {}
-                m_root: @38
-              - #71 PSSTargetCode
-                children: ArrayList[0]
-                m_hierarchy_id: ""
-                m_id: ""
-                m_static_insts: ArrayList[0]
-                m_code: "#region1.align = {{comp.region1.align}}"
-                m_exec_kind: PSSExecKind.body
-                m_language: "ASM"
+                m_pieces: #71 ArrayList[1]
+                  - "#region1.label = {{comp.region1.label}}"
                 m_ref_parser: PSSTemplateRefParser {}
                 m_root: @38
               - #72 PSSTargetCode
@@ -303,135 +332,158 @@
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
+                m_code: "#region1.align = {{comp.region1.align}}"
+                m_exec_kind: PSSExecKind.body
+                m_language: "ASM"
+                m_pieces: #73 ArrayList[1]
+                  - "#region1.align = {{comp.region1.align}}"
+                m_ref_parser: PSSTemplateRefParser {}
+                m_root: @38
+              - #74 PSSTargetCode
+                children: ArrayList[0]
+                m_hierarchy_id: ""
+                m_id: ""
+                m_static_insts: ArrayList[0]
                 m_code: "#region1.size  = {{comp.region1.size}}"
                 m_exec_kind: PSSExecKind.body
                 m_language: "ASM"
+                m_pieces: #75 ArrayList[1]
+                  - "#region1.size  = {{comp.region1.size}}"
                 m_ref_parser: PSSTemplateRefParser {}
                 m_root: @38
       m_hierarchy_id: "pss_top"
       m_id: "pss_top"
       m_parent: @1
       m_static_insts: ArrayList[0]
-      m_data_list: #73 PSSComponentDataDeclListModel
+      m_data_list: #76 PSSComponentDataDeclListModel
         children: ArrayList[0]
         m_hierarchy_id: ""
         m_id: ""
         m_static_insts: ArrayList[0]
-        m_list: #74 ArrayList[4]
-          - #75 PSSComponentDataDeclModel
+        m_list: #77 ArrayList[4]
+          - #78 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #76 PSSDataDeclModel
+            m_data_decl: #79 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #77 PSSDataInstListModel
+              m_inst_list: #80 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #78 ArrayList[1]
-                  - #79 PSSDataInstModel
+                m_list: #81 ArrayList[1]
+                  - #82 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "label_global"
                     m_id: "label_global"
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:3:8: "
               m_type: @5
+            m_mutable: false
             m_static: false
-          - #80 PSSComponentDataDeclModel
+          - #83 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #81 PSSDataDeclModel
+            m_data_decl: #84 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #82 PSSDataInstListModel
+              m_inst_list: #85 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #83 ArrayList[1]
-                  - #84 PSSDataInstModel
+                m_list: #86 ArrayList[1]
+                  - #87 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "align_global"
                     m_id: "align_global"
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:4:5: "
               m_type: @35
+            m_mutable: false
             m_static: false
-          - #85 PSSComponentDataDeclModel
+          - #88 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #86 PSSDataDeclModel
+            m_data_decl: #89 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #87 PSSDataInstListModel
+              m_inst_list: #90 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #88 ArrayList[1]
-                  - #89 PSSDataInstModel
+                m_list: #91 ArrayList[1]
+                  - #92 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "size_global"
                     m_id: "size_global"
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:5:5: "
               m_type: @36
+            m_mutable: false
             m_static: false
-          - #90 PSSComponentDataDeclModel
+          - #93 PSSComponentDataDeclModel
             children: ArrayList[0]
             m_hierarchy_id: ""
             m_id: ""
             m_static_insts: ArrayList[0]
             m_const: false
-            m_data_decl: #91 PSSDataDeclModel
+            m_data_decl: #94 PSSDataDeclModel
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_static_insts: ArrayList[0]
-              m_inst_list: #92 PSSDataInstListModel
+              m_inst_list: #95 PSSDataInstListModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_list: #93 ArrayList[1]
-                  - #94 PSSDataInstModel
+                m_list: #96 ArrayList[1]
+                  - #97 PSSDataInstModel
                     children: ArrayList[0]
                     m_hierarchy_id: "region1"
                     m_id: "region1"
                     m_static_insts: ArrayList[0]
+                    m_where: "<input>:14:16: "
               m_type: @37
+            m_mutable: true
             m_static: false
-      m_exec_list: #95 ArrayList[1]
-        - #96 PSSExecBlock
+      m_exec_list: #98 ArrayList[1]
+        - #99 PSSExecBlock
           children: ArrayList[0]
           m_hierarchy_id: ""
           m_id: ""
           m_parent: @3
           m_static_insts: ArrayList[0]
           m_kind: PSSExecKind.init_up
-          m_list: #97 ArrayList[3]
-            - #98 PSSAssignProcStmt
+          m_list: #100 ArrayList[3]
+            - #101 PSSAssignProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @96
+              m_parent: @99
               m_static_insts: ArrayList[0]
-              m_expression: #99 PSSPrimaryExpression
-                m_val: #100 PSSStringVal
-                  m_type: #101 PSSStringModel
+              m_where: "<input>:17:2: "
+              m_expression: #102 PSSPrimaryExpression
+                m_val: #103 PSSStringVal
+                  m_type: #104 PSSStringModel
                     children: ArrayList[0]
                     m_hierarchy_id: "string"
                     m_id: "string"
@@ -439,20 +491,23 @@
                   m_bound: true
                   m_str: "noncacheable_region"
               m_op: "="
-              m_ref: #102 PSSRefPathExpression
-                m_ref_path: #103 PSSMemberPathElemExpression
+              m_ref: #105 PSSRefPathExpression
+                m_ref_path: #106 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "label_global"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
-            - #104 PSSAssignProcStmt
+            - #107 PSSAssignProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @96
+              m_parent: @99
               m_static_insts: ArrayList[0]
-              m_expression: #105 PSSPrimaryExpression
-                m_val: #106 PSSIntVal
-                  m_type: #107 PSSIntModel
+              m_where: "<input>:18:9: "
+              m_expression: #108 PSSPrimaryExpression
+                m_val: #109 PSSIntVal
+                  m_type: #110 PSSIntModel
                     children: ArrayList[0]
                     m_hierarchy_id: "int[65]"
                     m_id: "int[65]"
@@ -461,20 +516,23 @@
                     m_width: 65
                   m_val: 16
               m_op: "="
-              m_ref: #108 PSSRefPathExpression
-                m_ref_path: #109 PSSMemberPathElemExpression
+              m_ref: #111 PSSRefPathExpression
+                m_ref_path: #112 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "align_global"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
-            - #110 PSSAssignProcStmt
+            - #113 PSSAssignProcStmt
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
-              m_parent: @96
+              m_parent: @99
               m_static_insts: ArrayList[0]
-              m_expression: #111 PSSPrimaryExpression
-                m_val: #112 PSSIntVal
-                  m_type: #113 PSSIntModel
+              m_where: "<input>:19:2: "
+              m_expression: #114 PSSPrimaryExpression
+                m_val: #115 PSSIntVal
+                  m_type: #116 PSSIntModel
                     children: ArrayList[0]
                     m_hierarchy_id: "int[65]"
                     m_id: "int[65]"
@@ -483,10 +541,12 @@
                     m_width: 65
                   m_val: 4096
               m_op: "="
-              m_ref: #114 PSSRefPathExpression
-                m_ref_path: #115 PSSMemberPathElemExpression
+              m_ref: #117 PSSRefPathExpression
+                m_ref_path: #118 PSSMemberPathElemExpression
+                  m_accessor: @3
                   m_context: Context.EXEC_BLOCK
                   m_id: "size_global"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
   m_hierarchy_id: ""
   m_id: ""

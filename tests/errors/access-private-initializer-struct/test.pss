@@ -1,0 +1,16 @@
+// PSS 3.1 17.4 b): the left side of an initializer reaches a private attribute of a
+// struct field of the traversed action.
+struct S1 {
+    rand bit[4] a;
+    private rand bit[4] b;
+}
+component pss_top {
+    action leaf_a {
+        rand S1 s;
+    }
+    action root_a {
+        activity {
+            do leaf_a {.s.b = 1};
+        }
+    }
+}

@@ -1,0 +1,14 @@
+// PSS 3.1 7.2.1 c): a width is a constant positive integer value; a constant whose value
+// is zero gives none, also in a cast.
+package p {
+    const int Z = 0;
+}
+component pss_top {
+    action root_a {
+        int x;
+        exec post_solve {
+            x = (bit[p::Z]) 3;
+        }
+        exec body ASM = """x={{x}}""";
+    }
+}

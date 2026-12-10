@@ -1,0 +1,51 @@
+// PSS 3.1 13.1.10: unique without braces inside a foreach constraint (on a path through the
+// iterator, and on the iterator of a nested array, which is the inner array), in the
+// branches of an if constraint and in the in-line constraints of a traversal.
+struct row_s {
+    rand bit[2] v[3];
+}
+component pss_top {
+    action sub_a {
+        rand bit[1] arr[2];
+        constraint arr[0] == 1;
+        exec body ASM = """sub={{arr[0]}}{{arr[1]}}""";
+    }
+    action root_a {
+        rand row_s rows[2];
+        rand bool c;
+        rand bit[1] w[2];
+        rand array<array<bit[1], 2>, 2> aa;
+        array<bit[1], 2> a0;
+        array<bit[1], 2> a1;
+        bool ok;
+        constraint foreach (r : rows) unique r.v;
+        constraint c == true;
+        constraint if (c) { unique w; } else { w[0] == w[1]; }
+        constraint w[0] == 0;
+        constraint foreach (row : aa) unique row;
+        constraint foreach (row : aa) row[0] == 0;
+        exec post_solve {
+            ok = true;
+            foreach (r : rows) {
+                if (r.v[0] == r.v[1] || r.v[0] == r.v[2] || r.v[1] == r.v[2]) {
+                    ok = false;
+                }
+            }
+            a0 = aa[0];
+            a1 = aa[1];
+        }
+        activity {
+            do root_a_body_a {.ok = this.ok, .w = this.w, .a0 = this.a0, .a1 = this.a1};
+            repeat (2) {
+                do sub_a with { unique arr; };
+            }
+        }
+    }
+    action root_a_body_a {
+        bool ok;
+        bit[1] w[2];
+        array<bit[1], 2> a0;
+        array<bit[1], 2> a1;
+        exec body ASM = """ok={{ok}} w={{w[0]}}{{w[1]}} aa={{a0[0]}}{{a0[1]}} {{a1[0]}}{{a1[1]}}""";
+    }
+}

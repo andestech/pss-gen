@@ -1,0 +1,8 @@
+// The first file of the run: an explicit import of K from a in the global scope.
+import a::K;
+package a {
+    const int K = 1;
+}
+package b {
+    const int K = 2;
+}

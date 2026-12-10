@@ -1,0 +1,13 @@
+// PSS 3.1 8.5.3: "It shall be illegal to compare two fixed-size arrays of different
+// sizes." The constraint compares an array of 3 elements with one of 4.
+component pss_top {
+    bit[4] arr[4];
+
+    action root_a {
+        rand bit[4] ra[3];
+        constraint ra == comp.arr;
+        exec body ASM = """
+ra = {{ra[0]}} {{ra[1]}} {{ra[2]}}
+""";
+    }
+}

@@ -1,0 +1,8 @@
+
+// test_set_operator_foreach
+nibbleSet  = 3
+intSet     = 3
+enumSet    = ZERO
+stringSet  = B
+structSet  = NULL, 0
+

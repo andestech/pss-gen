@@ -1,0 +1,16 @@
+// PSS 3.1 Section 18.3 b): a name in a struct type does not reach the fields of the struct
+// that holds its instance.
+struct in_t {
+    rand bit[4] a;
+    constraint a == lim;
+}
+struct out_t {
+    bit[4] lim = 3;
+    rand in_t inner;
+}
+component pss_top {
+    action root_a {
+        rand out_t v;
+        exec body ASM = """a={{v.inner.a}}""";
+    }
+}

@@ -193,6 +193,11 @@ public class PSSBoolVal extends PSSVal {
 		return (lhs_int.compareTo(rhs) < 0) ? TRUE : FALSE;
 	}
 
+	// The arithmetic, shift and bitwise operators below take this value as the integer 1
+	// or 0 (PSS 3.1 Section 7.4) and give the integer result, as PSSIntVal gives it for
+	// the same values: an expression node calls the operator of one of its operands, so
+	// the result must not depend on which operand is the Boolean one.
+
 	@Override
 	public PSSVal Add (PSSVal rhs) {
 		BigInteger rhs_int = rhs.toBigInteger();
@@ -206,11 +211,7 @@ public class PSSBoolVal extends PSSVal {
 	protected PSSVal Add (BigInteger rhs) {
 		BigInteger lhs_int = toBigInteger();
 		BigInteger result  = lhs_int.add(rhs);
-		if (result.testBit(0)) {
-			return new PSSIntVal(BigInteger.ONE);
-		} else {
-			return new PSSIntVal(BigInteger.ZERO);
-		}
+		return new PSSIntVal(result);
 	}
 
 	@Override
@@ -226,11 +227,7 @@ public class PSSBoolVal extends PSSVal {
 	protected PSSVal Sub (BigInteger rhs) {
 		BigInteger lhs_int = toBigInteger();
 		BigInteger result  = lhs_int.subtract(rhs);
-		if (result.testBit(0)) {
-			return new PSSIntVal(BigInteger.ONE);
-		} else {
-			return new PSSIntVal(BigInteger.ZERO);
-		}
+		return new PSSIntVal(result);
 	}
 
 	@Override
@@ -246,11 +243,7 @@ public class PSSBoolVal extends PSSVal {
 	protected PSSVal Mul (BigInteger rhs) {
 		BigInteger lhs_int = toBigInteger();
 		BigInteger result  = lhs_int.multiply(rhs);
-		if (result.testBit(0)) {
-			return new PSSIntVal(BigInteger.ONE);
-		} else {
-			return new PSSIntVal(BigInteger.ZERO);
-		}
+		return new PSSIntVal(result);
 	}
 
 	@Override
@@ -264,16 +257,12 @@ public class PSSBoolVal extends PSSVal {
 		return Div(rhs_int);
 	}
 	protected PSSVal Div (BigInteger rhs) {
-		// PSS 2.0 Section 9.5.1: "Division or modulus by zero shall be considered illegal."
+		// PSS 3.1 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
 		if (rhs.signum() == 0)
-			PSSMessage.Error("PSS 2.0 Section 9.5.1", "division by zero: " + getText() + " / 0");
+			PSSMessage.Error("PSS 3.1 Section 8.5.1", "division by zero: " + getText() + " / 0");
 		BigInteger lhs_int = toBigInteger();
 		BigInteger result  = lhs_int.divide(rhs);
-		if (result.testBit(0)) {
-			return new PSSIntVal(BigInteger.ONE);
-		} else {
-			return new PSSIntVal(BigInteger.ZERO);
-		}
+		return new PSSIntVal(result);
 	}
 
 	@Override
@@ -287,48 +276,34 @@ public class PSSBoolVal extends PSSVal {
 		return Mod(rhs_int);
 	}
 	protected PSSVal Mod (BigInteger rhs) {
-		// PSS 2.0 Section 9.5.1: "Division or modulus by zero shall be considered illegal."
+		// PSS 3.1 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
 		if (rhs.signum() == 0)
-			PSSMessage.Error("PSS 2.0 Section 9.5.1", "modulus by zero: " + getText() + " % 0");
+			PSSMessage.Error("PSS 3.1 Section 8.5.1", "modulus by zero: " + getText() + " % 0");
 		BigInteger lhs_int = toBigInteger();
 		BigInteger result  = lhs_int.remainder(rhs);
-		if (result.testBit(0)) {
-			return new PSSIntVal(BigInteger.ONE);
-		} else {
-			return new PSSIntVal(BigInteger.ZERO);
-		}
+		return new PSSIntVal(result);
 	}
 
 	@Override
 	public PSSVal LeftShift (PSSVal rhs) {
-		int rhs_int = rhs.toInt();
-		return LeftShift(rhs_int);
+		return PSSIntVal.shiftLeft(toBigInteger(), rhs);
 	}
 	@Override
 	public PSSVal LeftShift (int rhs) {
 		BigInteger lhs_int = toBigInteger();
 		BigInteger result  = lhs_int.shiftLeft(rhs);
-		if (result.testBit(0)) {
-			return new PSSIntVal(BigInteger.ONE);
-		} else {
-			return new PSSIntVal(BigInteger.ZERO);
-		}
+		return new PSSIntVal(result);
 	}
 
 	@Override
 	public PSSVal RightShift (PSSVal rhs) {
-		int rhs_int = rhs.toInt();
-		return RightShift(rhs_int);
+		return new PSSIntVal(PSSIntVal.shiftRight(toBigInteger(), rhs));
 	}
 	@Override
 	public PSSVal RightShift (int rhs) {
 		BigInteger lhs_int = toBigInteger();
-		BigInteger result  = lhs_int.shiftLeft(rhs);
-		if (result.testBit(0)) {
-			return new PSSIntVal(BigInteger.ONE);
-		} else {
-			return new PSSIntVal(BigInteger.ZERO);
-		}
+		BigInteger result  = lhs_int.shiftRight(rhs);
+		return new PSSIntVal(result);
 	}
 
 	@Override
@@ -374,11 +349,7 @@ public class PSSBoolVal extends PSSVal {
 	protected PSSVal BitwiseAnd (BigInteger rhs) {
 		BigInteger lhs_int = toBigInteger();
 		BigInteger result = lhs_int.and(rhs);
-		if (result.testBit(0)) {
-			return new PSSIntVal(BigInteger.ONE);
-		} else {
-			return new PSSIntVal(BigInteger.ZERO);
-		}
+		return new PSSIntVal(result);
 	}
 
 	@Override
@@ -394,11 +365,7 @@ public class PSSBoolVal extends PSSVal {
 	protected PSSVal BitwiseOr (BigInteger rhs) {
 		BigInteger lhs_int = toBigInteger();
 		BigInteger result = lhs_int.or(rhs);
-		if (result.testBit(0)) {
-			return new PSSIntVal(BigInteger.ONE);
-		} else {
-			return new PSSIntVal(BigInteger.ZERO);
-		}
+		return new PSSIntVal(result);
 	}
 
 	@Override
@@ -414,11 +381,7 @@ public class PSSBoolVal extends PSSVal {
 	protected PSSVal BitwiseXor (BigInteger rhs) {
 		BigInteger lhs_int = toBigInteger();
 		BigInteger result = lhs_int.xor(rhs);
-		if (result.testBit(0)) {
-			return new PSSIntVal(BigInteger.ONE);
-		} else {
-			return new PSSIntVal(BigInteger.ZERO);
-		}
+		return new PSSIntVal(result);
 	}
 
 	@Override

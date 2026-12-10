@@ -1,0 +1,155 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/18
+@brief          Test foreach iterators and generic parameters that hold values wider than 64 bits.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 20.7.8 : Foreach statement <br>
+> Section 11.4.3 : Foreach <br>
+> Section 13.1.8 : Foreach constraints <br>
+> Section 4.8.2 : Value list literals <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 20.2.5 : Generic and varargs parameters <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+
+20.7.8 c), 11.4.3 c) and 13.1.8 c): the iterator variable is of the collection element type
+and is an alias to the collection element of the current iteration, so over the rand
+array<bit[70], 2> r70 that the constraints set to 2**68 + 5 and 2**68 + 9, and over the rand
+array<bit[65], 1> r65 set to 2**64 + 5, it holds these values in procedural code and in an
+activity, where do sub_a with { w == e; } gives w the element. 4.8.2: a value list literal
+used as the expression of a foreach has no context type, and its elements have their
+self-determined type; 8.7.1: n70 + 1, with bit[70] n70 = 2**68 + 5, has the 70 bits of
+2**68 + 6, so the iterator over {n70 + 1} holds 2**68 + 6 in procedural code, in an activity
+and in a constraint. 4.8.2 asks for an error when the elements of such a literal do not have
+one type; PSSGen does not report it, and the iterator over {8'sh01, 300} holds 1 and then
+300, the values as written (docs/SUPPORT.md). An iterator that is itself a collection, over
+{{8'sd1, 300}} or the map literal {{8'sd2: 8'sd3, 300: 400}}, holds the elements, keys and
+values as written, and so do the set its to_set() returns and the set and list of its keys()
+and values(): their sums are 301, 302 and 403. 20.2.5 a): a parameter declared with type
+accepts a value of any type, and Table 23 (8.7.2) makes the actual parameter of a generic
+parameter self-determined, so the parameter holds the value it is given: gid(r70[0]) returns
+2**68 + 5, and the set that to_set() returns for the parameter given {8'sd1, 300} sums to 301.
+PSSGen accepts such a parameter in a native PSS function, where 20.2.5 provides generic
+parameters for functions built into implementations (docs/SUPPORT.md).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	function bit[128] gid(type x) {
+		return x;
+	}
+
+	function int tsum(const type x) {
+		int s = 0;
+		foreach (e : x.to_set()) {
+			s = s + e;
+		}
+		return s;
+	}
+
+	action sub_a {
+		rand bit[70] w;
+		exec body ASM = """
+sub w={{w}}
+""";
+	}
+
+	action root_a {
+		rand array<bit[70], 2> r70;
+		rand array<bit[65], 1> r65;
+		rand bit[70]           cw;
+		bit[70]                n70 = 0x10_0000_0000_0000_0005;
+		bit[256]               e70_0, e70_1, e65, lit;
+		int[128]               mix_0, mix_1;
+		bit[128]               g70;
+		int                    n;
+		int                    ts, ks, vs, gs;
+
+		constraint {
+			r70[0] == 0x10_0000_0000_0000_0005;
+			r70[1] == 0x10_0000_0000_0000_0009;
+			r65[0] == 0x1_0000_0000_0000_0005;
+			foreach (e : {n70 + 1}) {
+				cw == e;
+			}
+		}
+
+		activity {
+			do root_a_body_a {
+				.e70_0 = this.e70_0, .e70_1 = this.e70_1, .e65 = this.e65, .lit = this.lit,
+				.cw = this.cw, .mix_0 = this.mix_0, .mix_1 = this.mix_1, .g70 = this.g70,
+				.ts = this.ts, .ks = this.ks, .vs = this.vs, .gs = this.gs
+			};
+			foreach (e : r70) {
+				do sub_a with { w == e; };
+			}
+			foreach (e : {n70 + 1}) {
+				do sub_a with { w == e; };
+			}
+		}
+
+		exec post_solve {
+			n = 0;
+			foreach (e : r70) {
+				if (n == 0) e70_0 = e;
+				else e70_1 = e;
+				n = n + 1;
+			}
+			foreach (e : r65) {
+				e65 = e;
+			}
+			foreach (e : {n70 + 1}) {
+				lit = e;
+			}
+			n = 0;
+			foreach (e : {8'sh01, 300}) {
+				if (n == 0) mix_0 = e;
+				else mix_1 = e;
+				n = n + 1;
+			}
+			g70 = gid(r70[0]);
+			ts = 0;
+			foreach (e : {{8'sd1, 300}}) {
+				foreach (x : e.to_set()) {
+					ts = ts + x;
+				}
+			}
+			ks = 0;
+			vs = 0;
+			foreach (m : {{8'sd2: 8'sd3, 300: 400}}) {
+				foreach (k : m.keys()) {
+					ks = ks + k;
+				}
+				foreach (v : m.values()) {
+					vs = vs + v;
+				}
+			}
+			gs = tsum({8'sd1, 300});
+		}
+	}
+
+	action root_a_body_a {
+		bit[256] e70_0, e70_1, e65, lit;
+		bit[70]  cw;
+		int[128] mix_0, mix_1;
+		bit[128] g70;
+		int      ts, ks, vs, gs;
+
+		exec body ASM = """
+e70_0={{e70_0}} e70_1={{e70_1}} e65={{e65}}
+lit={{lit}} cw={{cw}}
+mix_0={{mix_0}} mix_1={{mix_1}}
+g70={{g70}} ts={{ts}} ks={{ks}} vs={{vs}} gs={{gs}}
+""";
+	}
+}
+
+/**@}*/

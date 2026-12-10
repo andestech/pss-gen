@@ -1,0 +1,84 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/18
+@brief          Test foreach iterators over elements wider than 64 bits with the propagating solver.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 20.7.8 : Foreach statement <br>
+> Section 11.4.3 : Foreach <br>
+> Section 13.1.8 : Foreach constraints <br>
+> Section 4.8.2 : Value list literals <br>
+> Section 8.7.1 : Rules for expression types <br>
+
+The iterators of test_foreach_wide_elements, with the propagating solver (-solver propagate).
+20.7.8 c), 11.4.3 c) and 13.1.8 c): the iterator variable is of the collection element type
+and is an alias to the collection element of the current iteration, so over the rand
+array<bit[70], 2> r70 that the constraints set to 2**68 + 5 and 2**68 + 9 it holds these
+values in procedural code and in an activity, where do sub_a with { w == e; } gives w the
+element. 4.8.2 and 8.7.1: over the value list literal {n70 + 1}, with bit[70] n70 = 2**68 + 5,
+the iterator holds 2**68 + 6 in an activity and in a constraint.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action sub_a {
+		rand bit[70] w;
+		exec body ASM = """
+sub w={{w}}
+""";
+	}
+
+	action root_a {
+		rand array<bit[70], 2> r70;
+		rand bit[70]           cw;
+		bit[70]                n70 = 0x10_0000_0000_0000_0005;
+		bit[256]               e70_0, e70_1;
+		int                    n;
+
+		constraint {
+			r70[0] == 0x10_0000_0000_0000_0005;
+			r70[1] == 0x10_0000_0000_0000_0009;
+			foreach (e : {n70 + 1}) {
+				cw == e;
+			}
+		}
+
+		activity {
+			do root_a_body_a {.e70_0 = this.e70_0, .e70_1 = this.e70_1, .cw = this.cw};
+			foreach (e : r70) {
+				do sub_a with { w == e; };
+			}
+			foreach (e : {n70 + 1}) {
+				do sub_a with { w == e; };
+			}
+		}
+
+		exec post_solve {
+			n = 0;
+			foreach (e : r70) {
+				if (n == 0) e70_0 = e;
+				else e70_1 = e;
+				n = n + 1;
+			}
+		}
+	}
+
+	action root_a_body_a {
+		bit[256] e70_0, e70_1;
+		bit[70]  cw;
+
+		exec body ASM = """
+e70_0={{e70_0}} e70_1={{e70_1}} cw={{cw}}
+""";
+	}
+}
+
+/**@}*/

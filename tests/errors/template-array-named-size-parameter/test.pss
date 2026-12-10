@@ -1,0 +1,18 @@
+// PSS 3.1 7.9.2, 20.3.2: the field 'a' of the template syntax is an array of the value of
+// N, 3 elements, and a parameter of type array<int, 4> takes an array of 4 elements.
+component pss_top {
+    static const int N = 3;
+
+    function int first(array<int, 4> p) {
+        return p[0];
+    }
+
+    action root_a {
+        array<int, N> a = {1, 2, 3};
+        int f;
+        exec post_solve {
+            f = first(a);
+        }
+        exec body ASM = """f = {{f}}""";
+    }
+}

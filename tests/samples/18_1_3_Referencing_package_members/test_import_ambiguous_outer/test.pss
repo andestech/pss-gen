@@ -1,0 +1,60 @@
+// PSS 3.1 Sections 18.1.3 and 18.3 c): a type or function that two wildcard-imported
+// packages declare is imported from neither, so the search goes on outward and finds the
+// global one (q); one package imported twice, also through an alias, is one declaration
+// (r1, r2); an explicit import settles the name for types and functions (r3).
+package p1 {
+    struct s_t { rand bit[4] a; constraint a == 1; }
+    function int f() { return 1; }
+}
+package p2 {
+    struct s_t { rand bit[4] a; constraint a == 2; }
+    function int f() { return 2; }
+}
+struct s_t { rand bit[4] a; constraint a == 9; }
+function int f() { return 9; }
+package q {
+    import p1::*;
+    import p2::*;
+    function int g() { return f(); }
+    struct t_t { rand s_t x; }
+}
+package r1 {
+    import p1::*;
+    import p1::*;
+    function int g() { return f(); }
+    struct t_t { rand s_t x; }
+}
+package r2 {
+    import p1 as a;
+    import a::*;
+    import p1::*;
+    function int g() { return f(); }
+    struct t_t { rand s_t x; }
+}
+package r3 {
+    import p1::*;
+    import p2::*;
+    import p2::f;
+    import p2::s_t;
+    function int g() { return f(); }
+    struct t_t { rand s_t x; }
+}
+component pss_top {
+    action root_a {
+        rand q::t_t qv;
+        rand r1::t_t r1v;
+        rand r2::t_t r2v;
+        rand r3::t_t r3v;
+        int qf = 0;
+        int r1f = 0;
+        int r2f = 0;
+        int r3f = 0;
+        exec post_solve {
+            qf = q::g();
+            r1f = r1::g();
+            r2f = r2::g();
+            r3f = r3::g();
+        }
+        exec body ASM = """ # q={{qf}},{{qv.x.a}} r1={{r1f}},{{r1v.x.a}} r2={{r2f}},{{r2v.x.a}} r3={{r3f}},{{r3v.x.a}}""";
+    }
+}

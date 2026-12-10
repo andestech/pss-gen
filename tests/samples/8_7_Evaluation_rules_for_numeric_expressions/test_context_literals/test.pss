@@ -1,0 +1,67 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test the elements, keys and values of list and map literals with a context type.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+> Section 4.8.2 : Value list literals <br>
+> Section 4.8.3 : Map literals <br>
+
+Table 23: an element of a value list literal has the element type of the context collection
+type as its target, and a key or value of a map literal the key or value type. So with
+bit[4] a4 = 12 and b4 = 10, the element (a4 + b4) >> 1 of a literal assigned to a
+list<bit[4]> is evaluated at bit[4]: 12 + 10 = 22 keeps the 4 bits 0110, 6, and 6 >> 1 is
+3, in a field (l0), a local variable (ll0) and the value of a map<int, bit[4]> (mm1). A
+wider element type is propagated into the element: in a literal assigned to a
+list<bit[16]>, (a4 + b4) >> 1 is 22 >> 1, 11 (lw0; at its own 4 bits it would be 3; 11 is
+also the value on integers of unlimited size, so lw0 shows the LRM value only). The
+stored values are converted to the element type (8.7.2): list<int[4]> {15, 7} holds -1 and
+7 (l40, l41), and map<int, int[4]> {1: 15} the value -1 (mv1). A map<bit[4], int> holds
+the key 0x1F as 15, so {0x1F: 7, 2: 9} gives m4[15] the value 7 (m4_15).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		bit[4]           a4 = 12;
+		bit[4]           b4 = 10;
+		list<bit[4]>     l;
+		map<int, bit[4]> mm;
+		list<int[4]>     l4 = {15, 7};
+		map<int, int[4]> mv = {1: 15};
+		map<bit[4], int> m4 = {0x1F: 7, 2: 9};
+		list<bit[16]>    lw;
+		int              l0, ll0, mm1, l40, l41, mv1, m4_15, lw0;
+
+		exec post_solve {
+			list<bit[4]> ll = {(a4 + b4) >> 1};
+			l = {(a4 + b4) >> 1};
+			mm = {1: (a4 + b4) >> 1};
+			l0 = l[0];
+			ll0 = ll[0];
+			mm1 = mm[1];
+			l40 = l4[0];
+			l41 = l4[1];
+			mv1 = mv[1];
+			m4_15 = m4[15];
+			lw = {(a4 + b4) >> 1};
+			lw0 = lw[0];
+		}
+
+		exec body ASM = """
+l0={{l0}} ll0={{ll0}} mm1={{mm1}} l40={{l40}} l41={{l41}} mv1={{mv1}} m4_15={{m4_15}}
+lw0={{lw0}}
+""";
+	}
+}
+
+/**@}*/

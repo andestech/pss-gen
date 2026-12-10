@@ -1,0 +1,18 @@
+// PSS 3.1 14.1 a): an action is inferred for an input that is not bound, which needs an
+// action type that outputs its type. No action type outputs data_s, and no traversal
+// outputs it, so the input of display_a cannot be completed.
+component pss_top {
+    buffer data_s {
+        rand bit[8] val;
+    }
+
+    action display_a {
+        input data_s din;
+    }
+
+    action root_a {
+        activity {
+            do display_a;
+        }
+    }
+}

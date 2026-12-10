@@ -1,0 +1,5 @@
+ # c=GREEN d=GREEN cs0=BLUE cs1=RED is0=RED is1=RED
+ # c=BLUE d=GREEN cs0=GREEN cs1=GREEN is0=RED is1=RED
+ # c=GREEN d=GREEN cs0=RED cs1=RED is0=RED is1=RED
+ # c=RED d=BLUE cs0=GREEN cs1=BLUE is0=RED is1=RED
+ # c=GREEN d=BLUE cs0=GREEN cs1=BLUE is0=BLUE is1=RED

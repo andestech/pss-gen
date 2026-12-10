@@ -1,0 +1,37 @@
+// PSS 3.1 14.1 b) and 11.3.1.1 a): each traversal of the handle c traverses a send_a s
+// of its own, and the two outputs have one path. Neither is read by display_a, whose
+// default on i.v (5) contradicts their defaults (3), so an action is inferred. The
+// lines that tell why an output is not read name the two outputs by the number of the
+// traversal of c.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        constraint default i.v == 5;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action pair_a {
+        send_a s;
+        activity {
+            s with { default o.v == 3; };
+        }
+    }
+
+    action root_a {
+        pair_a c;
+        activity {
+            c;
+            c;
+            do display_a;
+        }
+    }
+}

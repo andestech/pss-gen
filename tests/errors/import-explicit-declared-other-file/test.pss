@@ -1,0 +1,13 @@
+// PSS 3.1 Section 18.1.3: it is illegal to explicitly import a name that the importing
+// namespace declares, also in another file of the global scope: other.pss declares the
+// constant K of the global package, which this file imports from a.
+import a::K;
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = K;
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

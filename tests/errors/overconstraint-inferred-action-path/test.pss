@@ -1,0 +1,26 @@
+// PSS 3.1 14.1: an action is inferred for the unbound input of display_a. Its own
+// constraints on k contradict, and the error names k by a full path, under the action
+// whose activity the inferred action completes.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        rand bit[8] k;
+        constraint { k in [1..3]; k > 5; }
+        exec body ASM = """send {{o.v}} {{k}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        activity {
+            do display_a;
+        }
+    }
+}

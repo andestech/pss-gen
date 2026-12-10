@@ -2,10 +2,15 @@ component pss_top {
 	action root_a {
 		exec header      ASM = """root_a.header""";
 		exec declaration ASM = """root_a.declaration""";
-		exec body        ASM = """root_a.body""";
 		activity {
+			do root_a_body_a;
 			do sub_a;
 		}
+	}
+
+	// Carries the root_a body; a compound action takes no body exec block.
+	action root_a_body_a {
+		exec body        ASM = """root_a.body""";
 	}
 
 	action sub_a {

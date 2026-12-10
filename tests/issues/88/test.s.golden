@@ -1,0 +1,10 @@
+lit: TWO
+bare: TWO ZERO
+init: TWO ONE
+copy: TWO
+ret: TWO ONE
+nest: TWO ZERO
+list: 5 ONE TWO
+set: 2
+map: 11 1 TWO ONE
+param: 21 8

@@ -1,0 +1,9 @@
+// A static function and a function declaration with a platform qualifier, reported
+// together.
+component pss_top {
+    static function int f() {
+        return 1;
+    }
+    target function void g();
+    action root_a { }
+}

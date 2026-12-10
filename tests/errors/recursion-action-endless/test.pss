@@ -1,0 +1,17 @@
+// The activity of rec_a traverses rec_a, and nothing ends the traversals: the scenario
+// has no end. The traversals nest until the stack of the Java VM is used up, and the run
+// stops with an error that names the action of the innermost traversal.
+component pss_top {
+    action rec_a {
+        rand bit[8] v;
+        activity {
+            do rec_a;
+        }
+    }
+
+    action root_a {
+        activity {
+            do rec_a;
+        }
+    }
+}

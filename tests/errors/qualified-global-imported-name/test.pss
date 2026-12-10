@@ -1,0 +1,15 @@
+// PSS 3.1 18.3: a type name with a leading :: names a member of the global namespace.
+// The wildcard import makes U of package q visible by its bare name, but does not make
+// it a member of the global namespace (PSS 3.1 18.1.3, Example 271), so ::U names no type.
+import q::*;
+package q {
+    struct U {
+        rand bit[8] y;
+    }
+}
+component pss_top {
+    action root_a {
+        rand ::U u;
+        exec body ASM = """ # u.y={{u.y}}""";
+    }
+}

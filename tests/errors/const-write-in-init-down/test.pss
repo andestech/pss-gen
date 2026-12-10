@@ -1,0 +1,11 @@
+// PSS 3.1 20.7.3 c): exec init_down sets data attributes of the component, which a static
+// constant of the component is not.
+component pss_top {
+    static const int K = 3;
+    exec init_down {
+        K = 4;
+    }
+    action root_a {
+        exec body ASM = """k={{K}}""";
+    }
+}

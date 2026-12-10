@@ -1,0 +1,16 @@
+// PSS 3.1 20.2.3: the initializer of a static constant passes another static constant only to
+// a const parameter, as any call does.
+static const list<int> L = {1, 2, 3};
+pure function int count(list<int> l) {
+    return l.size();
+}
+static const int N = count(L);
+component pss_top {
+    action root_a {
+        int n = 0;
+        exec post_solve {
+            n = N;
+        }
+        exec body ASM = """n={{n}}""";
+    }
+}

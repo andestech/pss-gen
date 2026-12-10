@@ -1,0 +1,10 @@
+// A list method of PSS 3.1 Section 7.9.3.2.
+component pss_top {
+    action root_a {
+        list<string> l = {"a", "b"};
+        string s;
+        exec post_solve {
+            s = l.join(",");
+        }
+    }
+}

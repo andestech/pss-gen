@@ -1,0 +1,51 @@
+// PSS 3.1 Section 18.3 b): a name in a struct or flow object type resolves in the type and
+// in the static members of the types and packages around it, never in the instance that
+// holds it: K in s_t is the static constant of pss_top (a = 5), not the field K of the
+// action; this.b is the field of the struct (b = 3), not that of the action; a foreach
+// iterator (c = 6), the fields of a nested struct (d = 2), a static constant of a struct
+// type (e = 4), an element of an array of structs (f = 5) and a buffer (g = 5) resolve
+// the same way.
+struct cfg_s { bit[4] w = 4; }
+static const cfg_s cfg;
+component pss_top {
+    static const int K = 5;
+    struct in_t {
+        rand bit[4] d;
+        bit[4] two = 2;
+        constraint d == two;
+    }
+    struct s_t {
+        rand bit[4] a;
+        rand bit[4] b;
+        rand bit[4] c;
+        rand bit[4] e;
+        rand in_t inner;
+        list<bit[4]> six = {6};
+        constraint a == K;
+        constraint this.b == 3;
+        constraint foreach (x : six) { c == x; }
+        constraint e == cfg.w;
+    }
+    buffer b_t {
+        rand bit[4] g;
+        constraint g == K;
+    }
+    action prod_a {
+        int K = 1;
+        output b_t o;
+    }
+    action cons_a {
+        int K = 1;
+        bit[4] b = 9;
+        input b_t i;
+        rand s_t v;
+        rand s_t arr[1];
+        exec body ASM = """ # a={{v.a}} (5) b={{v.b}} (3) c={{v.c}} (6) d={{v.inner.d}} (2) e={{v.e}} (4) f={{arr[0].a}} (5) g={{i.g}} (5)""";
+    }
+    action root_a {
+        activity {
+            do prod_a;
+            do cons_a;
+        }
+    }
+}

@@ -1,0 +1,18 @@
+// PSS 3.1 7.10.1 c): it is an error to access a member of an entity through a null
+// reference; a ref action parameter given null refers to no action.
+function int incr(ref action a) {
+    return a.x + 1;
+}
+
+component pss_top {
+    action sub_a {
+        int x = 1;
+    }
+    action root_a {
+        int y = 0;
+        exec post_solve {
+            y = incr(null);
+        }
+        exec body ASM = """y = {{y}}""";
+    }
+}

@@ -1,0 +1,21 @@
+// PSS 3.1 Sections 8.4.3 and 18.3 a): where the expected type of a name is an enum type,
+// the name is searched among the items of that type before the fields in scope. root_a
+// has a field GREEN: the right operand of '==' and '!=' compared with an enum field, the
+// arms of a conditional compared with one, and an operand inside a negation are the item
+// GREEN; the left operand of 'in' has no expected type and is the field.
+component pss_top {
+    enum color_e { RED, GREEN, BLUE };
+    action root_a {
+        rand int GREEN;
+        rand color_e c;
+        rand color_e d;
+        rand color_e e;
+        rand bool b;
+        constraint GREEN in [8..9];
+        constraint c == GREEN;
+        constraint !(d != GREEN);
+        constraint e == (b ? GREEN : RED);
+        constraint b;
+        exec body ASM = """ # GREEN={{GREEN}} c={{c}} d={{d}} e={{e}}""";
+    }
+}

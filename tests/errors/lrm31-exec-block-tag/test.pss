@@ -1,0 +1,13 @@
+// A tagged target-template exec block (PSS 3.1 Section 20.5.4, Example 308).
+component pss_top {
+    enum cache_op_e { CLEAN, INVALIDATE };
+    struct cache_op_tag {
+        cache_op_e kind;
+    }
+    action root_a {
+        rand cache_op_e kind;
+        exec header ASM = cache_op_tag {.kind = kind} : """
+    # cache_op_{{kind}}
+""";
+    }
+}

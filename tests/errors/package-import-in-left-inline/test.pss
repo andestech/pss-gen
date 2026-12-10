@@ -1,0 +1,33 @@
+// PSS 3.1 8.5.9: the left-hand side of 'in' shall not be an unqualified enum item. In an
+// in-line constraint the item B is found through the import of the statement of t_pkg the
+// constraint is written in, which the traversed sub_a does not see.
+package r {
+    enum mode_e { A, B };
+}
+component sub_c {
+    action sub_a {
+        rand int v;
+        exec body ASM = """v={{v}}""";
+    }
+}
+package t_pkg {
+    import r::*;
+    component t_c {
+        sub_c sub;
+        action t_a {
+            activity {
+                do sub_c::sub_a with {
+                    B in [A, B];
+                };
+            }
+        }
+    }
+}
+component pss_top {
+    t_pkg::t_c tc;
+    action root_a {
+        activity {
+            do t_pkg::t_c::t_a;
+        }
+    }
+}

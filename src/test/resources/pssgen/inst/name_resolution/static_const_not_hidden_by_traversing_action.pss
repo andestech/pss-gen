@@ -1,0 +1,17 @@
+// sub_a names K, a static const of its component; the field K of root_a, which traverses sub_a, is not visible there.
+component pss_top {
+    static const int K = 5;
+    action root_a {
+        int K = 9;
+        activity {
+            do sub_a;
+        }
+    }
+    action sub_a {
+        rand int val;
+        constraint {
+            val == K;
+        }
+        exec body ASM = """val={{val}}""";
+    }
+}

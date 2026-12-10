@@ -1,0 +1,5 @@
+plain: s1 = 7 s2 = 9
+array: arr[0] = 9 arr[1] = 7
+nested: m = 2 11 o = 3 11
+open: s = 2
+non_rand: s1 = 0 s2 = 3

@@ -1,0 +1,64 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/18
+@brief          Test values stored into 32-bit int and bit[65] targets, and the int result of sum().
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+> Section 7.9.2.2 : Array methods <br>
+
+8.7.2: in an assignment-like context the value of the source expression is truncated or
+extended as necessary to match the bit size of the target type. int is 32 bits (7.2, Table
+6), so an int target keeps the low 32 bits read as a signed number: 2**64 is 0 and 2**64 + 1
+is 1. A bit[65] target keeps the low 65 bits read as a number that is not negative: -1 is
+2**65 - 1 and 2**65 is 0. 7.9.2.2: sum() returns the sum of the elements, and Table 8 gives
+int as its return type for int or bit elements, so the sum 2**32 of the bit[32] elements
+0xFFFF_FFFF and 1 is 0 in the 32-bit int. 7.9.2.2: sum() and size() return int, so the sum
+-2 of the int elements -3 and 1 is negative, also in a comparison, and an.size() - 3 is -1;
+these three values are the same without the conversion to the target type and pin that the
+int results stay signed.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		int        big_dec = 18446744073709551616;
+		int        shl64, mul64, p1_64;
+		bit [65]   g65, h65;
+
+		array<bit[32], 2>  a32 = {0xFFFF_FFFF, 1};
+		int                sum32;
+		array<int, 2>      an = {-3, 1};
+		int                sum_neg, size_m1;
+		bit                neg_lt;
+
+		exec post_solve {
+			shl64  = 1 << 64;
+			mul64  = 0x1_0000_0000 * 0x1_0000_0000;
+			p1_64  = (1 << 64) + 1;
+			g65    = -1;
+			h65    = 0x2_0000_0000_0000_0000;
+
+			sum32  = a32.sum();
+			sum_neg = an.sum();
+			if (an.sum() < 0) neg_lt = 1;
+			size_m1 = an.size() - 3;
+		}
+
+		exec body ASM = """
+big_dec={{big_dec}} shl64={{shl64}} mul64={{mul64}} p1_64={{p1_64}}
+g65={{g65}} h65={{h65}}
+sum32={{sum32}} sum_neg={{sum_neg}} neg_lt={{neg_lt}} size_m1={{size_m1}}
+""";
+	}
+}
+
+/**@}*/

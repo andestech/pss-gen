@@ -1,0 +1,17 @@
+// Read before test.pss. Its import of k1 does not apply to the in-line constraint of
+// test.pss on sub_a, which is written in test.pss.
+import k1::*;
+
+package k1 {
+	const int C = 1;
+}
+
+component sub_c {
+	action sub_a {
+		rand int x;
+		rand int y;
+		rand int z;
+		rand int u;
+		exec body ASM = """x={{x}} y={{y}} z={{z}} u={{u}}""";
+	}
+}

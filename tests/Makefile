@@ -8,6 +8,11 @@
 #                                      the differences (compare-versions.sh); a tag BASE is the
 #                                      jar of that release, downloaded once; NEW defaults to the
 #                                      jar of this checkout; SUITES and TESTS select the tests
+#   make random                        runs the cases of random/ and reports the values drawn
+#                                      and the run time (random-report.py); they have no
+#                                      expected result. CASES names the cases, SOLVERS and
+#                                      SEEDS the runs of each case, TIMEOUT the seconds per run
+#   make random-bin                    the same, with the native executable
 # Build the jar (and for "make bin" the native executable) with "make -C src" first.
 SHELL := /bin/bash
 
@@ -25,9 +30,18 @@ NEW ?= $(PSSGEN_JAR_PATH)
 COMPARE_DIR = $(PSS_HOME)/build/compare
 TAG_RE = ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$$
 
+PYTHON ?= python3
+RANDOM_REPORT = $(PYTHON) $(TESTS_DIR)/random-report.py
+RANDOM_DIR = $(PSS_HOME)/build/random
+CASES ?=
+SOLVERS ?= uniform retry propagate
+SEEDS ?= 1234
+TIMEOUT ?= 300
+RANDOM_ARGS = --solvers $(SOLVERS) --seeds $(SEEDS) --timeout $(TIMEOUT) $(if $(CASES),--cases $(CASES))
+
 PSSGEN_JAR = $(JAVA) -classpath $(PSSGEN_JAR_PATH):$(ANTLR4_JAR_PATH) PSSGenMain
 
-.PHONY: all bin clean compare
+.PHONY: all bin clean compare random random-bin
 
 all:
 	@test -f $(PSSGEN_JAR_PATH) || { echo "No $(PSSGEN_JAR_PATH); run 'make -C src' first." >&2; exit 2; }
@@ -39,6 +53,14 @@ bin:
 
 clean:
 	@cd $(TESTS_DIR) && $(RUN_TESTS) --clean $(TESTS)
+
+random:
+	@test -f $(PSSGEN_JAR_PATH) || { echo "No $(PSSGEN_JAR_PATH); run 'make -C src' first." >&2; exit 2; }
+	@$(RANDOM_REPORT) --cmd '$(PSSGEN_JAR)' --out $(RANDOM_DIR)/$(PSSGEN_NAME) $(RANDOM_ARGS)
+
+random-bin:
+	@test -x $(PSSGEN_BIN_PATH) || { echo "No $(PSSGEN_BIN_PATH); run 'make -C src bin' first." >&2; exit 2; }
+	@$(RANDOM_REPORT) --cmd '$(PSSGEN_BIN_PATH)' --out $(RANDOM_DIR)/$(PSSGEN_NAME)_bin $(RANDOM_ARGS)
 
 # The repository slug (owner/name) is GITHUB_REPOSITORY, else the URL of origin, https or ssh form.
 compare:

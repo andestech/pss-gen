@@ -1,0 +1,28 @@
+// PSS 3.1 7.9.3.4, 13.4.3: a rand list in a buffer object is randomized with the object, with
+// the constraints of the buffer type and of the action that consumes it; the producer and the
+// consumer see the same object.
+component pss_top {
+    buffer B {
+        rand list<bit[4]> l = {0, 0};
+        constraint foreach (l[i]) l[i] > 0;
+    }
+    action prod_a {
+        output B o;
+        exec body ASM = """prod {{o.l[0]}} {{o.l[1]}}""";
+    }
+    action cons_a {
+        input B i;
+        constraint i.l[1] == 4;
+        constraint i.l[0] == i.l[1] + 1;
+        exec body ASM = """cons {{i.l[0]}} {{i.l[1]}}""";
+    }
+    action root_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            p;
+            c;
+            bind p.o c.i;
+        }
+    }
+}

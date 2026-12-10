@@ -1,0 +1,13 @@
+// PSS 3.1 7.9.4 and 8.3: mm[2] += 1 is mm[2] = mm[2] + 1, which reads the element of a key
+// the map does not hold.
+component pss_top {
+    action root_a {
+        map<int, int> mm = {1: 10};
+
+        exec post_solve {
+            mm[2] += 1;
+        }
+
+        exec body ASM = """n = {{mm.size()}}""";
+    }
+}

@@ -1,0 +1,17 @@
+// PSS 3.1 18.2: the component type of a reference may be declared after it, here in a
+// package and named with its package.
+component pss_top {
+    lib::sub_c s0;
+    ref lib::sub_c r;
+    exec init_down {
+        r = s0;
+    }
+    action root_a {
+        exec body ASM = """k={{comp.r.k}}""";
+    }
+}
+package lib {
+    component sub_c {
+        int k = 4;
+    }
+}

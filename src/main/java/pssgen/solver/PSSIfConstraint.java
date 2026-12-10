@@ -4,6 +4,7 @@ import java.util.*;
 
 import pssgen.expr.PSSExpression;
 import pssgen.inst.PSSInst;
+import pssgen.util.PSSException;
 import pssgen.value.PSSVal;
 
 public class PSSIfConstraint extends PSSConstraint {
@@ -16,6 +17,11 @@ public class PSSIfConstraint extends PSSConstraint {
 		m_true = new ArrayList<PSSConstraint>();
 		m_false = new ArrayList<PSSConstraint>();
 	}
+	@Override
+	public boolean callFree() {
+		return callFree(m_cond) && callFree(m_true) && callFree(m_false);
+	}
+
 	public void addTrueConstraint(List<PSSConstraint> c_list) {
 		for (var item : c_list) {
 			addTrueConstraint(item);
@@ -41,7 +47,7 @@ public class PSSIfConstraint extends PSSConstraint {
 			PSSConstraint c = list.get(i);
 			PSSDomainMap tmp = c.deduceDomain(var);
 			if (tmp != null) {
-				result = result.join(tmp);
+				result.joinIn(tmp);
 			}
 		}
 		return result;
@@ -63,6 +69,7 @@ public class PSSIfConstraint extends PSSConstraint {
 		for (int i=0; i<list.size(); i++) {
 			PSSConstraint c = list.get(i);
 			if (c.validate(var) == false) {
+				m_unmet = c.rejecting();
 				return false;
 			}
 		}
@@ -70,6 +77,7 @@ public class PSSIfConstraint extends PSSConstraint {
 	}
 
 	public boolean validate(PSSInst var) {
+		m_unmet = null;
 		PSSVal cond = m_cond.eval(var);
 		
 		if (cond.toBool()) {
@@ -79,6 +87,32 @@ public class PSSIfConstraint extends PSSConstraint {
 			return validate_list(var, m_false);
 		}
 	}
+
+	@Override
+	void probe(PSSInst var) {
+		probeAll(m_cond.eval(var).toBool() ? m_true : m_false, var);
+	}
+
+	/** probe() of each constraint of a body, for PSSConstraint.probe() */
+	static void probeAll(List<PSSConstraint> body, PSSInst var) {
+		for (PSSConstraint c : body) {
+			try {
+				c.probe(var);
+			} catch (RuntimeException e) {
+				if (PSSException.isFailedDraw(e))
+					throw e;
+			}
+		}
+	}
+
+	/** the constraint of the branch taken that the last validate() found not to hold */
+	private transient PSSConstraint m_unmet;
+
+	@Override
+	PSSConstraint rejecting() {
+		return m_unmet != null ? m_unmet : this;
+	}
+
 	public String getText() {
 		return new String("if (" + m_cond.getText() + ")");
 	}

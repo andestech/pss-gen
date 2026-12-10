@@ -1,0 +1,25 @@
+// Issue 70 with the link through an if constraint: val_b < val_c is in an if body,
+// which -solver propagate does not narrow by. The only solution is val_a = 1,
+// val_b = 2, val_c = 3; a failed check of val_a * val_b > 1 draws val_c again too, as
+// the if constraint reads it with val_b.
+component pss_top {
+    action root_a {
+        rand bit [2] val_a;
+        rand bit [2] val_b;
+        rand bit [2] val_c;
+        constraint {
+            val_a == 1;
+            val_a < val_b * val_b;
+            val_a * val_b > 1;
+            if (val_a == 1) {
+                val_b < val_c;
+            }
+        }
+        exec body ASM =
+"""
+val_a = {{val_a}}
+val_b = {{val_b}}
+val_c = {{val_c}}
+""";
+    }
+}

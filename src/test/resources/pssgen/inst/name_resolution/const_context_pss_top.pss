@@ -1,0 +1,8 @@
+// A static const initializer names a field through pss_top.
+static const int K = pss_top.tv + 1;
+component pss_top {
+    int tv = 11;
+    action root_a {
+        exec body ASM = """k={{K}}""";
+    }
+}

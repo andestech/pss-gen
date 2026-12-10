@@ -31,10 +31,24 @@ type_restriction
 	: ':' type_identifier
 ;
 
+// PSS 3.1 lists type_category, ref_type_category and plain_type_category with the
+// data types (Annex B.13). Template type parameters use the first, function parameters
+// the other two.
 type_category
+	: ref_type_category
+	| plain_type_category
+;
+
+ref_type_category
 	: 'action'
+	| 'monitor'
 	| 'component'
-	| struct_kind
+	| object_kind
+;
+
+plain_type_category
+	: 'struct'
+	| 'numeric'
 ;
 
 value_param_decl

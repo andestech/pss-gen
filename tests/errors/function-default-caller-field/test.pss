@@ -1,0 +1,17 @@
+// PSS 3.1 Section 18.3: a name in a default parameter value is resolved in the scope that
+// declares the function. q is a field of the action that calls gq, and no member of that
+// scope.
+function int gq(int y = q) {
+    return y + 1;
+}
+
+component pss_top {
+    action root_a {
+        int v;
+        int q = 50;
+        exec post_solve {
+            v = gq();
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

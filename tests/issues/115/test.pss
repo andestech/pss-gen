@@ -1,0 +1,126 @@
+// PSS 3.1 Section 7.9.1: array_size_expression ::= constant_expression. Section 7.9.2:
+// "Arrays may be declared with two different syntaxes", the classical one with the size
+// in square brackets and the template array syntax, and "The same operators and methods
+// may be applied to arrays declared using both syntaxes." A size of the template syntax
+// that names a constant has the value of that constant, as the size in square brackets.
+package p_pkg {
+    const int PN = 2;
+
+    struct ps_t {
+        array<int, PN> pa;
+    }
+}
+
+component pss_top {
+    static const int N = 3;
+
+    struct s_t {
+        array<int, N> sa;
+    }
+
+    function int total(array<int, N> p) {
+        return p[0] + p[1] + p[2];
+    }
+
+    function int first(array<int, 3> p) {
+        return p[0];
+    }
+
+    function array<int, N> triple() {
+        return {4, 5, 6};
+    }
+
+    // The scenario of the issue: a field with an initializer.
+    action field_a {
+        array<int, N> a = {7, 8, 9};
+        exec body ASM = """field {{a.size()}} {{a[2]}}""";
+    }
+
+    // A random field and a constraint on an element.
+    action rand_a {
+        rand array<bit[4], N> a;
+        constraint a[0] == 5;
+        constraint a[1] == a[0] + 1;
+        constraint a[2] == 0;
+        exec body ASM = """rand {{a.size()}} {{a[0]}} {{a[1]}} {{a[2]}}""";
+    }
+
+    // A local variable of an exec block.
+    action local_a {
+        int n;
+        int v;
+        exec post_solve {
+            array<int, N> a = {1, 2, 3};
+            n = a.size();
+            v = a[1];
+        }
+        exec body ASM = """local {{n}} {{v}}""";
+    }
+
+    // A size with an operator, and a constant of a package.
+    action expr_a {
+        array<int, N + 1> a;
+        array<int, p_pkg::PN> b = {4, 5};
+        exec body ASM = """expr {{a.size()}} {{b.size()}} {{b[1]}}""";
+    }
+
+    // An array of arrays, an array of the template syntax as the element type of the
+    // classical syntax, a list of arrays and a map of arrays.
+    action nested_a {
+        array<array<int, N>, 2> aa;
+        array<int, N> m[2];
+        list<array<int, N>> l;
+        map<int, array<int, N>> mp;
+        int ln;
+        int mn;
+        exec post_solve {
+            l.push_back({1, 2, 3});
+            ln = l[0].size();
+            mp.insert(5, {4, 5, 6});
+            mn = mp[5].size();
+        }
+        exec body ASM = """nested {{aa.size()}} {{aa[1].size()}} {{m.size()}} {{m[1].size()}} {{ln}} {{mn}}""";
+    }
+
+    // Fields of structs: the size names a constant of the scope that declares the struct.
+    action struct_a {
+        s_t s;
+        p_pkg::ps_t ps;
+        exec body ASM = """struct {{s.sa.size()}} {{ps.pa.size()}}""";
+    }
+
+    // The array given to a parameter and returned by a function.
+    action call_a {
+        array<int, N> a = {1, 2, 3};
+        int t;
+        int f;
+        int r;
+        exec post_solve {
+            array<int, N> b;
+            t = total(a);
+            f = first(a);
+            b = triple();
+            r = b[2];
+        }
+        exec body ASM = """call {{t}} {{f}} {{r}}""";
+    }
+
+    action root_a {
+        field_a s1;
+        rand_a s2;
+        local_a s3;
+        expr_a s4;
+        nested_a s5;
+        struct_a s6;
+        call_a s7;
+        activity {
+            s1;
+            s2;
+            s3;
+            s4;
+            s5;
+            s6;
+            s7;
+        }
+    }
+}

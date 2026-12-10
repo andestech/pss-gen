@@ -1,0 +1,16 @@
+// PSS 3.1 20.2.3: an assignment to a field of a const struct parameter changes its value.
+struct s {
+    int a;
+}
+function void f(const s v) {
+    v.a = 3;
+}
+component pss_top {
+    action root_a {
+        s my_s;
+        exec post_solve {
+            f(my_s);
+        }
+        exec body ASM = """a={{my_s.a}}""";
+    }
+}

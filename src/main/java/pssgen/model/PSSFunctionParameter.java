@@ -1,5 +1,9 @@
 package pssgen.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import pssgen.expr.PSSExpected;
 import pssgen.expr.PSSExpression;
 import pssgen.util.PSSMessage;
 
@@ -44,6 +48,19 @@ public class PSSFunctionParameter {
     /** {@code true} if this argument is a generic struct */
     boolean m_struct;
 
+    /**
+     * {@code true} if the parameter has the const qualifier: the function body does not
+     * change its value (PSS 3.1 Section 20.2.3)
+     */
+    boolean m_const;
+
+    /**
+     * the default values that other declarations of the function give this parameter,
+     * which shall be equal to m_default_value (PSS 3.1 Section 20.2.4 c)) but name a
+     * constant and so are compared only at a call that uses the default value
+     */
+    private transient List<PSSExpression> m_other_defaults = new ArrayList<PSSExpression>();
+
     private PSSFunctionParameter(PSSFunctionParameterDir dir, PSSModel data_type, String id, PSSExpression def,
             boolean varargs, boolean type, PSSTypeCategory type_category, boolean struct) {
         m_dir = dir;
@@ -54,6 +71,9 @@ public class PSSFunctionParameter {
         m_type = type;
         m_type_category = type_category;
         m_struct = struct;
+        // PSS 3.1 Section 8.4.3: the default value is the source of an assignment to the
+        // parameter.
+        PSSExpected.attach(def, scope -> m_data_type);
     }
 
     /**
@@ -114,7 +134,7 @@ public class PSSFunctionParameter {
      */
     public static PSSFunctionParameter newRefParameter(PSSTypeCategory type_category, String id) {
         if (PSSTypeCategory.STRUCT.equals(type_category))
-            PSSMessage.Error("PSS 2.0 Section 22.2.4",
+            PSSMessage.Error("PSS 3.1 Section 20.2.5",
                     "In the case of the struct category, the ref modifier shall not be used.");
         return new PSSFunctionParameter(null, null, id, null, false, false, type_category, false);
     }
@@ -283,12 +303,44 @@ public class PSSFunctionParameter {
     }
 
     /**
+     * Records def, the default value that another declaration of the function gives this
+     * parameter, to be compared with the default value of this parameter at a call that
+     * uses it.
+     *
+     * @param def the default value of the other declaration
+     */
+    public void addOtherDefault(PSSExpression def) {
+        m_other_defaults.add(def);
+    }
+
+    /**
+     * Returns the default values that other declarations of the function give this
+     * parameter and that are compared with its default value at a call.
+     *
+     * @return the default values of the other declarations
+     */
+    public List<PSSExpression> getOtherDefaults() {
+        return m_other_defaults;
+    }
+
+    /**
      * Returns the type category of this parameter.
      *
      * @return the type category of this parameter
      */
     public PSSTypeCategory getTypeCategory() {
         return m_type_category;
+    }
+
+    /** Whether the parameter has the const qualifier (PSS 3.1 Section 20.2.3). */
+    public boolean isConst() {
+        return m_const;
+    }
+
+    /** Gives the parameter the const qualifier (PSS 3.1 Section 20.2.3); returns it. */
+    public PSSFunctionParameter asConst() {
+        m_const = true;
+        return this;
     }
 
     @Override
@@ -298,6 +350,8 @@ public class PSSFunctionParameter {
             boolean b1 = isVarargs();
             boolean b2 = p.isVarargs();
             if (b1 ^ b2)
+                return false;
+            if (isConst() != p.isConst())
                 return false;
             b1 = isType();
             b2 = p.isType();
@@ -350,6 +404,7 @@ public class PSSFunctionParameter {
     @Override
     public String toString() {
         StringBuffer sb = new StringBuffer();
+        sb.append(m_const ? "const " : "");
         if (isPlainDataType()) {
             sb.append(m_dir == null ? "" : m_dir.toString() + " ");
             sb.append(m_data_type.getText());

@@ -1,0 +1,54 @@
+// PSS 3.1 14.1 b): an input that no bind statement names reads an available output only
+// when the values of that output satisfy its constraints. The handles c and p are
+// traversed in each iteration of the repeat, and the bind makes their references one
+// object. When leaf_a is reached, op_a is solved with the values of that object, and
+// the solves of the later iterations come after that of leaf_a, so this.args.f is a
+// decided value: the output of s2 (f == 2) is passed over before any solve, and leaf_a
+// reads the output of s1 (f == 1) in both iterations. No send_a is inferred.
+component pss_top {
+    buffer cfg_buf {
+        rand bit[8] f;
+    }
+
+    buffer msg_buf {
+        rand bit[8] f;
+    }
+
+    action cfg_a {
+        output cfg_buf o;
+        constraint o.f == 1;
+        exec body ASM = """cfg {{o.f}}""";
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.f}}""";
+    }
+
+    action leaf_a {
+        input msg_buf args;
+        exec body ASM = """leaf {{args.f}}""";
+    }
+
+    action op_a {
+        input cfg_buf args;
+        activity {
+            do leaf_a with { args.f == this.args.f; };
+        }
+    }
+
+    action root_a {
+        send_a s1, s2;
+        cfg_a c;
+        op_a p;
+        activity {
+            s1 with { o.f == 1; };
+            s2 with { o.f == 2; };
+            repeat (2) {
+                c;
+                p;
+                bind c.o p.args;
+            }
+        }
+    }
+}

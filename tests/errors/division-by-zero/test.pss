@@ -1,4 +1,4 @@
-// PSS 2.0 9.5.1: division by zero is illegal.
+// PSS 3.1 8.5.1: division by zero is illegal.
 component pss_top {
     action root_a {
         int z = 0;

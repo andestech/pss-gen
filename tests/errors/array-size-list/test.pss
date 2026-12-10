@@ -1,0 +1,11 @@
+// PSS 3.1 7.9.2: the size of an array is an integer constant expression. A value list
+// literal as the size of a field of a struct is an error on the field.
+struct s_t {
+    rand array<bit[4], {2}> a;
+}
+component pss_top {
+    action root_a {
+        rand s_t s;
+        exec body ASM = """n = {{s.a.size()}}""";
+    }
+}

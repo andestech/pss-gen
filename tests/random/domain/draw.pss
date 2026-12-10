@@ -1,0 +1,43 @@
+component pss_top {
+    enum color_e { RED, GREEN, BLUE, WHITE }
+
+    action legend_a {
+        exec body ASM = """
+# One field compared with constants: the constraints leave a domain of values.
+# range: rand bit[8], in [10..19]
+# pieces: rand bit[8], in [1..3, 10, 20..35], 20 values in pieces of 3, 1 and 16
+# bounds: rand bit[8], >= 100 and < 110
+# excluded: rand bit[2], != 2
+# negative: rand int[8], in [-5..4]
+# name: rand string, in ["a", "b", "c"]
+# color: rand enum of 4 items, in [RED, BLUE], printed as the item value
+""";
+    }
+
+    action draw_a {
+        rand bit[8] range;
+        rand bit[8] pieces;
+        rand bit[8] bounds;
+        rand bit[2] excluded;
+        rand int[8] negative;
+        rand string name;
+        rand color_e color;
+        constraint range in [10..19];
+        constraint pieces in [1..3, 10, 20..35];
+        constraint { bounds >= 100; bounds < 110; }
+        constraint excluded != 2;
+        constraint negative in [-5..4];
+        constraint name in ["a", "b", "c"];
+        constraint color in [color_e::RED, color_e::BLUE];
+        exec body ASM = """range={{range}} pieces={{pieces}} bounds={{bounds}} excluded={{excluded}} negative={{negative}} name={{name}} color={{color}}""";
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (5000) {
+                do draw_a;
+            }
+        }
+    }
+}

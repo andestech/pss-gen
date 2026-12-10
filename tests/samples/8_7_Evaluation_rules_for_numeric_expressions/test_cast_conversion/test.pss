@@ -1,0 +1,136 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test casts to integer types in exec code and a single evaluation of their operand.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.12 : Data type conversion <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+> Section 8.3 : Assignment operators <br>
+
+7.12.1 d): a cast to an integer type converts the value as an assignment-like context does
+(8.7.2): the value is truncated or extended to the bit size of the casting type, by the
+signedness of the operand, and read as that type. Each result below is stored into a target
+that keeps its value: the bit[65] result of (bit[65]) x into the bit[65] x65, of the same
+width and signedness, and each other result into a target that is as wide or wider, and wider than
+an unsigned result (8.7.2: a signed value is sign-extended, an unsigned one zero-extended).
+
+- c200, c12, cffff: (int[8]) 200 keeps the 8 bits 1100_1000, -56 as int[8]; (int[4]) 12 is
+  the bits 1100, -4; (int[16]) 0xFFFF is -1. cm1: with int m1 = -1, (int[128]) m1
+  sign-extends to -1.
+- s12a, s12b, s12c: 4'sd12 is -4 (4.6.1); (bit[4]) 4'sd12 keeps the bits 1100, 12;
+  (int[8]) 4'sd12 and (int) 4'sd12 sign-extend -4. s80: (bit[8]) 8'sh80 is 128.
+- With int x = -4: (bit[65]) x is 2**65 - 4 = 36893488147419103228 (x65), (bit[4]) x the low
+  bits 1100, 12 (x4), (bit[8]) x 1111_1100, 252 (x8). With int[4] y = -4: (bit[4]) y is 12
+  (y4) and (int[8]) y is sign-extended to -4 (y8).
+- In exec code the operand of a cast is evaluated once each time the cast is: tick appends
+  one element to the list it is passed and returns 5, etick appends one and returns
+  color_e::GREEN, whose value is 4, and ltick appends one and returns the list. Each cast
+  below leaves one element in its list (n1 to n7):
+  (int) tick(t1) is 5 (a1); (int) (tick(t2) + 1) is 6 (a2); (int) (tick(t3) << 1) is 10
+  (a3); (int[8]) ((int[4]) tick(t4)) is 5, which int[4] holds (a4); (int) etick(t5) is the
+  item value 4 (7.5.1, its last paragraph, and 7.12.1 a)) (a5); (int) ltick(t6)[0] is the
+  element 1 that ltick appended (a6); (int) (tick(t7) == 5) is 1 for true (7.12.1 b)) (a7).
+- The operand (etick(t8) == color_e::GREEN) is a Boolean expression, so it is evaluated
+  once too and t8 has one element (n8); the cast is 1 (a8).
+- In a constraint, r == (int) (tick(t9) + 1), the solver calls tick (c9 is true: t9 is
+  not empty), and r is 6.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+enum color_e { RED, GREEN = 4, BLUE = 9 };
+
+function int tick(list<int> l) {
+	l.push_back(1);
+	return 5;
+}
+
+function color_e etick(list<int> l) {
+	l.push_back(1);
+	return color_e::GREEN;
+}
+
+function list<int> ltick(list<int> l) {
+	l.push_back(1);
+	return l;
+}
+
+component pss_top {
+	action root_a {
+		int      c200, c12, cffff;
+		int[128] cm1;
+		int      m1 = -1;
+		int      s12a, s12b, s12c, s80;
+		int      x = -4;
+		int[4]   y = -4;
+		bit[65]  x65;
+		int      x4, x8, y4, y8;
+		list<int> t1;
+		list<int> t2;
+		list<int> t3;
+		list<int> t4;
+		list<int> t5;
+		list<int> t6;
+		list<int> t7;
+		list<int> t8;
+		list<int> t9;
+		int      a1, a2, a3, a4, a5, a6, a7, a8;
+		int      n1, n2, n3, n4, n5, n6, n7, n8;
+		bool     c9;
+		rand int r;
+
+		constraint r == (int) (tick(t9) + 1);
+
+		exec post_solve {
+			c200 = (int[8]) 200;
+			c12 = (int[4]) 12;
+			cffff = (int[16]) 0xFFFF;
+			cm1 = (int[128]) m1;
+			s12a = (bit[4]) 4'sd12;
+			s12b = (int[8]) 4'sd12;
+			s12c = (int) 4'sd12;
+			s80 = (bit[8]) 8'sh80;
+			x65 = (bit[65]) x;
+			x4 = (bit[4]) x;
+			x8 = (bit[8]) x;
+			y4 = (bit[4]) y;
+			y8 = (int[8]) y;
+			c9 = t9.size() > 0;
+			a1 = (int) tick(t1);
+			a2 = (int) (tick(t2) + 1);
+			a3 = (int) (tick(t3) << 1);
+			a4 = (int[8]) ((int[4]) tick(t4));
+			a5 = (int) etick(t5);
+			a6 = (int) ltick(t6)[0];
+			a7 = (int) (tick(t7) == 5);
+			a8 = (int) (etick(t8) == color_e::GREEN);
+			n1 = t1.size();
+			n2 = t2.size();
+			n3 = t3.size();
+			n4 = t4.size();
+			n5 = t5.size();
+			n6 = t6.size();
+			n7 = t7.size();
+			n8 = t8.size();
+		}
+
+		exec body ASM = """
+c200={{c200}} c12={{c12}} cffff={{cffff}} cm1={{cm1}}
+s12a={{s12a}} s12b={{s12b}} s12c={{s12c}} s80={{s80}}
+x65={{x65}} x4={{x4}} x8={{x8}} y4={{y4}} y8={{y8}}
+a1={{a1}} a2={{a2}} a3={{a3}} a4={{a4}} a5={{a5}} a6={{a6}} a7={{a7}} a8={{a8}}
+n1={{n1}} n2={{n2}} n3={{n3}} n4={{n4}} n5={{n5}} n6={{n6}} n7={{n7}} n8={{n8}}
+c9={{c9}} r={{r}}
+""";
+	}
+}
+
+/**@}*/

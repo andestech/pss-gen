@@ -1,0 +1,19 @@
+// PSS 3.1 Section 18.3: a member constraint of an action does not see the names of the
+// action that traverses it. The index of the repeat around the traversal of the handle h
+// is visible in an in-line constraint on that traversal only (Section 13.1.4).
+component pss_top {
+    action leaf_a {
+        rand bit[8] x;
+        constraint x == k;
+        exec body ASM = """x = {{x}}""";
+    }
+
+    action root_a {
+        leaf_a h;
+        activity {
+            repeat (k : 2) {
+                h;
+            }
+        }
+    }
+}

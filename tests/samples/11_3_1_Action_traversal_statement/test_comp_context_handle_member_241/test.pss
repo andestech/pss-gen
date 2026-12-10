@@ -1,0 +1,32 @@
+// PSS 3.1 Example 241, without the component inheritance: one constraint block of
+// test_a constrains the comp of each of two handles, one handle per constraint, and each
+// binds at the traversal of its handle (13.4.8), so b_foo runs on b and d_foo on d.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c b, d, e;
+    exec init_down {
+        b.tag = 1;
+        d.tag = 2;
+        e.tag = 3;
+    }
+    action test_a {
+        sub_c::sub_a b_foo, d_foo;
+        constraint { b_foo.comp == this.comp.b;
+                     d_foo.comp == this.comp.d; }
+        activity {
+            b_foo;
+            d_foo;
+        }
+    }
+    action root_a {
+        activity {
+            do test_a;
+        }
+    }
+}

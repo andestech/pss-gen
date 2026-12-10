@@ -1,0 +1,47 @@
+// PSS 3.1 Section 8.5.9: 'x in coll' holds when the value of x is one of the elements of the
+// array or list coll. The models of tests/issues/101, all solved by -solver propagate.
+component pss_top {
+    // rand elements wide enough that a free draw almost never meets c
+    action wide_a {
+        bit[16] c = 7;
+        rand array<bit[16], 4> a;
+        constraint c in a;
+        exec body ASM = """a: c={{c}} a={{a[0]}} {{a[1]}} {{a[2]}} {{a[3]}}""";
+    }
+
+    // a rand left side and a rand list, with a bound only the list can meet
+    action rand_left_b {
+        rand bit[16] v;
+        rand list<bit[16]> l = {0, 0, 0};
+        constraint v in l;
+        constraint v > 60000;
+        exec body ASM = """b: v={{v}} l={{l[0]}} {{l[1]}} {{l[2]}}""";
+    }
+
+    // sixteen elements, two of them bounded away from c
+    action sixteen_c {
+        bit[20] c = 5;
+        rand array<bit[20], 16> a;
+        constraint c in a;
+        constraint a[0] > 5;
+        constraint a[15] > 5;
+        exec body ASM = """c: c={{c}} a={{a[0]}} {{a[1]}} {{a[2]}} {{a[3]}} {{a[4]}} {{a[5]}} {{a[6]}} {{a[7]}} {{a[8]}} {{a[9]}} {{a[10]}} {{a[11]}} {{a[12]}} {{a[13]}} {{a[14]}} {{a[15]}}""";
+    }
+
+    // a non-rand array: the rand left side keeps the values of its elements
+    action fixed_d {
+        array<bit[8], 3> k = {11, 22, 33};
+        rand bit[8] w;
+        constraint w in k;
+        exec body ASM = """d: w={{w}}""";
+    }
+
+    action root_a {
+        activity {
+            do wide_a;
+            do rand_left_b;
+            do sixteen_c;
+            do fixed_d;
+        }
+    }
+}

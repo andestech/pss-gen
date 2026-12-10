@@ -1,0 +1,29 @@
+// PSS 3.1 14.1: "If no valid scenario exists, the tool shall report an error". display_a
+// first reads the output of send_a, and its solve finds no k < 10 with v == 150; a send_a
+// is then inferred for display_a, and the solve of display_a fails again, as every
+// msg_buf has v > 100. The run ends with the failure of that last solve, which names v
+// of the inferred object: with -solver propagate it is a variable of the solve.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+        constraint v > 100;
+    }
+
+    action send_a {
+        output msg_buf o;
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        constraint k < 10;
+        constraint k == i.v + 1;
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 150; };
+            do display_a;
+        }
+    }
+}

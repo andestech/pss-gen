@@ -1,0 +1,37 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5, 13.4.12: the solve keeps the component context chosen at
+// the traversal while a solution exists with it. Every candidate meets 'comp.tag > 0'; the
+// retries come from '(v & 15) == 15' alone, so post_solve and the body read the instance
+// that pre_solve read.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        int pre_t = 0;
+        int post_t = 0;
+        rand bit[8] v;
+        constraint comp.tag > 0;
+        constraint (v & 15) == 15;
+        exec pre_solve {
+            pre_t = comp.tag;
+        }
+        exec post_solve {
+            post_t = comp.tag;
+        }
+        exec body ASM = """sub_a pre={{pre_t}} post={{post_t}} body={{comp.tag}} v={{v}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2, s3;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+        s3.tag = 3;
+    }
+    action root_a {
+        activity {
+            repeat (8) {
+                do sub_c::sub_a;
+            }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+import k_pkg::*;
+package k_pkg {
+    const int K = 7;
+}
+function int f1() {
+    return K;
+}

@@ -1,0 +1,64 @@
+// PSS 3.1 Sections 8.4.3, 13.1.11 and 18.3 a): the value of a default value constraint
+// takes the type of its attribute, also of an array element, as its expected type, and the
+// right operand of '==' in the condition of an if constraint around it the type of the left
+// operand: a static constant of the component, of the global scope, also written ::GM, of
+// a package that the component or the package of a struct imports, or that a package
+// qualifies. s_s and t_s do not import package p and have a field IDLE: each bare IDLE
+// below is the item of p::mode_e, a constant, so the default constraints are legal and
+// give their attributes their values.
+package p {
+    enum mode_e { IDLE = 3, BUSY = 4 };
+    const mode_e PM = mode_e::IDLE;
+}
+package r {
+    const p::mode_e RM = p::mode_e::IDLE;
+}
+package q {
+    import r::*;
+    struct t_s {
+        rand bit IDLE;
+        rand bit[4] fan;
+        constraint if (RM == IDLE) {
+            default fan == 9;
+        }
+    }
+}
+const p::mode_e GM = p::mode_e::IDLE;
+component pss_top {
+    import r::*;
+    static const p::mode_e M = p::mode_e::IDLE;
+    struct s_s {
+        rand p::mode_e mode;
+        rand p::mode_e modes[2];
+        rand bit IDLE;
+        rand bit[4] speed;
+        rand bit[4] gear;
+        rand bit[4] fan;
+        rand bit[4] pump;
+        rand bit[4] fog;
+        constraint default mode == IDLE;
+        constraint default modes[1] == IDLE;
+        constraint if (M == IDLE) {
+            default speed == 3;
+        }
+        constraint if (GM == IDLE) {
+            default gear == 4;
+        }
+        constraint if (RM == IDLE) {
+            default fan == 5;
+        }
+        constraint if (p::PM == IDLE) {
+            default pump == 6;
+        }
+        constraint if (::GM == IDLE) {
+            default fog == 7;
+        }
+    }
+    action root_a {
+        rand s_s s;
+        rand q::t_s t;
+        constraint s.IDLE == 1;
+        constraint t.IDLE == 1;
+        exec body ASM = """ # mode={{s.mode}} modes1={{s.modes[1]}} speed={{s.speed}} gear={{s.gear}} fan={{s.fan}} pump={{s.pump}} fog={{s.fog}} IDLE={{s.IDLE}} t.fan={{t.fan}}""";
+    }
+}

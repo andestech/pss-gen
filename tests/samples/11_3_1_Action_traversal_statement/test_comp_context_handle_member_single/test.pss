@@ -1,0 +1,24 @@
+// PSS 3.1 13.4.8: a member constraint on the comp of h binds at its traversal also when
+// one instance of the type of h is in the subtree, where no context is drawn, and with
+// the path written from this.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s2;
+    exec init_down {
+        s2.tag = 2;
+    }
+    action root_a {
+        sub_c::sub_a h;
+        constraint this.h.comp == comp.s2;
+        constraint this.h.comp.tag == 2;
+        activity {
+            h;
+        }
+    }
+}

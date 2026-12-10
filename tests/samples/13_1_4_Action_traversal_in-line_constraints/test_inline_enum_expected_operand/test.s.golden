@@ -1,0 +1,8 @@
+ # c=GREEN b=false i=RED is0=RED
+ # c=BLUE b=true i=RED is0=RED
+ # c=GREEN b=true i=RED is0=RED
+ # c=BLUE b=true i=RED is0=RED
+ # c=GREEN b=true i=RED is0=RED
+ # c=RED b=false i=RED is0=BLUE
+ # c=RED b=true i=GREEN is0=RED
+ # e=BLUE

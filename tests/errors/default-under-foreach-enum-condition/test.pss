@@ -1,0 +1,49 @@
+// PSS 3.1 Sections 8.4.3, 13.1.11 and 18.3 a): the iterator of a foreach constraint over a
+// collection of an enum type, and the index of one over a map with an enum key type, give
+// that type to the other operand of '==', also over the result of keys(), and a path from
+// an iterator of a struct type has the type of its field. s_s does not import package p
+// and has fields GREEN and BLUE: in the conditions of the if constraints around the
+// default constraints, GREEN and BLUE are the items of p::color_e, constants, so the
+// conditions are constant expressions. A default in the body of a foreach constraint is
+// unsupported, so the solve stops on the first iterator.
+package p {
+    enum color_e { RED = 5, GREEN = 6, BLUE = 7 };
+}
+component pss_top {
+    struct item_s {
+        rand p::color_e col;
+    }
+    struct s_s {
+        rand bit[4] GREEN;
+        rand bit[4] BLUE;
+        rand bit[4] x;
+        rand bit[4] y;
+        list<p::color_e> l = {p::color_e::RED, p::color_e::GREEN};
+        map<p::color_e, int> m = {p::color_e::BLUE: 1};
+        list<item_s> items;
+        constraint foreach (m[k]) {
+            if (k == BLUE) {
+                default y == 2;
+            }
+        }
+        constraint foreach (c : l) {
+            if (c == GREEN) {
+                default x == 1;
+            }
+        }
+        constraint foreach (j : m.keys()) {
+            if (j == BLUE) {
+                default y == 2;
+            }
+        }
+        constraint foreach (i : items) {
+            if (i.col == GREEN) {
+                default x == 1;
+            }
+        }
+    }
+    action root_a {
+        rand s_s s;
+        exec body ASM = """ # x={{s.x}} y={{s.y}}""";
+    }
+}

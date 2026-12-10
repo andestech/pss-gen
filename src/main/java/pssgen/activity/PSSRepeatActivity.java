@@ -3,6 +3,7 @@ package pssgen.activity;
 import java.util.*;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSRepeatInst;
@@ -15,16 +16,27 @@ public class PSSRepeatActivity extends PSSActivity {
 	private PSSExpression m_count;
 	private PSSActivity m_stmt;
 	private String m_index_id;
+	private final transient String m_where;
 
 	public PSSRepeatActivity(PSSExpression count, PSSActivity stmt, String index_id) {
+		this(count, stmt, index_id, "");
+	}
+
+	/**
+	 * @param where the location of the count expression, as the head of an error message
+	 *              prints it, or "" for a repeat written in no file
+	 */
+	public PSSRepeatActivity(PSSExpression count, PSSActivity stmt, String index_id, String where) {
 		m_count = count;
 		m_stmt = stmt;
 		m_index_id = index_id;
+		m_where = where;
 		m_stmt.setParent(this);
 	}
 
 	public void evalActivity(PSSInst inst) {
-		PSSVal count = m_count.eval(inst);
+		flushBefore(inst, m_count);
+		PSSVal count = PSSTyped.repeatCount("PSS 3.1 Section 11.4.1.1", m_where, m_count, inst);
 
 		if (m_index_id.equals("")) {
 			for (int i=0; i<count.toInt(); i++) {
@@ -38,7 +50,7 @@ public class PSSRepeatActivity extends PSSActivity {
 				inst.addInst(repeat_inst);
 
 				// Create a int inst for index
-				PSSIntInst index_inst = new PSSIntInst(m_index_id, false, PSSIntModel.DEFAULT_INT_SIZE, true);
+				PSSIntInst index_inst = new PSSIntInst(m_index_id, false, PSSIntModel.INT_SIZE, true);
 				index_inst.assign(new PSSIntVal(i));
 				repeat_inst.addInst(index_inst);
 

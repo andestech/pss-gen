@@ -1,0 +1,15 @@
+// PSS 3.1 13.1.8 c): over a rand array of arrays the iterator of a foreach constraint is an
+// alias of the inner array, so a foreach constraint on the iterator constrains its elements.
+component pss_top {
+    action root_a {
+        rand array<array<bit[4], 2>, 2> aa;
+        constraint foreach (row : aa) foreach (row[j]) row[j] == j + 1;
+        array<bit[4], 2> r0;
+        array<bit[4], 2> r1;
+        exec post_solve {
+            r0 = aa[0];
+            r1 = aa[1];
+        }
+        exec body ASM = """aa={{r0[0]}} {{r0[1]}} {{r1[0]}} {{r1[1]}}""";
+    }
+}

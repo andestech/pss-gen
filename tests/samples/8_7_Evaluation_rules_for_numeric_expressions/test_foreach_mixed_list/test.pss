@@ -1,0 +1,71 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test foreach over a value list literal whose elements have different integer types.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 20.7.8 : Foreach statement <br>
+> Section 4.8.2 : Value list literals <br>
+> Section 8.7.1 : Rules for expression types <br>
+
+A value list literal that is the collection of a foreach has no context type. 4.8.2 asks
+its elements to have one self-determined type, and an error otherwise; PSSGen accepts the
+list and takes instead the type that Table 22 gives the operands of in: the larger bit
+size, unsigned unless all are signed. Each element is evaluated as a self-determined
+expression, and its value is converted to that type. With bit[8] b8 = 255, the elements
+of {-1, b8} and {b8, -1} are the unsized -1, an int of 65 bits, and the unsigned 8-bit b8;
+those of {b8 + 8'd1, -1} are b8 + 8'd1, unsigned 8-bit as both its operands, and -1. In
+each list the type is bit[65], and -1 is 2**65 - 1.
+
+- w1, the first iterator over {-1, b8}, and w2 and w3, the last iterators over {b8, -1} and
+  {b8 + 8'd1, -1}, stored into bit[128], are 2**65 - 1, 36893488147419103231.
+- v3, the first iterator over {b8 + 8'd1, -1}, is 255 + 1 evaluated at its own bit[8], 0,
+  converted to bit[65], 0; evaluated at the bit[65] of the list, or on integers of
+  unlimited size, it would be 256.
+- n1, n2: e - 300 < 0 compares unsigned at 65 bits and never holds, 0 times: 255 - 300
+  and (2**65 - 1) - 300 are not below 0.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		bit[8]   b8 = 255;
+		bit[128] w1, w2, w3, v3;
+		int      n1, n2;
+
+		exec post_solve {
+			int k = 0;
+			foreach (e : {-1, b8}) {
+				if (k == 0)
+					w1 = e;
+				k = k + 1;
+				if (e - 300 < 0)
+					n1 = n1 + 1;
+			}
+			foreach (e : {b8, -1}) {
+				w2 = e;
+				if (e - 300 < 0)
+					n2 = n2 + 1;
+			}
+			k = 0;
+			foreach (e : {b8 + 8'd1, -1}) {
+				if (k == 0)
+					v3 = e;
+				k = k + 1;
+				w3 = e;
+			}
+		}
+
+		exec body ASM = """w1={{w1}} w2={{w2}} w3={{w3}} v3={{v3}} n1={{n1}} n2={{n2}}""";
+	}
+}
+
+/**@}*/

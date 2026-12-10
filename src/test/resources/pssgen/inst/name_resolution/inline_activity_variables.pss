@@ -1,0 +1,28 @@
+// In-line constraints in mid_a, itself traversed by root_a, name a field, a handle, a repeat index and a foreach
+// iterator of mid_a: one action up from the traversed action, as far as an in-line constraint reaches.
+component pss_top {
+    action root_a {
+        activity {
+            do mid_a;
+        }
+    }
+    action mid_a {
+        list<int> vals = {5, 6};
+        rand bit[4] m;
+        sub_a h;
+        constraint { m == 3; }
+        activity {
+            h with { val == m; };
+            repeat (i : 2) {
+                do sub_a with { val == i + h.val; };
+            }
+            foreach (v : vals) {
+                do sub_a with { val == v; };
+            }
+        }
+    }
+    action sub_a {
+        rand bit[8] val;
+        exec body ASM = """val={{val}}""";
+    }
+}

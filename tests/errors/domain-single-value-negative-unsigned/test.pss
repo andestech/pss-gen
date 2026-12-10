@@ -1,0 +1,8 @@
+// PSS 3.1 7.2.1 e): a field holds the values of the intersection of the width and the value
+// domain; bit[4] is unsigned, so -1 leaves the intersection empty.
+component pss_top {
+    action root_a {
+        rand bit[4] in [-1] x;
+        exec body ASM = """x={{x}}""";
+    }
+}

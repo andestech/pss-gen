@@ -1,0 +1,27 @@
+// PSS 3.1 18.1.3: an import in a package declaration statement is in effect in that
+// statement only. The second statement of p does not see the function g of f_pkg.
+package f_pkg {
+    function int g() {
+        return 7;
+    }
+}
+package p {
+    import f_pkg::*;
+    function int f1() {
+        return g();
+    }
+}
+package p {
+    function int f2() {
+        return g() + 1;
+    }
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = p::f2();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

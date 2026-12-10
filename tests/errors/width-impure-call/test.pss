@@ -1,0 +1,11 @@
+// PSS 3.1 7.2.1 c), 8.2: a width is a constant expression, which calls only pure
+// functions.
+function int four() {
+    return 4;
+}
+component pss_top {
+    action root_a {
+        bit[four()] w = 0xFF;
+        exec body ASM = """w={{w}}""";
+    }
+}

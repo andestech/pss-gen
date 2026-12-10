@@ -1,0 +1,24 @@
+// PSS 3.1 11.3.1.2: an initializer passes a value to a compound action before its
+// activity runs; C traverses A n times and passes its tag down.
+component pss_top {
+    action A {
+        int tag;
+        exec body ASM = """A tag={{tag}}""";
+    }
+
+    action C {
+        int n;
+        int tag;
+        activity {
+            repeat (n) {
+                do A {.tag = this.tag};
+            }
+        }
+    }
+
+    action root_a {
+        activity {
+            do C {.n = 3, .tag = 42};
+        }
+    }
+}

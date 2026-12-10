@@ -1,0 +1,28 @@
+// PSS 3.1 14.1 b) and 13.4.3: the values of a flow object satisfy the constraints of
+// every action that inputs it. An input reads an available output only when the
+// constraints of its action that read nothing but the object hold on the values:
+// display_a requires i.v > 100, which the output of send_a (v == 10) does not satisfy,
+// so a send_a is inferred for it, in front of it.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        constraint i.v > 100;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 10; };
+            do display_a;
+        }
+    }
+}

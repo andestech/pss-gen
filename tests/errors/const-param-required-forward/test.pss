@@ -1,0 +1,22 @@
+// PSS 3.1 20.2.3: a const parameter is a constant in the scope of its function, so one of an
+// aggregate type is passed on only to a const parameter.
+function int sum_list(list<int> l) {
+    int t = 0;
+    foreach (e : l) {
+        t += e;
+    }
+    return t;
+}
+function int sum_const(const list<int> l) {
+    return sum_list(l);
+}
+component pss_top {
+    action root_a {
+        int r;
+        list<int> v = {1, 2};
+        exec post_solve {
+            r = sum_const(v);
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

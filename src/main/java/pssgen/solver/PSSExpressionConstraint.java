@@ -2,6 +2,7 @@ package pssgen.solver;
 
 import java.util.*;
 
+import pssgen.expr.PSSEqualExpression;
 import pssgen.expr.PSSExpression;
 import pssgen.expr.PSSRelation;
 import pssgen.inst.PSSInst;
@@ -35,7 +36,7 @@ public class PSSExpressionConstraint extends PSSConstraint {
 	}
 
 	/**
-	 * PSS 2.0 Section 17.1.10 f): a default constraint may be conditioned on a constant
+	 * PSS 3.1 Section 13.1.11 f): a default constraint may be conditioned on a constant
 	 * expression; it applies only where all its conditions hold.
 	 *
 	 * @param var the instance the constraint belongs to
@@ -51,8 +52,57 @@ public class PSSExpressionConstraint extends PSSConstraint {
 		return true;
 	}
 
+	/** @return whether this default constraint is written under an if constraint */
+	boolean hasConditions() {
+		return m_guards != null;
+	}
+
 	public PSSExpression getExpression() {
 		return m_expression;
+	}
+
+	@Override
+	public boolean callFree() {
+		if (!callFree(m_expression))
+			return false;
+		if (m_guards != null) {
+			for (PSSExpression g : m_guards) {
+				if (!callFree(g))
+					return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * The default constraint as a message names it: its text, followed by its location
+	 * in parentheses when it has one.
+	 *
+	 * @return the text
+	 */
+	public String defaultText() {
+		String text = "'" + (this instanceof PSSDefaultDisableConstraint ? getText()
+			: "default " + attribute().getText() + " == " + PSSEqualExpression.operandText(defaultValue())) + "'";
+		return where().isEmpty() ? text : text + " (" + where().replaceFirst(":\\s*$", "") + ")";
+	}
+
+	/**
+	 * For a default value constraint, 'default hierarchical_id == constant_expression':
+	 * the hierarchical_id.
+	 *
+	 * @return the attribute the constraint names
+	 */
+	public PSSExpression attribute() {
+		return ((PSSEqualExpression) m_expression).getLeft();
+	}
+
+	/**
+	 * For a default value constraint: the constant expression.
+	 *
+	 * @return the value the constraint gives its attribute
+	 */
+	public PSSExpression defaultValue() {
+		return ((PSSEqualExpression) m_expression).getRight();
 	}
 
 	@Override
@@ -71,7 +121,7 @@ public class PSSExpressionConstraint extends PSSConstraint {
 			String use = relation.op == PSSRelation.Op.IN
 				? "Use 'in' expression to non-random variable"
 				: "Use '" + relation.op.getToken() + "' expression without random variable";
-			log.Warning(use + " in constraint block is meaningless: " + m_expression.getText());
+			log.WarningOnce(where() + use + " in constraint block is meaningless: " + m_expression.getText());
 		}
 
 		return m_expression.eval(var).toBool();

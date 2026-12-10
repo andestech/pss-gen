@@ -7,7 +7,7 @@
 @data           2022/09/29
 @brief          Test declaration, assignment, and index of collection.
 @details
-Reference to [PSSv2.0 Section 17.1.6](https://www.accellera.org/images/downloads/standards/Portable_Test_Stimulus_Standard_v20.pdf)
+Reference to PSS 3.1 Section 13.1.7
 
 ### Test Command
 

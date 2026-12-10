@@ -1,0 +1,13 @@
+// Read after test.pss: the imports of test.pss are not in effect here. The statement of
+// user_pkg names k_pkg by an alias of its own, and the global scope qualifies G.
+package user_pkg {
+	import k_pkg as kk;
+
+	function int k_later() {
+		return kk::K + 2;
+	}
+}
+
+function int g_later() {
+	return g_pkg::G + 1;
+}

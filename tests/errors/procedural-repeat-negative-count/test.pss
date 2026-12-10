@@ -1,0 +1,14 @@
+// PSS 3.1 20.7.6.1 a): the count of a procedural repeat is a non-negative integer expression.
+component pss_top {
+    action root_a {
+        int n = 0;
+
+        exec post_solve {
+            repeat (-1) {
+                n += 1;
+            }
+        }
+
+        exec body ASM = """n = {{n}}""";
+    }
+}

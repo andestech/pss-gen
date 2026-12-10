@@ -1,0 +1,9 @@
+// PSS 3.1 7.9.3.4: size() of a rand list may be used in a constraint only within a foreach
+// constraint on the list, also as an operand.
+component pss_top {
+    action root_a {
+        rand list<bit[4]> l = {0, 0};
+        rand bit[8] x;
+        constraint x < l.size();
+    }
+}

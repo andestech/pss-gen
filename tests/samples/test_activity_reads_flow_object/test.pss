@@ -1,0 +1,66 @@
+// PSS 3.1 11.3.1.1 a), 13.4.8: an activity expression is evaluated at its point in the flow,
+// after the traversals in front of it, so a foreach, repeat, if, match or select that reads
+// a bound flow object through an action handle reads what the producer solved and assigned.
+component pss_top {
+    buffer data_b {
+        rand bit[4] n;
+        list<int> vals = {1, 2};
+        constraint n in [2];
+    }
+
+    action prod_a {
+        output data_b o;
+        exec post_solve {
+            o.vals.push_back(3);
+        }
+        exec body ASM = """prod_a {{o.n}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        exec body ASM = """cons_a {{i.n}}""";
+    }
+
+    action print_s {
+        rand string str;
+        exec body ASM = """print_s: {{str}}""";
+    }
+
+    action print_v {
+        rand int val;
+        exec body ASM = """print_v: {{val}}""";
+    }
+
+    action root_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            p;
+            c;
+            bind p.o c.i;
+            foreach (v : c.i.vals) {
+                do print_v with { val == v; };
+            }
+            repeat (c.i.n) {
+                do print_s with { str == "repeat"; };
+            }
+            if (c.i.n == 2) {
+                do print_s with { str == "if n == 2"; };
+            } else {
+                do print_s with { str == "if n != 2"; };
+            }
+            match (c.i.n) {
+                [2]: do print_s with { str == "match 2"; }
+                default: do print_s with { str == "match default"; }
+            }
+            select {
+                (c.i.n == 2): do print_s with { str == "guard n == 2"; };
+                (c.i.n != 2): do print_s with { str == "guard n != 2"; };
+            }
+            select {
+                [c.i.n]: do print_s with { str == "weight n"; };
+                [2 - c.i.n]: do print_s with { str == "weight 2 - n"; };
+            }
+        }
+    }
+}

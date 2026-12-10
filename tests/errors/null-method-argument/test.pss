@@ -1,0 +1,11 @@
+// PSS 3.1 7.9.3.2, 8.5.3: the methods of a collection take no reference, so null is not
+// an argument of push_back on a list of integers.
+component pss_top {
+    action root_a {
+        list<int> l;
+        exec post_solve {
+            l.push_back(null);
+        }
+        exec body ASM = """size = {{l.size()}}""";
+    }
+}

@@ -1,0 +1,19 @@
+// PSS 3.1 17.4 b): a function of the global package reads a private attribute of its
+// struct parameter.
+struct S1 {
+    rand bit[4] a;
+    private rand bit[4] b;
+}
+function int get_b(S1 p) {
+    return p.b;
+}
+component pss_top {
+    action root_a {
+        rand S1 s1;
+        int x;
+        exec post_solve {
+            x = get_b(s1);
+        }
+        exec body ASM = """x={{x}}""";
+    }
+}

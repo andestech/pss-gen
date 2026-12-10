@@ -1,0 +1,15 @@
+// PSS 3.1 Section 7.9.3: "The inserted element's data type shall be the same as the data
+// type of the list elements." A Boolean value is no value of the enumeration type e_t.
+component pss_top {
+    enum e_t { ZERO, ONE, TWO };
+
+    action root_a {
+        list<e_t> l;
+        int n;
+        exec post_solve {
+            l.push_back(true);
+            n = l.size();
+        }
+        exec body ASM = """n = {{n}}""";
+    }
+}

@@ -1,0 +1,15 @@
+// A function restricted to the target platform shall not be called from the solve exec
+// post_solve (PSS 3.1 Section 20.2.1.3, Example 297 func4).
+component pss_top {
+    target function int twice(int a) {
+        return 2 * a;
+    }
+
+    action root_a {
+        int v = 0;
+        exec post_solve {
+            v = twice(21);
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

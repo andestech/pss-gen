@@ -1,0 +1,37 @@
+// PSS 3.1 11.3.5: the schedule statement selects "a legal order in which to evaluate the
+// sub-activities, provided that one exists". Each sub-activity has its consumer in front
+// of the producer that the consumer of the other one waits for, so none exists.
+component pss_top {
+    buffer data_b {
+        rand bit[4] v;
+    }
+
+    action prod_a {
+        output data_b o;
+    }
+
+    action cons_a {
+        input data_b i;
+    }
+
+    action root_a {
+        prod_a p1;
+        prod_a p2;
+        cons_a c1;
+        cons_a c2;
+        activity {
+            schedule {
+                {
+                    c1;
+                    p2;
+                }
+                {
+                    c2;
+                    p1;
+                }
+            }
+            bind p1.o c1.i;
+            bind p2.o c2.i;
+        }
+    }
+}

@@ -1,0 +1,25 @@
+// PSS 3.1 Section 13.4.12: "Statements in pre_solve blocks cannot access handle-type
+// fields (input/output, lock/share, action handles) or their children since these fields
+// are null handles prior to the completion of randomization." An element of an array of
+// action handles is an action handle.
+component pss_top {
+    action S {
+        int x = 4;
+    }
+    action root_a {
+        S h[2];
+        int r = 0;
+        exec pre_solve {
+            r = h[0].x;
+        }
+        activity {
+            do root_a_body_a {.r = this.r};
+            h[0];
+            h[1];
+        }
+    }
+    action root_a_body_a {
+        int r = 0;
+        exec body ASM = """r={{r}}""";
+    }
+}

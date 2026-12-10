@@ -1,0 +1,46 @@
+// PSS 3.1 13.1.11 d) 1): a default constraint from a higher-level containing
+// context (the with block of a traversal) overrides the one of the action type.
+// The with block of one traversal does not reach the other traversals (13.1.4).
+component pss_top {
+    struct my_struct {
+        rand bit[8] attr1;
+        rand bit[8] attr2;
+        constraint attr2 in [1..3];
+    }
+
+    action root_a {
+        test t1;
+        test t2;
+        mode_a m;
+        activity {
+            do test with { default en == 0; };
+            do test;
+            t1 with { default en == 0; };
+            t2;
+            do struct_a with { default s.attr1 == 9; };
+            do struct_a;
+            repeat (2) {
+                m with { default mode == 3; };
+            }
+            m;
+        }
+    }
+
+    action test {
+        rand bit en;
+        constraint default en == 1;
+        exec body ASM = """en = {{en}}""";
+    }
+
+    action struct_a {
+        rand my_struct s;
+        constraint default s.attr1 == 7;
+        exec body ASM = """s.attr1 = {{s.attr1}}""";
+    }
+
+    action mode_a {
+        rand int in [0..9] mode;
+        constraint default mode == 5;
+        exec body ASM = """mode = {{mode}}""";
+    }
+}

@@ -1,0 +1,9 @@
+// A cast to a floating-point type, reported when the exec block is built.
+component pss_top {
+    action root_a {
+        int x;
+        exec post_solve {
+            x = (float64) 2;
+        }
+    }
+}

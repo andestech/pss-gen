@@ -1,0 +1,51 @@
+// PSS 3.1 13.1.11 h): the bind inside repeat binds every traversal of disp to the
+// output of send, also the one written behind the repeat. The if statement in the
+// repeat reads n behind a post_solve, so it solves the sub-actions in front of it. The
+// with block of the last traversal (x == 5) contradicts the default of send (x == 3);
+// the message names that reference as one of another traversal of disp.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] x;
+    }
+
+    action send_a {
+        output msg_buf msg;
+        bit[8] k;
+        constraint default msg.x == 3;
+        exec post_solve {
+            k = msg.x;
+        }
+        exec body ASM = """send = {{k}} {{msg.x}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        bit[8] k;
+        exec post_solve {
+            k = msg.x;
+        }
+        exec body ASM = """disp = {{k}} {{msg.x}}""";
+    }
+
+    action idle_a {
+        exec body ASM = """idle""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        idle_a idle;
+        rand bit[8] in [1..1] n;
+        activity {
+            send;
+            repeat (2) {
+                disp;
+                bind send.msg disp.msg;
+                if (n > 0) {
+                    idle;
+                }
+            }
+            disp with { default msg.x == 5; };
+        }
+    }
+}

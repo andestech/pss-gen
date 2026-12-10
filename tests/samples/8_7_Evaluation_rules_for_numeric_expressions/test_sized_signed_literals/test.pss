@@ -1,0 +1,115 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/18
+@brief          Test sized signed numbers in constraints, field initializers and exec blocks.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 4.6.1 : Integer constants <br>
+> Section 8.7.1 : Rules for expression types <br>
+
+Table 21: the type of a sized constant number is as specified; 4.6.1: a number with a base
+format is signed if the s designator is included. In the example of 4.6.1, 4'sd12 is the
+4-bit quantity 1100, which is -4, and -4'sd12 / 3 is 1. A number larger than the size is
+truncated from the left (4.6.1): 4'sd31 keeps 1111, -1. The values are read in constraints,
+through a field that a sized signed number initializes, and in exec blocks. 4.6.1
+sign-extends a signed number smaller than the size by the leftmost bit of the original
+number. The digits of a hexadecimal, octal or binary number give 4, 3 and 1 bits each,
+leading zeros included: 8'shF is 1111 extended to -1, 8'sh0F is 00001111, 15, 8'sb101 is
+-3, 8'sb0101 5, 8'so7 (111) -1, 8'so17 (001111) 15, 8'so4 (100) -4, 12'shFF -1, 12'sh0FF
+255. Digits as wide as the size or wider are not extended: 16'sh8000 is -32768, 8'sh180
+keeps 10000000, -128. Decimal digits give no bits, so PSSGen pads a decimal number with
+zeros (4.6.1 does not say): 8'sd12 is 12, 8'sd200 keeps 11001000, -56. Unsigned 8'hF is 15
+and unsized 'shF 15. 8'shF + 1 is 0, sf - 8'sb0101 is -1 - 5 = -6, and 128'sh8 is -8.
+8'sh80 and 8'shF stored into a bit[8] field are 128 and 255.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		int      s12 = 4'sd12;
+		int      sf  = 8'shF;
+		int      sb8 = 8'sb101;
+		int      so7 = 8'so7;
+
+		rand int c12, c31, c80, cb101, csum;
+		rand int cf, c0f, co17, cd200, csf;
+
+		constraint c12   == 4'sd12;
+		constraint c31   == 4'sd31;
+		constraint c80   == 8'sh80;
+		constraint cb101 == 3'sb101;
+		constraint csum  == s12 - 3'sb101;
+		constraint cf    == 8'shF;
+		constraint c0f   == 8'sh0F;
+		constraint co17  == 8'so17;
+		constraint cd200 == 8'sd200;
+		constraint csf   == sf - 8'sb0101;
+
+		int      e12, e31, e80, e7f, eb101, eo77, eb1, e16, e65, ef, eb8;
+		int      e0f, eb0101, eo7, eo17, eo4, effc, e0ffc, e8000, e180, ed12, ed200;
+		int      euf, eusf, ef_plus, ewide;
+		int      neg12, div12, s12_plus;
+		bit [8]  u80, uf;
+		bit      lt12;
+
+		exec post_solve {
+			e12   = 4'sd12;
+			e31   = 4'sd31;
+			e80   = 8'sh80;
+			e7f   = 8'sh7F;
+			eb101 = 3'sb101;
+			eo77  = 6'so77;
+			eb1   = 1'sb1;
+			e16   = 16'shFFFF;
+			e65   = 65'sh1_FFFF_FFFF_FFFF_FFFF;
+			ef    = 8'shF;
+			eb8   = 8'sb101;
+
+			e0f    = 8'sh0F;
+			eb0101 = 8'sb0101;
+			eo7    = 8'so7;
+			eo17   = 8'so17;
+			eo4    = 8'so4;
+			effc   = 12'shFF;
+			e0ffc  = 12'sh0FF;
+			e8000  = 16'sh8000;
+			e180   = 8'sh180;
+			ed12   = 8'sd12;
+			ed200  = 8'sd200;
+
+			euf     = 8'hF;
+			eusf    = 'shF;
+			ef_plus = 8'shF + 1;
+			ewide   = 128'sh8;
+
+			neg12    = -4'sd12;
+			div12    = -4'sd12 / 3;
+			s12_plus = s12 + 1;
+			if (4'sd12 < 0) lt12 = 1;
+
+			u80 = 8'sh80;
+			uf  = 8'shF;
+		}
+
+		exec body ASM = """
+s12={{s12}} c12={{c12}} c31={{c31}} c80={{c80}} cb101={{cb101}} csum={{csum}}
+sf={{sf}} sb8={{sb8}} so7={{so7}} cf={{cf}} c0f={{c0f}} co17={{co17}} cd200={{cd200}} csf={{csf}}
+e12={{e12}} e31={{e31}} e80={{e80}} e7f={{e7f}} eb101={{eb101}} eo77={{eo77}} eb1={{eb1}} e16={{e16}} e65={{e65}}
+ef={{ef}} eb8={{eb8}}
+e0f={{e0f}} eb0101={{eb0101}} eo7={{eo7}} eo17={{eo17}} eo4={{eo4}} effc={{effc}} e0ffc={{e0ffc}}
+e8000={{e8000}} e180={{e180}} ed12={{ed12}} ed200={{ed200}}
+euf={{euf}} eusf={{eusf}} ef_plus={{ef_plus}} ewide={{ewide}}
+neg12={{neg12}} div12={{div12}} s12_plus={{s12_plus}} lt12={{lt12}} u80={{u80}} uf={{uf}}
+""";
+	}
+}
+
+/**@}*/

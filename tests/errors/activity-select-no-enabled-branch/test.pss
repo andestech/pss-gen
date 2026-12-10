@@ -1,0 +1,15 @@
+// PSS 3.1 11.4.4.1 b), f): a branch whose guard condition is false is not enabled, and a
+// select with no branch that can be chosen is illegal. Both guards are false here.
+component pss_top {
+    action A { exec body ASM = """pickA"""; }
+    action B { exec body ASM = """pickB"""; }
+    action root_a {
+        bool on = false;
+        activity {
+            select {
+                (on): do A;
+                (false): do B;
+            }
+        }
+    }
+}

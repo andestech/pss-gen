@@ -1,0 +1,8 @@
+// PSS 3.1 7.9.2: an array is declared with its size in square brackets. 4.6.1: 4'sd12 is
+// the signed 4-bit number 1100, -4, so the array has no elements.
+component pss_top {
+    action root_a {
+        bit[8] arr[4'sd12];
+        exec body ASM = """n={{arr.size()}}""";
+    }
+}

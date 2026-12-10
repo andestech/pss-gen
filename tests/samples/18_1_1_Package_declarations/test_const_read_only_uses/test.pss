@@ -1,0 +1,100 @@
+// PSS 3.1 18.1.1.1 b), 20.7.3: a static constant is never written, but every read of it is
+// legal: an element or field, the non-mutating methods, 'in', '==', '!=', foreach, an index
+// of an existing key or in range. A copy of a constant is no constant, so it may be changed,
+// as may a collection that keys(), values() or to_list() returns. A constant may be passed
+// to a function that only reads its parameter, and returned from a function as a copy.
+// Reading a missing key of a map that is no constant, here a copy, gives 0 and adds the key.
+// Constants of a package, a component, an action and a struct.
+package cfg_pkg {
+    const map<string, int> M = {"a" : 1, "b" : 2};
+    const list<int> L = {3, 1, 2};
+    const set<string> S = {"x"};
+    const int A[3] = {4, 5, 6};
+}
+
+struct pt_s {
+    static const int SK = 7;
+    int x = 1;
+    int y = 2;
+};
+static const pt_s P;
+
+function int sum_list(const list<int> l) {
+    int t = 0;
+    foreach (e : l) {
+        t += e;
+    }
+    return t;
+}
+function list<int> get_l() {
+    return cfg_pkg::L;
+}
+
+component pss_top {
+    static const int CK = 9;
+    action root_a {
+        static const list<int> AL = {8, 9};
+        int r1 = 0;
+        int r2 = 0;
+        int r3 = 0;
+        int r4 = 0;
+        int r5 = 0;
+        int r6 = 0;
+        int r7 = 0;
+        int r8 = 0;
+        int r9 = 0;
+        int r10 = 0;
+        int r11 = 0;
+        int r12 = 0;
+        int r13 = 0;
+        int r14 = 0;
+        exec post_solve {
+            list<int> l = cfg_pkg::L;
+            set<string> s = cfg_pkg::S;
+            list<int> k;
+            list<int> v;
+            r1 = cfg_pkg::M["b"] + cfg_pkg::L[0] + cfg_pkg::A[2];
+            r2 = cfg_pkg::M.size() + cfg_pkg::L.size() + cfg_pkg::S.size() + cfg_pkg::A.size();
+            r3 = cfg_pkg::A.sum();
+            if ("x" in cfg_pkg::S) {
+                r4 += 1;
+            }
+            if (1 in cfg_pkg::L) {
+                r4 += 10;
+            }
+            if (l == cfg_pkg::L) {
+                r4 += 100;
+            }
+            foreach (e : cfg_pkg::L) {
+                r5 += e;
+            }
+            l.shuffle();
+            l.push_back(100);
+            s.insert("z");
+            r6 = l.size() + s.size();
+            if (s != cfg_pkg::S) {
+                r4 += 1000;
+            }
+            k = cfg_pkg::M.values();
+            k.push_back(5);
+            v = cfg_pkg::A.to_list();
+            v.pop_back();
+            r7 = k.size() + v.size() + cfg_pkg::M.keys().size() + cfg_pkg::L.to_set().size();
+            r8 = sum_list(cfg_pkg::L);
+            v = get_l();
+            v.clear();
+            r9 = v.size() + cfg_pkg::L.size();
+            r10 = P.x + P.y + pt_s::SK;
+            r11 = CK + pss_top::CK;
+            r12 = AL[1] + AL.size();
+            r13 = cfg_pkg::S.to_list().size();
+            pt_s t = P;
+            t.x = 50;
+            r14 = t.x + P.x;
+            map<string, int> mc = cfg_pkg::M;
+            mc["zz"] = 0;
+            r14 += mc["zz"] + mc.size() * 100;
+        }
+        exec body ASM = """r1={{r1}} r2={{r2}} r3={{r3}} r4={{r4}} r5={{r5}} r6={{r6}} r7={{r7}} r8={{r8}} r9={{r9}} r10={{r10}} r11={{r11}} r12={{r12}} r13={{r13}} r14={{r14}}""";
+    }
+}

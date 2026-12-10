@@ -1,0 +1,6 @@
+// A field of a floating-point type in the root action, reported when the action is instantiated.
+component pss_top {
+    action root_a {
+        float32 f;
+    }
+}

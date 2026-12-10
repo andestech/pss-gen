@@ -1,0 +1,9 @@
+// A sub-string on the left-hand side of an assignment is no legal PSS 3.1 (Section 7.6.2).
+component pss_top {
+    action root_a {
+        string s = "abcd";
+        exec post_solve {
+            s[1..2] = "xy";
+        }
+    }
+}

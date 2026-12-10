@@ -12,6 +12,8 @@ override_declaration
 override_stmt
 	: type_override
 	| instance_override
+	| override_compile_if
+	| annotation_usage override_stmt
 	| stmt_terminator
 ;
 

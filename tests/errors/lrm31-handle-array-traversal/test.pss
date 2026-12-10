@@ -1,0 +1,13 @@
+// An action handle array traversed as a whole (PSS 3.1 Section 11.3.2, Table 24): its
+// elements are traversed in sequence.
+component pss_top {
+    action A {
+        rand bit[8] v;
+    }
+    action root_a {
+        A a_arr[3];
+        activity {
+            a_arr;
+        }
+    }
+}

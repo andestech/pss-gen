@@ -1,0 +1,22 @@
+// PSS 3.1 8.5.7: a shift moves the left operand by the number of bit positions given by
+// the right operand, whatever its size. In a constraint a right shift by 2**31 or more
+// leaves no bit: 0 for 200, and -1 for the negative value -8, whose sign is kept. A left
+// shift of 0 is 0 by any amount.
+component pss_top {
+    action root_a {
+        bit[8] n = 200;
+        int m = -8;
+        int z = 0;
+        rand int d;
+        rand int e;
+        rand int f;
+        rand int g;
+
+        constraint d == (n >> 0x100000000);
+        constraint e == (n >> 0x80000000);
+        constraint f == (m >> 0x100000000);
+        constraint g == (z << 0x100000000);
+
+        exec body ASM = """d = {{d}} e = {{e}} f = {{f}} g = {{g}}""";
+    }
+}

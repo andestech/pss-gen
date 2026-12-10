@@ -1,0 +1,345 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test the expression types of declarations and of procedural and activity statements.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+> Section 8.3 : Assignment operators <br>
+> Section 20.7.8 : Foreach statement <br>
+> Section 11.4.3 : Foreach <br>
+
+Table 23: an initializer, a default parameter value and the right-hand side of = are the
+source of an assignment-like context: the bit size of the target is propagated into the
+source when it is larger, and the signedness is that of the source (8.7.2). x op= e is
+x = x op (e) (8.3): for +=, -=, &= and |= it is evaluated at the larger type of x and e
+(Table 22); for <<= and >>= at the type of x, the amount e being self-determined. 8.7.1
+names no condition, count, selector or dimension; PSSGen evaluates each of them as a
+self-determined expression, as none is a source of Table 23. The selector of match is
+then compared with the items as the left operand of in, at the common type of the row of
+in of Table 22 (mi, mb, mc below). With bit[4] n4 = 15 and one4 = 1, n4 + 4'h1 is 0 at
+bit[4], not 16. PSSGen gives an unsized literal 65 bits, and int has 32, so the literals
+that must keep an operation at bit[4] are sized.
+
+- fi, sc, dpv: the field bit[4] fi, the static const bit[4] p::SC and the default of the
+  bit[4] parameter of p::dp are (4'hF + 4'h1) >> 1: 0 >> 1, 0.
+- ca: with bit[4] ca = 1, ca += (n4 + 4'h1) >> 1 is ca + 0 at bit[4] (8.3), 1. With bit[4]
+  cs = 1 and co = 1, cs -= (n4 + 4'h1) >> 1 is 1 - 0, 1, and co |= (n4 + 4'h1) >> 1 is
+  1 | 0, 1 (on integers of unlimited size 1 - 8 would store 9 and 1 | 8 9). With bit[4]
+  cn = 15, cn &= ((n4 + 4'h1) >> 1) | 4'h3 is 15 & 3, 3 (unlimited: 15 & 11, 11). With
+  bit[4] sl = 1, sl <<= n4 + 4'h1 shifts by 0, 1 (unlimited: 1 << 16 stores 0); with
+  bit[8] sr = 0x80, sr >>= n4 + 4'h1 shifts by 0, 128 (unlimited: 0).
+- cw, cg: the larger type of x and e is not the type of x when e is wider or x is signed
+  and e is not. With bit[8] w8a = 200 and w8b = 100, cw += (w8a + w8b) >> 4 on bit[4]
+  cw = 0 evaluates e at bit[8]: 300 keeps 0010_1100, 44, and 44 >> 4 is 2 (cw 2; at bit[4]
+  the operands would keep 1000 and 0100, and 12 >> 4 is 0). With int[4] sg4 = -1 and
+  bit[4] ug1 = 1, cg += sg4 + ug1 on int[8] cg = 0 is at the larger type of int[8] and
+  bit[4], 8 bits unsigned (Table 22), so sg4 is zero-extended to 15 (8.7.1) and 15 + 1 is
+  16 (cg 16; at the signed int[8] of cg, sg4 would be sign-extended to -1, and -1 + 1 is
+  0).
+- xb: with bit[4] a4 = 12, b4 = 10 and bit[8] xb = 0, the target of xb[7] = (a4 + b4) /
+  4'h3, a bit-select (8.6.1), is a bit (Table 21), narrower than the source, so 8.7.2
+  propagates nothing and the source is evaluated at its own type bit[4]: 22 keeps 0110, 6,
+  and 6 / 3 is 2, whose low bit 0 is stored: xb stays 0 (unlimited: 22 / 3 is 7, which sets
+  bit 7, 128).
+- wk, rw: ((n4 + 4'h1) == 4'h0) holds, so while (... && (wk < 1)) runs once (wk 1) and
+  repeat ... while (... && (rw < 2)) runs until rw is 2.
+- rc: the count n4 + one4 of repeat is 0 at bit[4], so the body is not run (rc 0).
+- ms: the selector (n4 + 4'h1) >> 1 of match is 0 >> 1, 0, so [0] matches (ms 1).
+- mi: with int one = 1 and bit[5] v = 0, match (one) compares with [0..(v - 1)] at the
+  common type of int and v - 1, whose unsized 1 has 65 bits, so 65 bits unsigned (Table
+  22): v - 1 is 2**65 - 1 and one is in the range (mi 1). 8.5.9.1 says that "each range
+  bound expression shall be implicitly cast to the type of the left-hand side": cast to
+  the signed int, 2**65 - 1 would be -1,
+  the range [0..-1] empty and mi 2. PSSGen follows Table 22, the row of in over a range
+  list.
+- mb, mc: a single-value item is evaluated at the common type too, and the selector is
+  converted to it. With int s16 = 16, match (s16) compares with [n4 + one4] at the common
+  type of int and bit[4], 32 bits unsigned: n4 + one4 is 16 and matches (mb 1; at bit[4]
+  it would be 0 and mb 2). The cast that 8.5.9.1 asks for applies to "each range bound
+  expression"; [n4 + one4] is a single value, no range, which 8.5.9.1 context-determines
+  with the left-hand side ("they are context-determined as described in 8.7.1"): 16. With
+  int[8] sn = -1, match (sn) compares with [8'hFF] at the common type of int[8] and
+  bit[8], 8 bits unsigned: sn is converted to 255 and matches (mc 1; the -1 of sn
+  unconverted would not match, and mc would be 2).
+- fdn, fan, ldn: the dimensions p::C4 + 4'h3 of the field fd and the local ld, with
+  bit[4] p::C4 = 15, and 4'hF + 4'h3 of array<int, 4'hF + 4'h3> fa are 18 cut to bit[4],
+  2: each size is 2.
+- fe: the element (4'hF + 4'h1) >> 1 of a value list literal that is the collection of a
+  foreach is evaluated as a self-determined expression, at bit[4], which is also the
+  common type of this one-element list: 16 keeps 0000, 0, and 0 >> 1 is 0, which is
+  converted to bit[4]: 0 (fe).
+- fn: as in test_foreach_mixed_list, the iterator e over {-1, b8} with bit[8] b8 = 200 is a
+  bit[65], so e - 300 < 0 is unsigned and never holds: fn 0. 4.8.2 makes this list, whose
+  elements have different self-determined types, an error; accepting it and taking that
+  common type are PSSGen's choices.
+- fx, fu: the index i of foreach (l3[i]) over list<int> l3 = {1, 2, 3} is an int (20.7.8
+  d) 1)), so i - 1 < 0 holds for i = 0 only: fx 1. With bit[4] u = 5, i - u is unsigned
+  (32 bits, Table 22), so i - u < 0 never holds: fu 0. The index j of foreach (a4l[j])
+  over the array a4l below is an int too (20.7.8 d) 1) names arrays and lists), and
+  PSSGen makes the index j of foreach (e : {7, 8}[j]) over a value list literal, for which
+  20.7.8 gives no type, an int as well. So j - u < 0 never holds either: fau 0 and flu 0
+  (an index without a type would make j - 5 negative for each element: 1 and 2).
+- fl, fa4, fs, fv, fk: the iterator of a foreach over a declared collection has its element
+  type (20.7.8 c)) and the index of a map its key type (20.7.8 d) 2)): with
+  list<bit[4]> l4 = {15}, array<bit[4], 1> a4l = {15},
+  set<bit[4]> s4 = {15} and map<bit[4], bit[4]> m4 = {15: 15}, the element e (over m4,
+  the map value e) and the key k (the index of the map) are bit[4], so e + 4'h1 == 4'h0
+  and k + 4'h1 == 4'h0 hold: each counts 1 (an iterator holding 15 without a type would
+  make 15 + 1 16, and none would count).
+- The activity does the same in its statements: the guard of the first select branch
+  holds (sub_g0), match does sub_m0, the range of the second match holds as for mi (sub_in), the
+  foreach over {(4'hF + 4'h1) >> 1} does sub_e0, the foreach over {-1, b8} does no
+  sub_neg, the foreach over l3 does sub_ineg once and sub_uneg never, and the foreach
+  statements over l4, a4l, s4 and m4 do sub_it five times.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+package p {
+	static const bit[4] C4 = 15;
+	static const bit[4] SC = (4'hF + 4'h1) >> 1;
+	function bit[4] dp(bit[4] y = (4'hF + 4'h1) >> 1) {
+		return y;
+	}
+}
+
+component pss_top {
+	action sub_g0 {
+		exec body ASM = """sub_g0""";
+	}
+
+	action sub_g16 {
+		exec body ASM = """sub_g16""";
+	}
+
+	action sub_m0 {
+		exec body ASM = """sub_m0""";
+	}
+
+	action sub_m8 {
+		exec body ASM = """sub_m8""";
+	}
+
+	action sub_mother {
+		exec body ASM = """sub_mother""";
+	}
+
+	action sub_in {
+		exec body ASM = """sub_in""";
+	}
+
+	action sub_out {
+		exec body ASM = """sub_out""";
+	}
+
+	action sub_e0 {
+		exec body ASM = """sub_e0""";
+	}
+
+	action sub_e8 {
+		exec body ASM = """sub_e8""";
+	}
+
+	action sub_neg {
+		exec body ASM = """sub_neg""";
+	}
+
+	action sub_ineg {
+		exec body ASM = """sub_ineg""";
+	}
+
+	action sub_uneg {
+		exec body ASM = """sub_uneg""";
+	}
+
+	action sub_it {
+		exec body ASM = """sub_it""";
+	}
+
+	action root_a {
+		bit[4]    n4 = 15;
+		bit[4]    one4 = 1;
+		bit[5]    v = 0;
+		int       one = 1;
+		int       s16 = 16;
+		int[8]    sn = -1;
+		bit[8]    b8 = 200;
+		bit[4]    u = 5;
+		bit[4]    a4 = 12;
+		bit[4]    b4 = 10;
+		list<int> l3 = {1, 2, 3};
+		list<bit[4]> l4 = {15};
+		array<bit[4], 1> a4l = {15};
+		set<bit[4]> s4 = {15};
+		map<bit[4], bit[4]> m4 = {15: 15};
+		bit[4]    fi = (4'hF + 4'h1) >> 1;
+		int       fd[p::C4 + 4'h3];
+		array<int, 4'hF + 4'h3> fa;
+		bit[8]    w8a = 200;
+		bit[8]    w8b = 100;
+		int[4]    sg4 = -1;
+		bit[4]    ug1 = 1;
+		bit[4]    sc, dpv, ca, cs, co, cn, sl, fe, cw;
+		bit[8]    sr, xb;
+		int[8]    cg;
+		int       wk, rw, rc, ms, mi, fdn, fan, ldn, fn, fx, fu, fl, fa4, fs, fv, fk;
+		int       fau, flu, mb, mc;
+
+		activity {
+			do root_a_body_a {
+				.fi = this.fi, .sc = this.sc, .dpv = this.dpv, .ca = this.ca, .cs = this.cs,
+				.co = this.co, .cn = this.cn, .sl = this.sl, .fe = this.fe, .cw = this.cw,
+				.sr = this.sr, .xb = this.xb, .cg = this.cg,
+				.wk = this.wk, .rw = this.rw, .rc = this.rc, .ms = this.ms, .mi = this.mi,
+				.fdn = this.fdn, .fan = this.fan, .ldn = this.ldn, .fn = this.fn, .fx = this.fx,
+				.fu = this.fu, .fl = this.fl, .fa4 = this.fa4, .fs = this.fs, .fv = this.fv,
+				.fk = this.fk, .fau = this.fau, .flu = this.flu, .mb = this.mb, .mc = this.mc
+			};
+			select {
+				((n4 + 4'h1) == 4'h0): do sub_g0;
+				((n4 + 4'h1) != 4'h0): do sub_g16;
+			}
+			match ((n4 + 4'h1) >> 1) {
+				[0]: do sub_m0;
+				[8]: do sub_m8;
+				default: do sub_mother;
+			}
+			match (one) {
+				[0..(v - 1)]: do sub_in;
+				default: do sub_out;
+			}
+			foreach (e : {(4'hF + 4'h1) >> 1}) {
+				if (e == 0) do sub_e0; else do sub_e8;
+			}
+			foreach (e : {-1, b8}) {
+				if (e - 300 < 0) do sub_neg;
+			}
+			foreach (l3[i]) {
+				if (i - 1 < 0) do sub_ineg;
+				if (i - u < 0) do sub_uneg;
+			}
+			foreach (e : l4) {
+				if (e + 4'h1 == 4'h0) do sub_it;
+			}
+			foreach (e : a4l) {
+				if (e + 4'h1 == 4'h0) do sub_it;
+			}
+			foreach (e : s4) {
+				if (e + 4'h1 == 4'h0) do sub_it;
+			}
+			foreach (e : m4[k]) {
+				if (e + 4'h1 == 4'h0) do sub_it;
+				if (k + 4'h1 == 4'h0) do sub_it;
+			}
+		}
+
+		exec post_solve {
+			int ld[p::C4 + 4'h3];
+			sc = p::SC;
+			dpv = p::dp();
+			ca = 1;
+			ca += (n4 + 4'h1) >> 1;
+			cs = 1;
+			cs -= (n4 + 4'h1) >> 1;
+			co = 1;
+			co |= (n4 + 4'h1) >> 1;
+			cw = 0;
+			cw += (w8a + w8b) >> 4;
+			cg = 0;
+			cg += sg4 + ug1;
+			cn = 15;
+			cn &= ((n4 + 4'h1) >> 1) | 4'h3;
+			sl = 1;
+			sl <<= n4 + 4'h1;
+			sr = 0x80;
+			sr >>= n4 + 4'h1;
+			xb[7] = (a4 + b4) / 4'h3;
+			while (((n4 + 4'h1) == 4'h0) && (wk < 1))
+				wk += 1;
+			repeat {
+				rw += 1;
+			} while (((n4 + 4'h1) == 4'h0) && (rw < 2));
+			repeat (n4 + one4)
+				rc += 1;
+			match ((n4 + 4'h1) >> 1) {
+				[0]: ms = 1;
+				[8]: ms = 2;
+				default: ms = 3;
+			}
+			match (one) {
+				[0..(v - 1)]: mi = 1;
+				default: mi = 2;
+			}
+			match (s16) {
+				[n4 + one4]: mb = 1;
+				default: mb = 2;
+			}
+			match (sn) {
+				[8'hFF]: mc = 1;
+				default: mc = 2;
+			}
+			fdn = fd.size();
+			fan = fa.size();
+			ldn = ld.size();
+			foreach (e : {(4'hF + 4'h1) >> 1})
+				fe = e;
+			foreach (e : {-1, b8})
+				if (e - 300 < 0)
+					fn += 1;
+			foreach (l3[i]) {
+				if (i - 1 < 0)
+					fx += 1;
+				if (i - u < 0)
+					fu += 1;
+			}
+			foreach (a4l[j])
+				if (j - u < 0)
+					fau += 1;
+			foreach (e : {7, 8}[j])
+				if (j - u < 0)
+					flu += 1;
+			foreach (e : l4)
+				if (e + 4'h1 == 4'h0)
+					fl += 1;
+			foreach (e : a4l)
+				if (e + 4'h1 == 4'h0)
+					fa4 += 1;
+			foreach (e : s4)
+				if (e + 4'h1 == 4'h0)
+					fs += 1;
+			foreach (e : m4[k]) {
+				if (e + 4'h1 == 4'h0)
+					fv += 1;
+				if (k + 4'h1 == 4'h0)
+					fk += 1;
+			}
+		}
+	}
+
+	action root_a_body_a {
+		bit[4] fi, sc, dpv, ca, cs, co, cn, sl, fe, cw;
+		bit[8] sr, xb;
+		int[8] cg;
+		int    wk, rw, rc, ms, mi, fdn, fan, ldn, fn, fx, fu, fl, fa4, fs, fv, fk;
+		int    fau, flu, mb, mc;
+
+		exec body ASM = """
+fi={{fi}} sc={{sc}} dpv={{dpv}} ca={{ca}} wk={{wk}} rw={{rw}} rc={{rc}}
+ms={{ms}} mi={{mi}} fdn={{fdn}} fan={{fan}} ldn={{ldn}} fe={{fe}} fn={{fn}} fx={{fx}}
+cs={{cs}} co={{co}} cn={{cn}} sl={{sl}} sr={{sr}} xb={{xb}} fu={{fu}} cw={{cw}} cg={{cg}}
+fl={{fl}} fa4={{fa4}} fs={{fs}} fv={{fv}} fk={{fk}} fau={{fau}} flu={{flu}}
+mb={{mb}} mc={{mc}}
+""";
+	}
+}
+
+/**@}*/

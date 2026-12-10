@@ -1,0 +1,36 @@
+// PSS 3.1 9.3.1 c): a buffer type holds a field of a buffer type as its data attribute. An
+// action that needs the fields of a buffer without a buffer object declares a struct with the
+// same fields.
+component pss_top {
+    buffer seg_buf {
+        rand bit [8] base;
+        constraint base < 16;
+    }
+    buffer data_buf {
+        rand bit [4] len;
+        rand seg_buf seg;
+    }
+    struct seg_s {
+        rand bit [8] base;
+        constraint base < 16;
+    }
+    action prod_a {
+        output data_buf o;
+        constraint o.seg.base > 3;
+        exec body ASM = """#prod {{o.len}} {{o.seg.base}}""";
+    }
+    action cons_a {
+        input data_buf i;
+        rand seg_s want;
+        constraint want.base == i.seg.base;
+        exec body ASM = """#cons {{i.len}} {{want.base}}""";
+    }
+    action root_a {
+        activity {
+            repeat (2) {
+                do prod_a;
+                do cons_a;
+            }
+        }
+    }
+}

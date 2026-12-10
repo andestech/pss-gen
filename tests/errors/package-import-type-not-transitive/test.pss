@@ -1,0 +1,21 @@
+// PSS 3.1 18.3.1 Example 271 (2): imports are not transitive, so importing b_pkg does not
+// make S1 of a_pkg, which b_pkg imports, visible in pss_top.
+package a_pkg {
+    struct S1 {
+        rand int a;
+    }
+}
+package b_pkg {
+    import a_pkg::*;
+    struct S2 {
+        rand S1 s1;
+    }
+}
+component pss_top {
+    import b_pkg::*;
+    action root_a {
+        rand S2 s2;
+        rand S1 s1;
+        exec body ASM = """a={{s1.a}}""";
+    }
+}

@@ -1,0 +1,6 @@
+// Adds package P::foo; test.pss, read before this file, names package bar foo in package P.
+package P {
+    package foo {
+        const int k = 9;
+    }
+}

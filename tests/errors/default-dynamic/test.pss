@@ -1,0 +1,11 @@
+// PSS 3.1 13.1.11 g), 13.1.1: default and default disable constraints may not be used under
+// generic constraints; a dynamic constraint is the deprecated form of one with no parameters.
+component pss_top {
+    action root_a {
+        rand int v;
+        dynamic constraint dc {
+            default disable v;
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

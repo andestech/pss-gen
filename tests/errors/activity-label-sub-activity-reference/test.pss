@@ -1,0 +1,16 @@
+// PSS 3.1 11.8.3: a label names a sub-activity, and a path through it reaches the action
+// handles declared under it, here the handle M of the nested 'do' traversal (Example 124).
+component pss_top {
+    action A {
+        rand bit[4] x;
+        exec body ASM = """x={{x}}""";
+    }
+    action root_a {
+        activity {
+            L: {
+                M: do A;
+            }
+        }
+        constraint L.M.x == 3;
+    }
+}

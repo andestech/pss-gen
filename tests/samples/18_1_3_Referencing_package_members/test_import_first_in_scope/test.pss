@@ -1,0 +1,41 @@
+// PSS 3.1 Section 18.1.3: an import statement appears first in its lexical scope, the
+// global scope of a file, one package declaration statement, or one component. A second
+// statement of package p is a scope of its own, as is the package inner that p declares
+// after its members; a ';' alone is no statement.
+import q::*;
+;
+import r::*;
+package q {
+    const int K = 7;
+}
+package r {
+    const int M = 8;
+}
+package p {
+    import q::*;
+    const int L = K;
+    package inner {
+        import r::*;
+        const int N = M + 1;
+    }
+}
+package p {
+    import r::*;
+    const int O = M + 2;
+}
+component pss_top {
+    import p::*;
+    action root_a {
+        int a = 0;
+        int b = 0;
+        int c = 0;
+        int d = 0;
+        exec post_solve {
+            a = K + M;
+            b = L;
+            c = p::inner::N;
+            d = O;
+        }
+        exec body ASM = """ # a={{a}} b={{b}} c={{c}} d={{d}}""";
+    }
+}

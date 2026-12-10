@@ -1,0 +1,88 @@
+/*!
+@weakgroup      7_2_Integer_types
+@{
+@file
+@author         Luther Lee
+@data           2026/11/10
+@brief          Test signedness, default value, width and value domain of bit and int.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.2 : Integer types <br>
+
+The random fields are checked in post_solve and only the check results are printed, so the output
+does not depend on the seed.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		// The default value of the bit and int types is 0.
+		int        i_def;
+		bit        b_def;
+		int [8]    i8_def;
+		bit [8]    b8_def;
+
+		// Integer values of bit type are unsigned, of int type signed.
+		int [8]    i8 = -1;
+		bit [8]    b8 = -1;
+		bit        i8_neg, b8_pos;
+
+		// int holds the values of 32 signed bits.
+		int        i_min = -2147483648;
+		int        i_max = 2147483647;
+
+		// The default width of bit is 1 bit.
+		bit        b1  = 3;
+		bit [4]    b4  = 31;
+		bit [4]    b30 = 31;
+		int [4]    i4  = -8;
+		int [5]    i40 = -16;
+
+		// A field holds the values in the intersection of its width and its value domain.
+		rand bit                       r1;
+		rand bit [4]                   r4;
+		rand int [4]                   ri4;
+		rand bit [4] in [3..5]         rd;
+		rand bit [4] in [14..]         rhi;
+		rand bit [4] in [..1]          rlo;
+		rand bit [4] in [..100]        rwide;
+		rand bit [4] in [0..1, 14..]   rmix;
+		rand bit [4] in [2..3, 8..9]   rtwo;
+		rand int [4] in [..-7]         rneg;
+		rand int [4] in [-1..100]      rpos;
+		rand bit     in [0..5]         rbit;
+		bit ok_r1, ok_r4, ok_ri4, ok_rd, ok_rhi, ok_rlo, ok_rwide, ok_rmix, ok_rtwo, ok_rneg, ok_rpos, ok_rbit;
+
+		exec post_solve {
+			if (i8 < 0)                  i8_neg   = 1;
+			if (b8 > 0)                  b8_pos   = 1;
+			if (r1 in [0..1])            ok_r1    = 1;
+			if (r4 in [0..15])           ok_r4    = 1;
+			if (ri4 in [-8..7])          ok_ri4   = 1;
+			if (rd in [3..5])            ok_rd    = 1;
+			if (rhi in [14..15])         ok_rhi   = 1;
+			if (rlo in [0..1])           ok_rlo   = 1;
+			if (rwide in [0..15])        ok_rwide = 1;
+			if (rmix in [0..1, 14..15])  ok_rmix  = 1;
+			if (rtwo in [2..3, 8..9])    ok_rtwo  = 1;
+			if (rneg in [-8..-7])        ok_rneg  = 1;
+			if (rpos in [-1..7])         ok_rpos  = 1;
+			if (rbit in [0..1])          ok_rbit  = 1;
+		}
+
+		exec body ASM = """
+i_def={{i_def}} b_def={{b_def}} i8_def={{i8_def}} b8_def={{b8_def}}
+i8={{i8}} b8={{b8}} i8_neg={{i8_neg}} b8_pos={{b8_pos}} i_min={{i_min}} i_max={{i_max}}
+b1={{b1}} b4={{b4}} b30={{b30}} i4={{i4}} i40={{i40}}
+ok_r1={{ok_r1}} ok_r4={{ok_r4}} ok_ri4={{ok_ri4}} ok_rd={{ok_rd}} ok_rhi={{ok_rhi}} ok_rlo={{ok_rlo}}
+ok_rwide={{ok_rwide}} ok_rmix={{ok_rmix}} ok_rtwo={{ok_rtwo}} ok_rneg={{ok_rneg}} ok_rpos={{ok_rpos}} ok_rbit={{ok_rbit}}
+""";
+	}
+}
+
+/**@}*/

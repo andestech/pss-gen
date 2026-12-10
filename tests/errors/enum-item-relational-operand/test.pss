@@ -1,0 +1,13 @@
+// PSS 3.1 Sections 8.4.3 and 18.3 a): a relational operator gives its operands no expected
+// type, so GREEN is not searched among the items of the type of c, and root_a does not see
+// package p that declares it.
+package p {
+    enum color_e { RED = 5, GREEN = 6 };
+}
+component pss_top {
+    action root_a {
+        rand p::color_e c;
+        constraint c < GREEN;
+        exec body ASM = """c={{c}}""";
+    }
+}

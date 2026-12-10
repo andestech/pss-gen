@@ -40,6 +40,40 @@ class PSSRandomTest {
 	}
 
 	@Test
+	void everyDrawIsJavaUtilRandom() {
+		for (long seed : new long[] { 0, 1, -1, 1234, Long.MAX_VALUE, Long.MIN_VALUE }) {
+			random.initRandom(seed);
+			java.util.Random ref = new java.util.Random(seed);
+			for (int i = 0; i < 200; i++) {
+				assertEquals(ref.nextInt(), random.nextInt());
+				assertEquals(ref.nextInt(1000), random.nextInt(0, 999));
+				assertEquals(new BigInteger(70, ref), random.nextBigInteger(70, false));
+			}
+			List<Integer> a = new ArrayList<>(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9));
+			List<Integer> b = new ArrayList<>(a);
+			Collections.shuffle(a, ref);
+			Collections.shuffle(b, random.getRandomObj());
+			assertEquals(a, b);
+		}
+	}
+
+	@Test
+	void restoreRepeatsTheDraws() {
+		random.initRandom(11);
+		random.nextInt();
+		long at = random.state();
+		List<Integer> first = new ArrayList<>();
+		for (int i = 0; i < 50; i++)
+			first.add(random.nextInt(0, 1 << 20));
+		random.nextBigInteger(100, true);
+		random.restore(at);
+		List<Integer> again = new ArrayList<>();
+		for (int i = 0; i < 50; i++)
+			again.add(random.nextInt(0, 1 << 20));
+		assertEquals(first, again);
+	}
+
+	@Test
 	void nextIntIsInclusive() {
 		random.initRandom(1);
 		boolean lo = false, hi = false;
@@ -81,6 +115,36 @@ class PSSRandomTest {
 		List<Integer> sorted = new ArrayList<>(s);
 		Collections.sort(sorted);
 		assertEquals(List.of(0, 1, 2, 3, 4, 5), sorted);
+	}
+
+	/** Chi-square of the counts of each order of size elements against the even share. */
+	private double scheduleChiSquare(int size, int orders, int draws) {
+		java.util.Map<List<Integer>, Integer> count = new java.util.HashMap<>();
+		for (int i = 0; i < draws; i++)
+			count.merge(random.nextSchedule(size), 1, Integer::sum);
+		assertEquals(orders, count.size());
+		double even = (double) draws / orders, chi = 0;
+		for (int c : count.values())
+			chi += (c - even) * (c - even) / even;
+		return chi;
+	}
+
+	/** Each order of a schedule has the same probability (bounds: p = 0.001). */
+	@Test
+	void scheduleTakesEveryOrderEvenly() {
+		random.initRandom(1234);
+		assertTrue(scheduleChiSquare(3, 6, 60000) < 20.5);
+		assertTrue(scheduleChiSquare(4, 24, 48000) < 49.7);
+	}
+
+	/** A schedule of one element has one order and draws nothing. */
+	@Test
+	void scheduleOfOneDrawsNothing() {
+		random.initRandom(3);
+		long at = random.state();
+		assertEquals(List.of(0), random.nextSchedule(1));
+		assertEquals(List.of(), random.nextSchedule(0));
+		assertEquals(at, random.state());
 	}
 
 	@Test

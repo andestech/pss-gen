@@ -1,0 +1,11 @@
+// PSS 3.1 9.3.1 c): an instance field of a buffer type is declared only in a buffer type, as its
+// data attribute; an action refers to a buffer object with an input or output reference.
+component pss_top {
+    buffer vtype_buffer {
+        rand bit [7] sew;
+    }
+    action root_a {
+        rand vtype_buffer vtype;
+        exec body ASM = """#sew {{vtype.sew}}""";
+    }
+}

@@ -1,0 +1,21 @@
+// PSS 3.1 7.9.2: the elements of a rand array of structs are rand. The constraints on
+// the field x of each element contradict, and the error names the field by a full
+// path: that of the traversed action, the array, the index and the field.
+component pss_top {
+    struct pair_s {
+        rand bit[4] x;
+        rand bit[4] y;
+    }
+
+    action sub_a {
+        rand pair_s p[2];
+        constraint { foreach (p[i]) { p[i].x in [1..3]; p[i].x > 5; } }
+        exec body ASM = """sub {{p[0].x}} {{p[1].y}}""";
+    }
+
+    action root_a {
+        activity {
+            do sub_a;
+        }
+    }
+}

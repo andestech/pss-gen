@@ -1,0 +1,22 @@
+// PSS 3.1 7.9.3.4, 13.1.8: the size of a rand list may be read inside a foreach constraint
+// on the list also when the path to the list has an index, and inside a foreach constraint
+// on the iterator of an enclosing foreach constraint.
+component pss_top {
+    struct s_t {
+        rand list<bit[4]> sl = {0, 0, 0};
+    }
+    action root_a {
+        rand list<s_t> ps;
+        rand list<s_t> qs;
+        exec pre_solve {
+            s_t t;
+            ps.push_back(t);
+            qs.push_back(t);
+            qs.push_back(t);
+        }
+        constraint foreach (e : ps[0].sl) e < ps[0].sl.size();
+        constraint foreach (ps[0].sl[j]) ps[0].sl[j] >= ps[0].sl.size() - 1;
+        constraint foreach (q : qs) foreach (e : q.sl) e == q.sl.size() + 1;
+        exec body ASM = """ps0={{ps[0].sl[0]}} {{ps[0].sl[1]}} {{ps[0].sl[2]}} qs={{qs[0].sl[0]}} {{qs[0].sl[2]}} {{qs[1].sl[1]}}""";
+    }
+}

@@ -1,0 +1,46 @@
+// The model lies outside the LRM and pins PSSGen behaviour. 7.2.1 Syntax 9 with 8.2 asks
+// for a constant expression as each domain bound, and i.v, a random field of the object,
+// is none; 7.2.1 d) makes a domain a constraint when the field is randomized, and lim is
+// not random. PSSGen accepts the bound and checks the domain of lim as a constraint of hi
+// (docs/SUPPORT.md). PSS 3.1 13.4.3: the values of the buffer object satisfy the
+// constraints of every action that inputs it; PSSGen counts this domain among them. The
+// bound i.v - 8'd50 is evaluated as a self-determined expression (7.2.1 d), 8.7.1), of
+// type bit[8], so the domain holds 150 for a value of i.v from 50 to 200, and for a value
+// below 50 the bound is 206 or more. The solve of hi gives the object a value from 50 to
+// 200; the solve of lo, which is solved after it, also applies the domain of lim, and a
+// value below 50 puts lim outside the domain: that solve finds no solution. On integers
+// of unlimited size the bound would be negative and lim inside the domain.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action hi_a {
+        input msg_buf i;
+        bit[8] in [i.v - 8'd50..] lim = 150;
+        exec body ASM = """hi {{i.v}} {{lim}}""";
+    }
+
+    action lo_a {
+        input msg_buf i;
+        constraint i.v < 50;
+        exec body ASM = """lo {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p;
+        hi_a hi;
+        lo_a lo;
+        activity {
+            p;
+            hi;
+            lo;
+            bind p.o {hi.i, lo.i};
+        }
+    }
+}

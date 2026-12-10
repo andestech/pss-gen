@@ -1,0 +1,119 @@
+/*!
+@weakgroup      issue
+@{
+@file
+@author         Luther Lee
+@data           2026/11/30
+@brief          Test issue 77: the empty aggregate literal `{}` is an empty collection where a
+                function takes or returns a list, set or map (PSS 3.1 Section 4.8.1): as an
+                argument, as the default value of a parameter and as the returned value.
+
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+
+@cond
+*/
+
+struct pair_s {
+    int a;
+    int b;
+}
+
+function int list_size(const list<int> l) {
+    return l.size();
+}
+
+function int default_size(list<int> l = {}) {
+    return l.size();
+}
+
+function list<int> make_list() {
+    return {};
+}
+
+function int grown_size(list<int> l) {
+    l.push_back(5);
+    l.push_back(6);
+    return l.size() * 10 + l[1];
+}
+
+function int string_list_size(const list<string> l) {
+    return l.size();
+}
+
+function int nested_list_size(const list<list<bit[8]>> l) {
+    return l.size();
+}
+
+function int struct_list_size(const list<pair_s> l) {
+    return l.size();
+}
+
+function int set_size(const set<int> s) {
+    return s.size();
+}
+
+function int map_size(const map<int, int> m) {
+    return m.size();
+}
+
+function set<int> make_set() {
+    return {};
+}
+
+function map<string, int> make_map() {
+    return {};
+}
+
+component pss_top {
+    action root_a {
+        int by_argument = -1;
+        int by_default = -1;
+        int by_return = -1;
+        int grown = -1;
+        int of_string = -1;
+        int of_list = -1;
+        int of_struct = -1;
+        int of_set = -1;
+        int of_map = -1;
+        int set_returned = -1;
+        int map_returned = -1;
+        exec post_solve {
+            list<int> l = make_list();
+            set<int> s = make_set();
+            map<string, int> m = make_map();
+            list<int> g = {};
+            by_argument = list_size({});
+            by_default = default_size();
+            by_return = l.size();
+            grown = grown_size(g);
+            of_string = string_list_size({});
+            of_list = nested_list_size({});
+            of_struct = struct_list_size({});
+            of_set = set_size({});
+            of_map = map_size({});
+            set_returned = s.size();
+            map_returned = m.size();
+        }
+        exec body ASM = """
+by_argument = {{by_argument}}
+by_default = {{by_default}}
+by_return = {{by_return}}
+grown = {{grown}}
+of_string = {{of_string}}
+of_list = {{of_list}}
+of_struct = {{of_struct}}
+of_set = {{of_set}}
+of_map = {{of_map}}
+set_returned = {{set_returned}}
+map_returned = {{map_returned}}
+""";
+    }
+}
+
+/** @endcond @} */

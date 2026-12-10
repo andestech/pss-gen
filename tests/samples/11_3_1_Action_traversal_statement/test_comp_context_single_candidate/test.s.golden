@@ -1,0 +1,11 @@
+root r=151
+sub_a v=235 tag=1
+util_a w=127 tag=9
+sub_a v=236 tag=1
+util_a w=36 tag=9
+sub_a v=5 tag=1
+util_a w=123 tag=9
+x p=47 tag=2
+y q=142 tag=3
+z tag=9
+sub_a v=108 tag=1

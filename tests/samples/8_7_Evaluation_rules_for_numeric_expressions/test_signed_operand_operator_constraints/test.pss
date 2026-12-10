@@ -1,0 +1,70 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/27
+@brief          Test operators on sized signed numbers and signed casts in unsigned comparisons of constraints.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 4.6.1 : Integer constants <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 13.1 : Constraints <br>
+
+Table 22 and 8.7.1: the operands of an equality operator are evaluated at their common type,
+and so is each arithmetic or bitwise operator among them; next to a bit[8] field that type
+is bit[8], so the result of the operator is its low 8 bits. PSSGen solves a constraint over
+unbounded integers (docs/SUPPORT.md); an operator on a sized signed number of a negative
+value or on a cast to a signed type still has the bits of the comparison it is an operand
+of when that comparison is unsigned.
+
+- With bit[8] x = 5: g1 == x + 8'shFF is (5 + 255) mod 256 = 4; g6 == 8'sh80 + 1 is 129;
+  g7 == (8'sh80 + x) / 2 is 133 / 2 = 66.
+- A unary operator: g2 == -8'sh80 is the low 8 bits of -128, 128; g3 == ~8'sh81 is the
+  complement of 129 at 8 bits, 126.
+- A cast to a signed type: (int[8]) 200 is -56, so g4 == -(int[8]) 200 is 56; with
+  int[8] s8 = -4, g5 == x + (int[8]) s8 is (5 + 252) mod 256 = 1.
+- A random operand: with r == 3, g8 == r + 8'shFF is (3 + 255) mod 256 = 2.
+- A wider comparison: with rand bit[16] h1, h1 == -8'sh80 is at bit[16]: 8'sh80 is
+  zero-extended to 128 (8.7.1) and its negation at 16 bits is 65408.
+- A signed comparison keeps the value of the number: with int[8] sx = 5 and rand int[8] q1,
+  q1 == sx + 8'shFF is 5 + -1 = 4.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		bit[8] x  = 5;
+		int[8] sx = 5;
+		int[8] s8 = -4;
+
+		rand bit[8]  g1, g2, g3, g4, g5, g6, g7, g8;
+		rand bit[16] h1;
+		rand bit[4]  r;
+		rand int[8]  q1;
+
+		constraint g1 == x + 8'shFF;
+		constraint g2 == -8'sh80;
+		constraint g3 == ~8'sh81;
+		constraint g4 == -(int[8]) 200;
+		constraint g5 == x + (int[8]) s8;
+		constraint g6 == 8'sh80 + 1;
+		constraint g7 == (8'sh80 + x) / 2;
+		constraint r == 3;
+		constraint g8 == r + 8'shFF;
+		constraint h1 == -8'sh80;
+		constraint q1 == sx + 8'shFF;
+
+		exec body ASM = """
+g1={{g1}} g2={{g2}} g3={{g3}} g4={{g4}} g5={{g5}} g6={{g6}} g7={{g7}} g8={{g8}}
+h1={{h1}} q1={{q1}}
+""";
+	}
+}
+
+/**@}*/

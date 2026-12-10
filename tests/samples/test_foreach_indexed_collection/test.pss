@@ -1,0 +1,47 @@
+// PSS 3.1 20.7.8, 11.4.3 and 13.1.8: the collection of a foreach may itself be an
+// element of a collection, as in ll[1], and is then followed by the index identifier
+// in brackets, as in 'foreach (e : ll[1][i])'.
+component pss_top {
+    action sub_a {
+        rand int v;
+        exec body ASM = """
+sub v={{v}}
+""";
+    }
+
+    action root_a {
+        list<list<int>> ll = {{1, 2}, {3, 4}};
+        rand bit[8] a;
+        rand bit[8] b;
+        int x = 0;
+        constraint {
+            foreach (e : ll[1][i]) {
+                if (i == 0) {
+                    a == e;
+                } else {
+                    b == e + 10;
+                }
+            }
+        }
+        activity {
+            do root_a_body_a {.x = this.x, .a = this.a, .b = this.b};
+            foreach (e : ll[0][i]) {
+                do sub_a with { v == e * 10 + i; };
+            }
+        }
+        exec post_solve {
+            foreach (e : ll[1][i]) {
+                x = x + e * 10 + i;
+            }
+        }
+    }
+
+    action root_a_body_a {
+        int x;
+        bit[8] a;
+        bit[8] b;
+        exec body ASM = """
+x={{x}} a={{a}} b={{b}}
+""";
+    }
+}

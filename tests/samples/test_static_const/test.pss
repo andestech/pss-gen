@@ -1,4 +1,4 @@
-// PSS 2.0 8.1.1, 21.1.1.1 b), 21.3: static constants of a package, a component and an action,
+// PSS 3.1 7.1.1, 18.1.1.1 b), 18.3: static constants of a package, a component and an action,
 // read unqualified from an enclosed type and qualified with '::'; a constant expression may
 // use other constants and enum items.
 package cfg_pkg {

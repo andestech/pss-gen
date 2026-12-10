@@ -1,0 +1,16 @@
+// PSS 3.1 8.3, 20.3.2: an array variable given to a parameter of an array type is passed
+// as a handle, so an array of 3 elements is no argument for an array of 2; the error
+// starts with the location of the call.
+function int f(array<int, 2> a) {
+    return a[0];
+}
+component pss_top {
+    action root_a {
+        array<int, 3> h;
+        int r = 0;
+        exec post_solve {
+            r = f(h);
+        }
+        exec body ASM = """r = {{r}}""";
+    }
+}

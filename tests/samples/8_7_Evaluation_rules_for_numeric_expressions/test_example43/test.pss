@@ -1,0 +1,74 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test Example 43, signedness propagation, in exec code and an activity guard.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 8.7.3 : Examples <br>
+
+Example 43: with bit[32] x = 1 and int y = -10, x < y compares at the larger bit size, and
+the operands are unsigned because x is unsigned (Table 22), so the negative value of y is
+converted to unsigned, which is larger than 1, and x < y holds. int has 32 bits, so y is
+compared as 2**32 - 10. lt, f_lt and the activity guard, which
+does sub_lt, show it. Both operands signed, as in y < 1, the comparison is signed and holds
+too (s_lt).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+function bool less(bit[32] x, int y) {
+	return x < y;
+}
+
+component pss_top {
+	action sub_lt {
+		exec body ASM = """sub_lt""";
+	}
+
+	action sub_ge {
+		exec body ASM = """sub_ge""";
+	}
+
+	action root_a {
+		bit[32] x = 1;
+		int     y = -10;
+		bit     lt;
+		bit     f_lt;
+		bit     s_lt;
+
+		exec post_solve {
+			if (x < y)
+				lt = 1;
+			if (less(x, y))
+				f_lt = 1;
+			if (y < 1)
+				s_lt = 1;
+		}
+
+		activity {
+			do root_a_body_a {.lt = this.lt, .f_lt = this.f_lt, .s_lt = this.s_lt};
+			if (x < y)
+				do sub_lt;
+			else
+				do sub_ge;
+		}
+	}
+
+	action root_a_body_a {
+		bit     lt;
+		bit     f_lt;
+		bit     s_lt;
+
+		exec body ASM = """lt={{lt}} f_lt={{f_lt}} s_lt={{s_lt}}""";
+	}
+}
+
+/**@}*/

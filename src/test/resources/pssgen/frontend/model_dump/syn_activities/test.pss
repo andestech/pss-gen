@@ -50,7 +50,7 @@ component pss_top {
             }
             match (n) {
                 [0..3]: do leaf_a;
-                [4]: do leaf_a with { v == 4; };
+                [4]: do leaf_a with { v == 4; }
                 default: {
                     do leaf_a;
                 }

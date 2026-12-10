@@ -1,0 +1,21 @@
+// No solution: val_a == 1 and val_a * val_b > 6 need val_b >= 7, which a bit[2] field
+// cannot hold. Drawing the linked fields again finds none either, so the solve runs
+// out of draws and names the product.
+component pss_top {
+    action root_a {
+        rand bit [2] val_a;
+        rand bit [2] val_b;
+        rand bit [2] val_c;
+        constraint {
+            val_a == 1;
+            val_b < val_c;
+            val_a * val_b > 6;
+        }
+        exec body ASM =
+"""
+val_a = {{val_a}}
+val_b = {{val_b}}
+val_c = {{val_c}}
+""";
+    }
+}

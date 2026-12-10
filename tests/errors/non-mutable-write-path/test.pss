@@ -1,0 +1,13 @@
+// PSS 3.1 9.1.4.1 e): a component data field that is not declared mutable is not modified
+// once the component tree is constructed, also when post_solve names it by its path from
+// pss_top, a PSSGen extension.
+component pss_top {
+    int total = 0;
+    action root_a {
+        rand bit[4] n;
+        exec post_solve {
+            pss_top.total += n;
+        }
+        exec body ASM = """t={{comp.total}}""";
+    }
+}

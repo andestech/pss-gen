@@ -1,0 +1,14 @@
+// PSS 3.1 Section 18: all input files form one multi-file source unit, whose file order the
+// LRM leaves to the tool, so the order of 18.2 c) holds only within a file. J reads K, which
+// lib.pss declares and which is read after this file.
+static const int J = K + 1;
+
+component pss_top {
+    action root_a {
+        int v = 0;
+        exec post_solve {
+            v = J;
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

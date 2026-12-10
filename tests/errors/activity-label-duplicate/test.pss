@@ -1,0 +1,22 @@
+// PSS 3.1 11.8.2, Example 122: labels are unique in the containing named sub-activity;
+// the if around the first L2 is not labeled and so is no naming scope of its own.
+component pss_top {
+    action A {
+        exec body ASM = """A""";
+    }
+    action root_a {
+        rand bit[4] x;
+        activity {
+            L1: {
+                if (x > 10) {
+                    L2: {
+                        do A;
+                    }
+                }
+                L2: {
+                    do A;
+                }
+            }
+        }
+    }
+}

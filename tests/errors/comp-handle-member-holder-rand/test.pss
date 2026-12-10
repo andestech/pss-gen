@@ -1,0 +1,25 @@
+// PSS 3.1 13.4.9 has the solve of root_a draw x so that the member constraint on h.comp
+// holds at the traversal of h, 1 or 2. PSSGen draws x before, here 0, which no instance
+// has as its tag, and reports the constraint as unsupported.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+    }
+    action root_a {
+        sub_c::sub_a h;
+        rand bit[2] x;
+        constraint h.comp.tag == x;
+        activity {
+            h;
+        }
+    }
+}

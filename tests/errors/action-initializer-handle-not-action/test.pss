@@ -1,0 +1,13 @@
+// PSS 3.1 11.3.1: a traversal statement names an action handle or an action type; an int
+// field is neither.
+component pss_top {
+    action A {
+        int x;
+    }
+    action root_a {
+        int h;
+        activity {
+            h {.x = 1};
+        }
+    }
+}

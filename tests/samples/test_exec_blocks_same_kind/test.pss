@@ -1,0 +1,17 @@
+// PSS 3.1 20.1.1 d): several exec blocks of the same kind in one definition scope are
+// one exec block of that kind, processed in source order.
+component pss_top {
+    action root_a {
+        int a = 0;
+        int b = 0;
+        exec post_solve {
+            a = 1;
+            b = a + 10;
+        }
+        exec post_solve {
+            a = a + 1;
+            b = b + 100;
+        }
+        exec body ASM = """a={{a}} b={{b}}""";
+    }
+}

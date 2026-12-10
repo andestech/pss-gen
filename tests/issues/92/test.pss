@@ -1,0 +1,186 @@
+// PSS 3.1 Section 13.1.4: in an in-line constraint, "Fields of the traversed sub-action
+// take precedence over fields of the containing action. Other attribute field paths are
+// evaluated in the context of the containing action." The index of a repeat (Section
+// 11.4.1.1 b)) and the iterator and index of a foreach (Section 11.4.3 e)) around the
+// traversal are in that context, so the in-line constraint of the traversal of an action
+// handle reads them, as the one of a do traversal does.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        bit[8] solved;
+        exec post_solve {
+            solved = o.v;
+        }
+        exec body ASM = """prod {{solved}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        rand bit[8] x;
+        bit[8] solved;
+        exec post_solve {
+            solved = i.v;
+        }
+        exec body ASM = """cons {{solved}} {{x}}""";
+    }
+
+    action leaf_a {
+        rand bit[8] x;
+        rand bit[8] y;
+        exec body ASM = """leaf {{x}} {{y}}""";
+    }
+
+    // The index in the in-line constraint on the output of a producer handle. The
+    // traversals of one handle output one object, which each of them solves again, so
+    // producer and consumer print the value that their post_solve reads.
+    action prod_in_repeat_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            repeat (k : 2) {
+                p with { o.v == 11 + k; };
+                c with { x == k; };
+                bind p.o c.i;
+            }
+        }
+    }
+
+    // The index in the in-line constraint of a consumer handle; the producer is traversed
+    // once.
+    action cons_in_repeat_a {
+        prod_a p;
+        cons_a c;
+        activity {
+            p with { o.v == 11; };
+            repeat (k : 2) {
+                c with { x == 1 + k; };
+                bind p.o c.i;
+            }
+        }
+    }
+
+    // Both indexes of two repeats, one in the other.
+    action nested_a {
+        leaf_a h;
+        activity {
+            repeat (i : 2) {
+                repeat (j : 2) {
+                    h with { x == i * 10 + j; y == j; };
+                }
+            }
+        }
+    }
+
+    // An array of the containing action indexed by the index, and the index in the
+    // condition of an if constraint, below an if and a sequence of the activity.
+    action indexed_a {
+        leaf_a h;
+        int arr[3] = {7, 8, 9};
+        activity {
+            repeat (k : 3) {
+                if (k < 5) {
+                    sequence {
+                        h with { x == arr[k]; if (k == 0) { y == 100; } else { y == 200; } };
+                    }
+                }
+            }
+        }
+    }
+
+    // The iterator and the index of a foreach.
+    action foreach_a {
+        leaf_a h;
+        int arr[3] = {4, 5, 6};
+        activity {
+            foreach (e : arr[i]) {
+                h with { x == e; y == i; };
+            }
+        }
+    }
+
+    // A handle traversed in front of the repeat, in it and behind it: the traversals
+    // outside the repeat are not in the scope of the index.
+    action around_a {
+        leaf_a h;
+        activity {
+            h with { x == 1; y == 1; };
+            repeat (k : 2) {
+                h with { x == 50 + k; y == 2; };
+            }
+            h with { x == 3; y == 3; };
+        }
+    }
+
+    // The index hides a field of the containing action of the same name (Section
+    // 11.4.3 e) says so of the foreach variables); the field of the sub-action comes first.
+    action hidden_a {
+        leaf_a h;
+        rand bit[8] k;
+        rand bit[8] y;
+        constraint k == 40;
+        constraint y == 90;
+        activity {
+            repeat (k : 2) {
+                h with { x == 5 + k; y == 70 + k; };
+            }
+        }
+    }
+
+    // A field of the sub-action comes before an index of the same name.
+    action sub_first_a {
+        leaf_a h;
+        activity {
+            repeat (x : 2) {
+                h with { x == 9; y == 8; };
+            }
+        }
+    }
+
+    // An action that is itself traversed in a repeat has a repeat of its own: each
+    // in-line constraint reads the index of its own activity.
+    action inner_a {
+        leaf_a g;
+        rand bit[8] m;
+        activity {
+            repeat (j : 2) {
+                g with { x == m + j; y == j; };
+            }
+        }
+    }
+
+    action outer_a {
+        inner_a t;
+        activity {
+            repeat (j : 2) {
+                t with { m == 20 + j * 10; };
+            }
+        }
+    }
+
+    action root_a {
+        prod_in_repeat_a s1;
+        cons_in_repeat_a s2;
+        nested_a s3;
+        indexed_a s4;
+        foreach_a s5;
+        around_a s6;
+        hidden_a s7;
+        outer_a s8;
+        sub_first_a s9;
+        activity {
+            s1;
+            s2;
+            s3;
+            s4;
+            s5;
+            s6;
+            s7;
+            s8;
+            s9;
+        }
+    }
+}

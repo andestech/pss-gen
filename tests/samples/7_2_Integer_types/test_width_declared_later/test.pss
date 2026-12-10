@@ -1,0 +1,67 @@
+/*!
+@weakgroup      7_2_Integer_types
+@{
+@file
+@author         Luther Lee
+@data           2026/12/02
+@brief          Test widths that name a constant declared after them.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.2 : Integer types <br>
+
+W is declared at the end of the file, after every width that reads it, so W is 8 wherever
+bit[W] is written (PSS 3.1 Sections 7.2.1 c), 8.2). The types that hold such a width are
+evaluated with W known:
+
+- f is declared at the root, and pss_top declares a function f of the same types, a member
+  of another namespace (18.3); c1 = comp.f(300) is 300 cut to 8 bits, 44.
+- g is declared with the default 0x2C and defined with the default 44, the same value
+  (20.2.4 c)), and c2 = g() is 44.
+- The key of the map literal is the cast (bit[W]) 300, 44, so c3 = m[44] is 2.
+- The array sz has (bit[W]) 4 = 4 elements, so sz[3] is 0.
+- w3 has the width (bit[W]) 3 = 3, so 0xFF is cut to 7.
+- a, an array of bit[W], holds 300 cut to 44.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+function bit[W] f(bit[W] x);
+
+function int g(bit[W] a = 0x2C);
+function int g(bit[W] a = 44) {
+	return a;
+}
+
+component pss_top {
+	function bit[W] f(bit[W] x) {
+		return x;
+	}
+
+	action root_a {
+		map<bit[W], int>     m  = {(bit[W]) 300 : 2};
+		int                  sz[(bit[W]) 4];
+		bit[(bit[W]) 3]      w3 = 0xFF;
+		array<bit[W], 1>     a  = {300};
+		int                  c1;
+		int                  c2;
+		int                  c3;
+
+		exec post_solve {
+			c1 = comp.f(300);
+			c2 = g();
+			c3 = m[44];
+		}
+
+		exec body ASM = """
+c1={{c1}} c2={{c2}} c3={{c3}} sz3={{sz[3]}} w3={{w3}} a={{a[0]}}
+""";
+	}
+}
+
+const int W = 8;
+
+/**@}*/

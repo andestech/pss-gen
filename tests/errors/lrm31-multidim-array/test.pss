@@ -1,0 +1,15 @@
+// Multidimensional arrays (PSS 3.1 Section 7.9.2, Example 15): a data field, a component
+// instance array (Section 9.1.4), an action handle array (Section 11.3.2) and a local
+// variable of an exec block (Section 20.7.2).
+component sub_c { }
+component pss_top {
+    sub_c subs[2][2];
+    action A { }
+    action root_a {
+        rand int arr[3][4];
+        A a_arr[2][3];
+        exec post_solve {
+            int tmp[2][2];
+        }
+    }
+}

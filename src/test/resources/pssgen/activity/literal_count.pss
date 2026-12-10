@@ -1,0 +1,25 @@
+// A repeat with a literal count and a select with no guard and a literal weight after a
+// traversal.
+component pss_top {
+    action rnd_a {
+        rand int in [0..99999] v;
+        exec body ASM = """rnd_a {{v}}""";
+    }
+    action print_s {
+        rand string str;
+        exec body ASM = """print_s: {{str}}""";
+    }
+    action root_a {
+        activity {
+            do rnd_a;
+            repeat (3) {
+                select {
+                    do print_s with { str == "A"; };
+                    do print_s with { str == "B"; };
+                    [1]: do print_s with { str == "C"; };
+                }
+            }
+            do rnd_a;
+        }
+    }
+}

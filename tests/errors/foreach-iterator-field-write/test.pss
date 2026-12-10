@@ -1,0 +1,16 @@
+// PSS 3.1 20.7.8.1 c), g): the iterator of a foreach statement is an alias of the
+// element and read-only, so a field of it is not written either.
+component pss_top {
+    struct s_t {
+        bit[8] f;
+    }
+    action root_a {
+        s_t arr[2];
+        exec post_solve {
+            foreach (it : arr) {
+                it.f = 7;
+            }
+        }
+        exec body ASM = """x""";
+    }
+}

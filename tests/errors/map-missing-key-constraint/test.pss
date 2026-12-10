@@ -1,0 +1,10 @@
+// PSS 3.1 7.9.4: a constraint that reads the element of a key the map does not hold.
+component pss_top {
+    action root_a {
+        map<int, int> mm = {1: 10};
+        rand int in [0..100] x;
+        constraint x == mm[3];
+
+        exec body ASM = """x = {{x}}""";
+    }
+}

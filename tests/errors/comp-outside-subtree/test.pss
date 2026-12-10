@@ -1,0 +1,31 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: the context of leaf_a is chosen in the subtree of the
+// context of mid_a, m2; m1.l is outside it, so no candidate satisfies the constraint.
+component leaf_c {
+    int tag = 0;
+    action leaf_a {
+        exec body ASM = """leaf_a tag={{comp.tag}}""";
+    }
+}
+
+component mid_c {
+    int tag = 0;
+    leaf_c l;
+    action mid_a {
+        activity {
+            do mid_a_body_a;
+            do leaf_c::leaf_a with { comp == pss_top.m1.l; };
+        }
+    }
+    action mid_a_body_a {
+        exec body ASM = """mid_a tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    mid_c m1, m2;
+    action root_a {
+        activity {
+            do mid_c::mid_a with { comp == this.comp.m2; };
+        }
+    }
+}

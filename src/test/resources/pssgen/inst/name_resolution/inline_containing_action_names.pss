@@ -1,0 +1,32 @@
+// In-line constraints name what the containing action sees: a handle, this.field, a struct path, a field under
+// an if, and a repeat index.
+component pss_top {
+    struct cfg_s {
+        rand bit[4] lo;
+        rand bit[4] hi;
+        constraint { lo < hi; }
+    }
+    action root_a {
+        rand bit[5] root_val;
+        rand cfg_s cfg;
+        sub_a s1;
+        sub_a s2;
+        constraint { root_val in [4..6]; }
+        activity {
+            s1;
+            s2 with { val == s1.val + 1; };
+            do sub_a with { val == this.root_val; };
+            do sub_a with { val == cfg.hi; };
+            if (root_val > 3) {
+                do sub_a with { val == root_val; };
+            }
+            repeat (i : 2) {
+                do sub_a with { val == i; };
+            }
+        }
+    }
+    action sub_a {
+        rand bit[8] val;
+        exec body ASM = """val={{val}}""";
+    }
+}

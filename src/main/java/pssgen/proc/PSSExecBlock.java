@@ -38,7 +38,7 @@ public class PSSExecBlock extends PSSModel {
 	}
 
 	public void eval(PSSInst inst) {
-		// An anonymous scope for exec local data (PSS 2.0 Section 22.7.1), associated
+		// An anonymous scope for exec local data (PSS 3.1 Section 20.7.1), associated
 		// with this model so that the exec kind can be detected
 		PSSInst block_inst = new PSSNamespaceInst("", this);
 		inst.addInst(block_inst);
@@ -46,13 +46,13 @@ public class PSSExecBlock extends PSSModel {
 			for (int i = 0; i < m_list.size(); i++) {
 				PSSProcStmt stmt = m_list.get(i);
 				// if (PSSMessage.isPrintDebugEn()) stmt.dump("PSSExecBlock.eval ");
-				stmt.eval(block_inst, getKind());
+				stmt.evalLocated(block_inst, getKind());
 			}
 		} catch (PSSReturnException e) {
 		} catch (PSSBreakException e) {
-			PSSProcStmt.outsideLoop("break");
+			PSSProcStmt.outsideLoop("break", e.getWhere());
 		} catch (PSSContinueException e) {
-			PSSProcStmt.outsideLoop("continue");
+			PSSProcStmt.outsideLoop("continue", e.getWhere());
 		}
 		inst.removeInst(block_inst);
 	}

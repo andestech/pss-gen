@@ -1,0 +1,21 @@
+// PSS 3.1 13.1.4: a field of a sub-action other than the one traversed, in an in-line
+// constraint, belongs to a sub-action that "shall have already been traversed in the
+// activity" (Example 142); h is traversed after the constraint that reads h.comp.
+component s_c {
+    int tag = 3;
+    action a1 {
+        rand bit[8] v;
+        exec body ASM = """a1 v={{v}} t={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    s_c s1;
+    action root_a {
+        s_c::a1 h;
+        activity {
+            do s_c::a1 with { v == h.comp.tag; };
+            h;
+        }
+    }
+}

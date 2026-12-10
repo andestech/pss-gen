@@ -1,0 +1,151 @@
+/*!
+@weakgroup      17_4_Access_protection
+@{
+@file
+@author         Luther Lee
+@data           2026/12/04
+@brief          Test the accesses that access modifiers allow.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 17.4 : Access protection <br>
+
+PSSGen reads the per-attribute modifiers `public`, `protected` and `private` and the block
+modifiers `private:`, `protected:` and `public:` in a struct, an action and a component, and
+allows every access that 17.4 allows:
+- S1 and S2 are modelled on Examples 252 and 253: their own constraints read their private
+  and protected attributes, and root_a reads only the public ones, y among them, which is
+  public under `private:`.
+- Each type body starts out public: S3 follows S2, which ends under `private:`, and leaf_a
+  ends under `public:` after `protected:`.
+- sub_a, an action declared in sub_c, reads the private field k and the private static
+  constant K of sub_c, bare, through comp and as sub_c::K.
+- leaf_a prints its own private and protected attributes, and the in-line constraint of h
+  in root_a reads root_a's own private attribute own.
+- A function parameter, an exec local and a foreach iterator that have the name of a
+  private attribute are not that attribute.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+struct S1 {
+	rand bit [4] a;
+	private rand bit [4] b;
+	protected rand bit [4] c;
+
+	constraint a == 1;
+	constraint b == 2;
+	constraint c == b + 1;
+}
+
+struct S2 {
+	private:
+		rand bit [4] w;
+		rand bit [4] x;
+		public rand bit [4] y;
+		rand bit [4] z;
+
+	public:
+		rand bit [4] s;
+
+	constraint w == 4;
+	constraint x == 5;
+	constraint y == w + 2;
+	constraint z == 7;
+	constraint s == z + 1;
+}
+
+struct S3 {
+	rand bit [4] t;
+
+	constraint t == 9;
+}
+
+function int twice(int b) {
+	int c = b;
+	return b + c;
+}
+
+component sub_c {
+	private int k = 9;
+	private static const int K = 5;
+
+	protected:
+		int m = 10;
+
+	action sub_a {
+		rand bit [8] v;
+
+		constraint v == comp.k + K + sub_c::K;
+
+		exec body ASM = """sub v={{v}} m={{comp.m}}""";
+	}
+}
+
+component pss_top {
+	sub_c sub;
+
+	action leaf_a {
+		private rand bit [4] v;
+
+		protected:
+			rand bit [4] u;
+
+		public:
+			rand bit [4] pub;
+
+		constraint u == 11;
+		constraint v == pub + 1;
+
+		exec body ASM = """leaf v={{v}} u={{u}} pub={{pub}}""";
+	}
+
+	action show_a {
+		rand bit [4] a;
+		rand bit [4] y;
+		rand bit [4] s;
+		rand bit [4] t;
+		rand bit [4] pub;
+		int b;
+		int e2;
+
+		exec post_solve {
+			list<int> l = {1, 2};
+			b = twice(a);
+			foreach (v : l) {
+				e2 = e2 + v;
+			}
+		}
+
+		exec body ASM = """show a={{a}} y={{y}} s={{s}} t={{t}} pub={{pub}} b={{b}} e2={{e2}}""";
+	}
+
+	action root_a {
+		private rand bit [4] own;
+		rand S1 s1;
+		rand S2 s2;
+		rand S3 s3;
+		leaf_a h;
+
+		constraint own == 3;
+
+		activity {
+			h with {
+				pub == own;
+			}
+			do sub_c::sub_a;
+			do show_a with {
+				a == s1.a;
+				y == s2.y;
+				s == s2.s;
+				t == s3.t;
+				pub == h.pub;
+			}
+		}
+	}
+}
+
+/**@}*/

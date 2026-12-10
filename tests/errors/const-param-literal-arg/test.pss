@@ -1,0 +1,15 @@
+// PSS 3.1 20.2.3: a const parameter that an aggregate literal is passed to is not
+// changed either.
+function int f(const list<int> l) {
+    l.clear();
+    return l.size();
+}
+component pss_top {
+    action root_a {
+        int r;
+        exec post_solve {
+            r = f({1, 2});
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

@@ -1,0 +1,15 @@
+// PSS 3.1 Section 7.9.5: "The inserted element's data type shall be the same as the data
+// type of the set elements." A string value is no value of the enumeration type e_t.
+component pss_top {
+    enum e_t { ZERO, ONE, TWO };
+
+    action root_a {
+        set<e_t> s;
+        int n;
+        exec post_solve {
+            s.insert("x");
+            n = s.size();
+        }
+        exec body ASM = """n = {{n}}""";
+    }
+}

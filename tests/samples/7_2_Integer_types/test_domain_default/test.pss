@@ -1,0 +1,99 @@
+/*!
+@weakgroup      7_2_Integer_types
+@{
+@file
+@author         Luther Lee
+@data           2026/11/24
+@brief          Test the default value of an integer type whose domain does not include 0.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.2.1 : Syntax <br>
+> Section 7.2.2 : Examples <br>
+> Section 8.7.1 : Rules for expression types <br>
+
+7.2.1 d): "The default value of a type whose value domain does not include 0 is the
+smallest value in the domain." 7.2.1 e): a variable "can hold values within the
+intersection of the possible values determined by the specified width ... and the explicit
+value domain specification", so the domain is taken with the values of the type, and
+7.2.1 d) and 8.7.1 make its bounds self-determined. PSSGen finds the default when every bound is
+built of integer literals and the operators unary '-' and '~' and binary '+', '-', '*',
+'&', '|' and '^' (docs/SUPPORT.md). Every field below but r is not random, and the domain,
+the implicit membership constraint of 7.2.1 d), holds for its default value; r is printed
+only as pre_solve reads it:
+
+- f, h, i5, d, g: the examples of 7.2.2 (h and g are of the 32-bit int, and i5 of
+  int[5]): bit[5] in [10..] is 10, int in [-10..-5] -10, int[5] in [..-5]
+  the smallest value of int[5], -16, bit[5] in [1, 2, 4] 1; int in [-10..5] includes 0, so
+  g is 0.
+- b8: bit[8] in [300.., 5]: no value of bit[8] is 300 or more, so the domain is [5] and
+  b8 is 5.
+- b4: bit[4] in [4'hF + 4'h3..]: the bound is of type bit[4], 18 keeps the 4 bits 0010, 2,
+  so the domain is [2..15] and b4 is 2.
+- s4: int[4] in [-20..-3]: the values of int[4] in it are -8 to -3, so s4 is -8.
+- sv: bit[4] in [7, 3]: the smallest value is 3, whatever the order of the items.
+- rv: bit[4] in [5..3, 9]: "If the left-hand bound of the range is greater than the
+  right-hand bound of the range, the range is considered empty" (8.5.9), so the domain is
+  [9] and rv is 9.
+- arr, arr2: each element of a fixed-size array starts with the default of its element
+  type, bit[4] in [3..5]: 3.
+- s.e: a field of a struct, bit[4] in [3..5]: 3.
+- fi: an initializer gives the field its value, so fi is 12, not 10.
+- fr: the initializer f reads the default of f, 10.
+- r_pre: pre_solve runs before the solve, so it reads the default of the random field r,
+  10.
+- lv_out: a local variable of an exec block starts with the default of its type, bit[4]
+  in [3..5]: 3.
+- k128, g128: an open end stands for the largest or smallest value of the type, at its
+  own bit size: bit[128] in [5.., 9] is [5..2^128-1] and [9], so k128 is 5; int[128] in
+  [..-5, 3] is [-2^127..-5] and [3], so g128 is -2^127,
+  -170141183460469231731687303715884105728.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+struct s_t {
+	bit[4] in [3..5] e;
+}
+
+component pss_top {
+	action root_a {
+		bit[5] in [10..] f;
+		int in [-10..-5] h;
+		int[5] in [..-5] i5;
+		bit[5] in [1, 2, 4] d;
+		int in [-10..5] g;
+		bit[8] in [300.., 5] b8;
+		bit[4] in [4'hF + 4'h3..] b4;
+		int[4] in [-20..-3] s4;
+		bit[4] in [7, 3] sv;
+		bit[4] in [5..3, 9] rv;
+		bit[4] in [3..5] arr[2];
+		array<bit[4] in [3..5], 2> arr2;
+		s_t s;
+		bit[5] in [10..] fi = 12;
+		bit[5] fr = f;
+		rand bit[5] in [10..12] r;
+		bit[5] r_pre;
+		bit[4] lv_out;
+		bit[128] in [5.., 9] k128;
+		int[128] in [..-5, 3] g128;
+
+		exec pre_solve {
+			bit[4] in [3..5] lv;
+			r_pre = r;
+			lv_out = lv;
+		}
+
+		exec body ASM = """f={{f}} h={{h}} i5={{i5}} d={{d}} g={{g}}""";
+		exec body ASM = """b8={{b8}} b4={{b4}} s4={{s4}} sv={{sv}} rv={{rv}}""";
+		exec body ASM = """arr={{arr[0]}},{{arr[1]}} arr2={{arr2[0]}},{{arr2[1]}} s.e={{s.e}}""";
+		exec body ASM = """fi={{fi}} fr={{fr}} r_pre={{r_pre}} lv_out={{lv_out}}""";
+		exec body ASM = """k128={{k128}} g128={{g128}}""";
+	}
+}
+
+/**@}*/

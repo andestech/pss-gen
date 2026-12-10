@@ -1,0 +1,28 @@
+// PSS 3.1 13.4.8: a member constraint on h.comp holds at every traversal of h, also
+// when a repeat traverses the handle again; 'in' and '!=' together leave s2 alone.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        rand bit[4] v;
+        exec body ASM = """tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2, s3;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+        s3.tag = 3;
+    }
+    action root_a {
+        sub_c::sub_a h;
+        constraint h.comp in [comp.s2, comp.s3];
+        constraint h.comp != comp.s3;
+        activity {
+            repeat (3) {
+                h;
+            }
+        }
+    }
+}

@@ -1,0 +1,21 @@
+// PSS 3.1 7.9.3.4, 13.1.11 d) 1): the struct elements of a rand list are randomized with the
+// constraints of their type; a default value constraint of the action on an element overrides
+// the default value constraint of the element type.
+component pss_top {
+    struct P {
+        rand bit[4] v;
+        constraint v > 10;
+        constraint default v == 12;
+    }
+    action root_a {
+        rand list<P> ps;
+        exec pre_solve {
+            P p;
+            repeat (3) {
+                ps.push_back(p);
+            }
+        }
+        constraint default ps[0].v == 14;
+        exec body ASM = """n={{ps.size()}} v={{ps[0].v}} {{ps[1].v}} {{ps[2].v}}""";
+    }
+}

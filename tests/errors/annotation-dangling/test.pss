@@ -1,0 +1,11 @@
+// The last annotation of PSS 3.1 Example 32 (Section 7.13): an element annotation with
+// neither a following element in its scope nor a ';'.
+annotation desc_c {
+    string desc;
+}
+component pss_top {
+    action root_a {
+        @desc_c {.desc = "Scope annotation"};
+        @desc_c
+    }
+}

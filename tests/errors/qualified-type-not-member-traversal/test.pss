@@ -1,0 +1,21 @@
+// PSS 3.1 18.3: each element of a qualified name after the first is a member of the one
+// before it, so local_util::lib_c::a does not name action a of lib_c, which is declared
+// outside local_util.
+component lib_c {
+    action a {
+        exec body ASM = """nop""";
+    }
+}
+package local_util {
+    struct S {
+        rand int x;
+    }
+}
+component pss_top {
+    lib_c c;
+    action root_a {
+        activity {
+            do local_util::lib_c::a;
+        }
+    }
+}

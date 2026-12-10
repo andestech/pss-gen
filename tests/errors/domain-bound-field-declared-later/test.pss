@@ -1,0 +1,12 @@
+// PSS 3.1 7.2.1 (Syntax 9), 8.2: a bound of a value domain is a constant expression. The
+// field hi, declared after b, is none: the upper bound K + hi of b, where K is a static
+// constant, is an error that gives the place of hi in the bound.
+component pss_top {
+    action root_a {
+        static const int K = 3;
+        rand bit[8] in [K..K + hi] b;
+        rand bit[4] hi;
+
+        exec body ASM = """hi={{hi}} b={{b}}""";
+    }
+}

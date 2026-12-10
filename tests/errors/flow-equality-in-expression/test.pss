@@ -1,0 +1,28 @@
+// PSS 3.1 8.5.3: an equality between two flow object references holds when they refer
+// to the same object. PSSGen implements it only as a constraint of its own; as an
+// operand of && it is reported as unsupported.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        rand bit[1] f;
+        display_a c1, c2;
+        constraint f == 1 && c1.i == c2.i;
+        activity {
+            c1;
+            c2;
+        }
+    }
+}

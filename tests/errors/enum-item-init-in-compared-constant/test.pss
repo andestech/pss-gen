@@ -1,0 +1,19 @@
+// PSS 3.1 Section 18.2 c): an enum item is referenced in the initializer of a constant only
+// after its declaration. The initializer of K compares M with L, so PSSGen evaluates L when it
+// looks for the expected type of M; the initializer of L references e_t::B, declared after L.
+package my {
+    const e_t L = e_t::B;
+    enum e_t { X, B };
+    const e_t M = X;
+    const bool K = (M == L);
+}
+
+component pss_top {
+    action root_a {
+        int v = 0;
+        exec post_solve {
+            v = my::K ? 1 : 0;
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

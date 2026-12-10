@@ -1,0 +1,38 @@
+/*!
+@weakgroup      8_6_Primary_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/12/09
+@brief          Test a later subscript that an earlier random subscript puts past the end.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.6.2 : Selecting an element from a collection (indexing) <br>
+
+In the constraint ll[i][1] == 2 the random subscript i selects the list that the subscript 1
+selects from: with i = 0 that list, {1}, has no element 1, so such a draw does not satisfy
+the constraint and the solver draws again; only i = 1 does, so i is 1 for every seed. The
+same holds for the map of lists ml[j][1] == 2, where only j = 1 does.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+    action root_a {
+        list<list<int>> ll = {{1}, {1, 2}};
+        map<int, list<int>> ml = {0 : {1}, 1 : {1, 2}};
+        rand bit[1] i;
+        rand bit[1] j;
+        constraint ll[i][1] == 2;
+        constraint ml[j][1] == 2;
+        exec body ASM = """
+i = {{i}} j = {{j}}
+""";
+    }
+}
+
+/**@}*/

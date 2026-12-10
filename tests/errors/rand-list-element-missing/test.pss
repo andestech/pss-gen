@@ -1,0 +1,8 @@
+// PSS 3.1 13.4.2: a rand list keeps the size it has when it is randomized, so a constraint
+// on an element past its end refers to an element that does not exist.
+component pss_top {
+    action root_a {
+        rand list<bit[4]> l = {1, 2};
+        constraint l[5] == 3;
+    }
+}

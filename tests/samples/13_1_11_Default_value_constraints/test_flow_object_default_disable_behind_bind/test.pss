@@ -1,0 +1,60 @@
+// PSS 3.1 13.1.11 d) 2), e) and h): the with block of a traversal written behind the
+// bind statement disables the consumer's default constraint on x, which contradicts
+// the producer's. The references are compared with the defaults they have once the
+// with blocks of the activity are known, so they agree, and the object keeps the
+// producer's value of x. The consumer's default constraint on y still holds. The
+// producer's post_solve copies both values when its own solve has selected them.
+component pss_top {
+    buffer data_buf {
+        rand bit[8] x;
+        rand bit[8] y;
+    }
+
+    action send_a {
+        output data_buf data;
+        constraint default data.x == 3;
+        bit[8] kx;
+        bit[8] ky;
+        exec post_solve {
+            kx = data.x;
+            ky = data.y;
+        }
+        exec body ASM = """send kx = {{kx}} ky = {{ky}}""";
+    }
+
+    action display_a {
+        input data_buf data;
+        constraint default data.x == 7;
+        constraint default data.y == 6;
+        exec body ASM = """  disp = {{data.x}} {{data.y}}""";
+    }
+
+    // the bind statement is in front of both traversals
+    action pair_bind_first_a {
+        send_a send;
+        display_a disp;
+        activity {
+            bind send.data disp.data;
+            send;
+            disp with { default disable data.x; };
+        }
+    }
+
+    // the bind statement is between the traversals
+    action pair_bind_between_a {
+        send_a send;
+        display_a disp;
+        activity {
+            send;
+            bind send.data disp.data;
+            disp with { default disable data.x; };
+        }
+    }
+
+    action root_a {
+        activity {
+            do pair_bind_first_a;
+            do pair_bind_between_a;
+        }
+    }
+}

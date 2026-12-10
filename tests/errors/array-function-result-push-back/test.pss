@@ -1,0 +1,15 @@
+// PSS 3.1 7.9.2.2: the methods of an array are size, sum, join, str_from_chars, to_list
+// and to_set; push_back, a list method, on the array result of a function is an error.
+function array<int, 3> mk() {
+    array<int, 3> a = {4, 5, 6};
+    return a;
+}
+component pss_top {
+    action root_a {
+        int v = 0;
+        exec post_solve {
+            mk().push_back(1);
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

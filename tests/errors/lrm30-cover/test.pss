@@ -1,0 +1,10 @@
+// A labeled cover statement with its own monitor activity.
+component pss_top {
+    action a { }
+    action root_a { }
+    c1: cover {
+        activity {
+            do a;
+        }
+    }
+}

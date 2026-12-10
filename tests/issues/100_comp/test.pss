@@ -1,0 +1,33 @@
+// Issue #100, PSS 3.1 Section 8.4.4: comp.d != 0 guards the division by comp.d in the
+// same constraint. s0 and s1 have d = 0: the left operand is false for them, the division
+// is left out and they are no context for leaf_a, so every traversal runs in s2.
+component sub_c {
+    int d;
+
+    action leaf_a {
+        rand bit[4] y;
+        constraint comp.d != 0 && 10 / comp.d > 1;
+        constraint y < 4;
+        exec body ASM = """d = {{comp.d}} y = {{y}}""";
+    }
+}
+
+component pss_top {
+    sub_c s0;
+    sub_c s1;
+    sub_c s2;
+
+    exec init_down {
+        s0.d = 0;
+        s1.d = 0;
+        s2.d = 4;
+    }
+
+    action root_a {
+        activity {
+            do sub_c::leaf_a;
+            do sub_c::leaf_a;
+            do sub_c::leaf_a;
+        }
+    }
+}

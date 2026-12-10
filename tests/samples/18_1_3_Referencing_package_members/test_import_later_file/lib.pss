@@ -1,0 +1,3 @@
+package q {
+    const int K = 7;
+}

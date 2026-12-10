@@ -18,16 +18,22 @@ import pssgen.cli.PSSGenMain;
 
 /**
  * The warning for a constraint whose operands are all non-random: one text per
- * relation operator, none for other expressions. Each constraint is validated
- * twice, so each warning comes out twice.
+ * relation operator, none for other expressions. It starts with the location of
+ * the constraint and is printed once, however often the solve validates the
+ * constraint.
  */
 class ConstraintWarningTest {
 
 	@TempDir
 	Path tmp;
 
-	private static final String IN = "PSS-WARNING: Use 'in' expression to non-random variable in constraint block is meaningless: ";
-	private static final String NOT_IN = "PSS-WARNING: Use '%s' expression without random variable in constraint block is meaningless: ";
+	private static final String IN = "Use 'in' expression to non-random variable in constraint block is meaningless: ";
+	private static final String NOT_IN = "Use '%s' expression without random variable in constraint block is meaningless: ";
+
+	/** The warning with text of the constraint on the given line of constraint_warnings.pss, each of which starts at column 19. */
+	private static String at(int line, String text) {
+		return "PSS-WARNING: test.pss:" + line + ":19: " + text;
+	}
 
 	private List<String> warnings() throws Exception {
 		Path in = tmp.resolve("test.pss");
@@ -45,8 +51,9 @@ class ConstraintWarningTest {
 		assertEquals(0, status, text);
 		List<String> res = new ArrayList<String>();
 		for (String l : text.split("\n")) {
+			// the location names the file by the path it was given with
 			if (l.startsWith("PSS-WARNING: "))
-				res.add(l);
+				res.add(l.replace(in.toString(), "test.pss"));
 		}
 		return res;
 	}
@@ -54,21 +61,19 @@ class ConstraintWarningTest {
 	@Test
 	void eachRelationOperatorHasItsWarning() throws Exception {
 		List<String> once = List.of(
-			IN + "a in [ 4..6 ]",
-			String.format(NOT_IN, "==") + "a==5",
-			String.format(NOT_IN, "!=") + "a!=4",
-			String.format(NOT_IN, ">") + "a>1",
-			String.format(NOT_IN, ">=") + "a>=5",
-			String.format(NOT_IN, "<") + "a<9",
-			String.format(NOT_IN, "<=") + "a<=5");
-		List<String> expected = new ArrayList<String>(once);
-		expected.addAll(once);
-		assertEquals(expected, warnings());
+			at(6, IN + "a in [ 4..6 ]"),
+			at(7, String.format(NOT_IN, "==") + "a==5"),
+			at(8, String.format(NOT_IN, "!=") + "a!=4"),
+			at(9, String.format(NOT_IN, ">") + "a>1"),
+			at(10, String.format(NOT_IN, ">=") + "a>=5"),
+			at(11, String.format(NOT_IN, "<") + "a<9"),
+			at(12, String.format(NOT_IN, "<=") + "a<=5"));
+		assertEquals(once, warnings());
 	}
 
 	/** The text of 'a != 4' reads 'a!=4'. */
 	@Test
 	void notEqualTextReadsAsNotEqual() throws Exception {
-		assertTrue(warnings().contains(String.format(NOT_IN, "!=") + "a!=4"));
+		assertTrue(warnings().contains(at(8, String.format(NOT_IN, "!=") + "a!=4")));
 	}
 }

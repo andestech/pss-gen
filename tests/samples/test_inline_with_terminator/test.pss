@@ -1,0 +1,42 @@
+// PSS 3.1 11.3.1 / B.9: action_activity_inline_constraints_or_empty ::= with constraint_set | ;
+// A traversal with an in-line constraint ends with its constraint set; a ';' after it
+// is an empty statement, which may stand where a statement may, as in a block around
+// the branch of an if. An empty block with a ';' after it is the block, not an
+// aggregate literal. Only the traversals whose text does not start with WRONG are
+// printed.
+component pss_top {
+    action p {
+        rand string s;
+        exec body ASM = """p: {{s}}""";
+    }
+
+    action q {
+        rand int v;
+        constraint v == 7;
+        exec body ASM = """q: {{v}}""";
+    }
+
+    action root_a {
+        p h1;
+        p h2;
+        p h3;
+        p h4;
+        p h5;
+        activity {
+            do p with { s == "block without ;"; }
+            do p with { s == "block with ;"; };
+            do p with s == "single item";
+            if (true) do p with { s == "if body"; } else do p with { s == "WRONG: else"; };
+            if (true) { do p with { s == "braced if body"; }; } else { do p with { s == "WRONG: braced else"; }; }
+            if (false) do p with { s == "WRONG: if body"; } else do p with { s == "else body"; }
+            h1 with { s == "handle block without ;"; }
+            h2 with { s == "handle block with ;"; };
+            if (true) h3 with { s == "handle if body"; } else h4 with { s == "WRONG: handle else"; };
+            h5 with s == "handle single item";
+            if (true) do p with s == "if single item"; else do p with s == "WRONG: else single item";
+            do q with { }
+            do q with { };
+            match (1) { [1]: do p with { s == "match choice"; } default: do p with { s == "WRONG: default"; } }
+        }
+    }
+}

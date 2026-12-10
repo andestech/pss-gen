@@ -1,0 +1,11 @@
+// A super statement (PSS 3.1 Section 20.1.4.2) nested in an if of a procedural exec block.
+component pss_top {
+    action root_a {
+        rand bit[4] v;
+        exec post_solve {
+            if (v > 2) {
+                super;
+            }
+        }
+    }
+}

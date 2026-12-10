@@ -1,0 +1,20 @@
+// PSS 3.1 8.2, 20.7.3: a function that a static const initializer calls does not change
+// another constant.
+static const set<string> BASE = {"a"};
+function set<string> grow() {
+    BASE.insert("b");
+    return BASE;
+}
+pure function set<string> mk() {
+    return grow();
+}
+static const set<string> S = mk();
+component pss_top {
+    action root_a {
+        int n = 0;
+        exec post_solve {
+            n = S.size();
+        }
+        exec body ASM = """s={{n}}""";
+    }
+}

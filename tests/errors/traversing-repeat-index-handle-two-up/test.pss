@@ -1,0 +1,26 @@
+// PSS 3.1 Section 13.1.4: the paths of an in-line constraint that name no field of the
+// traversed sub-action "are evaluated in the context of the containing action", which is
+// mid_a for the traversal of g. The index q belongs to the activity of root_a, the action
+// that traverses mid_a, and is not in that context.
+component pss_top {
+    action leaf_a {
+        rand bit[8] x;
+        exec body ASM = """x = {{x}}""";
+    }
+
+    action mid_a {
+        leaf_a g;
+        activity {
+            g with { x == q; };
+        }
+    }
+
+    action root_a {
+        mid_a t;
+        activity {
+            repeat (q : 2) {
+                t;
+            }
+        }
+    }
+}

@@ -1,0 +1,43 @@
+// PSS 3.1 9.3.1.1 d): a buffer object is the output of exactly one action. The two
+// bind statements make p.o, c1.i and c2.i one object, and p is traversed twice: both
+// traversals output it, but a bind statement names the handle p, which its traversals
+// share, so they count as one producer and the binds are accepted. The default of the
+// producer (v == 7) gives 7 in every solve, which post_solve copies into k.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        bit[8] k;
+        constraint default o.v == 7;
+        exec post_solve {
+            k = o.v;
+        }
+        exec body ASM = """prod {{k}} {{o.v}}""";
+    }
+
+    action cons_a {
+        input data_b i;
+        bit[8] k;
+        exec post_solve {
+            k = i.v;
+        }
+        exec body ASM = """cons {{k}} {{i.v}}""";
+    }
+
+    action root_a {
+        prod_a p;
+        cons_a c1;
+        cons_a c2;
+        activity {
+            bind p.o c1.i;
+            bind p.o c2.i;
+            p;
+            c1;
+            p;
+            c2;
+        }
+    }
+}

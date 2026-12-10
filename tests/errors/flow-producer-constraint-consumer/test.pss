@@ -1,0 +1,31 @@
+// PSS 3.1 13.4.3: the values of a buffer object satisfy the constraints of the action
+// that outputs it and of every action that inputs it. The solve of c, which inputs the
+// object of p, also applies 'o.v > 100' of p: no value satisfies it with 'i.v < 50', and
+// the failure of that solve names it.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        constraint o.v > 100;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        constraint i.v < 50;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p;
+        display_a c;
+        activity {
+            p;
+            c;
+            bind p.o c.i;
+        }
+    }
+}

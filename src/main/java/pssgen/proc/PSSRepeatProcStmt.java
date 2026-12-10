@@ -1,6 +1,7 @@
 package pssgen.proc;
 
 import pssgen.expr.PSSExpression;
+import pssgen.expr.PSSTyped;
 import pssgen.inst.PSSInst;
 import pssgen.inst.PSSIntInst;
 import pssgen.inst.PSSNamespaceInst;
@@ -12,6 +13,24 @@ import pssgen.value.PSSIntVal;
  */
 public class PSSRepeatProcStmt extends PSSProcStmt {
 
+    /**
+     * The index variable of a repeat statement, which is read-only: its value shall not
+     * be changed within the loop body (PSS 3.1 Section 20.7.6.1 c)). An assignment
+     * recognizes it by its class, to name the rule in its message. It is an int, as the
+     * index of an activity repeat is, and its values, 0 up to one less than the count,
+     * are stored at that type, so int is the type of its value.
+     */
+    static final class Index extends PSSIntInst {
+        Index(String id) {
+            super(id, false, PSSIntModel.INT_SIZE, true);
+        }
+
+        @Override
+        public boolean hasDeclaredType() {
+            return true;
+        }
+    }
+
     /** an optional index identifier */
     String m_index_identifier = null;
 
@@ -21,6 +40,8 @@ public class PSSRepeatProcStmt extends PSSProcStmt {
     /** the procedural expression */
     PSSProcStmt m_stmt = null;
 
+    private final transient String m_where;
+
     /**
      * Construct a procedural repeat statement.
      *
@@ -29,7 +50,16 @@ public class PSSRepeatProcStmt extends PSSProcStmt {
      * @param stmt  a procedural statement
      */
     public PSSRepeatProcStmt(String index, PSSExpression count, PSSProcStmt stmt) {
+        this(index, count, stmt, "");
+    }
+
+    /**
+     * @param where the location of the count expression, as the head of an error message
+     *              prints it, or "" for a repeat written in no file
+     */
+    public PSSRepeatProcStmt(String index, PSSExpression count, PSSProcStmt stmt, String where) {
         super();
+        m_where = where;
         m_index_identifier = index;
         m_count = count;
         m_stmt = stmt;
@@ -43,19 +73,18 @@ public class PSSRepeatProcStmt extends PSSProcStmt {
 
         PSSInst index_inst = null;
         if (m_index_identifier != null) {
-            index_inst = new PSSIntInst(m_index_identifier, false,
-                    PSSIntModel.DEFAULT_INT_SIZE, false);
+            index_inst = new Index(m_index_identifier);
             repeat_inst.addInst(index_inst);
         }
 
-        int count = m_count.eval(inst).toInt();
+        int count = PSSTyped.repeatCount("PSS 3.1 Section 20.7.6.1", m_where, m_count, inst).toInt();
         try {
             for (int i = 0; i < count; i++) {
                 if (index_inst != null) {
                     index_inst.assign(new PSSIntVal(i));
                 }
                 try {
-                    m_stmt.eval(repeat_inst);
+                    m_stmt.evalLocated(repeat_inst);
                 } catch (PSSContinueException dontcare) {
                     // continue
                 }

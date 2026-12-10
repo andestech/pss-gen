@@ -1,0 +1,117 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test the types of the results and parameters of built-in collection methods.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+> Section 7.9.2 : Arrays <br>
+> Section 7.9.3 : Lists <br>
+> Section 7.9.4 : Maps <br>
+> Section 7.9.5 : Sets <br>
+
+size() of a list returns int (7.9.3.2), and so does sum() of an array (7.9.2.2, Table 8);
+int is signed: on the empty list<int> le, le.size() - 1 < 0 compares two signed operands
+and holds (ze). The sum of the int elements -3 and 1 of an array<int, 2> is -2 (sm), and
+an.sum() < 0 holds (smneg).
+
+Table 23: the argument of a built-in method has its parameter type as its target: int for
+the index of insert and delete of a list, the element type for the element of insert,
+push_front and push_back of a list and of insert and delete of a set, the key type and
+the value type for insert of a map and the key type for its delete. The bit size of the
+target is propagated into the argument when it is larger (8.7.2).
+
+- With bit[8] a8 = 200 and b8 = 100, l8.push_back((a8 + b8) >> 1) on a list<bit[8]>
+  evaluates 200 + 100 = 300 at bit[8], the bits 0010_1100, 44, and 44 >> 1 is 22 (pb).
+- With bit[4] a4 = 12 and b4 = 10, the argument w = (a4 * b4 * 4'h4) >> 4 is a bit[4]
+  expression. At a bit[8] target, 12 * 10 = 120 and 120 * 4 = 480, whose 8 bits are
+  1110_0000, 224, and 224 >> 4 is 14. Evaluated at its own 4 bits it would be 0 (120 keeps
+  1000, 8, and 8 * 4 keeps 0000), and on integers of unlimited size 480 >> 4 = 30.
+  Each of these targets is bit[8], and w gives 14: push_back on a list<bit[8]> appends 14
+  (pw); push_front on the list<bit[8]> {1} puts 14 first (pf); insert(0, w) on the
+  list<bit[8]> {1} puts 14 first (ie); insert(w) on a set<bit[8]> adds 14, so 14 is in it
+  (si = 1); delete(w) on the set<bit[8]> {0, 14, 30} removes 14 (sd = 0, 14 is not in it);
+  insert(w, 7) on the map<bit[8], int> {14: 0} sets the value of key 14 to 7 (mk);
+  insert(1, w) on a map<int, bit[8]> gives key 1 the value 14 (mv); delete(w) on the
+  map<bit[8], int> {0: 1, 14: 2, 30: 3} removes key 14, so its keys sum to 30 (md).
+- With bit[4] n4 = 15, the index x = (n4 + 4'h1) >> 3 has the int target, 32 bits: 16 >> 3
+  is 2 (at its own 4 bits it would be 0 >> 3, 0). insert(x, 7) on the list<int> {5, 6}
+  appends 7, so its first element stays 5 (ix); delete(x) on the list<int> {5, 6, 7}
+  removes 7, so its first element stays 5 and its last is 6 (dx0, dx1).
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+component pss_top {
+	action root_a {
+		list<int>          le;
+		array<int, 2>      an = {-3, 1};
+		bit[8]             a8 = 200;
+		bit[8]             b8 = 100;
+		list<bit[8]>       l8;
+		bit[4]             a4 = 12;
+		bit[4]             b4 = 10;
+		bit[4]             n4 = 15;
+		list<bit[8]>       lw;
+		list<bit[8]>       lf = {1};
+		list<bit[8]>       li = {1};
+		set<bit[8]>        s8;
+		set<bit[8]>        sx = {0, 14, 30};
+		map<bit[8], int>   mk8 = {14: 0};
+		map<int, bit[8]>   mv8;
+		map<bit[8], int>   md8 = {0: 1, 14: 2, 30: 3};
+		list<int>          lx = {5, 6};
+		list<int>          ld = {5, 6, 7};
+		bit                ze, smneg, si, sd;
+		int                sm, pb, pw, pf, ie, mk, mv, md, ix, dx0, dx1;
+
+		exec post_solve {
+			if (le.size() - 1 < 0)
+				ze = 1;
+			sm = an.sum();
+			if (an.sum() < 0)
+				smneg = 1;
+			l8.push_back((a8 + b8) >> 1);
+			pb = l8[0];
+			lw.push_back((a4 * b4 * 4'h4) >> 4);
+			pw = lw[0];
+			lf.push_front((a4 * b4 * 4'h4) >> 4);
+			pf = lf[0];
+			li.insert(0, (a4 * b4 * 4'h4) >> 4);
+			ie = li[0];
+			s8.insert((a4 * b4 * 4'h4) >> 4);
+			if (14 in s8)
+				si = 1;
+			sx.delete((a4 * b4 * 4'h4) >> 4);
+			if (14 in sx)
+				sd = 1;
+			mk8.insert((a4 * b4 * 4'h4) >> 4, 7);
+			mk = mk8[14];
+			mv8.insert(1, (a4 * b4 * 4'h4) >> 4);
+			mv = mv8[1];
+			md8.delete((a4 * b4 * 4'h4) >> 4);
+			foreach (md8[k])
+				md += k;
+			lx.insert((n4 + 4'h1) >> 3, 7);
+			ix = lx[0];
+			ld.delete((n4 + 4'h1) >> 3);
+			dx0 = ld[0];
+			dx1 = ld[ld.size() - 1];
+		}
+
+		exec body ASM = """
+ze={{ze}} sm={{sm}} smneg={{smneg}} pb={{pb}} pw={{pw}} pf={{pf}} ie={{ie}}
+si={{si}} sd={{sd}} mk={{mk}} mv={{mv}} md={{md}} ix={{ix}} dx0={{dx0}} dx1={{dx1}}
+""";
+	}
+}
+
+/**@}*/

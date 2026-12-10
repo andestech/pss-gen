@@ -1,0 +1,22 @@
+// PSS 3.1 18.3 c), 20.7.3: a bare name in a package function is the package constant G, also
+// when the component of the calling action has a field G; the write to the constant is reported
+// with the field that may have been meant.
+static const map<string, int> G = {"FLAG" : 0, "t0" : 5};
+function void set_flag() {
+    G["FLAG"] = 1;
+}
+component lib_c {
+    action la {
+        exec post_solve {
+            set_flag();
+        }
+    }
+}
+component pss_top {
+    map<string, int> G;
+    action root_a {
+        activity {
+            do lib_c::la;
+        }
+    }
+}

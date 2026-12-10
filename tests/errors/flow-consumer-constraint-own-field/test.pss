@@ -1,0 +1,40 @@
+// PSS 3.1 13.4.3: the values of the buffer object satisfy the constraints of every action
+// that inputs it, also a constraint that reads a field of that action. The solve of hi
+// gives the object a value above its field lim, 200; the solve of lo, which is solved
+// after it, also applies 'i.v > lim' with the value of lim in hi: no value below 50
+// satisfies it, and the failure of that solve names it.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action hi_a {
+        input msg_buf i;
+        bit[8] lim = 200;
+        constraint i.v > lim;
+        exec body ASM = """hi {{i.v}} {{lim}}""";
+    }
+
+    action lo_a {
+        input msg_buf i;
+        constraint i.v < 50;
+        exec body ASM = """lo {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p;
+        hi_a hi;
+        lo_a lo;
+        activity {
+            p;
+            hi;
+            lo;
+            bind p.o {hi.i, lo.i};
+        }
+    }
+}

@@ -1,0 +1,11 @@
+// A control-flow directive (PSS 3.1 Section 4.7.1.2, Table 5) in a target template.
+component pss_top {
+    action root_a {
+        rand bit[4] x;
+        exec body ASM = """
+    {% if (x > 1) %}
+    li a0, {{x}}
+    {%%}
+""";
+    }
+}

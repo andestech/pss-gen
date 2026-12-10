@@ -1,0 +1,15 @@
+// PSS 3.1 11.4.1.1 a): the count of an activity repeat is a non-negative integer expression.
+component pss_top {
+    action sub_a {
+        exec body ASM = """sub_a""";
+    }
+
+    action root_a {
+        int n = 2;
+        activity {
+            repeat (n - 3) {
+                do sub_a;
+            }
+        }
+    }
+}

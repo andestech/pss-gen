@@ -1,0 +1,8 @@
+// A static const of an action names a field of the action through this.
+component pss_top {
+    action root_a {
+        int x = 4;
+        static const int K = this.x;
+        exec body ASM = """k={{K}}""";
+    }
+}

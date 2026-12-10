@@ -1,0 +1,11 @@
+// PSS 3.1 7.9.2: the rand array that tests/samples/7_9_Collections/lists/test_list_rand_like_array
+// compares a rand list of three elements with; both tests have the same golden.
+component pss_top {
+    action root_a {
+        rand bit[4] x;
+        rand bit[4] l[3];
+        rand bit[4] y;
+        constraint foreach (l[i]) l[i] != x;
+        exec body ASM = """x={{x}} l={{l[0]}} {{l[1]}} {{l[2]}} y={{y}}""";
+    }
+}

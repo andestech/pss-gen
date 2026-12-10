@@ -1,0 +1,19 @@
+// PSS 3.1 8.3: the right-hand side of a reference assignment is a reference or an
+// instance path to a component of the same type as the left-hand side (or a derived
+// type), or null. other_c is not sub_c.
+component sub_c {
+    int k = 5;
+}
+component other_c {
+    int k = 6;
+}
+component pss_top {
+    sub_c s0;
+    other_c o0;
+    mutable ref sub_c r;
+    action root_a {
+        exec post_solve {
+            comp.r = comp.o0;
+        }
+    }
+}

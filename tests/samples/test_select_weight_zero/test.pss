@@ -1,0 +1,21 @@
+// PSS 3.1 11.4.4.1 d): a weight is a non-negative integer, and a branch is chosen with the
+// probability of its weight over the sum of the weights, so a branch of weight 0 is never
+// chosen, in any of the twelve selections.
+component pss_top {
+    action A {
+        exec body ASM = """pickA""";
+    }
+    action B {
+        exec body ASM = """pickB""";
+    }
+    action root_a {
+        activity {
+            repeat (12) {
+                select {
+                    [0]: do A;
+                    [1]: do B;
+                }
+            }
+        }
+    }
+}

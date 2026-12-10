@@ -1,0 +1,37 @@
+// Issue #88: PSSGen holds an enum item as its integer value, and does not check that a
+// value given to a collection of an enumeration type is an item of that type. PSS 3.1
+// Section 7.5.1 names only an explicit cast for an integer or an item of another
+// enumeration type to become a value of an enumeration type. An integer and an item of
+// f_t are stored in an array and a list of e_t as they are, as they are in a field of
+// type e_t, and a list of integers is given to a parameter of type list<e_t>.
+enum e_t { ZERO, ONE, TWO };
+enum f_t { FA = 1, FB = 2 };
+
+function int head(list<e_t> p) {
+    return p[0];
+}
+
+component pss_top {
+    action root_a {
+        array<e_t, 2> a;
+        list<e_t> l;
+        list<int> li;
+        e_t s;
+        e_t v;
+        e_t w;
+        int n;
+        int h;
+        exec post_solve {
+            a = {1, 7};
+            l.push_back(f_t::FB);
+            l.push_back(7);
+            s = 7;
+            v = a[1];
+            w = l[0];
+            n = l.size();
+            li.push_back(99);
+            h = head(li);
+        }
+        exec body ASM = """unchecked: {{v}} {{w}} {{n}} {{s}} {{h}}""";
+    }
+}

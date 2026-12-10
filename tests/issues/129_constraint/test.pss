@@ -1,0 +1,23 @@
+// PSS 3.1 8.5.8: the conditional operator in constraints: as an operand whose condition
+// reads no rand field, as an operand whose condition reads a rand field, as the
+// constraint itself, and in a bound of a domain.
+component pss_top {
+    action root_a {
+        int c = 1;
+        rand int v;
+        rand int w;
+        rand bit[4] r;
+        rand bit[4] x;
+        rand bit[4] y;
+        rand bit[4] z;
+        rand bit[8] in [(1 > 0 ? 3 : 9)..3] dom;
+        constraint v == (c > 0 ? 5 : 9);
+        constraint w == (c < 0 ? 5 : 9);
+        constraint r > 3;
+        constraint x == (r > 3 ? 6 : 2);
+        constraint c > 0 ? y == 11 : y == 12;
+        constraint r > 3 ? z == 3 : z == 4;
+
+        exec body ASM = """v = {{v}} w = {{w}} x = {{x}} y = {{y}} z = {{z}} dom = {{dom}}""";
+    }
+}

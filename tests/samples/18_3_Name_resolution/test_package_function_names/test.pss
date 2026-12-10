@@ -1,0 +1,78 @@
+// PSS 3.1 18.3 c): a bare name in a function of a package resolves in the package, not in the
+// component of the action that calls the function. Here the package constant G and the component
+// field pss_top.G share a name: the functions read the constant when they are called from an
+// action of pss_top, from an action of lib_c, which is never instantiated, from a component
+// function, from a template and from another package function. The field is reached by its path
+// from pss_top, also from a package function; it is mutable, as wr_field writes it in post_solve.
+static const map<string, int> G = {"t0" : 5, "t1" : 6};
+
+function int rd_t1() {
+    return G["t1"];
+}
+function int rd_sz() {
+    return G.size();
+}
+function int rd_sz_nested() {
+    return rd_sz();
+}
+function int rd_field() {
+    return pss_top.G.size();
+}
+function void wr_field(string k, int v) {
+    pss_top.G[k] = v;
+}
+
+component lib_c {
+    action la {
+        int a = 0;
+        int b = 0;
+        int n = 0;
+        exec post_solve {
+            a = rd_t1();
+            b = rd_sz();
+            n = rd_sz_nested();
+            wr_field("FROM_LIB", 1);
+        }
+        exec body ASM = """ # la rd_t1={{a}} rd_sz={{b}} rd_sz_nested={{n}} tpl_rd_t1={{rd_t1()}} tpl_rd_sz={{rd_sz()}} """;
+    }
+}
+
+component pss_top {
+    mutable map<string, int> G;
+    exec init_down {
+        G.insert("ONLY_FIELD", 1);
+        G.insert("SECOND", 2);
+        G.insert("THIRD", 3);
+    }
+    function int comp_rd() {
+        return rd_t1() + rd_sz();
+    }
+    action root_a {
+        int a = 0;
+        int b = 0;
+        int c = 0;
+        exec post_solve {
+            a = rd_t1();
+            b = rd_sz();
+            c = comp_rd();
+        }
+        activity {
+            do root_a_body_a {.a = this.a, .b = this.b, .c = this.c};
+            do lib_c::la;
+            do done_a;
+        }
+    }
+    action root_a_body_a {
+        int a = 0;
+        int b = 0;
+        int c = 0;
+        exec body ASM = """ # root rd_t1={{a}} rd_sz={{b}} comp_rd={{c}} """;
+    }
+    action done_a {
+        int f = 0;
+        exec post_solve {
+            f = rd_field();
+        }
+        exec body ASM = """ # done field_size={{f}} """;
+    }
+}

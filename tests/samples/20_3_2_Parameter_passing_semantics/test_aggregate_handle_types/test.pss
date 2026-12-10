@@ -1,0 +1,106 @@
+// PSS 3.1 20.3.2: a parameter of an aggregate type is passed as a handle to the instance in
+// the caller, whose type is that of the parameter; a value list literal is held converted
+// to it. An expression that reads such a parameter is evaluated by the 8.7 types; one that
+// reads the result of a call whose return type is a collection of integers is evaluated
+// without them.
+//
+// - sum8 adds the elements of a list<int[8]>. Given list<int[8]> l8 = {300, 5}, which holds
+//   44 and 5 (300 keeps the 8 bits 0010_1100), and given the literal {300, 5}, it reads 44
+//   and 5: 49 (hs, hv).
+// - wraps tests a[0] + a[1] == a[2]. Given list<int[8]> lt = {100, 100, -56}, the sum is
+//   evaluated at int[8]: 200 keeps the bits 1100_1000, -56, so it holds (w8). Through the
+//   call id(lt), which returns its parameter, the comparison is evaluated without the 8.7
+//   types, 200 against -56: false (wid).
+// - Given list<int[8]> m = {100}: rd reads a[0] + 0, 100 (rm); it, the iterator, 100 (im);
+//   g passes a on to h, which reads 100 (gm). st assigns a[0] = 300, which the element
+//   holds as 44, and reads 44 (sm), and the caller's list holds 44 (sm1); cp does
+//   a[0] += 1, 101 (cm); pb pops 100 from {7, 100} (pm).
+// - pu appends 4'hF + 4'h1 to its list<int[8]> and reads the last element. The argument of
+//   push_back, a built-in method, is evaluated as the source of an assignment to the
+//   element type of the list (Table 23): 15 + 1 at 8 bits is 16 (pq).
+package p {
+    function int sum8(const list<int[8]> a) {
+        int s = 0;
+        foreach (e : a) {
+            s += e;
+        }
+        return s;
+    }
+    function bool wraps(list<int[8]> a) {
+        return a[0] + a[1] == a[2];
+    }
+    function list<int[8]> id(list<int[8]> a) {
+        return a;
+    }
+    function int rd(list<int[8]> a) {
+        return a[0] + 0;
+    }
+    function int it(list<int[8]> a) {
+        int s = 0;
+        foreach (v : a) {
+            s = v + 0;
+        }
+        return s;
+    }
+    function int h(list<int[8]> a) {
+        return a[0] + 0;
+    }
+    function int g(list<int[8]> a) {
+        return h(a);
+    }
+    function int st(list<int[8]> a) {
+        a[0] = 300;
+        return a[0] + 0;
+    }
+    function int cp(list<int[8]> a) {
+        a[0] += 1;
+        return a[0] + 0;
+    }
+    function int pb(list<int[8]> a) {
+        return a.pop_back() + 0;
+    }
+    function int pu(list<int[8]> a) {
+        a.push_back(4'hF + 4'h1);
+        return a[a.size() - 1] + 0;
+    }
+}
+component pss_top {
+    action root_a {
+        list<int[8]> l8 = {300, 5};
+        list<int[8]> lt = {100, 100, -56};
+        list<int[8]> m = {100};
+        list<int[8]> m1 = {100};
+        list<int[8]> m2 = {100};
+        list<int[8]> m3 = {7, 100};
+        list<int[8]> q8;
+        int hs;
+        int hv;
+        int rm;
+        int im;
+        int gm;
+        int sm;
+        int sm1;
+        int cm;
+        int pm;
+        int pq;
+        bool w8;
+        bool wid;
+        exec post_solve {
+            hs = p::sum8(l8);
+            hv = p::sum8({300, 5});
+            w8 = p::wraps(lt);
+            wid = p::id(lt)[0] + p::id(lt)[1] == p::id(lt)[2];
+            rm = p::rd(m);
+            im = p::it(m);
+            gm = p::g(m);
+            sm = p::st(m1);
+            sm1 = m1[0];
+            cm = p::cp(m2);
+            pm = p::pb(m3);
+            pq = p::pu(q8);
+        }
+        exec body C = """hs={{hs}} hv={{hv}} w8={{w8}} wid={{wid}}""";
+        exec body C = """rm={{rm}} im={{im}} gm={{gm}} sm={{sm}} sm1={{sm1}} cm={{cm}}""";
+        exec body C = """pm={{pm}} pq={{pq}}""";
+    }
+}

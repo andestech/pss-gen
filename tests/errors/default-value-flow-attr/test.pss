@@ -1,0 +1,23 @@
+// PSS 3.1 Section 13.1.11: a default value constraint is an equality of the attribute to
+// a constant expression. An attribute of a flow object, read through the output
+// reference msg, is no constant expression (8.2).
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] x;
+        rand bit[8] y;
+    }
+
+    action send_a {
+        output msg_buf msg;
+        constraint y_fixed { msg.y == 3; }
+        constraint default msg.x == msg.y;
+        exec body ASM = """x = {{msg.x}} y = {{msg.y}}""";
+    }
+
+    action root_a {
+        send_a send;
+        activity {
+            send;
+        }
+    }
+}

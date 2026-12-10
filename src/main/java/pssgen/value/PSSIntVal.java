@@ -30,7 +30,9 @@ public class PSSIntVal extends PSSVal {
 		m_val = val;
 		PSSIntModel int_model = (PSSIntModel)model;
 		int width = int_model.getSize();
-		if (!int_model.isSigned() && width != PSSIntModel.DEFAULT_INT_SIZE) {
+		// a value that fits the width is kept as it is, so a wide type builds no mask
+		if (!int_model.isSigned() && width != PSSIntModel.UNSIZED_NUMBER_SIZE
+				&& (m_val.signum() < 0 || m_val.bitLength() > width)) {
 			m_val = _extract(width - 1, 0);
 		}
 	}
@@ -39,24 +41,24 @@ public class PSSIntVal extends PSSVal {
 		return new PSSIntVal(BigInteger.ONE);
 	}
 
+	/**
+	 * PSS 3.1 Section 7.12.1 d): makes this the value cast to the integer type type. The
+	 * value is truncated or extended to the bit size of the type (Section 8.7.2: a signed
+	 * value is sign-extended, an unsigned one zero-extended, which both keep the number)
+	 * and read as a value of the type: the low bits of the number, as two's complement
+	 * when the type is signed. So a number that the type holds is kept.
+	 */
 	@Override
 	public void setTypeModel (PSSModel type) {
 		if (!(type instanceof PSSIntModel)) {
 			PSSMessage.Fatal("Casting integer to " + type.getClass().getSimpleName() + " is not yet support");
 		}
-		// LRM v3.0 Section 7.12 Data type conversion
-		PSSModel ori_model = super.getTypeModel();
-		int ori_width = ((PSSIntModel)ori_model).getSize();
-		int new_width = ((PSSIntModel)type).getSize();
-		if        (new_width < ori_width) {
-			// truncated if casting_type width is smaller than original
-			m_val = _extract(new_width - 1, 0);
-			super.setTypeModel(type);
-		} else if (ori_width < new_width) {
-			// left-zero-padded if casting_type width is larger than original
-			m_val = _extract(new_width - 1, 0);
-			super.setTypeModel(type);
-		}
+		PSSIntModel to = (PSSIntModel) type;
+		int width = to.getSize();
+		m_val = _extract(width - 1, 0);
+		if (to.isSigned() && width > 0 && m_val.testBit(width - 1))
+			m_val = m_val.subtract(BigInteger.ONE.shiftLeft(width));
+		super.setTypeModel(type);
 	}
 
 	@Override
@@ -270,9 +272,9 @@ public class PSSIntVal extends PSSVal {
 		return Div(rhs_int);
 	}
 	protected PSSVal Div (BigInteger rhs) {
-		// PSS 2.0 Section 9.5.1: "Division or modulus by zero shall be considered illegal."
+		// PSS 3.1 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
 		if (rhs.signum() == 0)
-			PSSMessage.Error("PSS 2.0 Section 9.5.1", "division by zero: " + getText() + " / 0");
+			PSSMessage.Error("PSS 3.1 Section 8.5.1", "division by zero: " + getText() + " / 0");
 		BigInteger result = m_val.divide(rhs);
 		return new PSSIntVal(result);
 	}
@@ -288,27 +290,56 @@ public class PSSIntVal extends PSSVal {
 		return Mod(rhs_int);
 	}
 	protected PSSVal Mod (BigInteger rhs) {
-		// PSS 2.0 Section 9.5.1: "Division or modulus by zero shall be considered illegal."
+		// PSS 3.1 Section 8.5.1: "Division or modulus by zero shall be considered illegal."
 		if (rhs.signum() == 0)
-			PSSMessage.Error("PSS 2.0 Section 9.5.1", "modulus by zero: " + getText() + " % 0");
-		// PSS 2.0 Section 9.5.1: the result of a modulus operation takes the sign of the first operand.
+			PSSMessage.Error("PSS 3.1 Section 8.5.1", "modulus by zero: " + getText() + " % 0");
+		// PSS 3.1 Section 8.5.1: the result of a modulus operation takes the sign of the first operand.
 		BigInteger result = m_val.remainder(rhs);
 		return new PSSIntVal(result);
 	}
 
 	@Override
 	public PSSVal LeftShift (PSSVal rhs) {
-		int rhs_int = rhs.toInt();
-		return LeftShift(rhs_int);
+		return shiftLeft(m_val, rhs);
 	}
 	/**
-	 * PSS 2.0 Section 9.7.1, Table 18: the shifted operand is context-determined, so
+	 * v << rhs on integers of unlimited size (PSS 3.1 Section 8.5.7). The amount is not
+	 * narrowed to a Java int: a value of 0 stays 0 by any amount, and the result of
+	 * another value shifted by more than a Java int holds cannot be held.
+	 */
+	static PSSVal shiftLeft(BigInteger v, PSSVal rhs) {
+		BigInteger n = amount(rhs);
+		if (n.signum() < 0) PSSMessage.Error("PSS 3.1 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + n);
+		if (n.bitLength() <= 31)
+			return new PSSIntVal(v.shiftLeft(n.intValue()));
+		if (v.signum() != 0) PSSMessage.Error("PSS 3.1 Section 8.5.7 Shift operators", "the result of a left shift by " + n + " bit positions is too large to be held");
+		return new PSSIntVal(BigInteger.ZERO);
+	}
+	/** The amount of a shift; a value that is no integer value is the error of toInt. */
+	private static BigInteger amount(PSSVal rhs) {
+		return rhs instanceof PSSIntVal ? rhs.toBigInteger() : BigInteger.valueOf(rhs.toInt());
+	}
+	/**
+	 * v >> rhs on integers of unlimited size (PSS 3.1 Section 8.5.7). The amount is not
+	 * narrowed to a Java int: more bit positions than a Java int holds leave no bit of
+	 * the value, 0, or -1 for a negative value, whose sign is kept.
+	 */
+	static BigInteger shiftRight(BigInteger v, PSSVal rhs) {
+		BigInteger n = amount(rhs);
+		if (n.signum() < 0) PSSMessage.Error("PSS 3.1 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + n);
+		if (n.bitLength() <= 31)
+			return v.shiftRight(n.intValue());
+		return v.signum() < 0 ? BigInteger.ONE.negate() : BigInteger.ZERO;
+	}
+	/**
+	 * PSS 3.1 Section 8.7.1, Table 22: the shifted operand is context-determined, so
 	 * the result keeps the bits shifted past this value's own width, as the result of
-	 * every other operator does; an assignment then truncates it to the target width.
+	 * every other operator does; an assignment then truncates it to the target width
+	 * (Section 8.7.2).
 	 */
 	@Override
 	public PSSVal LeftShift (int rhs) {
-		if (rhs < 0) PSSMessage.Error("PSS 3.0 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + rhs);
+		if (rhs < 0) PSSMessage.Error("PSS 3.1 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + rhs);
 
 		BigInteger result = m_val.shiftLeft(rhs);
 		return new PSSIntVal(result);
@@ -316,12 +347,11 @@ public class PSSIntVal extends PSSVal {
 
 	@Override
 	public PSSVal RightShift (PSSVal rhs) {
-		int rhs_int = rhs.toInt();
-		return RightShift(rhs_int);
+		return new PSSIntVal(shiftRight(m_val, rhs), (PSSIntModel)super.getTypeModel());
 	}
 	@Override
 	public PSSVal RightShift (int rhs) {
-		if (rhs < 0) PSSMessage.Error("PSS 3.0 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + rhs);
+		if (rhs < 0) PSSMessage.Error("PSS 3.1 Section 8.5.7 Shift operators", "shift operand should not be negative value: " + rhs);
 
 		PSSIntModel model = (PSSIntModel)super.getTypeModel();
 		BigInteger result = m_val.shiftRight(rhs);
@@ -427,6 +457,42 @@ public class PSSIntVal extends PSSVal {
 			return m_val.equals(i.m_val);
 		}
 		return false;
+	}
+
+	/**
+	 * With -warn_int_overflow, the value on integers of unlimited size of the expression
+	 * that gave this value, when that differs from it (see withUnbounded); else null.
+	 */
+	public BigInteger unbounded() {
+		return null;
+	}
+
+	/**
+	 * This value, as a new value of the same type that also carries u, the value of the
+	 * expression that gave it on integers of unlimited size: a store that narrows it to u
+	 * keeps what the expression means and is not reported (see PSSIntInst.assign). The
+	 * value goes wherever this one would, so u reaches the store however far it is.
+	 *
+	 * @param u the value on integers of unlimited size
+	 * @return the value
+	 */
+	public PSSIntVal withUnbounded(BigInteger u) {
+		return new Unbounded(m_val, getTypeModel(), u);
+	}
+
+	/** a value that carries the value of its expression on integers of unlimited size */
+	private static final class Unbounded extends PSSIntVal {
+		private final BigInteger m_unbounded;
+
+		Unbounded(BigInteger val, PSSModel model, BigInteger u) {
+			super(val, model);
+			m_unbounded = u;
+		}
+
+		@Override
+		public BigInteger unbounded() {
+			return m_unbounded;
+		}
 	}
 
 }

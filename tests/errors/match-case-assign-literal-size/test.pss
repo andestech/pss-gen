@@ -1,0 +1,16 @@
+// PSS 3.1 4.8.2, 20.7.10: a value list literal assigned to an array has as many elements
+// as the array; the error in the statement of a match choice starts with the location of
+// that statement, not of the match statement.
+component pss_top {
+    action root_a {
+        int k = 1;
+        array<int, 2> a;
+        exec post_solve {
+            match (k) {
+                [1] : a = {1, 2, 3};
+                default : a = {4, 5};
+            }
+        }
+        exec body ASM = """a0 = {{a[0]}}""";
+    }
+}

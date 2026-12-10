@@ -1,4 +1,4 @@
-// PSS 2.0 4.8.1: {} inside a map literal is the empty value of a collection value type.
+// PSS 3.1 4.8.1: {} inside a map literal is the empty value of a collection value type.
 component pss_top {
     action root_a {
         map<int, list<int> > ml;

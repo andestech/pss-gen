@@ -1,0 +1,8 @@
+// PSS 3.1 8.5.9: an integer without [...] is not a valid right-hand side of 'in'.
+component pss_top {
+    action root_a {
+        rand int v;
+        constraint v in 5;
+        exec body ASM = """v={{v}}""";
+    }
+}

@@ -1,0 +1,13 @@
+// PSS 3.1 17.4 b): a private static constant of a struct, named by its type, from an
+// action that is not declared in the struct.
+struct S1 {
+    private static const int K = 3;
+    rand bit[4] a;
+}
+component pss_top {
+    action root_a {
+        rand int x;
+        constraint x == S1::K;
+        exec body ASM = """x={{x}}""";
+    }
+}

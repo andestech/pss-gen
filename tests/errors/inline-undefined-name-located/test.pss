@@ -1,0 +1,15 @@
+// A name that names nothing in an in-line constraint is reported with the location of the
+// name.
+component pss_top {
+    action sub_a {
+        rand bit[4] a;
+        exec body ASM = """a={{a}}""";
+    }
+    action root_a {
+        activity {
+            do sub_a with {
+                a == zz;
+            };
+        }
+    }
+}

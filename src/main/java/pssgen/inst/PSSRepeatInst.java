@@ -2,6 +2,8 @@ package pssgen.inst;
 
 import java.util.*;
 
+import pssgen.activity.PSSTraversalList;
+
 public class PSSRepeatInst extends PSSInst {
 
 	public PSSRepeatInst() {
@@ -13,6 +15,12 @@ public class PSSRepeatInst extends PSSInst {
 	}
 	public void addSequentialTraversal(PSSActionInst t) {
 		getParent().addSequentialTraversal(t);
+	}
+	public void flushTraversals() {
+		getParent().flushTraversals();
+	}
+	public PSSTraversalList recordedTraversals() {
+		return getParent().recordedTraversals();
 	}
 }
 

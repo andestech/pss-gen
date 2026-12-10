@@ -1,0 +1,13 @@
+// A compile if in a struct.
+component pss_top {
+    static const int N = 2;
+    struct s_t {
+        rand bit[4] a;
+        compile if (N > 1) {
+            rand bit[4] b;
+        }
+    }
+    action root_a {
+        rand s_t s;
+    }
+}

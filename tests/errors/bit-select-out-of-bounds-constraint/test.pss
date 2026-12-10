@@ -1,0 +1,9 @@
+// PSS 3.1 8.6.1: a bit-select of a rand field in a constraint shall not access an
+// out-of-bounds bit index; no value of the field has the bit 4.
+component pss_top {
+    action root_a {
+        rand bit[4] v;
+        constraint v[4] == 1;
+        exec body ASM = """v = {{v}}""";
+    }
+}

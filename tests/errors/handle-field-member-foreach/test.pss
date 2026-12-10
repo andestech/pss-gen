@@ -1,0 +1,18 @@
+// PSS 3.1 13.4.8, 13.1.8: a member constraint of root_a on the list of the sub-action
+// handle s. PSSGen solves root_a before its activity traverses s, and the fields of s are
+// made at that traversal, so the constraint is reported as unsupported.
+component pss_top {
+    action sub_a {
+        rand list<bit[8]> hl = {0, 0};
+        exec body ASM = """h0={{hl[0]}} h1={{hl[1]}}""";
+    }
+    action root_a {
+        sub_a s;
+        constraint foreach (e : s.hl) {
+            e in [3..5];
+        }
+        activity {
+            s;
+        }
+    }
+}

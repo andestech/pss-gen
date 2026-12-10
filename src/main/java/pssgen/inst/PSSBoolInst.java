@@ -25,7 +25,7 @@ public class PSSBoolInst extends PSSInst implements PSSIScalarInst {
 	public void assignDomain(PSSDomain domain) {
 		m_domain = (PSSIntDomain) domain;
 		if (m_domain.isEmpty()) {
-			PSSMessage.Error("OVERCONSTRAINT", "'" + getHierarchyId() + "' is over-constrained");
+			PSSMessage.Error("OVERCONSTRAINT", "'" + getMessageId() + "' is over-constrained");
 		}
 	}
 
@@ -68,7 +68,7 @@ public class PSSBoolInst extends PSSInst implements PSSIScalarInst {
 		m_val = val.toBool();
 	}
 
-	/** PSS 2.0 Section 8.3: a bool that is not initialized is false. */
+	/** PSS 3.1 Section 7.4: a bool that is not initialized is false. */
 	public String toTargetCode() {
 		return String.valueOf(m_val);
 	}

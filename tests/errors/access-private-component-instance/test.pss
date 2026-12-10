@@ -1,0 +1,16 @@
+// PSS 3.1 17.4 b): a component instance field declared private is an attribute of the
+// component that holds it; an action of the component above reaches it through comp.
+component sub_c {
+    int k = 9;
+}
+component mid_c {
+    private sub_c sub;
+}
+component pss_top {
+    mid_c mid;
+    action root_a {
+        rand int x;
+        constraint x == comp.mid.sub.k;
+        exec body ASM = """x={{x}}""";
+    }
+}

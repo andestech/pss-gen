@@ -1,0 +1,14 @@
+// PSS 3.1 8.5.3: '!=' is not defined on a string and a number.
+component pss_top {
+    action root_a {
+        rand string s;
+        int hit = 0;
+        constraint s in ["a", "b"];
+        exec post_solve {
+            if (s != 1) {
+                hit = 1;
+            }
+        }
+        exec body ASM = """s={{s}} hit={{hit}}""";
+    }
+}

@@ -1,0 +1,16 @@
+// PSS 3.1 8.5.3: null is compared only with an expression of a reference type; an
+// instance path to a component names the instance, not a reference to it.
+component sub_c {
+}
+
+component pss_top {
+    sub_c s1;
+    action root_a {
+        int x = 0;
+        exec post_solve {
+            if (comp.s1 != null)
+                x = 1;
+        }
+        exec body ASM = """x = {{x}}""";
+    }
+}

@@ -1,0 +1,17 @@
+// PSS 3.1 20.2.7: "Recursive function calls are allowed." The default value of the
+// parameter of dflt_f is a call of dflt_f that gives no argument, so each call evaluates
+// the default before its body starts, without end. The call counts as open from the
+// evaluation of its defaults on, and the run stops with the error of the used-up stack.
+function int dflt_f(int n = dflt_f()) {
+    return n;
+}
+
+component pss_top {
+    action root_a {
+        int t;
+        exec post_solve {
+            t = dflt_f();
+        }
+        exec body ASM = """t = {{t}}""";
+    }
+}

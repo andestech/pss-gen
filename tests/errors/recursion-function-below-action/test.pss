@@ -1,0 +1,29 @@
+// PSS 3.1 20.2.7: "Recursive function calls are allowed." The recursion of loop_f has
+// no end and starts in leaf_a, two traversals below the root action. The error of the
+// used-up stack counts the traversals of sub-actions that were open as well, here the
+// ones of mid_a and leaf_a.
+function int loop_f(int n) {
+    return loop_f(n + 1);
+}
+
+component pss_top {
+    action leaf_a {
+        int t;
+        exec post_solve {
+            t = loop_f(0);
+        }
+        exec body ASM = """t = {{t}}""";
+    }
+
+    action mid_a {
+        activity {
+            do leaf_a;
+        }
+    }
+
+    action root_a {
+        activity {
+            do mid_a;
+        }
+    }
+}

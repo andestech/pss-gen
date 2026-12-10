@@ -1,0 +1,100 @@
+// PSS 3.1 7.9.2: the size of an array type is a constant expression, which may name a
+// static constant of a package or a component, also of another package, and combine it with
+// operators. A function parameter or return type with such a size takes a value list
+// literal (4.8.2, 8.4.3), the result of a function of that type, and a parameter of that
+// type passed on: with N = 3 and M = 2, f({1, 2, 3}) gives 4, g()[3] 4, h()[1] 6,
+// k({1, 2, 3, 4}) 4, c({7, 8, 9}) 8, nest({{1, 2}, {3, 4}, {5, 6}}) 3, f(ga()) 16,
+// comp.c(comp.gc()) 5, fw({4, 5, 6}) 10, id({4, 5, 6})[2] 6 and f(g3()) 16. In gloc() a
+// local variable, and in hn() a parameter, is named N: gloc()[2] gives 3 and
+// hn(2, {1, 2, 3}) 203.
+// PSSGen does not evaluate a size that names a constant here, and holds the value as given
+// (docs/SUPPORT.md): w({200, 1, 2}) reads 200, where a value of int[8] is -56 (Table 23), and
+// sz({1, 2}) runs and gives 2, where 4.8.2 and 8.4.3 give a value list literal the number of
+// elements of its array type.
+package p {
+    static const int N = 3;
+    function int f(const array<int, N> a) {
+        return a[0] + a[2];
+    }
+    function array<int, N + 1> g() {
+        return {1, 2, 3, 4};
+    }
+    function array<int, N> ga() {
+        return {7, 8, 9};
+    }
+    function array<int, 3> g3() {
+        return {7, 8, 9};
+    }
+    function int fw(const array<int, N> a) {
+        return f(a);
+    }
+    function array<int, N> id(const array<int, N> a) {
+        return a;
+    }
+    function array<int, N> gloc() {
+        int N = 5;
+        return {1, 2, 3};
+    }
+    function int hn(int N, const array<int, N> a) {
+        return N * 100 + a.size();
+    }
+    function int w(const array<int[8], N> a) {
+        return a[0];
+    }
+    function int sz(const array<int, N> a) {
+        return a.size();
+    }
+}
+component pss_top {
+    static const int M = 2;
+    function array<int, M> h() {
+        return {5, 6};
+    }
+    function int k(const array<int, 2 * M> a) {
+        return a[3];
+    }
+    function int c(const array<int, p::N> a) {
+        return a[1];
+    }
+    function array<int, p::N> gc() {
+        return {4, 5, 6};
+    }
+    function int nest(const array<array<int, M>, p::N> a) {
+        return a.size();
+    }
+    action root_a {
+        int rf = 0;
+        int rg = 0;
+        int rh = 0;
+        int rk = 0;
+        int rc = 0;
+        int rn = 0;
+        int ch = 0;
+        int cc = 0;
+        int fw = 0;
+        int id = 0;
+        int mx = 0;
+        int lo = 0;
+        int pn = 0;
+        int ow = 0;
+        int os = 0;
+        exec post_solve {
+            rf = p::f({1, 2, 3});
+            rg = p::g()[3];
+            rh = comp.h()[1];
+            rk = comp.k({1, 2, 3, 4});
+            rc = comp.c({7, 8, 9});
+            rn = comp.nest({{1, 2}, {3, 4}, {5, 6}});
+            ch = p::f(p::ga());
+            cc = comp.c(comp.gc());
+            fw = p::fw({4, 5, 6});
+            id = p::id({4, 5, 6})[2];
+            mx = p::f(p::g3());
+            lo = p::gloc()[2];
+            pn = p::hn(2, {1, 2, 3});
+            ow = p::w({200, 1, 2});
+            os = p::sz({1, 2});
+        }
+        exec body ASM = """rf={{rf}} rg={{rg}} rh={{rh}} rk={{rk}} rc={{rc}} rn={{rn}} ch={{ch}} cc={{cc}} fw={{fw}} id={{id}} mx={{mx}} lo={{lo}} pn={{pn}} ow={{ow}} os={{os}}""";
+    }
+}

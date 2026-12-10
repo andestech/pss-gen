@@ -1,0 +1,64 @@
+// PSS 3.1 8.2: the initializer of a static const may call a pure function with constant
+// arguments (literals, aggregate literals, other constants); the function may read other
+// static constants. A struct constant without initializer has the field defaults (7.1.1).
+// The constants are read from a member constraint, an in-line constraint, an exec block, a
+// template, an activity if, a package function and field initializers of pss_top. The
+// compound action root_a prints its fields through the atomic action root_a_body_a.
+struct options_s {
+    int width = 64;
+    string tag = "t64";
+};
+static const options_s opts;
+
+pure function int mk(int w) {
+    return w / 8 + 1;
+}
+pure function set<string> mk_set(const set<string> base) {
+    set<string> s = base;
+    s.insert(opts.tag);
+    return s;
+}
+static const int K = mk(opts.width);
+static const set<string> S = mk_set({"a", "b"});
+
+function int k_plus(int d) {
+    return K + d;
+}
+
+component pss_top {
+    int from_init = K * 2;
+    set<string> s_copy = S;
+    action sub_a {
+        rand int v;
+        exec body ASM = """sub v={{v}}""";
+    }
+    action root_a {
+        rand int c;
+        constraint c == K;
+        int e = 0;
+        int sz = 0;
+        int f = 0;
+        exec post_solve {
+            e = K + 1;
+            sz = S.size();
+            f = k_plus(2);
+        }
+        activity {
+            do root_a_body_a {.c = this.c, .e = this.e, .sz = this.sz, .f = this.f};
+            do sub_a with { v == K + 10; };
+            if ("t64" in S) {
+                do sub_a with { v == 1; };
+            }
+            if (K == 9) {
+                do sub_a with { v == 2; };
+            }
+        }
+    }
+    action root_a_body_a {
+        int c;
+        int e;
+        int sz;
+        int f;
+        exec body ASM = """c={{c}} e={{e}} K={{K}} sz={{sz}} f={{f}} top={{pss_top.from_init}} copy={{pss_top.s_copy.size()}}""";
+    }
+}

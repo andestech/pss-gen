@@ -1,0 +1,14 @@
+// PSS 3.1 18.1.3: an import in the global scope is in effect in its source file only.
+// other.pss imports k_pkg in its global scope; this file does not.
+function int f2() {
+    return K + 1;
+}
+component pss_top {
+    action root_a {
+        int r = 0;
+        exec post_solve {
+            r = f2();
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

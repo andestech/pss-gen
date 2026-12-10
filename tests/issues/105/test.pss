@@ -1,0 +1,41 @@
+// Issue #105: a recursion that ends runs to its end. sum_f(200) nests 201 calls and
+// gives 20100; down_a traverses itself with n counting down from 20 to 0, 21 traversals
+// one inside the other, and each prints its n through show_a first.
+function int sum_f(int n) {
+    if (n == 0) {
+        return 0;
+    }
+    return n + sum_f(n - 1);
+}
+
+component pss_top {
+    action sum_a {
+        int t;
+        exec post_solve {
+            t = sum_f(200);
+        }
+        exec body ASM = """t = {{t}}""";
+    }
+
+    action show_a {
+        rand bit[8] v;
+        exec body ASM = """n = {{v}}""";
+    }
+
+    action down_a {
+        rand bit[8] n;
+        activity {
+            do show_a with { v == this.n; };
+            if (n > 0) {
+                do down_a with { n == this.n - 1; };
+            }
+        }
+    }
+
+    action root_a {
+        activity {
+            do sum_a;
+            do down_a with { n == 20; };
+        }
+    }
+}

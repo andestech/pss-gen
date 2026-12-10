@@ -1,0 +1,9 @@
+// A procedural randomize statement with an in-line constraint.
+component pss_top {
+    action root_a {
+        exec post_solve {
+            int x;
+            randomize x with { x < 5; }
+        }
+    }
+}

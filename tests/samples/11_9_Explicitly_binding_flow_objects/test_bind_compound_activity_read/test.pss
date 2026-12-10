@@ -1,0 +1,41 @@
+// PSS 3.1 11.8.3, 11.9: the bind names w.a2.o before w is traversed, and the if
+// condition reads the field x of w.a2, which traverses w to give it its value. Both
+// branches traverse c, which shows the value that w.a2 sends.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        rand bit[4] x;
+        output msg_buf o;
+        exec body ASM = """send {{o.v}} {{x}}""";
+    }
+
+    action show_a {
+        input msg_buf i;
+        exec body ASM = """show {{i.v}}""";
+    }
+
+    action wrap_a {
+        send_a a1, a2;
+        activity {
+            a1;
+            a2;
+        }
+    }
+
+    action root_a {
+        wrap_a w;
+        show_a c;
+        activity {
+            bind w.a2.o c.i;
+            w;
+            if (w.a2.x > 7) {
+                c;
+            } else {
+                c;
+            }
+        }
+    }
+}

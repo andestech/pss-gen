@@ -1,0 +1,21 @@
+// PSS 3.1 13.4.8: a member constraint on the comps of two handles, h and g, binds once
+// both are traversed. PSSGen carries a member constraint on the comp of one handle to
+// the traversal of that handle only, and reports this one as unsupported.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """sub_a tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    action root_a {
+        sub_c::sub_a h, g;
+        constraint { h.comp != this.comp.s2; h.comp != g.comp; }
+        activity {
+            h;
+            g;
+        }
+    }
+}

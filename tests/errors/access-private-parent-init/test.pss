@@ -1,0 +1,14 @@
+// PSS 3.1 17.4 b): an exec block of a component writes a private attribute of a
+// sub-component.
+component sub_c {
+    private int k = 9;
+}
+component pss_top {
+    sub_c sub;
+    exec init_down {
+        sub.k = 1;
+    }
+    action root_a {
+        exec body ASM = """x""";
+    }
+}

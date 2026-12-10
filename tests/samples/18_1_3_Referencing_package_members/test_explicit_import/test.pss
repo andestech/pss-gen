@@ -1,0 +1,51 @@
+// PSS 3.1 Section 18.1.3: an explicit import makes one member of a package visible by its
+// name: a static constant, a function, a struct, an enum type and a nested package, in the
+// global scope, a package and a component. The same name imported twice from one package,
+// also through an alias of it, is legal.
+import lib::K;
+import lib::twice;
+package lib {
+    const int K = 3;
+    const int L = 4;
+    function int twice(int v) {
+        return 2 * v;
+    }
+    struct s {
+        rand bit[4] f;
+        constraint f == 5;
+    }
+    enum color { RED, GREEN = 6 };
+    package inner {
+        const int M = 7;
+    }
+}
+package p {
+    import lib::L;
+    import lib as ll;
+    import ll::L;
+    const int PL = L + 10;
+}
+component pss_top {
+    import lib::s;
+    import lib::color;
+    import lib::inner;
+    import inner::M;
+    action root_a {
+        int k = 0;
+        int t = 0;
+        int l = 0;
+        int m = 0;
+        int n = 0;
+        rand s v;
+        rand color c;
+        constraint c == color::GREEN;
+        exec post_solve {
+            k = K;
+            t = twice(K);
+            l = p::PL;
+            m = M;
+            n = inner::M;
+        }
+        exec body ASM = """ # k={{k}} t={{t}} l={{l}} f={{v.f}} c={{c}} m={{m}} n={{n}}""";
+    }
+}

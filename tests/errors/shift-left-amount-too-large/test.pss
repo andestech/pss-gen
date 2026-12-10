@@ -1,0 +1,12 @@
+// A left shift in a constraint is evaluated on integers of unlimited size, so the result
+// of a shift of a value other than 0 by 2**31 or more bit positions cannot be held.
+component pss_top {
+    action root_a {
+        bit[8] n = 200;
+        rand int d;
+
+        constraint d == (n << 0x100000000);
+
+        exec body ASM = """d = {{d}}""";
+    }
+}

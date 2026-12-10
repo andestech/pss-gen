@@ -1,0 +1,22 @@
+// PSS 3.1 8.5.3, 11.3.1.1 f), 13.4.5: comp of subc::A is a reference to subc, compared
+// only with an instance of subc; sub3 is a suba.
+component suba {
+    int x = 0;
+}
+
+component subc {
+    int x = 0;
+    action A {
+        exec body ASM = """A x={{comp.x}}""";
+    }
+}
+
+component pss_top {
+    subc sub1, sub2;
+    suba sub3;
+    action root_a {
+        activity {
+            do subc::A with { comp == this.comp.sub3; };
+        }
+    }
+}

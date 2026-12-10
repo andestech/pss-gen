@@ -1,0 +1,7 @@
+// exec run_start and run_end blocks written as target templates (PSS 3.1 Section 20.1.2).
+component pss_top {
+    action root_a {
+        exec run_start ASM = """# bring-up""";
+        exec run_end ASM = """# bring-down""";
+    }
+}

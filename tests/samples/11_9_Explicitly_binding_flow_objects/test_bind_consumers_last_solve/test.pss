@@ -1,0 +1,48 @@
+// PSS 3.1 13.4.3: the values of a buffer object satisfy the constraints of every action
+// that inputs it. PSSGen solves the object with each consumer in turn, each solve with
+// the constraints of its own consumer and of the consumers solved before it: the solve of
+// b applies 'i.v > 100' of a, and the solve of c both 'i.v > 100' and 'i.v < 200', so the
+// value printed satisfies the constraints of a, b and c.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action a_a {
+        input msg_buf i;
+        constraint i.v > 100;
+        exec body ASM = """a {{i.v}}""";
+    }
+
+    action b_a {
+        input msg_buf i;
+        constraint i.v < 200;
+        exec body ASM = """b {{i.v}}""";
+    }
+
+    action c_a {
+        input msg_buf i;
+        constraint i.v > 100;
+        constraint i.v < 200;
+        exec body ASM = """c {{i.v}}""";
+    }
+
+    action root_a {
+        send_a p;
+        a_a a;
+        b_a b;
+        c_a c;
+        activity {
+            p;
+            a;
+            b;
+            c;
+            bind p.o {a.i, b.i, c.i};
+        }
+    }
+}

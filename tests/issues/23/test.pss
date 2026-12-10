@@ -20,7 +20,7 @@ component pss_top {
     action root_a {
         activity {
             do printStr with { str == "normal"; };
-            if (1) {
+            if (true) {
                 do print1;
             };
         }

@@ -1,0 +1,32 @@
+// PSS 3.1 Sections 8.4.3 and 18.3 a): the left operand of == or != gives the right one its
+// expected type, so in a comparison with L, of type color_e, the name GREEN is the item of
+// color_e, declared before K and N. The item GREEN of light_e, which package p declares after
+// them, is not referenced, so 18.2 c) does not apply to it: K is false and N true. In package
+// q, B in the comparison with x is the item E::B, not the constant q::B declared after Q, so
+// Q is true.
+enum color_e { RED, GREEN };
+package p {
+    const color_e L = RED;
+    const bool K = (L == GREEN);
+    const bool N = (L != GREEN);
+    enum light_e { GREEN, AMBER };
+}
+package q {
+    enum E { A, B };
+    const E x = B;
+    const bool Q = (x == B);
+    const int B = 5;
+}
+component pss_top {
+    action root_a {
+        int k = 0;
+        int n = 0;
+        int r = 0;
+        exec post_solve {
+            k = p::K ? 1 : 0;
+            n = p::N ? 1 : 0;
+            r = q::Q ? 1 : 0;
+        }
+        exec body ASM = """ # k={{k}} n={{n}} r={{r}}""";
+    }
+}

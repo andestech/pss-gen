@@ -1,0 +1,51 @@
+// PSS 3.1 13.1.11 h), 11.3.1.1: the solve of the producer starts again with the next
+// instance of its component type, and the consumer's default constraint on x holds
+// in the new solve too. pre_solve runs with the first instance of the order and
+// records its tag; with that instance, y would have to be above 100, so the solve
+// fails and the next instance is taken, whatever the order. The producer's post_solve
+// reads x, and whether the instance is another one than the first.
+buffer data_buf {
+    rand bit[8] in [0..100] x;
+    rand bit[8] in [0..100] y;
+}
+
+component sub_c {
+    int tag = 0;
+    action send_a {
+        output data_buf data;
+        int first = 0;
+        bit[8] k;
+        bool moved;
+        exec pre_solve {
+            first = comp.tag;
+        }
+        constraint comp.tag != first || data.y > 100;
+        exec post_solve {
+            k = data.x;
+            moved = comp.tag != first;
+        }
+        exec body ASM = """send k = {{k}} x = {{data.x}} moved = {{moved}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+    }
+    action display_a {
+        input data_buf data;
+        constraint default data.x == 5;
+        exec body ASM = """  disp = {{data.x}}""";
+    }
+    action root_a {
+        sub_c::send_a send;
+        display_a disp;
+        activity {
+            bind send.data disp.data;
+            send;
+            disp;
+        }
+    }
+}

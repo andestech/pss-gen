@@ -1,0 +1,35 @@
+// PSS 3.1 13.1.11 f): default constraints may not be conditioned on non-constant
+// expressions. The default of the producer is conditioned on the attribute g, which is
+// not a constant expression (8.2). The model is reported when it is read, before the
+// bind, which would make the default of the producer and that of the consumer hold on
+// one object, is checked.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] x;
+    }
+
+    action send_a {
+        output msg_buf msg;
+        bit[8] g = 3;
+        constraint if (g == 3) {
+            default msg.x == 4;
+        }
+        exec body ASM = """send = {{msg.x}}""";
+    }
+
+    action display_a {
+        input msg_buf msg;
+        constraint default msg.x == 3;
+        exec body ASM = """disp = {{msg.x}}""";
+    }
+
+    action root_a {
+        send_a send;
+        display_a disp;
+        activity {
+            bind send.msg disp.msg;
+            send;
+            disp;
+        }
+    }
+}

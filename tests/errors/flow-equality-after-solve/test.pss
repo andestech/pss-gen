@@ -1,0 +1,43 @@
+// PSS 3.1 8.5.3: the member constraint o == p of dual_a makes its outputs refer to one
+// object, one for each traversal of a. The if statement reads a.x, so both traversals
+// are solved, each on its own object, before the activity is complete. The constraint
+// a.o == c.i names the handle, so it makes the objects of both traversals one, which
+// moves the references of the second traversal, already solved, onto the object of the
+// first: PSSGen stops there.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action dual_a {
+        output msg_buf o;
+        output msg_buf p;
+        rand bit[8] x;
+        constraint o == p;
+        exec body ASM = """dual {{o.v}} {{p.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        exec body ASM = """display {{i.v}}""";
+    }
+
+    action root_a {
+        dual_a a;
+        display_a c;
+        constraint a.o == c.i;
+        activity {
+            a with { o.v == 1; };
+            a with { o.v == 2; };
+            if (a.x > 0) {
+                do send_a;
+            }
+            c;
+        }
+    }
+}

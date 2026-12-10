@@ -1,0 +1,25 @@
+// PSS 3.1 8.5.3: two references are compared only when they have the same reference
+// type; ref sub_c and ref other_c differ.
+component sub_c {
+    int k = 5;
+}
+component other_c {
+    int k = 6;
+}
+component pss_top {
+    sub_c s0;
+    other_c o0;
+    ref sub_c r;
+    ref other_c q;
+    exec init_down {
+        r = s0;
+        q = o0;
+    }
+    action root_a {
+        int e;
+        exec post_solve {
+            if (comp.r == comp.q)
+                e = 1;
+        }
+    }
+}

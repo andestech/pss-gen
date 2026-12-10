@@ -1,0 +1,33 @@
+// PSS 3.1 7.10.1 a), d), 9.1.4.1 d) (Example 26): a component reference field without
+// mutable is set during construction (init_down) and read afterwards. c1.close is never
+// set, so it stays null (7.10.1 d)); == compares references (8.5.3). A reference is no
+// part of the component tree (9.1.5.3), so the init_down of c1 runs once: k counts it.
+component my_comp {
+    int data;
+    int k;
+    ref my_comp close;
+    exec init_down {
+        k = k + 1;
+    }
+}
+component pss_top {
+    my_comp c1, c2, c3;
+    exec init_down {
+        c1.data = 10;
+        c2.data = 20;
+        c3.data = 30;
+        c2.close = c1;
+        c3.close = c2;
+    }
+    action root_a {
+        int n1;
+        int e;
+        exec post_solve {
+            if (comp.c1.close == null)
+                n1 = 1;
+            if (comp.c3.close == comp.c2)
+                e = 1;
+        }
+        exec body ASM = """c2={{comp.c2.close.data}} c3={{comp.c3.close.data}} n1={{n1}} e={{e}} k={{comp.c1.k}}""";
+    }
+}

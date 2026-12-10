@@ -1,4 +1,4 @@
-// A type declared inside a compile if still has unique field names.
+// A compile if is reported before any type in it is read, so its duplicate field is not.
 compile if (true) {
     component pss_top {
         action root_a {

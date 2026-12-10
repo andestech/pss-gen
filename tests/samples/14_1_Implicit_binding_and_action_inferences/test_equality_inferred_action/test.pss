@@ -1,0 +1,36 @@
+// PSS 3.1 8.5.3 and 14.1: merge_a is inferred for the input of display_a, and its member
+// constraint makes its inputs i1 and i2 refer to one object, so one send_a is inferred
+// for both. The values are those of -seed 1.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    buffer sum_buf {
+        rand bit[8] w;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action merge_a {
+        input msg_buf i1;
+        input msg_buf i2;
+        output sum_buf o;
+        constraint i1 == i2;
+        exec body ASM = """merge {{i1.v}} {{i2.v}}""";
+    }
+
+    action display_a {
+        input sum_buf i;
+        exec body ASM = """display {{i.w}}""";
+    }
+
+    action root_a {
+        activity {
+            do display_a;
+        }
+    }
+}

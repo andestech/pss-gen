@@ -1,0 +1,14 @@
+// PSS 3.1 9.2.1 a): an action with an activity is compound and specifies no body exec
+// block; the activity may come before the body.
+component pss_top {
+    action fill_a {
+        exec body ASM = """fill""";
+    }
+    action root_a {
+        rand bit[4] n;
+        activity {
+            do fill_a;
+        }
+        exec body ASM = """region n={{n}}""";
+    }
+}

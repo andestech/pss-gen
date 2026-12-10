@@ -1,0 +1,38 @@
+// PSS 3.1 7.9.3, 7.9.3.4, 13.1.10: the operators and methods of a list in constraints on a
+// rand list: 'in', unique on its elements, and size() inside a foreach constraint on it. The
+// size of a list without rand may be read anywhere in a constraint.
+component pss_top {
+    action root_a {
+        rand list<bit[2]> l = {0, 0, 0};
+        list<bit[4]> k = {1, 2, 3, 4};
+        rand bit[2] x;
+        rand bit[8] y;
+        constraint {
+            x in l;
+            unique {l[0], l[1], l[2]};
+            foreach (l[i]) {
+                l[i] == l.size() - 1 - i;
+            }
+            y < k.size();
+        }
+        bit ok = 0;
+        exec post_solve {
+            ok = 1;
+            if (x != l[0] && x != l[1] && x != l[2]) {
+                ok = 0;
+            }
+            if (l[0] == l[1] || l[0] == l[2] || l[1] == l[2]) {
+                ok = 0;
+            }
+            foreach (l[i]) {
+                if (l[i] != 2 - i) {
+                    ok = 0;
+                }
+            }
+            if (y >= 4) {
+                ok = 0;
+            }
+        }
+        exec body ASM = """ok={{ok}}""";
+    }
+}

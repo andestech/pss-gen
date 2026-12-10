@@ -1,0 +1,10 @@
+// PSS 3.1 13.1.10: the values of the attributes of a unique constraint shall be unique.
+// A one-bit field has two values, so three of them have no solution: the solve runs out
+// of draws, and its error names the action and the constraint, with its location.
+component pss_top {
+    action root_a {
+        rand bit a, b, c;
+        constraint unique {a, b, c};
+        exec body ASM = """a = {{a}} b = {{b}} c = {{c}}""";
+    }
+}

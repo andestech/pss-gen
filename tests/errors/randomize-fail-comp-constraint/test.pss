@@ -1,0 +1,21 @@
+// PSS 3.1 13.4.5: the assignment of comp shall satisfy the constraints where comp fields
+// occur. The one instance of sub_c has tag 2, so 'comp.tag == 1' has no solution: the
+// error names the action and the constraint, and the warning for a constraint without
+// a random variable is printed once.
+component sub_c {
+    int tag = 2;
+    action sub_a {
+        rand bit[8] v;
+        constraint comp.tag == 1;
+        exec body ASM = """sub_a v={{v}}""";
+    }
+}
+
+component pss_top {
+    sub_c s;
+    action root_a {
+        activity {
+            do sub_c::sub_a;
+        }
+    }
+}

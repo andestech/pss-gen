@@ -1,0 +1,16 @@
+// PSS 3.1 20.2.3, 20.2.5: a field of a const generic struct parameter is not changed.
+struct s {
+    int x = 3;
+}
+function void decr(const struct v) {
+    v.x = v.x - 1;
+}
+component pss_top {
+    action root_a {
+        s my_s;
+        exec post_solve {
+            decr(my_s);
+        }
+        exec body ASM = """x={{my_s.x}}""";
+    }
+}

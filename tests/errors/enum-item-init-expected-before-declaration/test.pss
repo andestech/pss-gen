@@ -1,0 +1,17 @@
+// PSS 3.1 Section 18.2 c): an enum item is referenced in the initializer of a constant only
+// after its declaration. The initializer of K names the item B by its bare name, which the
+// expected type e_t resolves (PSS 3.1 Section 18.3 a)); B is declared after K.
+package my {
+    const e_t K = B;
+    enum e_t { X, B };
+}
+
+component pss_top {
+    action root_a {
+        int v = 0;
+        exec post_solve {
+            v = my::K;
+        }
+        exec body ASM = """v = {{v}}""";
+    }
+}

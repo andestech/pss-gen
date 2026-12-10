@@ -27,8 +27,8 @@ class PSSRefValTest {
 	}
 
 	@Test
-	void derefOfANullReferenceThrows() {
+	void derefKeepsANullReference() {
 		PSSRefVal r = new PSSRefVal(new PSSRefModel(new PSSIntModel(32, true)), null);
-		assertThrows(NullPointerException.class, () -> PSSRefVal.deref(r));
+		assertSame(r, PSSRefVal.deref(r));
 	}
 }

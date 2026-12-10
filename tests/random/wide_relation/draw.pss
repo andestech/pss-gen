@@ -1,0 +1,34 @@
+component pss_top {
+    action legend_a {
+        exec body ASM = """
+# Wide fields compared with each other: a draw of both fields rarely satisfies the
+# constraint, so the run time shows what each solver does instead.
+# a: rand bit[32], a == b
+# x: rand bit[32], x + y == 1000
+# lo: rand bit[32], lo < hi and hi < 1000
+# hi: rand bit[32], lo < hi and hi < 1000
+""";
+    }
+
+    action draw_a {
+        rand bit[32] a;
+        rand bit[32] b;
+        rand bit[32] x;
+        rand bit[32] y;
+        rand bit[32] lo;
+        rand bit[32] hi;
+        constraint a == b;
+        constraint x + y == 1000;
+        constraint { lo < hi; hi < 1000; }
+        exec body ASM = """a={{a}} x={{x}} lo={{lo}} hi={{hi}}""";
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (1000) {
+                do draw_a;
+            }
+        }
+    }
+}

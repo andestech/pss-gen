@@ -1,0 +1,25 @@
+// PSS 3.1 7.9.4: an index on the left side of an assignment adds a key the map does not hold;
+// a read of a held key leaves the size as it is.
+component pss_top {
+    action root_a {
+        map<int, int> mm = {1: 10};
+        map<int, map<int, int>> nest = {1: {5: 50}};
+        map<string, list<int>> ml;
+        int v = 0;
+        int n = 0;
+        int w = 0;
+
+        exec post_solve {
+            v = mm[1];
+            mm[2] = 20;
+            mm[2] += 1;
+            nest[2] = {8: 80};
+            ml["a"] = {1, 2};
+            ml["a"].push_back(3);
+            n = mm.size();
+            w = nest.size() + ml["a"].size();
+        }
+
+        exec body ASM = """v = {{v}} n = {{n}} mm[2] = {{mm[2]}} w = {{w}}""";
+    }
+}

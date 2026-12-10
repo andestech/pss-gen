@@ -1,0 +1,24 @@
+// PSS 3.1 13.4.8: constraints through an action handle that is never traversed are
+// vacuously satisfied, even when they contradict each other; only g runs.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """tag={{comp.tag}}""";
+    }
+}
+
+component pss_top {
+    sub_c s1, s2;
+    exec init_down {
+        s1.tag = 1;
+        s2.tag = 2;
+    }
+    action root_a {
+        sub_c::sub_a h, g;
+        constraint h.comp == comp.s1;
+        constraint h.comp == comp.s2;
+        activity {
+            g with { comp == this.comp.s1; };
+        }
+    }
+}

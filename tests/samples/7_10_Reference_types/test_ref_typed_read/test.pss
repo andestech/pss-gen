@@ -1,0 +1,34 @@
+// PSS 3.1 7.10.1 b): a field is read through a reference as through an instance path,
+// with its declared type: B has the expected type mode_e of m (8.4.3), and the 4-bit
+// sum wraps to 0 as Table 22 evaluates it at 4 bits.
+component sub_c {
+    enum mode_e { A, B }
+    mode_e m = B;
+    bit[4] a = 15;
+    bit[4] b = 1;
+    bit[4] c = 0;
+}
+component pss_top {
+    sub_c s0;
+    ref sub_c r;
+    exec init_down {
+        r = s0;
+    }
+    action root_a {
+        int d;
+        int t;
+        int u;
+        int w;
+        exec post_solve {
+            if (comp.s0.m == B)
+                d = 1;
+            if (comp.r.m == B)
+                t = 1;
+            if (comp.s0.a + comp.s0.b == comp.s0.c)
+                u = 1;
+            if (comp.r.a + comp.r.b == comp.r.c)
+                w = 1;
+        }
+        exec body ASM = """d={{d}} t={{t}} u={{u}} w={{w}}""";
+    }
+}

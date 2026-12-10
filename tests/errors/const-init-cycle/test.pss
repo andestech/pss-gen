@@ -1,0 +1,16 @@
+// PSS 3.1 18.2 c): a constant cannot depend on itself, also through a function its
+// initializer calls.
+pure function int f(int x) {
+    return B + x;
+}
+static const int A = f(1);
+static const int B = A + 1;
+component pss_top {
+    action root_a {
+        int a = 0;
+        exec post_solve {
+            a = A;
+        }
+        exec body ASM = """a={{a}}""";
+    }
+}

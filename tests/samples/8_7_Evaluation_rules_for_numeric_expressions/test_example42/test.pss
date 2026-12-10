@@ -1,0 +1,80 @@
+/*!
+@weakgroup      8_7_Evaluation_rules_for_numeric_expressions
+@{
+@file
+@author         Luther Lee
+@data           2026/11/23
+@brief          Test Example 42, bit size propagation, in exec code and an activity guard.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 8.7.1 : Rules for expression types <br>
+> Section 8.7.2 : Assignment-like contexts <br>
+> Section 8.7.3 : Examples <br>
+
+Example 42: with bit[8] x = 0xf0 and bit[12] y = 0xff0, x + y has the bit size 12 of the
+larger operand (Table 22), so it is 0xf0 + 0xff0 = 0x10e0 cut to 12 bits, 0x0e0, and
+(x + y) == 12'he0 holds; eq, f_eq and the activity guard, which does sub_eq, show it.
+8.7.2: stored into bit[16] z, the operands are cast to 16 bits and z is 0x10e0, 4320; so is
+the result of the function sum16, whose return type bit[16] is the context of return.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+function bool eq12(bit[8] x, bit[12] y) {
+	return (x + y) == 12'he0;
+}
+
+function bit[16] sum16(bit[8] x, bit[12] y) {
+	return x + y;
+}
+
+component pss_top {
+	action sub_eq {
+		exec body ASM = """sub_eq""";
+	}
+
+	action sub_ne {
+		exec body ASM = """sub_ne""";
+	}
+
+	action root_a {
+		bit[8]  x = 0xf0;
+		bit[12] y = 0xff0;
+		bit     eq;
+		bit     f_eq;
+		bit[16] z;
+		bit[16] f_z;
+
+		exec post_solve {
+			if ((x + y) == 12'he0)
+				eq = 1;
+			if (eq12(x, y))
+				f_eq = 1;
+			z = x + y;
+			f_z = sum16(x, y);
+		}
+
+		activity {
+			do root_a_body_a {.eq = this.eq, .f_eq = this.f_eq, .z = this.z, .f_z = this.f_z};
+			if ((x + y) == 12'he0)
+				do sub_eq;
+			else
+				do sub_ne;
+		}
+	}
+
+	action root_a_body_a {
+		bit     eq;
+		bit     f_eq;
+		bit[16] z;
+		bit[16] f_z;
+
+		exec body ASM = """eq={{eq}} f_eq={{f_eq}} z={{z}} f_z={{f_z}}""";
+	}
+}
+
+/**@}*/

@@ -1,0 +1,54 @@
+/*!
+@weakgroup      7_3_Floating_point_types
+@{
+@file
+@author         Luther Lee
+@data           2026/11/24
+@brief          Test that a float field of a type that is never instantiated is accepted.
+@version
+Portable Test and Stimulus Standard Version 3.1 <br>
+> Section 7.3 : Floating-point types <br>
+
+PSSGen does not support `float32` and `float64` and reports a field of such a type when the
+struct, action or component that holds it is instantiated. A type that is never instantiated
+may declare one:
+- the struct unused_s, which no field has as its type;
+- the component lib_c, which has no instance, and its action;
+- the action unused_a of pss_top, which no activity traverses.
+
+---------------------------------------------------------------------------------------------------
+
+### Test Command
+@code{.unparsed}
+make
+@endcode
+*/
+struct unused_s {
+	float32 f;
+	float64 d;
+}
+
+component lib_c {
+	float64 ratio;
+
+	action unused_a {
+		float32 f;
+
+		exec body ASM = """lib unused""";
+	}
+}
+
+component pss_top {
+	action unused_a {
+		float32 f;
+		float64 d;
+
+		exec body ASM = """unused""";
+	}
+
+	action root_a {
+		exec body ASM = """root""";
+	}
+}
+
+/**@}*/

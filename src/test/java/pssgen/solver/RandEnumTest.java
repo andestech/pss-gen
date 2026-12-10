@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 import pssgen.cli.PSSGenMain;
 
 /**
- * PSS 2.0 Section 8.4: a rand enum field holds one of its items, whether it is
+ * PSS 3.1 Section 7.5: a rand enum field holds one of its items, whether it is
  * unconstrained, partly constrained or an array element, whatever the seed and the
  * solver.
  */
@@ -27,7 +27,7 @@ class RandEnumTest {
 	@TempDir
 	Path tmp;
 
-	private static final List<String> ITEMS = Arrays.asList("5", "7", "9");
+	private static final List<String> ITEMS = Arrays.asList("A", "B", "C");
 
 	private void assertItemsForSeeds(String solver) throws Exception {
 		Path in = tmp.resolve("test.pss");
@@ -51,9 +51,9 @@ class RandEnumTest {
 			for (int i = 1; i < v.length; i++)
 				assertTrue(ITEMS.contains(v[i]), "seed " + seed + ": " + lines[0]);
 			String g = lines[1].trim().split(" ")[1];
-			assertTrue(g.equals("7") || g.equals("9"), "seed " + seed + ": " + lines[1]);
+			assertTrue(g.equals("B") || g.equals("C"), "seed " + seed + ": " + lines[1]);
 			String h = lines[2].trim().split(" ")[1];
-			assertTrue(h.equals("7") || h.equals("9"), "seed " + seed + ": " + lines[2]);
+			assertTrue(h.equals("B") || h.equals("C"), "seed " + seed + ": " + lines[2]);
 		}
 	}
 

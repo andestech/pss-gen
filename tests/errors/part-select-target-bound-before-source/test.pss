@@ -1,0 +1,13 @@
+// PSS 3.1 8.6.1: the bounds of a part-select are constant expressions. The bound 8 / z of
+// the target x[8 / z:0] and the source 3 / z both divide by the field z = 0. The bound is
+// evaluated before the source and its error stops the assignment, so the one message is
+// the bound's.
+component pss_top {
+    action root_a {
+        bit[8] x = 5;
+        int z = 0;
+        exec post_solve {
+            x[8 / z:0] = 3 / z;
+        }
+    }
+}

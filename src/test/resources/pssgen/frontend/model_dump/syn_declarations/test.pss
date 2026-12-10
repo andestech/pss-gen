@@ -1,4 +1,4 @@
-// Enums, packages, structs, flow objects, imports and compile if.
+// Enums, packages, structs, flow objects and imports.
 enum e1 { A, B = 2 + 3, C };
 enum e2 { };
 package pk {
@@ -31,15 +31,11 @@ component sub_c {
 }
 component pss_top {
     import pk::*;
-    import outer::inner;
+    import outer::inner::*;
     sub_c s1, s2;
     static const bit[4] k = 3;
     public bit[4] pub;
-    compile if (1) {
-        bit[4] c1 = 1;
-    } else {
-        bit[4] c2 = 2;
-    }
+    bit[4] c1 = 1;
     action producer {
         output data_b out_b;
     }
@@ -51,15 +47,10 @@ component pss_top {
         rand pk::ps p;
         rand pe q;
         action bit[4] af;
-        compile if (0) {
-            constraint v == A;
-        } else {
-            constraint v == C;
-        }
+        constraint v == C;
         activity {
             do producer;
             do consumer;
         }
-        exec body ASM = """{{v}}""";
     }
 }

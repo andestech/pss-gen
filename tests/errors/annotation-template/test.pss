@@ -1,0 +1,8 @@
+// An annotation type with a template parameter list (PSS 3.1 Section 7.13, Syntax 19),
+// which is a template type declaration (Section 10.2).
+annotation limit_s <int N = 4> {
+    int max = N;
+}
+component pss_top {
+    action root_a { }
+}

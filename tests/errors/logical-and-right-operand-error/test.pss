@@ -1,0 +1,10 @@
+// PSS 3.1 Section 8.4.4: the right operand of && is left out only when the left one is
+// false. d == 0 holds, so y < 10 / d is evaluated and the division by d = 0 is the error.
+component pss_top {
+    action root_a {
+        int d = 0;
+        rand bit[4] y;
+        constraint d == 0 && y < 10 / d;
+        exec body ASM = """y = {{y}}""";
+    }
+}

@@ -1,0 +1,14 @@
+// PSS 3.1 20.7.6.1 c): the index variable of a repeat statement is read-only; its value
+// shall not be changed within the loop body.
+component pss_top {
+    action root_a {
+        int n = 0;
+        exec post_solve {
+            repeat (i : 4) {
+                n = n + i;
+                i = i + 1;
+            }
+        }
+        exec body ASM = """n={{n}}""";
+    }
+}

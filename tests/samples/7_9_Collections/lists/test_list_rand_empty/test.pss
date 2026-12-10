@@ -1,0 +1,10 @@
+// PSS 3.1 7.9.3.4: a rand list that is empty when the solve starts has no element to draw,
+// and a foreach constraint on it holds trivially.
+component pss_top {
+    action root_a {
+        rand list<bit[4]> l;
+        rand bit[4] x;
+        constraint foreach (l[i]) l[i] > x;
+        exec body ASM = """n={{l.size()}} x={{x}}""";
+    }
+}

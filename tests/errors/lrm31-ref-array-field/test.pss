@@ -1,0 +1,11 @@
+// PSS 3.1 7.10.1 a): an array of component references may be a field of a component.
+// PSSGen does not support collections of references, also in the array syntax.
+component sub_c {
+    int k = 5;
+}
+component pss_top {
+    sub_c s0;
+    ref sub_c rs[2];
+    action root_a {
+    }
+}

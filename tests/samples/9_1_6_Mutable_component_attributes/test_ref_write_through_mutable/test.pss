@@ -1,0 +1,18 @@
+// PSS 3.1 9.1.6 c), second sentence: through a mutable reference, the fields of the
+// referenced component may be modified when they are themselves declared mutable; m is,
+// so comp.r.m = 9 changes s0.m.
+component sub_c {
+    int k = 5;
+    mutable int m = 3;
+}
+component pss_top {
+    sub_c s0;
+    mutable ref sub_c r;
+    action root_a {
+        exec post_solve {
+            comp.r = comp.s0;
+            comp.r.m = 9;
+        }
+        exec body ASM = """m={{comp.s0.m}}""";
+    }
+}

@@ -1,0 +1,18 @@
+// PSS 3.1 7.2.1 d): the single-value domain of a field of a sub-action holds in an in-line
+// with constraint. The with constraint narrows the field to one of the two values.
+component pss_top {
+    action sub_a {
+        rand bit[8] in [5, 6] v;
+        exec body ASM = """v={{v}}""";
+    }
+
+    action root_a {
+        sub_a s1;
+        sub_a s2;
+        activity {
+            do sub_a with { v == 6; };
+            s1 with { v != 6; };
+            s2 with { v == 6; };
+        }
+    }
+}

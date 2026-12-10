@@ -1,0 +1,10 @@
+// PSS 3.1 18.1.1.1 b), 20.7.3: a static constant is never assigned.
+static const int K = 3;
+component pss_top {
+    action root_a {
+        exec post_solve {
+            K = 5;
+        }
+        exec body ASM = """k={{K}}""";
+    }
+}

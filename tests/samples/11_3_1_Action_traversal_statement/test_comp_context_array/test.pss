@@ -1,0 +1,42 @@
+// PSS 3.1 11.3.1.1 f), 13.4.5: the elements of a component array are instances of its
+// element type, candidates in index order. The sub_a traversals of root_a draw from
+// arr[0], arr[1], h.arr[0] and h.arr[1], all in the subtree of pss_top, never pss_top
+// itself; the constrained one runs on arr[1]. The sub_a of holder_c::run_a draws from the
+// subtree of h only and is constrained to h.arr[0]. The -info line 'comp domain:' names
+// each element by its full path, so the two arrays named arr stay apart.
+component sub_c {
+    int tag = 0;
+    action sub_a {
+        exec body ASM = """sub_a tag={{comp.tag}}""";
+    }
+}
+
+component holder_c {
+    sub_c arr[2];
+    action run_a {
+        activity {
+            do sub_c::sub_a with { comp == this.comp.arr[0]; };
+        }
+    }
+}
+
+component pss_top {
+    int tag = 9;
+    sub_c arr[2];
+    holder_c h;
+    exec init_down {
+        arr[0].tag = 1;
+        arr[1].tag = 2;
+        h.arr[0].tag = 3;
+        h.arr[1].tag = 4;
+    }
+    action root_a {
+        activity {
+            repeat (6) {
+                do sub_c::sub_a;
+            }
+            do sub_c::sub_a with { comp == this.comp.arr[1]; };
+            do holder_c::run_a;
+        }
+    }
+}

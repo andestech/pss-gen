@@ -1,0 +1,9 @@
+in_a s=-1 hit1=true hit2=true
+eq_a s1=-1 s2=-2
+rel_a s3=-127 t3=-127
+fixed_a g=255 r=-4
+wide_a w8=-1 w16=255
+both_a b=-56 u=200
+range_a n=-15 k=-1
+example43_a hit3=true
+exec_a hit4=true hit5=true

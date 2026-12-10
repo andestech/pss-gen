@@ -1,0 +1,13 @@
+// PSS 3.1 Sections 9.1.4.1 g), 18.3 b): a struct type has no comp, and its instance has no
+// action whose comp it could read.
+component pss_top {
+    bit[4] lim = 3;
+    struct s_t {
+        rand bit[4] a;
+        constraint a == comp.lim;
+    }
+    action root_a {
+        rand s_t v;
+        exec body ASM = """a={{v.a}}""";
+    }
+}

@@ -1,0 +1,12 @@
+// PSS 3.1 7.9.2: the size of an array that is a variable of an exec block is an integer
+// constant expression as well. A comparison is a Boolean expression, not an integer one.
+component pss_top {
+    action root_a {
+        int n = 0;
+        exec post_solve {
+            int a[2 > 1];
+            n = a.size();
+        }
+        exec body ASM = """n = {{n}}""";
+    }
+}

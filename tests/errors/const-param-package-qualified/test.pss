@@ -1,0 +1,16 @@
+// PSS 3.1 18.3, 7.9.4: p::M names the package constant, not the const parameter M of
+// the same name, so the store reports the key missing from the constant.
+package p {
+    static const map<string, int> M = {"a" : 1};
+}
+function void touch(const map<string, int> M) {
+    p::M["b"] = 2;
+}
+component pss_top {
+    action root_a {
+        map<string, int> m;
+        exec post_solve {
+            touch(m);
+        }
+    }
+}

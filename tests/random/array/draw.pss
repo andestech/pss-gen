@@ -1,0 +1,33 @@
+component pss_top {
+    action legend_a {
+        exec body ASM = """
+# Elements of rand arrays under foreach constraints.
+# b0: element 0 of a rand bit[4] array of 4, every element < 10
+# b3: element 3 of the same array
+# u0: element 0 of a rand bit[4] array of 3 whose elements go up, u[i] > u[i - 1]
+# u1: element 1 of the same array
+# u2: element 2 of the same array
+""";
+    }
+
+    action draw_a {
+        rand bit[4] bounded[4];
+        rand bit[4] up[3];
+        constraint foreach (bounded[i]) bounded[i] < 10;
+        constraint foreach (up[i]) {
+            if (i > 0) {
+                up[i] > up[i - 1];
+            }
+        }
+        exec body ASM = """b0={{bounded[0]}} b3={{bounded[3]}} u0={{up[0]}} u1={{up[1]}} u2={{up[2]}}""";
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (5000) {
+                do draw_a;
+            }
+        }
+    }
+}

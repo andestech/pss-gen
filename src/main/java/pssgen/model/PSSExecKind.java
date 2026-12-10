@@ -1,7 +1,7 @@
 package pssgen.model;
 
 /**
- * This is an enumeration of exec_kind. See PSS 2.0 Section 22.1.3 for more
+ * This is an enumeration of exec_kind. See PSS 3.1 Section 20.1.2 for more
  * details.
  */
 public enum PSSExecKind {
@@ -31,9 +31,6 @@ public enum PSSExecKind {
     init_down,
 
     /** init_up */
-    init_up,
-
-    /** an alias of init_up */
-    init
+    init_up
 
 }

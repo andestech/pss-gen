@@ -1,0 +1,25 @@
+// PSS 3.1 8.5.3: a reference is compared only with a reference, or with null. k is an
+// integer field and i a flow object reference, so the comparison is not one PSSGen
+// implements, and it is reported as unsupported.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action check_a {
+        input msg_buf i;
+        rand bit[8] k;
+        constraint k == i;
+    }
+
+    action root_a {
+        activity {
+            do check_a;
+        }
+    }
+}

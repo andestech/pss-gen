@@ -1,0 +1,19 @@
+// PSS 3.1 20.2.3: an element of a static constant is a constant too, so one of an aggregate
+// type is passed only to a const parameter.
+static const array<list<int>, 2> AL = {{1}, {2, 3}};
+function int sum_list(list<int> l) {
+    int t = 0;
+    foreach (e : l) {
+        t += e;
+    }
+    return t;
+}
+component pss_top {
+    action root_a {
+        int r;
+        exec post_solve {
+            r = sum_list(AL[1]);
+        }
+        exec body ASM = """r={{r}}""";
+    }
+}

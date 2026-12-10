@@ -1,0 +1,11 @@
+// PSS 3.1 4.7.1.1: the expression of a mustache shall be of a scalar type; a component
+// instance path is not.
+component sub_c {
+    int k = 5;
+}
+component pss_top {
+    sub_c s0;
+    action root_a {
+        exec body ASM = """s0={{comp.s0}}""";
+    }
+}

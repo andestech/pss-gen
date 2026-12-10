@@ -1,0 +1,32 @@
+// PSS 3.1 14.1: the tool executes a valid completion of the model. display_a first reads
+// the output of send_a (v == 150): none of its constraints that are decided before its
+// solve rules it out, as i.v > k also reads its own field k. Its solve finds no k in
+// [200..255] below 150, and no other output is available, so a send_a is inferred for
+// display_a, as when no output is available, and the solve of display_a gives v and k.
+// With -seed 1234 that solve finds them; a seed on which the solver finds none ends the
+// run with [OVERCONSTRAINT], as for a model without the output of the first send_a.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        constraint k in [200..255];
+        constraint i.v > k;
+        exec body ASM = """display {{i.v}} {{k}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 150; };
+            do display_a;
+        }
+    }
+}

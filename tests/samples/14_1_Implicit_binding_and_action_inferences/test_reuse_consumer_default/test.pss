@@ -1,0 +1,29 @@
+// PSS 3.1 14.1 b) and 13.1.11 a): a default constraint of the consumer on an input that
+// reads an available output is a check of its values, which the solve of the consumer
+// does not change. The output of send_a has v == 5, on which the default of display_a
+// holds: display_a reads it, its solve leaves v as it is and draws its own field k.
+component pss_top {
+    buffer msg_buf {
+        rand bit[8] v;
+    }
+
+    action send_a {
+        output msg_buf o;
+        exec body ASM = """send {{o.v}}""";
+    }
+
+    action display_a {
+        input msg_buf i;
+        rand bit[8] k;
+        constraint k == i.v + 1;
+        constraint default i.v == 5;
+        exec body ASM = """display {{i.v}} {{k}}""";
+    }
+
+    action root_a {
+        activity {
+            do send_a with { o.v == 5; };
+            do display_a;
+        }
+    }
+}

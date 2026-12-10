@@ -1,0 +1,17 @@
+// PSS 3.1 Section 13.1.4: an in-line constraint may name another sub-action only after it
+// is traversed. g is not a field of A at all, so a4.g is not defined, whether or not a4
+// is traversed yet.
+component pss_top {
+    action A {
+        rand bit[4] f;
+        exec body ASM = """f = {{f}}""";
+    }
+
+    action root_a {
+        A a3, a4;
+        activity {
+            a3 with { f == a4.g; };
+            a4;
+        }
+    }
+}

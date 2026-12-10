@@ -1,0 +1,64 @@
+// PSS 3.1 11.9: the first bind statement makes c1.i and c2.i one object, and the second
+// one makes p.o and c3.i another one. The third one names c1.i and c3.i, which refer to
+// those two objects, so it makes them one object: p, c1, c2 and c3 reference it. The
+// default of the producer (v == 6) applies to every reference of the object, so each
+// solve gives 6: the producer's, and the re-solve of each consumer, which post_solve
+// copies into k.
+component pss_top {
+    buffer data_b {
+        rand bit[8] v;
+    }
+
+    action prod_a {
+        output data_b o;
+        bit[8] k;
+        constraint default o.v == 6;
+        exec post_solve {
+            k = o.v;
+        }
+        exec body ASM = """prod {{k}} {{o.v}}""";
+    }
+
+    action cons1_a {
+        input data_b i;
+        bit[8] k;
+        exec post_solve {
+            k = i.v;
+        }
+        exec body ASM = """cons1 {{k}} {{i.v}}""";
+    }
+
+    action cons2_a {
+        input data_b i;
+        bit[8] k;
+        exec post_solve {
+            k = i.v;
+        }
+        exec body ASM = """cons2 {{k}} {{i.v}}""";
+    }
+
+    action cons3_a {
+        input data_b i;
+        bit[8] k;
+        exec post_solve {
+            k = i.v;
+        }
+        exec body ASM = """cons3 {{k}} {{i.v}}""";
+    }
+
+    action root_a {
+        prod_a p;
+        cons1_a c1;
+        cons2_a c2;
+        cons3_a c3;
+        activity {
+            bind c2.i c1.i;
+            bind p.o c3.i;
+            bind c1.i c3.i;
+            p;
+            c1;
+            c2;
+            c3;
+        }
+    }
+}

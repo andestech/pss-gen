@@ -1,0 +1,17 @@
+// PSS 3.1 Section 18.3 a): a name whose expected type is an enum type is searched among
+// the items of that type first and then in the enclosing scopes. color_e has no item
+// PURPLE; hue_e has one, but root_a does not see package q that declares it, so no scope
+// declares PURPLE.
+package p {
+    enum color_e { RED = 5, GREEN = 6 };
+}
+package q {
+    enum hue_e { PURPLE = 1 };
+}
+component pss_top {
+    action root_a {
+        rand p::color_e c;
+        constraint c == PURPLE;
+        exec body ASM = """c={{c}}""";
+    }
+}

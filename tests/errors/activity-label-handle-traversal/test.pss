@@ -1,0 +1,14 @@
+// PSS 3.1 11.2.1, 11.3.1.1: a label precedes a labeled_activity_stmt or the 'do' form
+// of a traversal, where it names the traversed action (c)); the traversal of an action
+// handle takes no label.
+component pss_top {
+    action A {
+        exec body ASM = """A""";
+    }
+    action root_a {
+        A a;
+        activity {
+            L: a;
+        }
+    }
+}

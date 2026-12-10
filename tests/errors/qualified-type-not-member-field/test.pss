@@ -1,0 +1,14 @@
+// PSS 3.1 18.3: each element of a qualified name after the first is a member of the one
+// before it, so cu::cmd_e does not name the enumeration cmd_e declared outside package cu.
+enum cmd_e { RD, WR };
+package cu {
+    struct S {
+        rand int x;
+    }
+}
+component pss_top {
+    action root_a {
+        rand cu::cmd_e c;
+        exec body ASM = """c={{c}}""";
+    }
+}

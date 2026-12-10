@@ -1,0 +1,18 @@
+// PSS 3.1 7.10.1, 8.5.3: an action handle is a reference that PSSGen does not compare with
+// null.
+component pss_top {
+    action sub_a {
+        exec body ASM = """sub_a""";
+    }
+    action root_a {
+        sub_a h;
+        int x = 0;
+        activity {
+            h;
+        }
+        exec post_solve {
+            if (h != null)
+                x = 1;
+        }
+    }
+}

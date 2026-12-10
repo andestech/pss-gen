@@ -14,11 +14,13 @@ import pssgen.frontend.PSSUnsupportedScan;
 import pssgen.frontend.VerboseListener;
 import pssgen.inst.PSSActionInst;
 import pssgen.inst.PSSComponentInst;
+import pssgen.inst.PSSFunctionInst;
 import pssgen.model.PSSActionModel;
 import pssgen.model.PSSComponentModel;
 import pssgen.model.PSSModel;
 import pssgen.parser.PSSLexer;
 import pssgen.parser.PSSParser;
+import pssgen.solver.PSSFlowConsumers;
 import pssgen.util.PSSException;
 import pssgen.util.PSSMessage;
 import pssgen.util.PSSRun;
@@ -35,15 +37,17 @@ public class PSSGenMain {
 
 			realizeTest(run, inst, opt.output_file());
 		} catch (PSSException e) { exit(run, e); }
+		catch (StackOverflowError e) { exit(run, stackRanOut(run, e)); }
 	}
 
 	/**
 	 * Runs one generation in this JVM with the command-line arguments args: messages
 	 * and reports go to out, the stack trace of a wrapped exception to err. Returns
-	 * the exit status the command line would have; never ends the JVM. Exceptions
-	 * that are not PSSException propagate, as they end the command line. main does
-	 * not call this method, so that the stack traces of those exceptions stay as they
-	 * are.
+	 * the exit status the command line would have; never ends the JVM. A stack
+	 * of the Java VM that runs out in a function call or an action traversal is a
+	 * PSS-ERROR (stackRanOut). Other exceptions that are not PSSException propagate, as
+	 * they end the command line. main does not call this method, so that the stack
+	 * traces of those exceptions stay as they are.
 	 */
 	public static int run(String[] args, PrintStream out, PrintStream err) throws Exception {
 		PSSRun run = new PSSRun(out);
@@ -60,6 +64,8 @@ public class PSSGenMain {
 			return 0;
 		} catch (PSSException e) {
 			return report(run, e, out, err);
+		} catch (StackOverflowError e) {
+			return report(run, stackRanOut(run, e), out, err);
 		} finally {
 			if (!done) run.test().abandon();
 		}
@@ -73,6 +79,7 @@ public class PSSGenMain {
 			ParseTree  tree  = null;
 			try {
 				run.log().Info("parse file '" + file + "'");
+				run.readSource(file);
 				input = CharStreams.fromFileName(file);
 			} catch (IOException e) {
 				PSSMessage.Error("INPUT", "cannot read input file '" + file + "'");
@@ -123,11 +130,12 @@ public class PSSGenMain {
 	public static PSSModel createModel(PSSRun run, ArrayList<ParseTree> tree_list) {
 		run.log().Info("createModel");
 		PSSModel      model = new PSSModel("");
-		PSSGenVisitor eval  = new PSSGenVisitor(run.log(), model);
+		PSSGenVisitor eval  = new PSSGenVisitor(model);
 
 		run.log().Debug("tree_list.size = " + tree_list.size());
-		// With one such construct the visitor reports it as before; with several, all
-		// of them are reported at once.
+		// With several such constructs, all of them are reported at once. A single one
+		// is left to the visitor, which reports the same line, unless it is a PSS 3.1
+		// construct: its PSS-ERROR is the line of the finding.
 		List<PSSUnsupportedScan.Finding> unsupported = PSSUnsupportedScan.scan(tree_list);
 		if (unsupported.size() > 1) {
 			StringBuilder msg = new StringBuilder(unsupported.size() + " unsupported constructs:");
@@ -135,10 +143,22 @@ public class PSSGenMain {
 				msg.append("\n").append(f);
 			}
 			PSSMessage.Error("UNSUPPORTED", msg.toString());
+		} else if (unsupported.size() == 1 && unsupported.get(0).isLrmConstruct()) {
+			PSSMessage.Error("UNSUPPORTED", unsupported.get(0).toString());
 		}
 		for (ParseTree tree_cur : tree_list) {
 			eval.visit(tree_cur);
 		}
+		eval.checkImports();
+		eval.resolveWidths(run);
+		eval.checkAnnotations();
+		eval.checkLabelNames();
+		eval.checkArrayElementTypes();
+		eval.checkMutableFields();
+		eval.checkObjectFields();
+		eval.checkReferenceTypes();
+		eval.checkDomainBounds();
+		eval.checkActionInitializers();
 
 		return model;
 	}
@@ -151,14 +171,20 @@ public class PSSGenMain {
 		PSSActionModel action_model = (PSSActionModel) root;
 
 		PSSComponentModel comp_model = action_model.getComp();
-		PSSComponentInst  solution   = comp_model.declInst(true);
-		solution.setRun(run);
+		PSSComponentInst  solution   = comp_model.declInst(comp_model.getId(), true, run);
 		solution.init_down();
 		solution.init_up();
+		// The init_up block of one component may write a field of another (PSS 3.1
+		// Section 20.1.3), so the tree is constructed only after the last of them.
+		run.endConstruction();
 
 		PSSActionInst inst = action_model.declInst(true);
 		solution.addInst(inst);
 		action_model.traverse(inst);
+		// PSS 3.1 Section 13.4.3: the scenario is complete, and the flow objects have the
+		// values the output prints; the constraints of the actions that input them are
+		// checked on those values
+		PSSFlowConsumers.of(run).complete();
 
 		return inst;
 	}
@@ -179,6 +205,24 @@ public class PSSGenMain {
 		if (e.getCause() != null) e.getCause().printStackTrace(err);
 		if (e.getReport() != null) out.print(e.getReport());
 		return e.getStatus();
+	}
+
+	/**
+	 * The PSS-ERROR of a run whose function calls or action traversals nest deeper than
+	 * the stack of the Java VM holds. It names the innermost of them that recorded itself,
+	 * which need not be the one that recurses, and how many of each kind did, which shows
+	 * the kind that nests. e itself is thrown when the stack ran out in neither.
+	 */
+	private static PSSException stackRanOut(PSSRun run, StackOverflowError e) {
+		Object end = run.stackEnd();
+		if (end == null)
+			throw e;
+		String what = end instanceof PSSFunctionInst
+			? ((PSSFunctionInst) end).where() + "The call of function '" + ((PSSFunctionInst) end).name() + "'"
+			: "The traversal of action '" + ((PSSActionInst) end).getType() + "'";
+		return (PSSException) PSSException.error("STACK", what + " uses up the stack of the Java VM (open function calls: "
+			+ run.stackCalls() + ", open traversals of sub-actions: " + run.stackTraversals()
+			+ "); a recursion that ends needs a larger stack (java -Xss<size>)", System.currentTimeMillis());
 	}
 
 	/** Reports e as report does on stdout and stderr, then exits with its status. */

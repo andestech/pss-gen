@@ -1,4 +1,4 @@
-// PSS 2.0 21.3 b): a component's own members are found before the members of a package it
+// PSS 3.1 18.3 b): a component's own members are found before the members of a package it
 // imports; an imported member that the component does not declare is still found.
 package p {
     function int get() {

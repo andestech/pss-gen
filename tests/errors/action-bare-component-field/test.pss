@@ -1,0 +1,11 @@
+// PSS 3.1 Section 9.1.4.1 e): "Component data fields are accessed from actions relative
+// to the comp field, which is a handle to the component context in which the action is
+// executing." The action names the component field lim without comp.
+component pss_top {
+    int lim = 5;
+    action root_a {
+        rand int in [1..10] v;
+        constraint v <= lim;
+        exec body ASM = """v = {{v}}""";
+    }
+}

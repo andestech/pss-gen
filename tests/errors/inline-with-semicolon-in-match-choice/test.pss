@@ -1,0 +1,15 @@
+// PSS 3.1 B.9: match_choice ::= [ open_range_list ] : activity_stmt | default : activity_stmt.
+// The in-line constraint ends the choice at its '}'; the ';' after it is neither a choice
+// nor part of one.
+component pss_top {
+    action a1 { rand bit[4] v; exec body ASM = """a1 {{v}}"""; }
+    action a2 { exec body ASM = """a2"""; }
+    action root_a {
+        activity {
+            match (1) {
+                [1]: do a1 with { v == 1; };
+                default: do a2;
+            }
+        }
+    }
+}

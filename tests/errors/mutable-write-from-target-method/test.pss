@@ -1,0 +1,11 @@
+// PSS 3.1 9.1.6: a mutable component field is not modified from a target exec block, so a
+// template does not call pop_back() on a mutable list.
+component pss_top {
+    mutable list<int> l;
+    exec init_down {
+        l.push_back(1);
+    }
+    action root_a {
+        exec body ASM = """p={{comp.l.pop_back()}}""";
+    }
+}

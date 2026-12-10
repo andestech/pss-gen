@@ -1,0 +1,15 @@
+// PSS 3.1 9.1.4.1 e), 9.1.6: a component reference field that is not declared mutable is
+// component data; it is not reassigned once the component tree is constructed.
+component sub_c {
+    int k = 5;
+}
+component pss_top {
+    sub_c s0;
+    ref sub_c r;
+    action root_a {
+        exec post_solve {
+            comp.r = comp.s0;
+        }
+        exec body ASM = """r={{comp.r.k}}""";
+    }
+}

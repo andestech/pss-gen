@@ -42,6 +42,7 @@
                       m_hierarchy_id: "v"
                       m_id: "v"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:4:20: "
                 m_type: @7
               m_rand: true
           m_constraint: #14 PSSConstraintList
@@ -118,37 +119,33 @@
                     m_parent: @27
                     m_static_insts: ArrayList[0]
                     m_expression: #31 PSSEqualExpression
-                      m_left: #32 PSSRefPathExpression
+                      m_left: #32 PSSComparedPathExpression
                         m_ref_path: #33 PSSMemberPathElemExpression
+                          m_accessor: @17
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "v"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
-                      m_right: #34 PSSPrimaryExpression
-                        m_val: #35 PSSIntVal
-                          m_type: #36 PSSIntModel
-                            children: ArrayList[0]
-                            m_hierarchy_id: "int[65]"
-                            m_id: "int[65]"
-                            m_static_insts: ArrayList[0]
-                            m_sign: true
-                            m_width: 65
-                          m_val: 1
-              m_default_constraint: #37 PSSConstraintList
+                        m_context: #34 PSSComparisonContext
+                          m_operands: #35 List12[2]
+                            - #36 PSSRefPathExpression
+                              m_ref_path: @33
+                              m_type_identifier_elems: ""
+                            - #37 PSSPrimaryExpression
+                              m_val: #38 PSSIntVal
+                                m_type: #39 PSSIntModel
+                                  children: ArrayList[0]
+                                  m_hierarchy_id: "int[65]"
+                                  m_id: "int[65]"
+                                  m_static_insts: ArrayList[0]
+                                  m_sign: true
+                                  m_width: 65
+                                m_val: 1
+                      m_right: @37
+              m_default_constraint: #40 PSSConstraintList
                 m_list: ArrayList[0]
               m_handle_id: ""
               m_type_id: "leaf_a"
-            - #38 PSSTraversalActivity
-              children: ArrayList[0]
-              m_hierarchy_id: ""
-              m_id: ""
-              m_parent: @17
-              m_static_insts: ArrayList[0]
-              m_constraint: #39 PSSConstraintList
-                m_list: ArrayList[0]
-              m_default_constraint: #40 PSSConstraintList
-                m_list: ArrayList[0]
-              m_handle_id: "h1"
-              m_type_id: ""
             - #41 PSSTraversalActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
@@ -156,179 +153,216 @@
               m_parent: @17
               m_static_insts: ArrayList[0]
               m_constraint: #42 PSSConstraintList
-                m_list: #43 ArrayList[1]
-                  - #44 PSSExpressionConstraint
+                m_list: ArrayList[0]
+              m_default_constraint: #43 PSSConstraintList
+                m_list: ArrayList[0]
+              m_handle_id: "h1"
+              m_type_id: ""
+            - #44 PSSTraversalActivity
+              children: ArrayList[0]
+              m_hierarchy_id: ""
+              m_id: ""
+              m_parent: @17
+              m_static_insts: ArrayList[0]
+              m_constraint: #45 PSSConstraintList
+                m_list: #46 ArrayList[1]
+                  - #47 PSSExpressionConstraint
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
-                    m_parent: @41
+                    m_parent: @44
                     m_static_insts: ArrayList[0]
-                    m_expression: #45 PSSEqualExpression
-                      m_left: #46 PSSRefPathExpression
-                        m_ref_path: #47 PSSMemberPathElemExpression
+                    m_expression: #48 PSSEqualExpression
+                      m_left: #49 PSSComparedPathExpression
+                        m_ref_path: #50 PSSMemberPathElemExpression
+                          m_accessor: @17
                           m_context: Context.INLINE_CONSTRAINT
                           m_id: "v"
+                          m_indexes: ArrayList[0]
                         m_type_identifier_elems: ""
-                      m_right: #48 PSSPrimaryExpression
-                        m_val: #49 PSSIntVal
-                          m_type: #50 PSSIntModel
-                            children: ArrayList[0]
-                            m_hierarchy_id: "int[65]"
-                            m_id: "int[65]"
-                            m_static_insts: ArrayList[0]
-                            m_sign: true
-                            m_width: 65
-                          m_val: 2
-              m_default_constraint: #51 PSSConstraintList
+                        m_context: #51 PSSComparisonContext
+                          m_operands: #52 List12[2]
+                            - #53 PSSRefPathExpression
+                              m_ref_path: @50
+                              m_type_identifier_elems: ""
+                            - #54 PSSPrimaryExpression
+                              m_val: #55 PSSIntVal
+                                m_type: #56 PSSIntModel
+                                  children: ArrayList[0]
+                                  m_hierarchy_id: "int[65]"
+                                  m_id: "int[65]"
+                                  m_static_insts: ArrayList[0]
+                                  m_sign: true
+                                  m_width: 65
+                                m_val: 2
+                      m_right: @54
+              m_default_constraint: #57 PSSConstraintList
                 m_list: ArrayList[0]
               m_handle_id: "h2"
               m_type_id: ""
-            - #52 PSSTraversalActivity
+            - #58 PSSTraversalActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_constraint: #53 PSSConstraintList
+              m_constraint: #59 PSSConstraintList
                 m_list: ArrayList[0]
-              m_default_constraint: #54 PSSConstraintList
+              m_default_constraint: #60 PSSConstraintList
                 m_list: ArrayList[0]
               m_handle_id: ""
               m_type_id: "leaf_a"
-            - #55 PSSSequenceActivity
+            - #61 PSSSequenceActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_list: #56 ArrayList[2]
-                - #57 PSSTraversalActivity
+              m_list: #62 ArrayList[2]
+                - #63 PSSTraversalActivity
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
-                  m_parent: @55
+                  m_parent: @61
                   m_static_insts: ArrayList[0]
-                  m_constraint: #58 PSSConstraintList
+                  m_constraint: #64 PSSConstraintList
                     m_list: ArrayList[0]
-                  m_default_constraint: #59 PSSConstraintList
+                  m_default_constraint: #65 PSSConstraintList
                     m_list: ArrayList[0]
                   m_handle_id: ""
                   m_type_id: "leaf_a"
-                - #60 PSSTraversalActivity
+                - #66 PSSTraversalActivity
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
-                  m_parent: @55
+                  m_parent: @61
                   m_static_insts: ArrayList[0]
-                  m_constraint: #61 PSSConstraintList
-                    m_list: #62 ArrayList[1]
-                      - #63 PSSExpressionConstraint
+                  m_constraint: #67 PSSConstraintList
+                    m_list: #68 ArrayList[1]
+                      - #69 PSSExpressionConstraint
                         children: ArrayList[0]
                         m_hierarchy_id: ""
                         m_id: ""
-                        m_parent: @60
+                        m_parent: @66
                         m_static_insts: ArrayList[0]
-                        m_expression: #64 PSSLessThanExpression
-                          m_left: #65 PSSRefPathExpression
-                            m_ref_path: #66 PSSMemberPathElemExpression
+                        m_expression: #70 PSSLessThanExpression
+                          m_left: #71 PSSComparedPathExpression
+                            m_ref_path: #72 PSSMemberPathElemExpression
+                              m_accessor: @17
                               m_context: Context.INLINE_CONSTRAINT
                               m_id: "v"
+                              m_indexes: ArrayList[0]
                             m_type_identifier_elems: ""
-                          m_right: #67 PSSPrimaryExpression
-                            m_val: #68 PSSIntVal
-                              m_type: #69 PSSIntModel
-                                children: ArrayList[0]
-                                m_hierarchy_id: "int[65]"
-                                m_id: "int[65]"
-                                m_static_insts: ArrayList[0]
-                                m_sign: true
-                                m_width: 65
-                              m_val: 3
-                  m_default_constraint: #70 PSSConstraintList
+                            m_context: #73 PSSComparisonContext
+                              m_operands: #74 List12[2]
+                                - #75 PSSRefPathExpression
+                                  m_ref_path: @72
+                                  m_type_identifier_elems: ""
+                                - #76 PSSPrimaryExpression
+                                  m_val: #77 PSSIntVal
+                                    m_type: #78 PSSIntModel
+                                      children: ArrayList[0]
+                                      m_hierarchy_id: "int[65]"
+                                      m_id: "int[65]"
+                                      m_static_insts: ArrayList[0]
+                                      m_sign: true
+                                      m_width: 65
+                                    m_val: 3
+                          m_right: @76
+                  m_default_constraint: #79 PSSConstraintList
                     m_list: ArrayList[0]
                   m_handle_id: ""
                   m_type_id: "leaf_a"
-            - #71 PSSSequenceActivity
+            - #80 PSSSequenceActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_list: #72 ArrayList[1]
-                - #73 PSSTraversalActivity
+              m_list: #81 ArrayList[1]
+                - #82 PSSTraversalActivity
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
-                  m_parent: @71
+                  m_parent: @80
                   m_static_insts: ArrayList[0]
-                  m_constraint: #74 PSSConstraintList
+                  m_constraint: #83 PSSConstraintList
                     m_list: ArrayList[0]
-                  m_default_constraint: #75 PSSConstraintList
+                  m_default_constraint: #84 PSSConstraintList
                     m_list: ArrayList[0]
                   m_handle_id: ""
                   m_type_id: "leaf_a"
-            - #76 PSSScheduleActivity
+            - #85 PSSScheduleActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_list: #77 ArrayList[2]
-                - #78 PSSTraversalActivity
+              m_list: #86 ArrayList[2]
+                - #87 PSSTraversalActivity
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
-                  m_parent: @76
+                  m_parent: @85
                   m_static_insts: ArrayList[0]
-                  m_constraint: #79 PSSConstraintList
+                  m_constraint: #88 PSSConstraintList
                     m_list: ArrayList[0]
-                  m_default_constraint: #80 PSSConstraintList
+                  m_default_constraint: #89 PSSConstraintList
                     m_list: ArrayList[0]
                   m_handle_id: ""
                   m_type_id: "leaf_a"
-                - #81 PSSTraversalActivity
+                - #90 PSSTraversalActivity
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
-                  m_parent: @76
+                  m_parent: @85
                   m_static_insts: ArrayList[0]
-                  m_constraint: #82 PSSConstraintList
-                    m_list: #83 ArrayList[1]
-                      - #84 PSSExpressionConstraint
+                  m_constraint: #91 PSSConstraintList
+                    m_list: #92 ArrayList[1]
+                      - #93 PSSExpressionConstraint
                         children: ArrayList[0]
                         m_hierarchy_id: ""
                         m_id: ""
-                        m_parent: @81
+                        m_parent: @90
                         m_static_insts: ArrayList[0]
-                        m_expression: #85 PSSGreaterThanExpression
-                          m_left: #86 PSSRefPathExpression
-                            m_ref_path: #87 PSSMemberPathElemExpression
+                        m_expression: #94 PSSGreaterThanExpression
+                          m_left: #95 PSSComparedPathExpression
+                            m_ref_path: #96 PSSMemberPathElemExpression
+                              m_accessor: @17
                               m_context: Context.INLINE_CONSTRAINT
                               m_id: "v"
+                              m_indexes: ArrayList[0]
                             m_type_identifier_elems: ""
-                          m_right: #88 PSSPrimaryExpression
-                            m_val: #89 PSSIntVal
-                              m_type: #90 PSSIntModel
-                                children: ArrayList[0]
-                                m_hierarchy_id: "int[65]"
-                                m_id: "int[65]"
-                                m_static_insts: ArrayList[0]
-                                m_sign: true
-                                m_width: 65
-                              m_val: 1
-                  m_default_constraint: #91 PSSConstraintList
+                            m_context: #97 PSSComparisonContext
+                              m_operands: #98 List12[2]
+                                - #99 PSSRefPathExpression
+                                  m_ref_path: @96
+                                  m_type_identifier_elems: ""
+                                - #100 PSSPrimaryExpression
+                                  m_val: #101 PSSIntVal
+                                    m_type: #102 PSSIntModel
+                                      children: ArrayList[0]
+                                      m_hierarchy_id: "int[65]"
+                                      m_id: "int[65]"
+                                      m_static_insts: ArrayList[0]
+                                      m_sign: true
+                                      m_width: 65
+                                    m_val: 1
+                          m_right: @100
+                  m_default_constraint: #103 PSSConstraintList
                     m_list: ArrayList[0]
                   m_handle_id: ""
                   m_type_id: "leaf_a"
-            - #92 PSSRepeatActivity
+              m_where: "<input>:24:12: "
+            - #104 PSSRepeatActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_count: #93 PSSPrimaryExpression
-                m_val: #94 PSSIntVal
-                  m_type: #95 PSSIntModel
+              m_count: #105 PSSPrimaryExpression
+                m_val: #106 PSSIntVal
+                  m_type: #107 PSSIntModel
                     children: ArrayList[0]
                     m_hierarchy_id: "int[65]"
                     m_id: "int[65]"
@@ -337,247 +371,299 @@
                     m_width: 65
                   m_val: 2
               m_index_id: ""
-              m_stmt: #96 PSSSequenceActivity
+              m_stmt: #108 PSSSequenceActivity
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
-                m_parent: @92
+                m_parent: @104
                 m_static_insts: ArrayList[0]
-                m_list: #97 ArrayList[1]
-                  - #98 PSSTraversalActivity
+                m_list: #109 ArrayList[1]
+                  - #110 PSSTraversalActivity
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
-                    m_parent: @96
+                    m_parent: @108
                     m_static_insts: ArrayList[0]
-                    m_constraint: #99 PSSConstraintList
+                    m_constraint: #111 PSSConstraintList
                       m_list: ArrayList[0]
-                    m_default_constraint: #100 PSSConstraintList
+                    m_default_constraint: #112 PSSConstraintList
                       m_list: ArrayList[0]
                     m_handle_id: ""
                     m_type_id: "leaf_a"
-            - #101 PSSRepeatActivity
+            - #113 PSSRepeatActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_count: #102 PSSRefPathExpression
-                m_ref_path: #103 PSSMemberPathElemExpression
+              m_count: #114 PSSRefPathExpression
+                m_ref_path: #115 PSSMemberPathElemExpression
+                  m_accessor: @17
                   m_context: Context.ACTIVITY
                   m_id: "n"
+                  m_indexes: ArrayList[0]
                 m_type_identifier_elems: ""
               m_index_id: "i"
-              m_stmt: #104 PSSTraversalActivity
+              m_stmt: #116 PSSTraversalActivity
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
-                m_parent: @101
+                m_parent: @113
                 m_static_insts: ArrayList[0]
-                m_constraint: #105 PSSConstraintList
-                  m_list: #106 ArrayList[1]
-                    - #107 PSSExpressionConstraint
+                m_constraint: #117 PSSConstraintList
+                  m_list: #118 ArrayList[1]
+                    - #119 PSSExpressionConstraint
                       children: ArrayList[0]
                       m_hierarchy_id: ""
                       m_id: ""
-                      m_parent: @104
+                      m_parent: @116
                       m_static_insts: ArrayList[0]
-                      m_expression: #108 PSSEqualExpression
-                        m_left: #109 PSSRefPathExpression
-                          m_ref_path: #110 PSSMemberPathElemExpression
+                      m_expression: #120 PSSEqualExpression
+                        m_left: #121 PSSComparedPathExpression
+                          m_ref_path: #122 PSSMemberPathElemExpression
+                            m_accessor: @17
                             m_context: Context.INLINE_CONSTRAINT
                             m_id: "v"
+                            m_indexes: ArrayList[0]
                           m_type_identifier_elems: ""
-                        m_right: #111 PSSRefPathExpression
-                          m_ref_path: #112 PSSMemberPathElemExpression
-                            m_context: Context.INLINE_CONSTRAINT
-                            m_id: "i"
+                          m_context: #123 PSSComparisonContext
+                            m_operands: #124 List12[2]
+                              - #125 PSSRefPathExpression
+                                m_ref_path: @122
+                                m_type_identifier_elems: ""
+                              - #126 PSSRefPathExpression
+                                m_ref_path: #127 PSSMemberPathElemExpression
+                                  m_accessor: @17
+                                  m_context: Context.INLINE_CONSTRAINT
+                                  m_id: "i"
+                                  m_indexes: ArrayList[0]
+                                m_type_identifier_elems: ""
+                        m_right: #128 PSSComparedPathExpression
+                          m_ref_path: @127
                           m_type_identifier_elems: ""
-                m_default_constraint: #113 PSSConstraintList
+                          m_context: @123
+                m_default_constraint: #129 PSSConstraintList
                   m_list: ArrayList[0]
                 m_handle_id: ""
                 m_type_id: "leaf_a"
-            - #114 PSSRepeatActivity
+            - #130 PSSRepeatWhileActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_count: #115 PSSLessThanExpression
-                m_left: #116 PSSRefPathExpression
-                  m_ref_path: #117 PSSMemberPathElemExpression
+              m_cond: #131 PSSLessThanExpression
+                m_left: #132 PSSComparedPathExpression
+                  m_ref_path: #133 PSSMemberPathElemExpression
+                    m_accessor: @17
                     m_context: Context.ACTIVITY
                     m_id: "n"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
-                m_right: #118 PSSPrimaryExpression
-                  m_val: #119 PSSIntVal
-                    m_type: #120 PSSIntModel
-                      children: ArrayList[0]
-                      m_hierarchy_id: "int[65]"
-                      m_id: "int[65]"
-                      m_static_insts: ArrayList[0]
-                      m_sign: true
-                      m_width: 65
-                    m_val: 2
-              m_index_id: ""
-              m_stmt: #121 PSSSequenceActivity
+                  m_context: #134 PSSComparisonContext
+                    m_operands: #135 List12[2]
+                      - #136 PSSRefPathExpression
+                        m_ref_path: @133
+                        m_type_identifier_elems: ""
+                      - #137 PSSPrimaryExpression
+                        m_val: #138 PSSIntVal
+                          m_type: #139 PSSIntModel
+                            children: ArrayList[0]
+                            m_hierarchy_id: "int[65]"
+                            m_id: "int[65]"
+                            m_static_insts: ArrayList[0]
+                            m_sign: true
+                            m_width: 65
+                          m_val: 2
+                m_right: @137
+              m_stmt: #140 PSSSequenceActivity
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
-                m_parent: @114
+                m_parent: @130
                 m_static_insts: ArrayList[0]
-                m_list: #122 ArrayList[1]
-                  - #123 PSSTraversalActivity
+                m_list: #141 ArrayList[1]
+                  - #142 PSSTraversalActivity
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
-                    m_parent: @121
+                    m_parent: @140
                     m_static_insts: ArrayList[0]
-                    m_constraint: #124 PSSConstraintList
+                    m_constraint: #143 PSSConstraintList
                       m_list: ArrayList[0]
-                    m_default_constraint: #125 PSSConstraintList
+                    m_default_constraint: #144 PSSConstraintList
                       m_list: ArrayList[0]
                     m_handle_id: ""
                     m_type_id: "leaf_a"
-            - #126 PSSForeachActivity
+            - #145 PSSForeachActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_activity_stmt: #127 PSSSequenceActivity
+              m_activity_stmt: #146 PSSSequenceActivity
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
-                m_parent: @126
+                m_parent: @145
                 m_static_insts: ArrayList[0]
-                m_list: #128 ArrayList[1]
-                  - #129 PSSTraversalActivity
-                    children: ArrayList[0]
-                    m_hierarchy_id: ""
-                    m_id: ""
-                    m_parent: @127
-                    m_static_insts: ArrayList[0]
-                    m_constraint: #130 PSSConstraintList
-                      m_list: #131 ArrayList[1]
-                        - #132 PSSExpressionConstraint
-                          children: ArrayList[0]
-                          m_hierarchy_id: ""
-                          m_id: ""
-                          m_parent: @129
-                          m_static_insts: ArrayList[0]
-                          m_expression: #133 PSSEqualExpression
-                            m_left: #134 PSSRefPathExpression
-                              m_ref_path: #135 PSSMemberPathElemExpression
-                                m_context: Context.INLINE_CONSTRAINT
-                                m_id: "v"
-                              m_type_identifier_elems: ""
-                            m_right: #136 PSSAddExpression
-                              m_left: #137 PSSRefPathExpression
-                                m_ref_path: #138 PSSMemberPathElemExpression
-                                  m_context: Context.INLINE_CONSTRAINT
-                                  m_id: "e"
-                                m_type_identifier_elems: ""
-                              m_right: #139 PSSRefPathExpression
-                                m_ref_path: #140 PSSMemberPathElemExpression
-                                  m_context: Context.INLINE_CONSTRAINT
-                                  m_id: "k"
-                                m_type_identifier_elems: ""
-                    m_default_constraint: #141 PSSConstraintList
-                      m_list: ArrayList[0]
-                    m_handle_id: ""
-                    m_type_id: "leaf_a"
-              m_expression: #142 PSSRefPathExpression
-                m_ref_path: #143 PSSMemberPathElemExpression
-                  m_context: Context.ACTIVITY
-                  m_id: "arr"
-                m_type_identifier_elems: ""
-              m_index_identifier: "k"
-              m_iterator_identifier: "e"
-            - #144 PSSSelectActivity
-              children: ArrayList[0]
-              m_hierarchy_id: ""
-              m_id: ""
-              m_parent: @17
-              m_static_insts: ArrayList[0]
-              m_list: #145 ArrayList[3]
-                - #146 PSSSelectBranchActivity
-                  children: ArrayList[0]
-                  m_hierarchy_id: ""
-                  m_id: ""
-                  m_parent: @144
-                  m_static_insts: ArrayList[0]
-                  m_stmt: #147 PSSTraversalActivity
+                m_list: #147 ArrayList[1]
+                  - #148 PSSTraversalActivity
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
                     m_parent: @146
                     m_static_insts: ArrayList[0]
-                    m_constraint: #148 PSSConstraintList
-                      m_list: ArrayList[0]
-                    m_default_constraint: #149 PSSConstraintList
-                      m_list: ArrayList[0]
-                    m_handle_id: ""
-                    m_type_id: "leaf_a"
-                - #150 PSSSelectBranchActivity
-                  children: ArrayList[0]
-                  m_hierarchy_id: ""
-                  m_id: ""
-                  m_parent: @144
-                  m_static_insts: ArrayList[0]
-                  m_cond: #151 PSSGreaterThanExpression
-                    m_left: #152 PSSRefPathExpression
-                      m_ref_path: #153 PSSMemberPathElemExpression
-                        m_context: Context.ACTIVITY
-                        m_id: "n"
-                      m_type_identifier_elems: ""
-                    m_right: #154 PSSPrimaryExpression
-                      m_val: #155 PSSIntVal
-                        m_type: #156 PSSIntModel
-                          children: ArrayList[0]
-                          m_hierarchy_id: "int[65]"
-                          m_id: "int[65]"
-                          m_static_insts: ArrayList[0]
-                          m_sign: true
-                          m_width: 65
-                        m_val: 2
-                  m_stmt: #157 PSSTraversalActivity
-                    children: ArrayList[0]
-                    m_hierarchy_id: ""
-                    m_id: ""
-                    m_parent: @150
-                    m_static_insts: ArrayList[0]
-                    m_constraint: #158 PSSConstraintList
-                      m_list: #159 ArrayList[1]
-                        - #160 PSSExpressionConstraint
+                    m_constraint: #149 PSSConstraintList
+                      m_list: #150 ArrayList[1]
+                        - #151 PSSExpressionConstraint
                           children: ArrayList[0]
                           m_hierarchy_id: ""
                           m_id: ""
-                          m_parent: @157
+                          m_parent: @148
                           m_static_insts: ArrayList[0]
-                          m_expression: #161 PSSEqualExpression
-                            m_left: #162 PSSRefPathExpression
-                              m_ref_path: #163 PSSMemberPathElemExpression
+                          m_expression: #152 PSSEqualExpression
+                            m_left: #153 PSSComparedPathExpression
+                              m_ref_path: #154 PSSMemberPathElemExpression
+                                m_accessor: @17
                                 m_context: Context.INLINE_CONSTRAINT
                                 m_id: "v"
+                                m_indexes: ArrayList[0]
                               m_type_identifier_elems: ""
-                            m_right: #164 PSSPrimaryExpression
-                              m_val: #165 PSSIntVal
-                                m_type: #166 PSSIntModel
-                                  children: ArrayList[0]
-                                  m_hierarchy_id: "int[65]"
-                                  m_id: "int[65]"
-                                  m_static_insts: ArrayList[0]
-                                  m_sign: true
-                                  m_width: 65
-                                m_val: 3
-                    m_default_constraint: #167 PSSConstraintList
+                              m_context: #155 PSSComparisonContext
+                                m_operands: #156 List12[2]
+                                  - #157 PSSRefPathExpression
+                                    m_ref_path: @154
+                                    m_type_identifier_elems: ""
+                                  - #158 PSSAddExpression
+                                    m_left: #159 PSSRefPathExpression
+                                      m_ref_path: #160 PSSMemberPathElemExpression
+                                        m_accessor: @17
+                                        m_context: Context.INLINE_CONSTRAINT
+                                        m_id: "e"
+                                        m_indexes: ArrayList[0]
+                                      m_type_identifier_elems: ""
+                                    m_right: #161 PSSRefPathExpression
+                                      m_ref_path: #162 PSSMemberPathElemExpression
+                                        m_accessor: @17
+                                        m_context: Context.INLINE_CONSTRAINT
+                                        m_id: "k"
+                                        m_indexes: ArrayList[0]
+                                      m_type_identifier_elems: ""
+                            m_right: @158
+                    m_default_constraint: #163 PSSConstraintList
                       m_list: ArrayList[0]
                     m_handle_id: ""
                     m_type_id: "leaf_a"
-                  m_weight: #168 PSSPrimaryExpression
-                    m_val: #169 PSSIntVal
-                      m_type: #170 PSSIntModel
+              m_expression: #164 PSSRefPathExpression
+                m_ref_path: #165 PSSMemberPathElemExpression
+                  m_accessor: @17
+                  m_context: Context.ACTIVITY
+                  m_id: "arr"
+                  m_indexes: ArrayList[0]
+                m_type_identifier_elems: ""
+              m_index_identifier: "k"
+              m_iterator_identifier: "e"
+            - #166 PSSSelectActivity
+              children: ArrayList[0]
+              m_hierarchy_id: ""
+              m_id: ""
+              m_parent: @17
+              m_static_insts: ArrayList[0]
+              m_list: #167 ArrayList[3]
+                - #168 PSSSelectBranchActivity
+                  children: ArrayList[0]
+                  m_hierarchy_id: ""
+                  m_id: ""
+                  m_parent: @166
+                  m_static_insts: ArrayList[0]
+                  m_stmt: #169 PSSTraversalActivity
+                    children: ArrayList[0]
+                    m_hierarchy_id: ""
+                    m_id: ""
+                    m_parent: @168
+                    m_static_insts: ArrayList[0]
+                    m_constraint: #170 PSSConstraintList
+                      m_list: ArrayList[0]
+                    m_default_constraint: #171 PSSConstraintList
+                      m_list: ArrayList[0]
+                    m_handle_id: ""
+                    m_type_id: "leaf_a"
+                - #172 PSSSelectBranchActivity
+                  children: ArrayList[0]
+                  m_hierarchy_id: ""
+                  m_id: ""
+                  m_parent: @166
+                  m_static_insts: ArrayList[0]
+                  m_cond: #173 PSSGreaterThanExpression
+                    m_left: #174 PSSComparedPathExpression
+                      m_ref_path: #175 PSSMemberPathElemExpression
+                        m_accessor: @17
+                        m_context: Context.ACTIVITY
+                        m_id: "n"
+                        m_indexes: ArrayList[0]
+                      m_type_identifier_elems: ""
+                      m_context: #176 PSSComparisonContext
+                        m_operands: #177 List12[2]
+                          - #178 PSSRefPathExpression
+                            m_ref_path: @175
+                            m_type_identifier_elems: ""
+                          - #179 PSSPrimaryExpression
+                            m_val: #180 PSSIntVal
+                              m_type: #181 PSSIntModel
+                                children: ArrayList[0]
+                                m_hierarchy_id: "int[65]"
+                                m_id: "int[65]"
+                                m_static_insts: ArrayList[0]
+                                m_sign: true
+                                m_width: 65
+                              m_val: 2
+                    m_right: @179
+                  m_stmt: #182 PSSTraversalActivity
+                    children: ArrayList[0]
+                    m_hierarchy_id: ""
+                    m_id: ""
+                    m_parent: @172
+                    m_static_insts: ArrayList[0]
+                    m_constraint: #183 PSSConstraintList
+                      m_list: #184 ArrayList[1]
+                        - #185 PSSExpressionConstraint
+                          children: ArrayList[0]
+                          m_hierarchy_id: ""
+                          m_id: ""
+                          m_parent: @182
+                          m_static_insts: ArrayList[0]
+                          m_expression: #186 PSSEqualExpression
+                            m_left: #187 PSSComparedPathExpression
+                              m_ref_path: #188 PSSMemberPathElemExpression
+                                m_accessor: @17
+                                m_context: Context.INLINE_CONSTRAINT
+                                m_id: "v"
+                                m_indexes: ArrayList[0]
+                              m_type_identifier_elems: ""
+                              m_context: #189 PSSComparisonContext
+                                m_operands: #190 List12[2]
+                                  - #191 PSSRefPathExpression
+                                    m_ref_path: @188
+                                    m_type_identifier_elems: ""
+                                  - #192 PSSPrimaryExpression
+                                    m_val: #193 PSSIntVal
+                                      m_type: #194 PSSIntModel
+                                        children: ArrayList[0]
+                                        m_hierarchy_id: "int[65]"
+                                        m_id: "int[65]"
+                                        m_static_insts: ArrayList[0]
+                                        m_sign: true
+                                        m_width: 65
+                                      m_val: 3
+                            m_right: @192
+                    m_default_constraint: #195 PSSConstraintList
+                      m_list: ArrayList[0]
+                    m_handle_id: ""
+                    m_type_id: "leaf_a"
+                  m_weight: #196 PSSPrimaryExpression
+                    m_val: #197 PSSIntVal
+                      m_type: #198 PSSIntModel
                         children: ArrayList[0]
                         m_hierarchy_id: "int[65]"
                         m_id: "int[65]"
@@ -585,34 +671,34 @@
                         m_sign: true
                         m_width: 65
                       m_val: 3
-                - #171 PSSSelectBranchActivity
+                - #199 PSSSelectBranchActivity
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
-                  m_parent: @144
+                  m_parent: @166
                   m_static_insts: ArrayList[0]
-                  m_stmt: #172 PSSSequenceActivity
+                  m_stmt: #200 PSSSequenceActivity
                     children: ArrayList[0]
                     m_hierarchy_id: ""
                     m_id: ""
-                    m_parent: @171
+                    m_parent: @199
                     m_static_insts: ArrayList[0]
-                    m_list: #173 ArrayList[1]
-                      - #174 PSSTraversalActivity
+                    m_list: #201 ArrayList[1]
+                      - #202 PSSTraversalActivity
                         children: ArrayList[0]
                         m_hierarchy_id: ""
                         m_id: ""
-                        m_parent: @172
+                        m_parent: @200
                         m_static_insts: ArrayList[0]
-                        m_constraint: #175 PSSConstraintList
+                        m_constraint: #203 PSSConstraintList
                           m_list: ArrayList[0]
-                        m_default_constraint: #176 PSSConstraintList
+                        m_default_constraint: #204 PSSConstraintList
                           m_list: ArrayList[0]
                         m_handle_id: ""
                         m_type_id: "leaf_a"
-                  m_weight: #177 PSSPrimaryExpression
-                    m_val: #178 PSSIntVal
-                      m_type: #179 PSSIntModel
+                  m_weight: #205 PSSPrimaryExpression
+                    m_val: #206 PSSIntVal
+                      m_type: #207 PSSIntModel
                         children: ArrayList[0]
                         m_hierarchy_id: "int[65]"
                         m_id: "int[65]"
@@ -620,138 +706,42 @@
                         m_sign: true
                         m_width: 65
                       m_val: 1
-            - #180 PSSIfElseActivity
+              m_where: "<input>:38:12: "
+            - #208 PSSIfElseActivity
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_cond: #181 PSSGreaterThanExpression
-                m_left: #182 PSSRefPathExpression
-                  m_ref_path: #183 PSSMemberPathElemExpression
+              m_cond: #209 PSSGreaterThanExpression
+                m_left: #210 PSSComparedPathExpression
+                  m_ref_path: #211 PSSMemberPathElemExpression
+                    m_accessor: @17
                     m_context: Context.ACTIVITY
                     m_id: "n"
+                    m_indexes: ArrayList[0]
                   m_type_identifier_elems: ""
-                m_right: #184 PSSPrimaryExpression
-                  m_val: #185 PSSIntVal
-                    m_type: #186 PSSIntModel
-                      children: ArrayList[0]
-                      m_hierarchy_id: "int[65]"
-                      m_id: "int[65]"
-                      m_static_insts: ArrayList[0]
-                      m_sign: true
-                      m_width: 65
-                    m_val: 1
-              m_false_stmt: #187 PSSSequenceActivity
+                  m_context: #212 PSSComparisonContext
+                    m_operands: #213 List12[2]
+                      - #214 PSSRefPathExpression
+                        m_ref_path: @211
+                        m_type_identifier_elems: ""
+                      - #215 PSSPrimaryExpression
+                        m_val: #216 PSSIntVal
+                          m_type: #217 PSSIntModel
+                            children: ArrayList[0]
+                            m_hierarchy_id: "int[65]"
+                            m_id: "int[65]"
+                            m_static_insts: ArrayList[0]
+                            m_sign: true
+                            m_width: 65
+                          m_val: 1
+                m_right: @215
+              m_false_stmt: #218 PSSSequenceActivity
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
-                m_parent: @180
-                m_static_insts: ArrayList[0]
-                m_list: #188 ArrayList[1]
-                  - #189 PSSTraversalActivity
-                    children: ArrayList[0]
-                    m_hierarchy_id: ""
-                    m_id: ""
-                    m_parent: @187
-                    m_static_insts: ArrayList[0]
-                    m_constraint: #190 PSSConstraintList
-                      m_list: #191 ArrayList[1]
-                        - #192 PSSExpressionConstraint
-                          children: ArrayList[0]
-                          m_hierarchy_id: ""
-                          m_id: ""
-                          m_parent: @189
-                          m_static_insts: ArrayList[0]
-                          m_expression: #193 PSSEqualExpression
-                            m_left: #194 PSSRefPathExpression
-                              m_ref_path: #195 PSSMemberPathElemExpression
-                                m_context: Context.INLINE_CONSTRAINT
-                                m_id: "v"
-                              m_type_identifier_elems: ""
-                            m_right: #196 PSSPrimaryExpression
-                              m_val: #197 PSSIntVal
-                                m_type: #198 PSSIntModel
-                                  children: ArrayList[0]
-                                  m_hierarchy_id: "int[65]"
-                                  m_id: "int[65]"
-                                  m_static_insts: ArrayList[0]
-                                  m_sign: true
-                                  m_width: 65
-                                m_val: 9
-                    m_default_constraint: #199 PSSConstraintList
-                      m_list: ArrayList[0]
-                    m_handle_id: ""
-                    m_type_id: "leaf_a"
-              m_true_stmt: #200 PSSTraversalActivity
-                children: ArrayList[0]
-                m_hierarchy_id: ""
-                m_id: ""
-                m_parent: @180
-                m_static_insts: ArrayList[0]
-                m_constraint: #201 PSSConstraintList
-                  m_list: ArrayList[0]
-                m_default_constraint: #202 PSSConstraintList
-                  m_list: ArrayList[0]
-                m_handle_id: ""
-                m_type_id: "leaf_a"
-            - #203 PSSIfElseActivity
-              children: ArrayList[0]
-              m_hierarchy_id: ""
-              m_id: ""
-              m_parent: @17
-              m_static_insts: ArrayList[0]
-              m_cond: #204 PSSGreaterThanExpression
-                m_left: #205 PSSRefPathExpression
-                  m_ref_path: #206 PSSMemberPathElemExpression
-                    m_context: Context.ACTIVITY
-                    m_id: "n"
-                  m_type_identifier_elems: ""
-                m_right: #207 PSSPrimaryExpression
-                  m_val: #208 PSSIntVal
-                    m_type: #209 PSSIntModel
-                      children: ArrayList[0]
-                      m_hierarchy_id: "int[65]"
-                      m_id: "int[65]"
-                      m_static_insts: ArrayList[0]
-                      m_sign: true
-                      m_width: 65
-                    m_val: 5
-              m_true_stmt: #210 PSSSequenceActivity
-                children: ArrayList[0]
-                m_hierarchy_id: ""
-                m_id: ""
-                m_parent: @203
-                m_static_insts: ArrayList[0]
-                m_list: #211 ArrayList[1]
-                  - #212 PSSTraversalActivity
-                    children: ArrayList[0]
-                    m_hierarchy_id: ""
-                    m_id: ""
-                    m_parent: @210
-                    m_static_insts: ArrayList[0]
-                    m_constraint: #213 PSSConstraintList
-                      m_list: ArrayList[0]
-                    m_default_constraint: #214 PSSConstraintList
-                      m_list: ArrayList[0]
-                    m_handle_id: ""
-                    m_type_id: "leaf_a"
-            - #215 PSSMatchActivity
-              children: ArrayList[0]
-              m_hierarchy_id: ""
-              m_id: ""
-              m_parent: @17
-              m_static_insts: ArrayList[0]
-              m_cond: #216 PSSRefPathExpression
-                m_ref_path: #217 PSSMemberPathElemExpression
-                  m_context: Context.ACTIVITY
-                  m_id: "n"
-                m_type_identifier_elems: ""
-              m_default: #218 PSSSequenceActivity
-                children: ArrayList[0]
-                m_hierarchy_id: ""
-                m_id: ""
-                m_parent: @215
+                m_parent: @208
                 m_static_insts: ArrayList[0]
                 m_list: #219 ArrayList[1]
                   - #220 PSSTraversalActivity
@@ -761,18 +751,141 @@
                     m_parent: @218
                     m_static_insts: ArrayList[0]
                     m_constraint: #221 PSSConstraintList
-                      m_list: ArrayList[0]
-                    m_default_constraint: #222 PSSConstraintList
+                      m_list: #222 ArrayList[1]
+                        - #223 PSSExpressionConstraint
+                          children: ArrayList[0]
+                          m_hierarchy_id: ""
+                          m_id: ""
+                          m_parent: @220
+                          m_static_insts: ArrayList[0]
+                          m_expression: #224 PSSEqualExpression
+                            m_left: #225 PSSComparedPathExpression
+                              m_ref_path: #226 PSSMemberPathElemExpression
+                                m_accessor: @17
+                                m_context: Context.INLINE_CONSTRAINT
+                                m_id: "v"
+                                m_indexes: ArrayList[0]
+                              m_type_identifier_elems: ""
+                              m_context: #227 PSSComparisonContext
+                                m_operands: #228 List12[2]
+                                  - #229 PSSRefPathExpression
+                                    m_ref_path: @226
+                                    m_type_identifier_elems: ""
+                                  - #230 PSSPrimaryExpression
+                                    m_val: #231 PSSIntVal
+                                      m_type: #232 PSSIntModel
+                                        children: ArrayList[0]
+                                        m_hierarchy_id: "int[65]"
+                                        m_id: "int[65]"
+                                        m_static_insts: ArrayList[0]
+                                        m_sign: true
+                                        m_width: 65
+                                      m_val: 9
+                            m_right: @230
+                    m_default_constraint: #233 PSSConstraintList
                       m_list: ArrayList[0]
                     m_handle_id: ""
                     m_type_id: "leaf_a"
-              m_ranges: #223 ArrayList[2]
-                - #224 PSSOpenRangeListExpression
-                  m_list: #225 ArrayList[1]
-                    - #226 PSSOpenRangeValueExpression
-                      m_begin: #227 PSSPrimaryExpression
-                        m_val: #228 PSSIntVal
-                          m_type: #229 PSSIntModel
+              m_true_stmt: #234 PSSTraversalActivity
+                children: ArrayList[0]
+                m_hierarchy_id: ""
+                m_id: ""
+                m_parent: @208
+                m_static_insts: ArrayList[0]
+                m_constraint: #235 PSSConstraintList
+                  m_list: ArrayList[0]
+                m_default_constraint: #236 PSSConstraintList
+                  m_list: ArrayList[0]
+                m_handle_id: ""
+                m_type_id: "leaf_a"
+            - #237 PSSIfElseActivity
+              children: ArrayList[0]
+              m_hierarchy_id: ""
+              m_id: ""
+              m_parent: @17
+              m_static_insts: ArrayList[0]
+              m_cond: #238 PSSGreaterThanExpression
+                m_left: #239 PSSComparedPathExpression
+                  m_ref_path: #240 PSSMemberPathElemExpression
+                    m_accessor: @17
+                    m_context: Context.ACTIVITY
+                    m_id: "n"
+                    m_indexes: ArrayList[0]
+                  m_type_identifier_elems: ""
+                  m_context: #241 PSSComparisonContext
+                    m_operands: #242 List12[2]
+                      - #243 PSSRefPathExpression
+                        m_ref_path: @240
+                        m_type_identifier_elems: ""
+                      - #244 PSSPrimaryExpression
+                        m_val: #245 PSSIntVal
+                          m_type: #246 PSSIntModel
+                            children: ArrayList[0]
+                            m_hierarchy_id: "int[65]"
+                            m_id: "int[65]"
+                            m_static_insts: ArrayList[0]
+                            m_sign: true
+                            m_width: 65
+                          m_val: 5
+                m_right: @244
+              m_true_stmt: #247 PSSSequenceActivity
+                children: ArrayList[0]
+                m_hierarchy_id: ""
+                m_id: ""
+                m_parent: @237
+                m_static_insts: ArrayList[0]
+                m_list: #248 ArrayList[1]
+                  - #249 PSSTraversalActivity
+                    children: ArrayList[0]
+                    m_hierarchy_id: ""
+                    m_id: ""
+                    m_parent: @247
+                    m_static_insts: ArrayList[0]
+                    m_constraint: #250 PSSConstraintList
+                      m_list: ArrayList[0]
+                    m_default_constraint: #251 PSSConstraintList
+                      m_list: ArrayList[0]
+                    m_handle_id: ""
+                    m_type_id: "leaf_a"
+            - #252 PSSMatchActivity
+              children: ArrayList[0]
+              m_hierarchy_id: ""
+              m_id: ""
+              m_parent: @17
+              m_static_insts: ArrayList[0]
+              m_cond: #253 PSSRefPathExpression
+                m_ref_path: #254 PSSMemberPathElemExpression
+                  m_accessor: @17
+                  m_context: Context.ACTIVITY
+                  m_id: "n"
+                  m_indexes: ArrayList[0]
+                m_type_identifier_elems: ""
+              m_default: #255 PSSSequenceActivity
+                children: ArrayList[0]
+                m_hierarchy_id: ""
+                m_id: ""
+                m_parent: @252
+                m_static_insts: ArrayList[0]
+                m_list: #256 ArrayList[1]
+                  - #257 PSSTraversalActivity
+                    children: ArrayList[0]
+                    m_hierarchy_id: ""
+                    m_id: ""
+                    m_parent: @255
+                    m_static_insts: ArrayList[0]
+                    m_constraint: #258 PSSConstraintList
+                      m_list: ArrayList[0]
+                    m_default_constraint: #259 PSSConstraintList
+                      m_list: ArrayList[0]
+                    m_handle_id: ""
+                    m_type_id: "leaf_a"
+              m_ranges: #260 ArrayList[2]
+                - #261 PSSOpenRangeListExpression
+                  m_list: #262 ArrayList[1]
+                    - #263 PSSOpenRangeValueExpression
+                      m_begin: #264 PSSPrimaryExpression
+                        m_val: #265 PSSIntVal
+                          m_type: #266 PSSIntModel
                             children: ArrayList[0]
                             m_hierarchy_id: "int[65]"
                             m_id: "int[65]"
@@ -780,9 +893,9 @@
                             m_sign: true
                             m_width: 65
                           m_val: 0
-                      m_end: #230 PSSPrimaryExpression
-                        m_val: #231 PSSIntVal
-                          m_type: #232 PSSIntModel
+                      m_end: #267 PSSPrimaryExpression
+                        m_val: #268 PSSIntVal
+                          m_type: #269 PSSIntModel
                             children: ArrayList[0]
                             m_hierarchy_id: "int[65]"
                             m_id: "int[65]"
@@ -790,12 +903,12 @@
                             m_sign: true
                             m_width: 65
                           m_val: 3
-                - #233 PSSOpenRangeListExpression
-                  m_list: #234 ArrayList[1]
-                    - #235 PSSOpenRangeValueExpression
-                      m_begin: #236 PSSPrimaryExpression
-                        m_val: #237 PSSIntVal
-                          m_type: #238 PSSIntModel
+                - #270 PSSOpenRangeListExpression
+                  m_list: #271 ArrayList[1]
+                    - #272 PSSOpenRangeValueExpression
+                      m_begin: #273 PSSPrimaryExpression
+                        m_val: #274 PSSIntVal
+                          m_type: #275 PSSIntModel
                             children: ArrayList[0]
                             m_hierarchy_id: "int[65]"
                             m_id: "int[65]"
@@ -803,151 +916,162 @@
                             m_sign: true
                             m_width: 65
                           m_val: 4
-              m_stmts: #239 ArrayList[2]
-                - #240 PSSTraversalActivity
+              m_stmts: #276 ArrayList[2]
+                - #277 PSSTraversalActivity
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
-                  m_parent: @215
+                  m_parent: @252
                   m_static_insts: ArrayList[0]
-                  m_constraint: #241 PSSConstraintList
+                  m_constraint: #278 PSSConstraintList
                     m_list: ArrayList[0]
-                  m_default_constraint: #242 PSSConstraintList
+                  m_default_constraint: #279 PSSConstraintList
                     m_list: ArrayList[0]
                   m_handle_id: ""
                   m_type_id: "leaf_a"
-                - #243 PSSTraversalActivity
+                - #280 PSSTraversalActivity
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
-                  m_parent: @215
+                  m_parent: @252
                   m_static_insts: ArrayList[0]
-                  m_constraint: #244 PSSConstraintList
-                    m_list: #245 ArrayList[1]
-                      - #246 PSSExpressionConstraint
+                  m_constraint: #281 PSSConstraintList
+                    m_list: #282 ArrayList[1]
+                      - #283 PSSExpressionConstraint
                         children: ArrayList[0]
                         m_hierarchy_id: ""
                         m_id: ""
-                        m_parent: @243
+                        m_parent: @280
                         m_static_insts: ArrayList[0]
-                        m_expression: #247 PSSEqualExpression
-                          m_left: #248 PSSRefPathExpression
-                            m_ref_path: #249 PSSMemberPathElemExpression
+                        m_expression: #284 PSSEqualExpression
+                          m_left: #285 PSSComparedPathExpression
+                            m_ref_path: #286 PSSMemberPathElemExpression
+                              m_accessor: @17
                               m_context: Context.INLINE_CONSTRAINT
                               m_id: "v"
+                              m_indexes: ArrayList[0]
                             m_type_identifier_elems: ""
-                          m_right: #250 PSSPrimaryExpression
-                            m_val: #251 PSSIntVal
-                              m_type: #252 PSSIntModel
-                                children: ArrayList[0]
-                                m_hierarchy_id: "int[65]"
-                                m_id: "int[65]"
-                                m_static_insts: ArrayList[0]
-                                m_sign: true
-                                m_width: 65
-                              m_val: 4
-                  m_default_constraint: #253 PSSConstraintList
+                            m_context: #287 PSSComparisonContext
+                              m_operands: #288 List12[2]
+                                - #289 PSSRefPathExpression
+                                  m_ref_path: @286
+                                  m_type_identifier_elems: ""
+                                - #290 PSSPrimaryExpression
+                                  m_val: #291 PSSIntVal
+                                    m_type: #292 PSSIntModel
+                                      children: ArrayList[0]
+                                      m_hierarchy_id: "int[65]"
+                                      m_id: "int[65]"
+                                      m_static_insts: ArrayList[0]
+                                      m_sign: true
+                                      m_width: 65
+                                    m_val: 4
+                          m_right: @290
+                  m_default_constraint: #293 PSSConstraintList
                     m_list: ArrayList[0]
                   m_handle_id: ""
                   m_type_id: "leaf_a"
-          m_attrfield: #254 ArrayList[4]
-            - #255 PSSAttrField
+          m_attrfield: #294 ArrayList[4]
+            - #295 PSSAttrField
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_data_decl: #256 PSSDataDeclModel
+              m_data_decl: #296 PSSDataDeclModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_inst_list: #257 PSSDataInstListModel
+                m_inst_list: #297 PSSDataInstListModel
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
                   m_static_insts: ArrayList[0]
-                  m_list: #258 ArrayList[1]
-                    - #259 PSSDataInstModel
+                  m_list: #298 ArrayList[1]
+                    - #299 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "n"
                       m_id: "n"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:7:20: "
                 m_type: @19
               m_rand: true
-            - #260 PSSAttrField
+            - #300 PSSAttrField
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_data_decl: #261 PSSDataDeclModel
+              m_data_decl: #301 PSSDataDeclModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_inst_list: #262 PSSDataInstListModel
+                m_inst_list: #302 PSSDataInstListModel
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
                   m_static_insts: ArrayList[0]
-                  m_list: #263 ArrayList[1]
-                    - #264 PSSDataInstModel
+                  m_list: #303 ArrayList[1]
+                    - #304 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "h1"
                       m_id: "h1"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:8:15: "
                 m_type: @20
               m_rand: false
-            - #265 PSSAttrField
+            - #305 PSSAttrField
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_data_decl: #266 PSSDataDeclModel
+              m_data_decl: #306 PSSDataDeclModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_inst_list: #267 PSSDataInstListModel
+                m_inst_list: #307 PSSDataInstListModel
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
                   m_static_insts: ArrayList[0]
-                  m_list: #268 ArrayList[1]
-                    - #269 PSSDataInstModel
+                  m_list: #308 ArrayList[1]
+                    - #309 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "h2"
                       m_id: "h2"
                       m_static_insts: ArrayList[0]
+                      m_where: "<input>:9:15: "
                 m_type: @21
               m_rand: false
-            - #270 PSSAttrField
+            - #310 PSSAttrField
               children: ArrayList[0]
               m_hierarchy_id: ""
               m_id: ""
               m_parent: @17
               m_static_insts: ArrayList[0]
-              m_data_decl: #271 PSSDataDeclModel
+              m_data_decl: #311 PSSDataDeclModel
                 children: ArrayList[0]
                 m_hierarchy_id: ""
                 m_id: ""
                 m_static_insts: ArrayList[0]
-                m_inst_list: #272 PSSDataInstListModel
+                m_inst_list: #312 PSSDataInstListModel
                   children: ArrayList[0]
                   m_hierarchy_id: ""
                   m_id: ""
                   m_static_insts: ArrayList[0]
-                  m_list: #273 ArrayList[1]
-                    - #274 PSSDataInstModel
+                  m_list: #313 ArrayList[1]
+                    - #314 PSSDataInstModel
                       children: ArrayList[0]
                       m_hierarchy_id: "arr"
                       m_id: "arr"
                       m_static_insts: ArrayList[0]
-                      m_dim_exp: #275 PSSPrimaryExpression
-                        m_val: #276 PSSIntVal
-                          m_type: #277 PSSIntModel
+                      m_dim_exp: #315 PSSPrimaryExpression
+                        m_val: #316 PSSIntVal
+                          m_type: #317 PSSIntModel
                             children: ArrayList[0]
                             m_hierarchy_id: "int[65]"
                             m_id: "int[65]"
@@ -955,21 +1079,22 @@
                             m_sign: true
                             m_width: 65
                           m_val: 2
+                      m_where: "<input>:10:15: "
                 m_type: @22
               m_rand: false
-          m_constraint: #278 PSSConstraintList
+          m_constraint: #318 PSSConstraintList
             m_list: ArrayList[0]
-          m_default_constraint: #279 PSSConstraintList
+          m_default_constraint: #319 PSSConstraintList
             m_list: ArrayList[0]
           m_exec_list: ArrayList[0]
           m_flowref: ArrayList[0]
-          m_target_code: #280 PSSTargetCodeList
+          m_target_code: #320 PSSTargetCodeList
             m_list: ArrayList[0]
       m_hierarchy_id: "pss_top"
       m_id: "pss_top"
       m_parent: @1
       m_static_insts: ArrayList[0]
-      m_data_list: #281 PSSComponentDataDeclListModel
+      m_data_list: #321 PSSComponentDataDeclListModel
         children: ArrayList[0]
         m_hierarchy_id: ""
         m_id: ""

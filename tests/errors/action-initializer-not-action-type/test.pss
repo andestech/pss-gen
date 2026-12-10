@@ -1,0 +1,16 @@
+// PSS 3.1 11.3.1.2: an initializer list initializes the attributes of an action; a
+// struct field takes none.
+struct pair_s {
+    int x;
+}
+component pss_top {
+    action A {
+        int x;
+    }
+    action root_a {
+        pair_s s {.x = 1};
+        activity {
+            do A;
+        }
+    }
+}

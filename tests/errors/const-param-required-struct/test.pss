@@ -1,0 +1,21 @@
+// PSS 3.1 20.2.3, Example 291: a static constant of a struct type is passed only to a const
+// parameter.
+struct s {
+    int a = 1;
+    int b = 2;
+}
+static const s MY_STRUCT;
+function void swap_structs(s s1, s s2) {
+    s tmp = s1;
+    s1 = s2;
+    s2 = tmp;
+}
+component pss_top {
+    s s1;
+    exec init_up {
+        swap_structs(s1, MY_STRUCT);
+    }
+    action root_a {
+        exec body ASM = """a={{comp.s1.a}}""";
+    }
+}

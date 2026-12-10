@@ -1,0 +1,41 @@
+// PSS 3.1 7.10.1 a): reference types as local variables, function parameters and
+// return values (Example 25); 8.3: a local reference initialized with null, and null
+// returned for a reference.
+component sub_c {
+    int k;
+}
+component pss_top {
+    sub_c s0, s1;
+    exec init_down {
+        s0.k = 5;
+        s1.k = 7;
+    }
+    function ref sub_c pick(int i) {
+        if (i == 0)
+            return s0;
+        return s1;
+    }
+    function int get_k(ref sub_c c) {
+        return c.k;
+    }
+    function ref sub_c none() {
+        return null;
+    }
+    action root_a {
+        int a;
+        int b;
+        int nn;
+        int nr;
+        exec post_solve {
+            ref sub_c x = comp.pick(1);
+            a = x.k;
+            b = comp.get_k(comp.s0);
+            ref sub_c y = null;
+            if (y == null)
+                nn = 1;
+            if (comp.none() == null)
+                nr = 1;
+        }
+        exec body ASM = """a={{a}} b={{b}} nn={{nn}} nr={{nr}}""";
+    }
+}

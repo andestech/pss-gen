@@ -1,0 +1,16 @@
+// PSS 3.1 11.3.1.2 f) and 13.4.8: an initializer reads fields of the parent action that
+// post_solve can access; post_solve does not access the attributes of sub-actions, also
+// of one that the activity has traversed before.
+component pss_top {
+    action A {
+        int x;
+        int y;
+    }
+    action root_a {
+        A b;
+        activity {
+            b {.y = 2};
+            do A {.x = b.y};
+        }
+    }
+}

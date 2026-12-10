@@ -1,0 +1,112 @@
+// PSS 3.1 13.1.11 h), 13.4.3, 13.4.9: the default constraint of the consumer c holds on
+// the object that the producer p outputs, and the solve of p takes it into account.
+// Here c is traversed behind an if, a select guard or a repeat count that reads only a
+// field of the action itself, an enum item named with its type, and a package constant
+// that nothing has read before. Solving p after c is reached in the activity changes
+// nothing that the expression reads, so p is solved with the default of c, and x and k
+// are 5 in each scenario.
+package cfg {
+    const int L = 3;
+}
+
+component pss_top {
+    enum mode_e { SLOW, FAST }
+
+    buffer B {
+        rand int in [0..100] x;
+    }
+
+    action P {
+        output B o;
+        rand int in [0..100] k;
+        constraint k == o.x;
+        exec body ASM = """P k={{k}} x={{o.x}}""";
+    }
+
+    action C {
+        input B i;
+        constraint default i.x == 5;
+        exec body ASM = """C x={{i.x}}""";
+    }
+
+    action D {
+        exec body ASM = """D""";
+    }
+
+    action if_a {
+        rand int in [1..1] n;
+        P p;
+        C c;
+        activity {
+            bind p.o c.i;
+            p;
+            if (n > 0) {
+                c;
+            }
+        }
+    }
+
+    action select_a {
+        rand int in [1..1] n;
+        P p;
+        C c;
+        activity {
+            bind p.o c.i;
+            p;
+            select {
+                (n > 0): c;
+                (n <= 0): do D;
+            }
+        }
+    }
+
+    action repeat_a {
+        rand int in [1..1] n;
+        P p;
+        C c;
+        activity {
+            bind p.o c.i;
+            p;
+            repeat (n) {
+                c;
+            }
+        }
+    }
+
+    action enum_a {
+        rand mode_e m;
+        constraint m == mode_e::FAST;
+        P p;
+        C c;
+        activity {
+            bind p.o c.i;
+            p;
+            if (m == mode_e::FAST) {
+                c;
+            }
+        }
+    }
+
+    action const_a {
+        rand int in [1..1] n;
+        P p;
+        C c;
+        activity {
+            bind p.o c.i;
+            p;
+            if (n < cfg::L) {
+                c;
+            }
+        }
+    }
+
+    action root_a {
+        activity {
+            do if_a;
+            do select_a;
+            do repeat_a;
+            do enum_a;
+            do const_a;
+        }
+    }
+}

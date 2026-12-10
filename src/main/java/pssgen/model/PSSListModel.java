@@ -32,7 +32,7 @@ public class PSSListModel extends PSSModel implements PSSIAggregate {
 
 	@Override
 	public PSSListInst declInst(String id, boolean rand) {
-		return new PSSListInst(id, this);
+		return new PSSListInst(id, this, rand);
 	}
 
 	@Override

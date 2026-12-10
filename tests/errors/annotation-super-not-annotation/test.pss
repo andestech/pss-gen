@@ -1,0 +1,10 @@
+// An annotation type whose super type is a struct: PSS 3.1 Section 7.13 lets an
+// annotation type extend only another annotation type.
+struct base_s {
+    string desc;
+}
+annotation desc_s : base_s {
+}
+component pss_top {
+    action root_a { }
+}

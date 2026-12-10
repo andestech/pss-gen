@@ -1,0 +1,34 @@
+component pss_top {
+    enum color_e { RED, GREEN, BLUE, WHITE }
+
+    action legend_a {
+        exec body ASM = """
+# Scalar fields without a constraint: every value of the type is a solution.
+# nib: rand bit[4]
+# wide: rand bit[64]
+# word: rand int
+# byte_s: rand int[8]
+# flag: rand bool
+# color: rand enum of 4 items, printed as the item value
+""";
+    }
+
+    action draw_a {
+        rand bit[4] nib;
+        rand bit[64] wide;
+        rand int word;
+        rand int[8] byte_s;
+        rand bool flag;
+        rand color_e color;
+        exec body ASM = """nib={{nib}} wide={{wide}} word={{word}} byte_s={{byte_s}} flag={{flag}} color={{color}}""";
+    }
+
+    action root_a {
+        activity {
+            do legend_a;
+            repeat (5000) {
+                do draw_a;
+            }
+        }
+    }
+}

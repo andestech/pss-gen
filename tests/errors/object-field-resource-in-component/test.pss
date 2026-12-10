@@ -1,0 +1,10 @@
+// PSS 3.1 9.4.1: an instance field of a resource type is declared only in a resource type; a
+// component offers resource objects through a pool instead.
+resource channel_r {
+    rand bit [4] id;
+}
+component pss_top {
+    channel_r ch;
+    action root_a {
+    }
+}

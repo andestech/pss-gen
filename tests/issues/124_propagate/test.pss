@@ -1,0 +1,12 @@
+// Issue 124 with -solver propagate: a draw of v = 0 is no solution (PSS 3.1 8.5.1) and
+// is drawn again; v = 1, k = 10 is the only solution.
+component pss_top {
+    action root_a {
+        rand bit[8] v;
+        rand bit[8] k;
+        constraint v in [0..1];
+        constraint k in [5..10];
+        constraint 10 / v <= k;
+        exec body ASM = """v = {{v}} k = {{k}}""";
+    }
+}

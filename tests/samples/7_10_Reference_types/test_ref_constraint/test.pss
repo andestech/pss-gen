@@ -1,0 +1,38 @@
+// PSS 3.1 7.10.1 b): fields are accessed through a reference expression as through an
+// instance path, also in a constraint; 8.5.3: references are compared in constraints.
+// The component field r refers to s1 from construction, so comp.r.k is the constant 7
+// when an action is solved; the action field q is set by an initializer before the
+// solve, and a reference is not random, so the solve only checks the comparisons.
+component sub_c {
+    int k;
+}
+component pss_top {
+    sub_c s0, s1;
+    ref sub_c r;
+    exec init_down {
+        s0.k = 5;
+        s1.k = 7;
+        r = s1;
+    }
+    action A {
+        ref sub_c q;
+        rand int in [0..9] x;
+        rand int in [0..1] y;
+        constraint x == comp.r.k;
+        constraint if (comp.r == comp.s1 && q != null) { y == 1; } else { y == 0; }
+        exec body ASM = """A x={{x}} y={{y}}""";
+    }
+    action B {
+        ref sub_c q;
+        rand int in [0..9] x;
+        constraint q == comp.s0;
+        constraint x == q.k;
+        exec body ASM = """B x={{x}}""";
+    }
+    action root_a {
+        activity {
+            do A {.q = this.comp.s0};
+            do B {.q = this.comp.s0};
+        }
+    }
+}

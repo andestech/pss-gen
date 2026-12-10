@@ -1,0 +1,29 @@
+// PSS 3.1 Section 18.1.3: a local declaration takes precedence over a wildcard import of the
+// same name. The function f of package p is its own function, not a redeclaration of the
+// function f of q that p imports, so its return type and parameters may differ (20.2).
+import q::*;
+package q {
+    function int f() {
+        return 1;
+    }
+}
+package p {
+    import q::*;
+    function bit[8] f(int x) {
+        return x + 2;
+    }
+    function int g() {
+        return f(5);
+    }
+}
+component pss_top {
+    action root_a {
+        int a = 0;
+        int b = 0;
+        exec post_solve {
+            a = f();
+            b = p::g();
+        }
+        exec body ASM = """ # a={{a}} b={{b}}""";
+    }
+}

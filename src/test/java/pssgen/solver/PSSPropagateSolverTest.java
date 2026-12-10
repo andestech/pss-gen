@@ -32,7 +32,9 @@ class PSSPropagateSolverTest {
 		Path out = tmp.resolve("test.s");
 		Files.deleteIfExists(out);
 		List<String> args = new ArrayList<>(Arrays.asList(options));
-		args.addAll(Arrays.asList("-solver", "propagate", in.toString(), "-o", out.toString()));
+		if (!args.contains("-solver"))
+			args.addAll(Arrays.asList("-solver", "propagate"));
+		args.addAll(Arrays.asList(in.toString(), "-o", out.toString()));
 		ByteArrayOutputStream bo = new ByteArrayOutputStream();
 		int status;
 		try (PrintStream o = new PrintStream(bo, true, "UTF-8")) {
@@ -55,6 +57,48 @@ class PSSPropagateSolverTest {
 		assertTrue(r[1].contains("PSS-INFO: b domain: {145..255}\n"), r[1]);
 		long[] v = numbers(r[2]);
 		assertEquals(400, v[0] + v[1]);
+	}
+
+	@Test
+	void uniqueTakesTheValuesOfTheOtherOperands() throws Exception {
+		// PSS 3.1 Section 13.1.10: a, pinned to 2, and the field k, 1, leave b and c 0 and 3.
+		String[] r = run("        rand bit [2] a;\n        rand bit [2] b;\n        rand bit [2] c;\n        bit [2] k = 1;\n"
+			+ "        constraint unique {a, b, c, k};\n        constraint a == 2;", "{{a}} {{b}} {{c}}", "-info");
+		assertEquals("0", r[0], r[1]);
+		assertTrue(r[1].contains("PSS-INFO: a domain: {2}\n"), r[1]);
+		assertTrue(r[1].contains("PSS-INFO: b domain: {0, 3}\n"), r[1]);
+		assertTrue(r[1].contains("PSS-INFO: c domain: {0, 3}\n"), r[1]);
+		assertTrue(r[2].equals("2 0 3") || r[2].equals("2 3 0"), r[2]);
+	}
+
+	@Test
+	void uniqueOnEveryValueOfTheTypeIsSolvedInOneDraw() throws Exception {
+		String[] r = run("        rand bit [3] a[8];\n        constraint unique a;",
+			"{{a[0]}} {{a[1]}} {{a[2]}} {{a[3]}} {{a[4]}} {{a[5]}} {{a[6]}} {{a[7]}}");
+		assertEquals("0", r[0], r[1]);
+		long[] v = numbers(r[2]);
+		Arrays.sort(v);
+		assertArrayEquals(new long[] { 0, 1, 2, 3, 4, 5, 6, 7 }, v);
+	}
+
+	@Test
+	void uniqueOfTwoOperandsWithOneValueIsOverConstrained() throws Exception {
+		String[] r = run("        rand bit [4] x;\n        rand bit [4] y;\n        constraint unique {x, y};\n"
+			+ "        constraint x == 3;\n        constraint y == 3;", "{{x}} {{y}}");
+		assertEquals("1", r[0], r[1]);
+		assertTrue(r[1].contains("PSS-ERROR: [OVERCONSTRAINT] 'pss_top.root_a.y' is over-constrained"), r[1]);
+	}
+
+	@Test
+	void uniqueStartsFromTheDomainThatAForeachLeaves() throws Exception {
+		// The foreach constraint is no comparison of the propagator: the elements get its
+		// domain after the first draw, and the six values below 6 are then taken once each.
+		String[] r = run("        rand bit [4] e[6];\n        constraint unique e;\n        constraint foreach (e[i]) e[i] < 6;",
+			"{{e[0]}} {{e[1]}} {{e[2]}} {{e[3]}} {{e[4]}} {{e[5]}}");
+		assertEquals("0", r[0], r[1]);
+		long[] v = numbers(r[2]);
+		Arrays.sort(v);
+		assertArrayEquals(new long[] { 0, 1, 2, 3, 4, 5 }, v);
 	}
 
 	@Test
@@ -129,7 +173,54 @@ class PSSPropagateSolverTest {
 			status = PSSGenMain.run(new String[] { "-solver", "exact", "x.pss", "-o", "x.s" }, o, o);
 		}
 		assertEquals(1, status);
-		assertTrue(bo.toString("UTF-8").contains("PSS-ERROR: [OPT] invalid value 'exact' for option '-solver': expected retry or propagate"));
+		assertTrue(bo.toString("UTF-8").contains("PSS-ERROR: [OPT] invalid value 'exact' for option '-solver': expected uniform, retry or propagate"));
+	}
+
+	@Test
+	void chainInsideIfIsSolved() throws Exception {
+		// b and c are not narrowed before the first draw; a draw of c leaves no value for b
+		for (int seed = 1; seed <= 40; seed++) {
+			String[] r = run("        rand bool en;\n        rand bit [2] a;\n        rand bit [2] b;\n        rand bit [2] c;\n"
+				+ "        constraint en == true;\n        constraint a == 1;\n        constraint { if (en) { a < b; b < c; } }",
+				"{{a}} {{b}} {{c}}", "-seed", String.valueOf(seed));
+			assertEquals("0", r[0], "seed " + seed + ": " + r[1]);
+			assertEquals("1 2 3", r[2], "seed " + seed);
+		}
+	}
+
+	@Test
+	void chainOverTheElementsOfAnArrayIsSolved() throws Exception {
+		for (int seed = 1; seed <= 40; seed++) {
+			String[] r = run("        rand bit [2] arr[4];\n"
+				+ "        constraint { foreach (arr[i]) { if (i > 0) { arr[i - 1] < arr[i]; } } }",
+				"{{arr[0]}} {{arr[1]}} {{arr[2]}} {{arr[3]}}", "-seed", String.valueOf(seed));
+			assertEquals("0", r[0], "seed " + seed + ": " + r[1]);
+			assertEquals("0 1 2 3", r[2], "seed " + seed);
+		}
+	}
+
+	@Test
+	void seedThatSolvedAChainInsideIfKeepsItsOutput() throws Exception {
+		String fields = "        rand bool en;\n        rand bit [3] a;\n        rand bit [3] b;\n        rand bit [3] c;\n"
+			+ "        rand bit [3] d;\n        constraint { if (en) { a < b; b < c; } else { a > b; b > c; } }\n"
+			+ "        constraint d > a;";
+		String[][] expected = { { "1", "false 4 1 0 5" }, { "2", "true 0 5 6 5" }, { "3", "true 4 5 7 6" },
+			{ "5", "true 0 1 6 3" }, { "8", "true 2 4 7 4" } };
+		for (String[] e : expected) {
+			String[] r = run(fields, "{{en}} {{a}} {{b}} {{c}} {{d}}", "-seed", e[0]);
+			assertEquals("0", r[0], r[1]);
+			assertEquals(e[1], r[2], "seed " + e[0]);
+		}
+	}
+
+	@Test
+	void chainInsideIfThatNoValuesSatisfyIsOverconstrained() throws Exception {
+		String[] r = run("        rand bool en;\n        rand bit [2] a;\n        rand bit [2] b;\n        rand bit [2] c;\n"
+			+ "        constraint en == true;\n        constraint a == 2;\n        constraint { if (en) { a < b; b < c; } }",
+			"{{a}} {{b}} {{c}}");
+		assertEquals("1", r[0], r[1]);
+		assertTrue(r[1].contains("PSS-ERROR: [OVERCONSTRAINT] 'pss_top.root_a."), r[1]);
+		assertNull(r[2]);
 	}
 
 	private static int count(String text, String what) {
@@ -143,5 +234,17 @@ class PSSPropagateSolverTest {
 		Matcher m = Pattern.compile(re).matcher(text);
 		assertTrue(m.find(), text);
 		return m.group(1);
+	}
+
+	@Test
+	void anInListWhoseItemsOverlapIsNarrowedOnce() throws Exception {
+		// 20 lies in 1..1000: each join of the list repeats it, without a new value
+		for (String solver : new String[] { "propagate", "uniform" }) {
+			String[] r = assertTimeoutPreemptively(java.time.Duration.ofSeconds(20),
+				() -> run("        rand bit [32] x;\n        constraint x in [1..1000, 20];", "{{x}}", "-info", "-solver", solver));
+			assertEquals("0", r[0], r[1]);
+			long v = numbers(r[2])[0];
+			assertTrue(v >= 1 && v <= 1000, r[2]);
+		}
 	}
 }

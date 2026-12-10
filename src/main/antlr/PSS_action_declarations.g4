@@ -15,6 +15,10 @@ abstract_action_declaration
 	: 'abstract' action_declaration
 ;
 
+override_action_declaration
+	: 'override' 'action' action_identifier '{' action_body_item* '}'
+;
+
 action_super_spec
 	: ':' type_identifier
 ;
@@ -32,6 +36,7 @@ action_body_item
 	| compile_assert_stmt
 	| covergroup_instantiation
 	| action_body_compile_if
+	| annotation_usage action_body_item
 	| stmt_terminator
 ;
 
@@ -39,8 +44,12 @@ activity_declaration
 	: 'activity' '{' activity_declaration_body_stmt* '}'
 ;
 
+// PSS 3.1 B.2 gives the statements of an activity no label of their own; a label
+// is part of the activity_stmt. 'L: ;' is kept for PSS 2.0 sources, which allow a
+// label before any statement at the top level of an activity.
 activity_declaration_body_stmt
-	: (label_identifier ':')? activity_stmt
+	: activity_stmt
+	| label_identifier ':' stmt_terminator
 ;
 	
 action_field_declaration
@@ -84,15 +93,32 @@ resource_object_type
 ;
 
 object_ref_field
-	: identifier array_dim?
+	: identifier array_dim*
 ;
 
+// PSS 3.1 Annex B.2 also ends action_instantiation with ';', which would require
+// 'A a;;'; one ';' ends the declaration, as in every example.
 action_handle_declaration
 	: action_type_identifier action_instantiation ';'
 ;
 
 action_instantiation
-	: action_identifier array_dim? (',' action_identifier array_dim?)*
+	: action_handle_instance (',' action_handle_instance)*
+;
+
+action_handle_instance
+	: action_handle_array_instance
+	| action_handle_single_instance
+;
+
+// Annex B.2 gives zero or more dimensions; a handle without one is the single
+// instance, so that the two forms do not overlap.
+action_handle_array_instance
+	: action_identifier array_dim+
+;
+
+action_handle_single_instance
+	: action_identifier action_initializer_list?
 ;
 
 activity_data_field

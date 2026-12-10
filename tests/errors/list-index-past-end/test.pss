@@ -1,0 +1,9 @@
+// PSS 3.1 8.6.2: the index of a list is between 0 and its size - 1. The constant index
+// 1 of a 1-element list that is not rand selects no element, so the solve stops at once.
+component pss_top {
+    action root_a {
+        list<bit[4]> l = {1};
+        rand bit[4] y;
+        constraint y == l[1];
+    }
+}

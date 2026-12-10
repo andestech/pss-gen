@@ -1,0 +1,39 @@
+// PSS 3.1 8.5.8: cond ? a : b is a when cond is true and b when it is false, and the
+// operand that is not chosen is not evaluated; in an assignment, an initializer, a
+// function argument, a nested conditional and with string operands.
+component pss_top {
+    function int twice(int x) {
+        return x * 2;
+    }
+
+    action root_a {
+        int c = 1;
+        int zero = 0;
+        int v = 0;
+        int w = 0;
+        int n = 0;
+        int d = 0;
+        int f = 0;
+        bit[8] i8 = (c == 1) ? 10 : 20;
+        bit[16] wide = 0;
+        bit[16] narrow = 0;
+        string s;
+        list<int> l = {7};
+
+        exec post_solve {
+            v = c > 0 ? 5 : 9;
+            w = c < 0 ? 5 : 9;
+            n = c > 5 ? 1 : c > 0 ? 2 : 3;
+            d = zero == 0 ? 0 : 10 / zero;
+            d += l.size() > 1 ? l[1] : l[0];
+            f = comp.twice(c > 0 ? 4 : 6) + (c > 0 ? 1 : 2) * 10;
+            s = c > 0 ? "yes" : "no";
+            // Table 22: the chosen operand is evaluated at the type of the context, the
+            // condition at its own
+            wide = c > 0 ? 8'd200 + 8'd100 : 8'd1;
+            narrow = 8'd200 + 8'd100 > 8'd255 ? 1 : (8'd200 + 8'd100 == 8'd44 ? 2 : 3);
+        }
+
+        exec body ASM = """v = {{v}} w = {{w}} n = {{n}} d = {{d}} f = {{f}} i8 = {{i8}} s = {{s}} wide = {{wide}} narrow = {{narrow}}""";
+    }
+}
