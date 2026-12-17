@@ -2,7 +2,11 @@ package pssgen.cli;
 
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.*;
+import org.antlr.v4.runtime.atn.ATN;
+import org.antlr.v4.runtime.atn.ParserATNSimulator;
+import org.antlr.v4.runtime.atn.PredictionContextCache;
 import org.antlr.v4.runtime.atn.PredictionMode;
+import org.antlr.v4.runtime.dfa.DFA;
 import org.antlr.v4.runtime.misc.ParseCancellationException;
 
 import java.io.IOException;
@@ -71,8 +75,16 @@ public class PSSGenMain {
 		}
 	}
 
+	/** Parses the files flist in order; the result holds one tree per file. */
 	public static ArrayList<ParseTree> parseFiles(PSSRun run, ArrayList<String> flist) throws Exception {
 		ArrayList<ParseTree> tree_list = new ArrayList<ParseTree>();
+		// The files share one prediction cache, which makes the later ones parse fast. It
+		// grows to more than 100 MB on a large library, so it must not outlive this method
+		// as the static cache of the generated parser would.
+		ATN atn = PSSParser._ATN;
+		DFA[] decisions = new DFA[atn.getNumberOfDecisions()];
+		for (int i = 0; i < decisions.length; ++i) decisions[i] = new DFA(atn.getDecisionState(i), i);
+		PredictionContextCache contexts = new PredictionContextCache();
 
 		for (String file : flist) {
 			CharStream input = null;
@@ -89,6 +101,9 @@ public class PSSGenMain {
 			PSSLexer          lexer  = new PSSLexer          (input );
 			CommonTokenStream tokens = new CommonTokenStream (lexer );
 			PSSParser         parser = new PSSParser         (tokens);
+			parser.setInterpreter(new ParserATNSimulator(parser, atn, decisions, contexts));
+			// Most nodes have one child, and a child list is created with room for ten.
+			parser.setTrimParseTree(true);
 
 			// A character the lexer cannot match is dropped with a PSS-WARNING.
 			lexer.removeErrorListeners();
@@ -127,6 +142,10 @@ public class PSSGenMain {
 		return tree_list;
 	}
 
+	/**
+	 * Builds the model of the parsed files. Empties tree_list: the trees of a large
+	 * library take more memory than its model, so each is dropped once it is visited.
+	 */
 	public static PSSModel createModel(PSSRun run, ArrayList<ParseTree> tree_list) {
 		run.log().Info("createModel");
 		PSSModel      model = new PSSModel("");
@@ -146,9 +165,10 @@ public class PSSGenMain {
 		} else if (unsupported.size() == 1 && unsupported.get(0).isLrmConstruct()) {
 			PSSMessage.Error("UNSUPPORTED", unsupported.get(0).toString());
 		}
-		for (ParseTree tree_cur : tree_list) {
-			eval.visit(tree_cur);
+		for (int i = 0; i < tree_list.size(); ++i) {
+			eval.visit(tree_list.set(i, null));
 		}
+		tree_list.clear();
 		eval.checkImports();
 		eval.resolveWidths(run);
 		eval.checkAnnotations();
