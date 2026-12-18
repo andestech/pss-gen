@@ -37,10 +37,11 @@ model
 	: portable_stimulus_description*
 ;
 
+// Annex B also lists package_declaration and component_declaration here. Both are
+// alternatives of package_body_item, and a second way to reach them makes the parser read
+// every package and component to its end before it picks one.
 portable_stimulus_description
 	: package_body_item
-	| package_declaration
-	| component_declaration
 ;
 	
 
